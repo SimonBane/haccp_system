@@ -80,7 +80,7 @@ export function getRecordsColumns(input: {
         row.kind === "room"
           ? `${row.room.entryDate} ${row.room.entryTime}`
           : `${row.item.entryDate} ${row.item.entryTime}`,
-      meta: { className: "w-24" },
+      meta: { className: "w-px pr-0!" },
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={copy.time} />
       ),
