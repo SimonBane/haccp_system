@@ -2314,17 +2314,20 @@ describe("Records list (GET)", () => {
     });
 
     it("breaks ties on occurrence id so the order is deterministic", async () => {
-      // The template/date/time triple is unique, so a genuine tie needs two templates.
+      // Title, room and item sort before the id, so a real tie needs two templates sharing all three.
       const tied = [
         await insertOccurrence({
           type: "cleaning",
           occurrenceDate: daysAgo(2),
           scheduledTime: "08:00",
+          title: "Tied check",
         }),
         await insertOccurrence({
           type: "temperature",
           occurrenceDate: daysAgo(2),
           scheduledTime: "08:00",
+          title: "Tied check",
+          target: null,
         }),
       ];
 
