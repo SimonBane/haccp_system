@@ -395,19 +395,11 @@
     "title": "Equipment & areas",
     "description": "Everything your team checks at this location, with the range each item must stay within.",
     "add": "Add",
-    "scope": {
-      "label": "Show",
-      "all": "All",
-      "equipment": "Equipment",
-      "rooms": "Rooms"
-    },
     "columns": {
       "name": "Name",
-      "area": "Area",
       "tasks": "Tasks",
       "range": "Allowed range"
     },
-    "standalone": "Standalone",
     "noTasks": "No tasks",
     "itemsInside": "{count, plural, =0 {Empty} one {# item inside} other {# items inside}}",
     "emptyEquipment": "No equipment yet.",
@@ -432,6 +424,8 @@
     "searchPlaceholder": "Search",
     "expandArea": "Show what is in {name}",
     "collapseArea": "Hide what is in {name}",
+    "expandAll": "Expand",
+    "collapseAll": "Collapse",
     "summary": {
       "equipment": "{count, plural, =0 {No equipment} one {# equipment} other {# equipment}}",
       "areas": "{count, plural, one {# area} other {# areas}}",

@@ -4,7 +4,9 @@ import {
   areaWithDescendants,
   buildTargetRows,
   buildTargetTree,
+  anyAreaOpen,
   countAreaContents,
+  expandableAreaIds,
   filterTargetTree,
   flattenAreas,
   moveDestinations,
@@ -86,7 +88,6 @@ describe("components", () => {
 
   it("lists an area's components before what stands in it", () => {
     const rows = buildTargetRows(withComponents, {
-      scope: "rooms",
       query: "",
       isOpen: (areaId) => areaId === "kitchen",
     });
@@ -157,7 +158,6 @@ describe("buildTargetRows", () => {
 
   it("groups by room, then lists standalone equipment", () => {
     const rows = buildTargetRows(items, {
-      scope: "all",
       query: "",
       isOpen: allOpen,
     });
@@ -173,34 +173,13 @@ describe("buildTargetRows", () => {
     ]);
   });
 
-  it("leaves standalone equipment out of the rooms view", () => {
-    const rows = buildTargetRows(items, {
-      scope: "rooms",
-      query: "",
-      isOpen: () => false,
-    });
-
-    expect(describeRows(rows)).toEqual(["corridor:0", "kitchen:0"]);
-  });
-
   it("opens every matching branch while searching", () => {
     const rows = buildTargetRows(items, {
-      scope: "all",
       query: "fish",
       isOpen: () => false,
     });
 
     expect(describeRows(rows)).toEqual(["kitchen:0", "cold:1", "fridge:2"]);
-  });
-
-  it("lists all equipment flat, wherever it stands", () => {
-    const rows = buildTargetRows(items, {
-      scope: "equipment",
-      query: "",
-      isOpen: allOpen,
-    });
-
-    expect(describeRows(rows)).toEqual(["fridge:0", "mincer:0", "probe:0"]);
   });
 });
 
@@ -271,5 +250,37 @@ describe("countAreaContents", () => {
     expect(counts.get("kitchen")).toEqual({ equipment: 1, components: 0, areas: 1 });
     expect(counts.get("cold")).toEqual({ equipment: 1, components: 0, areas: 0 });
     expect(counts.has("corridor")).toBe(false);
+  });
+});
+
+describe("expandableAreaIds", () => {
+  it("lists every area that holds something, nested ones included", () => {
+    expect([...expandableAreaIds(items)].sort()).toEqual(["cold", "kitchen"]);
+  });
+});
+
+describe("anyAreaOpen", () => {
+  const expandable = expandableAreaIds(items);
+  const rowsFor = (closed: ReadonlySet<string>) =>
+    buildTargetRows(items, {
+      query: "",
+      isOpen: (id) => !closed.has(id),
+    });
+
+  it("is true while a visible area with contents is open", () => {
+    const closed = new Set<string>();
+    expect(anyAreaOpen(rowsFor(closed), expandable, (id) => !closed.has(id))).toBe(true);
+  });
+
+  it("ignores an open area hidden inside a closed one", () => {
+    const closed = new Set(["kitchen"]);
+    expect(anyAreaOpen(rowsFor(closed), expandable, (id) => !closed.has(id))).toBe(false);
+  });
+
+  it("ignores empty areas, which cannot open", () => {
+    const closed = new Set(["kitchen", "cold"]);
+    expect(
+      anyAreaOpen(rowsFor(closed), expandable, (id) => !closed.has(id)),
+    ).toBe(false);
   });
 });

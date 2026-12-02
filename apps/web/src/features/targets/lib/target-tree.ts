@@ -14,8 +14,6 @@ export type TargetTree = {
   loose: TargetResponse[];
 };
 
-export type TargetScope = "all" | "equipment" | "rooms";
-
 export type TargetListRow =
   | { type: "item"; target: TargetResponse; depth: number }
   /** Heads the equipment that stands in no room, after the rooms. */
@@ -98,25 +96,15 @@ function childEntries(node: AreaNode): TreeEntry[] {
   ];
 }
 
-/** The rows the list shows for a scope: a flat equipment list, or rooms as groups, then standalone equipment. */
+/** The rows the list shows: rooms as groups, then standalone equipment. */
 export function buildTargetRows(
   items: readonly TargetResponse[],
   options: {
-    scope: TargetScope;
     query: string;
     isOpen: (areaId: string) => boolean;
   },
 ): TargetListRow[] {
   const needle = options.query.trim().toLocaleLowerCase();
-
-  if (options.scope === "equipment") {
-    return items
-      .filter(
-        (item) => item.kind === TARGET_KIND.EQUIPMENT && matches(item, needle),
-      )
-      .sort(byName)
-      .map((target) => ({ type: "item", target, depth: 0 }));
-  }
 
   // Searching opens every area so a match is never hidden in a collapsed one.
   const searching = needle !== "";
@@ -137,13 +125,41 @@ export function buildTargetRows(
     0,
   );
 
-  if (options.scope === "all" && tree.loose.length > 0) {
+  if (tree.loose.length > 0) {
     rows.push({ type: "standalone", count: tree.loose.length });
     for (const target of [...tree.loose].sort(byName)) {
       rows.push({ type: "item", target, depth: 0 });
     }
   }
   return rows;
+}
+
+/** Areas that hold something — the only ones with a chevron, so the only ones to open or close. */
+export function expandableAreaIds(
+  items: readonly TargetResponse[],
+): Set<string> {
+  const areaIds = new Set(
+    items.filter((item) => item.kind === TARGET_KIND.AREA).map((item) => item.id),
+  );
+  return new Set(
+    items.flatMap((item) =>
+      item.parentId && areaIds.has(item.parentId) ? [item.parentId] : [],
+    ),
+  );
+}
+
+// Only rows on screen count: an open area inside a closed one looks closed.
+export function anyAreaOpen(
+  rows: readonly TargetListRow[],
+  expandable: ReadonlySet<string>,
+  isOpen: (areaId: string) => boolean,
+): boolean {
+  return rows.some(
+    (row) =>
+      row.type === "item" &&
+      expandable.has(row.target.id) &&
+      isOpen(row.target.id),
+  );
 }
 
 /** Ids of `areaId` and every area nested inside it — an area cannot move into any of them. */
