@@ -4,6 +4,7 @@ import {
   asksForCorrectiveAction,
   CORRECTIVE_ACTION_MODE,
   correctiveSettings,
+  correctiveText,
   FIELD_TYPE,
   resolveCorrective,
   TEXT_ANSWER_MAX_LENGTH,
@@ -356,6 +357,7 @@ export function InlineCheck({
             {area.rows.map(({ check, label }) => {
               const row = byKey.get(check.key);
               if (!row) return null;
+              const savedAction = correctiveText(check.task.corrective);
 
               return (
                 <li
@@ -407,11 +409,9 @@ export function InlineCheck({
                     </div>
                   ) : null}
 
-                  {row.fails && !row.hasDraft && check.task.correctiveAction ? (
+                  {row.fails && !row.hasDraft && savedAction ? (
                     <p className="pb-1 text-xs text-muted-foreground">
-                      {t("inline.savedAction", {
-                        action: check.task.correctiveAction,
-                      })}
+                      {t("inline.savedAction", { action: savedAction })}
                     </p>
                   ) : null}
                 </li>

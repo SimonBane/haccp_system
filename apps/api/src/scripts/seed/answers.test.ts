@@ -1,4 +1,5 @@
 import { resolveLimits, type ResolvedLimits } from "@haccp/shared";
+import { correctiveText } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { createRng, generateEntry, type AnswerContext } from "./answers.js";
 import { SEED_FORMS, SEED_TARGETS, type SeedForm } from "./catalog.js";
@@ -45,7 +46,7 @@ describe("generateEntry", () => {
     expect(failed.length).toBeGreaterThan(140);
     expect(failed.length).toBeLessThan(260);
     for (const entry of failed) {
-      expect(entry.corrective?.text).toBeTruthy();
+      expect(correctiveText(entry.corrective)).toBeTruthy();
       expect(entry.failedFieldIds.length).toBeGreaterThan(0);
     }
     for (const entry of entries.filter((e) => e.result !== "fail")) {

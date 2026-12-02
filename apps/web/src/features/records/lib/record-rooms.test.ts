@@ -61,7 +61,7 @@ function surface(name: string, overrides: Partial<RecordItem> = {}): RecordItem 
       voidedAt: null,
       voidedBy: null,
       values: { cleaned: { type: "checkbox", value: true } },
-      correctiveAction: null,
+      corrective: null,
     },
     ...overrides,
     area,

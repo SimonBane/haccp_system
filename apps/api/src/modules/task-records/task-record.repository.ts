@@ -124,7 +124,6 @@ export const taskRecordRepository = {
       NewTaskRecord,
       | "values"
       | "result"
-      | "correctiveAction"
       | "recordedAt"
       | "recordedByUserId"
     >,

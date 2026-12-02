@@ -40,6 +40,10 @@ import { forms } from "../../core/db/schema/forms.js";
 import { locations } from "../../core/db/schema/locations.js";
 import { targets } from "../../core/db/schema/targets.js";
 import { taskOccurrences } from "../../core/db/schema/task-occurrences.js";
+import {
+  taskRecordDeviationAnswers,
+  taskRecordDeviations,
+} from "../../core/db/schema/task-record-deviations.js";
 import { taskRecords } from "../../core/db/schema/task-records.js";
 import { users } from "../../core/db/schema/users.js";
 import {
@@ -116,7 +120,14 @@ export type RecordRow = {
   voidedByLastName: string | null;
   recordResult: string | null;
   values: RecordValues | null;
-  correctiveAction: string | null;
+};
+
+/** One row per corrective answer; a deviation with a note alone has a single row with no answer. */
+export type RecordCorrectiveRow = {
+  taskRecordId: string;
+  note: string | null;
+  answerId: string | null;
+  label: string | null;
 };
 
 /** Output names both branches share, so the union can be ordered by them. */
@@ -463,7 +474,6 @@ function selectRecords(db: DbClient, where: SQL) {
       values: sql`${taskRecords.values}`.mapWith(
         taskRecords.values,
       ) as SQL<RecordValues | null>,
-      correctiveAction: taskRecords.correctiveAction,
     })
     .from(taskRecords)
     .innerJoin(locations, eq(locations.id, taskRecords.locationId))
@@ -523,7 +533,6 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       voidedByLastName: sql<string | null>`null::text`,
       recordResult: sql<string | null>`null::text`,
       values: sql<RecordValues | null>`null::jsonb`,
-      correctiveAction: sql<string | null>`null::text`,
     })
     .from(taskOccurrences)
     .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
@@ -647,6 +656,32 @@ export type RecordsPersonRow = {
 };
 
 export const recordsRepository = {
+  /** Loaded per page, not in the list query: its union sorts every row in range before paging. */
+  async findCorrectivesByRecordIds(
+    db: DbClient,
+    recordIds: string[],
+  ): Promise<RecordCorrectiveRow[]> {
+    if (recordIds.length === 0) return [];
+
+    return db
+      .select({
+        taskRecordId: taskRecordDeviations.taskRecordId,
+        note: taskRecordDeviations.note,
+        answerId: taskRecordDeviationAnswers.answerId,
+        label: taskRecordDeviationAnswers.label,
+      })
+      .from(taskRecordDeviations)
+      .leftJoin(
+        taskRecordDeviationAnswers,
+        eq(taskRecordDeviationAnswers.deviationId, taskRecordDeviations.id),
+      )
+      .where(inArray(taskRecordDeviations.taskRecordId, recordIds))
+      .orderBy(
+        taskRecordDeviations.taskRecordId,
+        taskRecordDeviationAnswers.position,
+      );
+  },
+
   async findPage(
     db: DbClient,
     params: RecordsPageParams,

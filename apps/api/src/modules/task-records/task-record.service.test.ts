@@ -110,7 +110,6 @@ function makeRecordRow(overrides: Record<string, unknown> = {}) {
     entryTime: "08:00",
     values: {},
     result: "pass",
-    correctiveAction: null,
     createdAt: NOW,
     createdByUserId: USER_ID,
     recordedAt: NOW,
@@ -184,7 +183,7 @@ describe("create", () => {
 
     const result = await taskRecordService.create(fakeDb(), SCOPE, {
       values: { temperature: 3 },
-      correctiveAction: "ignored on a pass",
+      correctiveNote: "ignored on a pass",
     });
 
     expect(taskRecordRepository.insertRecord).toHaveBeenCalledWith(
@@ -193,7 +192,6 @@ describe("create", () => {
         occurrenceId: OCCURRENCE_ID,
         formVersionId: VERSION_ID,
         result: "pass",
-        correctiveAction: null,
         createdByUserId: USER_ID,
         recordedByUserId: USER_ID,
         recordedAt: NOW,
@@ -207,6 +205,10 @@ describe("create", () => {
       max: 5,
       fails: false,
     });
+    expect(result.corrective).toBeNull();
+    expect(taskRecordRepository.insertRecord.mock.calls[0]![1]).not.toHaveProperty(
+      "correctiveAction",
+    );
   });
 
   it("writes the reading row for the occurrence's target and location", async () => {
@@ -241,11 +243,14 @@ describe("create", () => {
 
     const result = await taskRecordService.create(fakeDb(), SCOPE, {
       values: { temperature: 3 },
-      correctiveAction: "Moved fish to the walk-in",
+      correctiveNote: "Moved fish to the walk-in",
     });
 
     expect(result.result).toBe("fail");
-    expect(result.correctiveAction).toBe("Moved fish to the walk-in");
+    expect(result.corrective).toEqual({
+      answers: [],
+      note: "Moved fish to the walk-in",
+    });
   });
 
   it("requires a corrective action for a failing check", async () => {
@@ -272,7 +277,10 @@ describe("create", () => {
       taskRecordService.create(fakeDb(), SCOPE, {
         values: { temperature: 12 },
       }),
-    ).resolves.toMatchObject({ result: "fail", correctiveAction: null });
+    ).resolves.toMatchObject({
+      result: "fail",
+      corrective: { answers: [], note: null },
+    });
   });
 
   it("saves a failed check without one when the form turns it off", async () => {
@@ -284,7 +292,10 @@ describe("create", () => {
       taskRecordService.create(fakeDb(), SCOPE, {
         values: { temperature: 12 },
       }),
-    ).resolves.toMatchObject({ result: "fail", correctiveAction: null });
+    ).resolves.toMatchObject({
+      result: "fail",
+      corrective: { answers: [], note: null },
+    });
   });
 
   it("refuses a corrective action on a form that turns it off, before writing", async () => {
@@ -295,7 +306,7 @@ describe("create", () => {
     await expect(
       taskRecordService.create(fakeDb(), SCOPE, {
         values: { temperature: 12 },
-        correctiveAction: "Moved stock",
+        correctiveNote: "Moved stock",
       }),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(taskRecordRepository.insertRecord).not.toHaveBeenCalled();
@@ -426,14 +437,14 @@ describe("deviations", () => {
     const result = await taskRecordService.create(fakeDb(), SCOPE, {
       values: { temperature: 12 },
       correctiveAnswerIds: ["a_manager", "a_moved"],
-      correctiveAction: " Door was open ",
+      correctiveNote: " Door was open ",
     });
 
-    expect(result.correctiveAction).toBe(
-      "Moved product, Notified manager, Door was open",
-    );
     expect(result.corrective).toEqual({
-      answerIds: ["a_moved", "a_manager"],
+      answers: [
+        { id: "a_moved", label: "Moved product" },
+        { id: "a_manager", label: "Notified manager" },
+      ],
       note: "Door was open",
     });
     expect(taskRecordRepository.replaceDeviation).toHaveBeenCalledWith(
@@ -506,7 +517,7 @@ describe("deviations", () => {
     [
       "a note when the form takes none",
       { allowNote: false },
-      { correctiveAnswerIds: ["a_moved"], correctiveAction: "Door was open" },
+      { correctiveAnswerIds: ["a_moved"], correctiveNote: "Door was open" },
     ],
     ["nothing when an answer is required", {}, {}],
   ])("rejects %s", async (_name, corrective, input) => {
@@ -569,7 +580,7 @@ describe("update", () => {
 
     const result = await taskRecordService.update(fakeDb(), WRITE_SCOPE, {
       values: { temperature: 9 },
-      correctiveAction: "Called the engineer",
+      correctiveNote: "Called the engineer",
     });
 
     expect(taskRecordRepository.updateRecordAnswers).toHaveBeenCalledWith(
@@ -577,7 +588,6 @@ describe("update", () => {
       RECORD_ID,
       expect.objectContaining({
         result: "fail",
-        correctiveAction: "Called the engineer",
         recordedAt: NOW,
         recordedByUserId: USER_ID,
       }),

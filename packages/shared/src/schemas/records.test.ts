@@ -88,7 +88,7 @@ function item(overrides: Record<string, unknown> = {}) {
           fails: false,
         },
       },
-      correctiveAction: null,
+      corrective: null,
     },
     ...overrides,
   };
@@ -407,6 +407,26 @@ describe("recordItemSchema", () => {
       item({ targetName: "Walls", targetKind: "component", area }),
     );
     expect(parsed).toMatchObject({ targetName: "Walls", targetKind: "component", area });
+  });
+
+  it("carries what was done about a failure answer by answer, never as one string", () => {
+    const corrective = {
+      answers: [{ id: "a_moved", label: "Moved product" }],
+      note: "Door was open",
+    };
+    const base = item();
+    const parsed = recordItemSchema.parse({
+      ...base,
+      record: { ...base.record, corrective },
+    });
+    expect(parsed.record?.corrective).toEqual(corrective);
+
+    expect(
+      recordItemSchema.safeParse({
+        ...base,
+        record: { ...base.record, corrective: undefined },
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects a row that does not say what kind of item it checks", () => {

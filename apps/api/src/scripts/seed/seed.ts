@@ -496,7 +496,6 @@ function buildRecord(params: {
       entryTime: params.entryTime,
       values: entry.values,
       result: entry.result,
-      correctiveAction: entry.corrective?.text ?? null,
       createdAt: params.recordedAt,
       createdByUserId: params.recorder.userId,
       recordedAt: params.recordedAt,

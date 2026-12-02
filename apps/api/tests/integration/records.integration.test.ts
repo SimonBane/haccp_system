@@ -22,6 +22,8 @@ import {
   forms,
   targets,
   taskOccurrences,
+  taskRecordDeviationAnswers,
+  taskRecordDeviations,
   taskRecords,
   taskTemplates,
 } from "../../src/core/db/schema/index.js";
@@ -158,16 +160,19 @@ describe("Records list (GET)", () => {
       temperature?: {
         recordedC: string;
         result: "ok" | "out_of_range";
-        correctiveAction?: string | null;
+        correctiveNote?: string;
+        correctiveAnswers?: { id: string; label: string; position: number }[];
       };
     },
   ): Promise<string> {
     const reading = overrides.temperature;
+    const context = await recordContextFor(db, occurrenceId);
+    const recordedByUserId = overrides.recordedByUserId ?? org.employee.userId;
 
     const [record] = await db
       .insert(taskRecords)
       .values({
-        ...(await recordContextFor(db, occurrenceId)),
+        ...context,
         values: reading
           ? {
               [FRIDGE_FIELD_ID]: {
@@ -185,15 +190,43 @@ describe("Records list (GET)", () => {
             ? "pass"
             : "fail"
           : "not_evaluated",
-        correctiveAction: reading?.correctiveAction ?? null,
         createdAt: overrides.createdAt ?? overrides.recordedAt,
         createdByUserId: overrides.createdByUserId ?? org.admin.userId,
         recordedAt: overrides.recordedAt,
-        recordedByUserId: overrides.recordedByUserId ?? org.employee.userId,
+        recordedByUserId,
         voidedAt: overrides.voidedAt ?? null,
         voidedByUserId: overrides.voidedByUserId ?? null,
       })
       .returning({ id: taskRecords.id });
+
+    if (reading?.correctiveNote !== undefined) {
+      const [deviation] = await db
+        .insert(taskRecordDeviations)
+        .values({
+          taskRecordId: record!.id,
+          locationId: context.locationId,
+          taskTemplateId: context.taskTemplateId,
+          formVersionId: context.formVersionId,
+          targetId: context.targetId,
+          entryDate: context.entryDate,
+          failedFieldIds: [FRIDGE_FIELD_ID],
+          note: reading.correctiveNote,
+          recordedAt: overrides.recordedAt,
+          recordedByUserId,
+        })
+        .returning({ id: taskRecordDeviations.id });
+
+      if (reading.correctiveAnswers?.length) {
+        await db.insert(taskRecordDeviationAnswers).values(
+          reading.correctiveAnswers.map((answer) => ({
+            deviationId: deviation!.id,
+            answerId: answer.id,
+            label: answer.label,
+            position: answer.position,
+          })),
+        );
+      }
+    }
 
     return record!.id;
   }
@@ -423,7 +456,11 @@ describe("Records list (GET)", () => {
         temperature: {
           recordedC: "9.1",
           result: "out_of_range",
-          correctiveAction: "Moved stock to the walk-in",
+          correctiveNote: "Moved stock to the walk-in",
+          correctiveAnswers: [
+            { id: "a_manager", label: "Notified manager", position: 1 },
+            { id: "a_moved", label: "Moved product", position: 0 },
+          ],
         },
       });
 
@@ -442,9 +479,14 @@ describe("Records list (GET)", () => {
         fails: false,
       });
       expect(find(page, failId).result).toBe("fail");
-      expect(find(page, failId).record?.correctiveAction).toBe(
-        "Moved stock to the walk-in",
-      );
+      expect(find(page, failId).record?.corrective).toEqual({
+        answers: [
+          { id: "a_moved", label: "Moved product" },
+          { id: "a_manager", label: "Notified manager" },
+        ],
+        note: "Moved stock to the walk-in",
+      });
+      expect(find(page, passId).record?.corrective).toBeNull();
       expect(find(page, missedId).result).toBe("not_evaluated");
       expect(find(page, missedId).record).toBeNull();
       expect(page.formVersions[find(page, passId).formVersionId]).toMatchObject(

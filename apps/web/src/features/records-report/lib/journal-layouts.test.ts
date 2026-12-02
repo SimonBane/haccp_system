@@ -1,6 +1,7 @@
 import type {
   FormVersionSummary,
   FormVersionSummaryMap,
+  RecordCorrective,
   RecordItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
@@ -140,7 +141,7 @@ function item(overrides: Partial<RecordItem> = {}): RecordItem {
 function recorded(
   values: Record<string, unknown>,
   overrides: Partial<RecordItem> = {},
-  correctiveAction: string | null = null,
+  corrective: RecordCorrective | null = null,
 ): RecordItem {
   return item({
     displayState: "submitted",
@@ -156,7 +157,7 @@ function recorded(
       voidedAt: null,
       voidedBy: null,
       values,
-      correctiveAction,
+      corrective,
     } as RecordItem["record"],
     ...overrides,
   });
@@ -273,7 +274,7 @@ describe("toEntryLog", () => {
             ...temperature(7.5, true),
           },
           { result: "fail" },
-          "Преместена стока",
+          { answers: [], note: "Преместена стока" },
         ),
       ],
       context,
@@ -496,7 +497,10 @@ describe("toDeviationRows", () => {
     const failed = recorded(
       { door: { type: "checkbox", value: true }, ...temperature(7.5, true) },
       { result: "fail", resolvedLimits: { temperature: { min: 0, max: 5 } } },
-      "Преместена стока, Сервиз",
+      {
+        answers: [{ id: "a_moved", label: "Преместена стока" }],
+        note: "Сервиз",
+      },
     );
 
     expect(toDeviationRows([failed], context)).toEqual([

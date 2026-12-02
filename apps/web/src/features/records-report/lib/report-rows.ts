@@ -5,6 +5,7 @@ import {
   type FormVersionSummaryMap,
   type RecordItem,
   checkTargetLabel,
+  correctiveText,
 } from "@haccp/shared";
 import {
   describeAnswers,
@@ -90,9 +91,8 @@ export function toReportRow(
     else if (lines.length > 1) {
       row.answers = lines.map((line) => `${line.label}: ${line.text}`);
     }
-    if (record.correctiveAction !== null) {
-      row.correctiveAction = record.correctiveAction;
-    }
+    const correctiveAction = correctiveText(record.corrective);
+    if (correctiveAction !== null) row.correctiveAction = correctiveAction;
     row.recordedBy = actorName(record.recordedBy);
   }
 

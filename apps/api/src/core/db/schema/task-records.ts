@@ -45,7 +45,6 @@ export const taskRecords = pgTable(
     entryTime: text("entry_time").notNull(),
     values: jsonb("values").$type<RecordValues>().notNull(),
     result: text("result").notNull(),
-    correctiveAction: text("corrective_action"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

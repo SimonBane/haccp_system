@@ -74,7 +74,7 @@ function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
     completedBy: null,
     result: null,
     values: null,
-    correctiveAction: null,
+    corrective: null,
     ...overrides,
   };
 }
@@ -193,7 +193,7 @@ describe("applyOptimisticVoid", () => {
       completedBy: null,
       result: null,
       values: null,
-      correctiveAction: null,
+      corrective: null,
     });
   });
 
@@ -257,12 +257,12 @@ describe("applyOptimisticRecord — judged answers", () => {
 
   function reading(
     temperature: number,
-    correctiveAction?: string,
+    correctiveNote?: string,
   ): RecordMutationInput {
     return {
       key: OCCURRENCE_A,
       values: { temperature },
-      ...(correctiveAction === undefined ? {} : { correctiveAction }),
+      ...(correctiveNote === undefined ? {} : { correctiveNote }),
     };
   }
 
@@ -282,7 +282,7 @@ describe("applyOptimisticRecord — judged answers", () => {
           fails: false,
         },
       },
-      correctiveAction: null,
+      corrective: null,
       status: "completed",
       recordState: "active",
     });
@@ -299,7 +299,7 @@ describe("applyOptimisticRecord — judged answers", () => {
 
     expect(after?.sections.morning[0]).toMatchObject({
       result: "fail",
-      correctiveAction: "Moved stock",
+      corrective: { answers: [], note: "Moved stock" },
     });
   });
 
@@ -307,7 +307,7 @@ describe("applyOptimisticRecord — judged answers", () => {
     const before = response({ morning: [fridge] });
     const after = applyOptimisticRecord(before, reading(3, "not needed"), USER, NOW);
 
-    expect(after?.sections.morning[0]?.correctiveAction).toBeNull();
+    expect(after?.sections.morning[0]?.corrective).toBeNull();
   });
 
   it("treats the limits as inclusive", () => {

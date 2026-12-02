@@ -29,10 +29,10 @@ import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
  */
 const CLEANED = { values: { [CLEANING_FIELD_ID]: true } };
 
-function reading(value: number, correctiveAction?: string) {
+function reading(value: number, correctiveNote?: string) {
   return {
     values: { [FRIDGE_FIELD_ID]: value },
-    ...(correctiveAction === undefined ? {} : { correctiveAction }),
+    ...(correctiveNote === undefined ? {} : { correctiveNote }),
   };
 }
 
@@ -140,7 +140,7 @@ describe("Task record writes", () => {
         formVersionId: org.forms.cleaning.versionId,
         result: "not_evaluated",
         values: { [CLEANING_FIELD_ID]: { type: "checkbox", value: true } },
-        correctiveAction: null,
+        corrective: null,
       });
     });
 
@@ -225,7 +225,10 @@ describe("Task record writes", () => {
         value: 12,
         fails: true,
       });
-      expect(body.correctiveAction).toBe("Moved stock to backup fridge");
+      expect(body.corrective).toEqual({
+        answers: [],
+        note: "Moved stock to backup fridge",
+      });
     });
 
     it("judges a reading against the occurrence's resolved limits, not the form's default", async () => {
@@ -523,7 +526,7 @@ describe("Task record writes", () => {
       const body = taskRecordResponseSchema.parse(await response.json());
       expect(body.id).toBe(recordId);
       expect(body.result).toBe("fail");
-      expect(body.correctiveAction).toBe("Moved stock");
+      expect(body.corrective).toEqual({ answers: [], note: "Moved stock" });
       expect(body.recordedByUserId).toBe(org.admin.userId);
 
       const readings = await db

@@ -58,7 +58,7 @@ function recordItem(overrides: Partial<RecordItem> = {}): RecordItem {
       values: {
         temp: { type: "measurement", value: 3.2, unit: "celsius", min: 0, max: 4, fails: false },
       },
-      correctiveAction: null,
+      corrective: null,
     },
     ...overrides,
   };
@@ -161,7 +161,7 @@ describe("history", () => {
         ...recordItem().record!,
         recordedAt: "2026-11-26T07:25:00.000Z",
         createdAt: "2026-11-26T07:25:00.000Z",
-        correctiveAction: "Moved the meat",
+        corrective: { answers: [], note: "Moved the meat" },
         voidedAt: "2026-11-26T07:30:00.000Z",
       },
     });
@@ -189,7 +189,7 @@ describe("phone captions and short answers", () => {
   it("names the deadline of a missed check, a corrective action, then lateness", () => {
     expect(recordCaption(missedItem())).toEqual({ kind: "wasDue", at: "2026-11-26T07:00:00.000Z" });
     expect(
-      recordCaption(recordItem({ result: RECORD_RESULT.FAIL, record: { ...recordItem().record!, correctiveAction: "Called service" } })),
+      recordCaption(recordItem({ result: RECORD_RESULT.FAIL, record: { ...recordItem().record!, corrective: { answers: [{ id: "a_service", label: "Called service" }], note: null } } })),
     ).toEqual({ kind: "correctiveAction" });
     const late = recordItem({ timing: RECORD_TIMING.LATE, record: { ...recordItem().record!, recordedAt: "2026-11-26T07:25:00.000Z" } });
     expect(lateByMinutes(late)).toBe(25);

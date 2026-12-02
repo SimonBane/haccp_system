@@ -7,6 +7,7 @@ import {
   type MeasurementUnit,
   type RecordItem,
   checkTargetLabel,
+  correctiveText,
 } from "@haccp/shared";
 import {
   describeAnswers,
@@ -213,7 +214,7 @@ export function toEntryLog(
         const line = answers.get(column.fieldId);
         return line ? { text: line.text, fails: line.fails } : null;
       }),
-      correctiveAction: record?.correctiveAction ?? null,
+      correctiveAction: correctiveText(record?.corrective ?? null),
     };
 
     if (record) row.recordedBy = actorName(record.recordedBy);

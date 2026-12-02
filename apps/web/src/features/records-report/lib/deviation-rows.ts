@@ -7,6 +7,7 @@ import {
   type MeasurementUnit,
   type RecordItem,
   checkTargetLabel,
+  correctiveText,
 } from "@haccp/shared";
 import {
   describeAnswers,
@@ -80,7 +81,7 @@ export function toDeviationRows(
         title: item.title,
         targetName: checkTargetLabel(item),
         failed,
-        correctiveAction: record.correctiveAction,
+        correctiveAction: correctiveText(record.corrective),
         recordedBy: actorName(record.recordedBy),
       },
     ];

@@ -36,7 +36,6 @@ export function toTaskRecordResponse(
     voidedByUserId: record.voidedByUserId,
     result: record.result as RecordResult,
     values: record.values,
-    correctiveAction: record.correctiveAction,
     corrective,
   };
 }
@@ -51,10 +50,7 @@ export function toRecordCorrective(
   deviation: JudgedDeviation | null,
 ): RecordCorrective | null {
   return deviation
-    ? {
-        answerIds: deviation.answers.map((answer) => answer.id),
-        note: deviation.note,
-      }
+    ? { answers: deviation.answers, note: deviation.note }
     : null;
 }
 

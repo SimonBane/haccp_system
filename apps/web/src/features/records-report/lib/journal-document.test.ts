@@ -160,7 +160,9 @@ function reading(
           fails: options.fails ?? false,
         },
       },
-      correctiveAction: options.action ?? null,
+      corrective: options.action
+        ? { answers: [], note: options.action }
+        : null,
     } as RecordItem["record"],
     ...overrides,
   });
@@ -197,7 +199,7 @@ function cleaned(label: string, overrides: Partial<RecordItem> = {}) {
         before: { type: "checkbox", value: true },
         after: { type: "checkbox", value: true },
       },
-      correctiveAction: null,
+      corrective: null,
     } as RecordItem["record"],
     ...overrides,
   });

@@ -46,7 +46,6 @@ type ActorScope = {
 };
 
 type JudgedAnswers = EvaluatedAnswers & {
-  correctiveAction: string | null;
   /** Null unless the record fails. */
   deviation: JudgedDeviation | null;
 };
@@ -91,12 +90,12 @@ function judgeAnswers(
   );
 
   if (evaluated.result !== "fail") {
-    return { ...evaluated, correctiveAction: null, deviation: null };
+    return { ...evaluated, deviation: null };
   }
 
   const corrective = resolveCorrective(context.definition, {
     answerIds: input.correctiveAnswerIds ?? [],
-    note: input.correctiveAction ?? "",
+    note: input.correctiveNote ?? "",
   });
 
   if (corrective.issue) {
@@ -105,7 +104,6 @@ function judgeAnswers(
 
   return {
     ...evaluated,
-    correctiveAction: corrective.text,
     deviation: {
       failedFieldIds: evaluated.failedFieldIds,
       answers: corrective.answers,
@@ -189,7 +187,6 @@ export const taskRecordService = {
           entryTime: occurrence.scheduledTime,
           values: judged.values,
           result: judged.result,
-          correctiveAction: judged.correctiveAction,
           createdByUserId: scope.actorUserId,
           recordedAt: now,
           recordedByUserId: scope.actorUserId,
@@ -284,7 +281,6 @@ export const taskRecordService = {
           entryTime: input.entryTime,
           values: judged.values,
           result: judged.result,
-          correctiveAction: judged.correctiveAction,
           createdByUserId: scope.actorUserId,
           recordedAt: now,
           recordedByUserId: scope.actorUserId,
@@ -332,7 +328,6 @@ export const taskRecordService = {
         {
           values: judged.values,
           result: judged.result,
-          correctiveAction: judged.correctiveAction,
           recordedAt: now,
           recordedByUserId: scope.actorUserId,
         },

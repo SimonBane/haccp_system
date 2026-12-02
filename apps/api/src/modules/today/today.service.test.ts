@@ -47,7 +47,6 @@ function occurrenceRow(overrides: Record<string, unknown> = {}) {
     voidedAt: null,
     result: null,
     values: null,
-    correctiveAction: null,
     ...overrides,
   };
 }

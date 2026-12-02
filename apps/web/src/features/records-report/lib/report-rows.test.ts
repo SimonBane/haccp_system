@@ -113,7 +113,7 @@ function record(overrides: Record<string, unknown> = {}) {
     voidedAt: null,
     voidedBy: null,
     values: {},
-    correctiveAction: null,
+    corrective: null,
     ...overrides,
   } as RecordItem["record"];
 }
@@ -196,7 +196,10 @@ describe("toReportRow status", () => {
           voidedAt: "2026-08-23T06:10:00.000Z",
           voidedBy: ADA,
           values: reading(8.4, true),
-          correctiveAction: "Преместени продукти",
+          corrective: {
+            answers: [{ id: "a_moved", label: "Преместени продукти" }],
+            note: null,
+          },
         }),
       }),
       CONTEXT,

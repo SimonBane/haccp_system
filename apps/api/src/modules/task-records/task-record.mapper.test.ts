@@ -29,7 +29,6 @@ function makeRecord(overrides: Partial<TaskRecord> = {}): TaskRecord {
     entryTime: "08:00",
     values: { cleaned: { type: "checkbox", value: true } },
     result: "not_evaluated",
-    correctiveAction: null,
     createdAt: new Date("2026-08-19T08:00:00Z"),
     createdByUserId: USER_ID,
     recordedAt: new Date("2026-08-19T08:00:00Z"),
@@ -59,7 +58,6 @@ describe("toTaskRecordResponse", () => {
       voidedByUserId: null,
       result: "not_evaluated",
       values: { cleaned: { type: "checkbox", value: true } },
-      correctiveAction: null,
       corrective: null,
     });
   });

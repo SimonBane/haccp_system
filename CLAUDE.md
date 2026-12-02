@@ -224,7 +224,8 @@ once the work is done.
   A form's `corrective` settings (its own answers, one or several, note or not) drive the fail
   prompt — check input with the shared `resolveCorrective`. Every failed record gets a
   `task_record_deviations` row plus one `task_record_deviation_answers` row per answer, rewritten
-  with the record like readings.
+  with the record like readings — the only store of a corrective action: the API returns
+  `corrective: { answers, note }` and the shared `correctiveText` builds any display text.
 - **Targets** have a fixed `kind` (`equipment` | `area` | `component`); only areas contain others
   (`parentId`), and a component (walls, floor) must sit in one. Component names are unique per area,
   everything else per location (`isTargetNameTaken`); occurrences and records snapshot the item's

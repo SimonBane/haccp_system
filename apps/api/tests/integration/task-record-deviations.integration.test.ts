@@ -103,16 +103,16 @@ describe("Task record deviations", () => {
     const response = await write("POST", `occurrences/${occurrenceId}/record`, {
       values: { [FRIDGE_FIELD_ID]: 12 },
       correctiveAnswerIds: ["a_manager", "a_moved"],
-      correctiveAction: "Door was open",
+      correctiveNote: "Door was open",
     });
 
     expect(response.status).toBe(201);
     const record = taskRecordResponseSchema.parse(await response.json());
-    expect(record.correctiveAction).toBe(
-      "Moved product, Notified manager, Door was open",
-    );
     expect(record.corrective).toEqual({
-      answerIds: ["a_moved", "a_manager"],
+      answers: [
+        { id: "a_moved", label: "Moved product" },
+        { id: "a_manager", label: "Notified manager" },
+      ],
       note: "Door was open",
     });
 
@@ -185,7 +185,10 @@ describe("Task record deviations", () => {
     ];
     expect(
       items.find((item) => item.occurrenceId === occurrenceId)?.corrective,
-    ).toEqual({ answerIds: ["a_moved"], note: null });
+    ).toEqual({
+      answers: [{ id: "a_moved", label: "Moved product" }],
+      note: null,
+    });
   });
 
   it("rejects an answer the record's form version does not have", async () => {

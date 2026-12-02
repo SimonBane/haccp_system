@@ -1,4 +1,5 @@
 import type {
+  CorrectiveAnswer,
   RecordCorrective,
   RecordResult,
   TargetArea,
@@ -64,11 +65,11 @@ function areaOf(
 function toCorrective(row: {
   deviationId: string | null;
   correctiveNote: string | null;
-  correctiveAnswerIds: string[] | null;
+  correctiveAnswers: CorrectiveAnswer[] | null;
 }): RecordCorrective | null {
   return row.deviationId === null
     ? null
-    : { answerIds: row.correctiveAnswerIds ?? [], note: row.correctiveNote };
+    : { answers: row.correctiveAnswers ?? [], note: row.correctiveNote };
 }
 
 export function toTodayTaskItem(
@@ -94,7 +95,6 @@ export function toTodayTaskItem(
       ? {
           result: row.result as RecordResult,
           values: row.values,
-          correctiveAction: row.correctiveAction,
       corrective: toCorrective(row),
         }
       : null;
@@ -143,7 +143,6 @@ export function toTodayEntryItem(row: OnDemandEntryRow): TodayTaskItem {
     answers: {
       result: row.result as RecordResult,
       values: row.values,
-      correctiveAction: row.correctiveAction,
       corrective: toCorrective(row),
     },
   });

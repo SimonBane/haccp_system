@@ -334,12 +334,23 @@ export type ResolvedCorrective = {
   /** The chosen answers in the form's own order. */
   answers: CorrectiveAnswer[];
   note: string | null;
-  /** Answers then note, as one line for a record's `correctiveAction`. */
-  text: string | null;
   issue: CorrectiveIssue | null;
 };
 
 const CORRECTIVE_TEXT_DELIMITER = ", ";
+
+/** Answers then note on one line, for display only: the parts stay apart in storage and over the API. */
+export function correctiveText(
+  corrective: {
+    answers: readonly { label: string }[];
+    note: string | null;
+  } | null,
+): string | null {
+  if (corrective === null) return null;
+  const parts = corrective.answers.map((answer) => answer.label);
+  if (corrective.note !== null) parts.push(corrective.note);
+  return parts.length > 0 ? parts.join(CORRECTIVE_TEXT_DELIMITER) : null;
+}
 
 /** Checks what was recorded about a failed check against the form's own corrective settings. */
 export function resolveCorrective(
@@ -367,13 +378,5 @@ export function resolveCorrective(
     issue = "required";
   }
 
-  const parts = answers.map((answer) => answer.label);
-  if (note !== null) parts.push(note);
-
-  return {
-    answers,
-    note,
-    text: parts.length > 0 ? parts.join(CORRECTIVE_TEXT_DELIMITER) : null,
-    issue,
-  };
+  return { answers, note, issue };
 }

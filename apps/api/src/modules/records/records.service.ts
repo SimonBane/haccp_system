@@ -4,9 +4,12 @@ import {
   RECORDS_DEFAULT_SORT,
   RECORDS_PRINT_MAX_ROWS,
   RECORDS_REPORT_STATUS,
+  RECORD_RESULT,
   isValidTimeZone,
   validateRecordsDateRange,
   zonedDateString,
+  type RecordCorrective,
+  type RecordItem,
   type RecordsFilterOptionsResponse,
   type RecordsJournalsResponse,
   type RecordsJournalSummary,
@@ -25,7 +28,7 @@ import {
 } from "../../core/errors/app-errors.js";
 import { toFormVersionSummaryMap } from "../forms/form.mapper.js";
 import { formRepository } from "../forms/form.repository.js";
-import { toRecordItem } from "./records.mapper.js";
+import { toCorrectivesByRecord, toRecordItem } from "./records.mapper.js";
 import {
   recordsRepository,
   type RecordRow,
@@ -160,6 +163,31 @@ function assertCompleteReport(rows: RecordRow[], total: number): void {
   }
 }
 
+/** Only a failing record has a deviation, so the lookup is skipped for a page without one. */
+async function toRecordItems(
+  db: DbClient,
+  rows: RecordRow[],
+): Promise<RecordItem[]> {
+  const failingIds = rows.flatMap((row) =>
+    row.recordId !== null && row.recordResult === RECORD_RESULT.FAIL
+      ? [row.recordId]
+      : [],
+  );
+  const correctives =
+    failingIds.length === 0
+      ? new Map<string, RecordCorrective>()
+      : toCorrectivesByRecord(
+          await recordsRepository.findCorrectivesByRecordIds(db, failingIds),
+        );
+
+  return rows.map((row) =>
+    toRecordItem(
+      row,
+      row.recordId === null ? null : (correctives.get(row.recordId) ?? null),
+    ),
+  );
+}
+
 async function formVersionsFor(db: DbClient, rows: RecordRow[]) {
   return toFormVersionSummaryMap(
     await formRepository.findVersionSummariesByIds(db, [
@@ -261,11 +289,12 @@ export const recordsService = {
       }),
     ]);
 
-    return {
-      items: rows.map(toRecordItem),
-      total,
-      formVersions: await formVersionsFor(db, rows),
-    };
+    const [items, formVersions] = await Promise.all([
+      toRecordItems(db, rows),
+      formVersionsFor(db, rows),
+    ]);
+
+    return { items, total, formVersions };
   },
 
   /** The checks the print dialog offers for a period, under the same filters as the grid. */
@@ -354,7 +383,7 @@ export const recordsService = {
           status: RECORDS_REPORT_STATUS.OK,
           generatedAt,
           total,
-          items: rows.map(toRecordItem),
+          items: await toRecordItems(tx, rows),
           formVersions: await formVersionsFor(tx, rows),
         };
       },

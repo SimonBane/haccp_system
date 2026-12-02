@@ -13,6 +13,7 @@ import {
 } from "./grid.js";
 import { recordValuesSchema } from "../lib/form-answers.js";
 import {
+  correctiveAnswerSchema,
   FORM_CATEGORY_VALUES,
   formCategorySchema,
   formVersionSummaryMapSchema,
@@ -343,6 +344,14 @@ export type RecordsReportSearchParams = z.infer<
   typeof recordsReportSearchParamsSchema
 >;
 
+/** What was done about a failed check: the form's own answers as worded then, and the note. */
+export const recordCorrectiveSchema = z.object({
+  answers: z.array(correctiveAnswerSchema),
+  note: z.string().nullable(),
+});
+
+export type RecordCorrective = z.infer<typeof recordCorrectiveSchema>;
+
 export const recordDetailSchema = z.object({
   recordId: z.uuid(),
   createdAt: z.iso.datetime(),
@@ -352,7 +361,8 @@ export const recordDetailSchema = z.object({
   voidedAt: z.iso.datetime().nullable(),
   voidedBy: userSummarySchema.nullable(),
   values: recordValuesSchema,
-  correctiveAction: z.string().nullable(),
+  /** Null unless the record fails. */
+  corrective: recordCorrectiveSchema.nullable(),
 });
 
 export type RecordDetail = z.infer<typeof recordDetailSchema>;

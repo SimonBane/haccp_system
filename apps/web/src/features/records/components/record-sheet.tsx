@@ -6,6 +6,7 @@ import {
   type FormVersionSummary,
   type RecordItem,
   checkTargetLabel,
+  correctiveText,
 } from "@haccp/shared";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -161,7 +162,7 @@ function RecordBody({
       : item.displayState === RECORD_DISPLAY_STATE.OPEN
         ? t("openNote")
         : null;
-  const correctiveAction = item.record?.correctiveAction ?? null;
+  const correctiveAction = correctiveText(item.record?.corrective ?? null);
   const history = recordHistory(item);
 
   const facts: [string, string][] = [

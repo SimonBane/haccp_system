@@ -31,14 +31,14 @@ describe("taskRecordInputSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("trims a corrective action", () => {
+  it("trims a corrective note", () => {
     const result = taskRecordInputSchema.safeParse({
       values: {},
-      correctiveAction: "  Moved stock  ",
+      correctiveNote: "  Moved stock  ",
     });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.correctiveAction).toBe("Moved stock");
+      expect(result.data.correctiveNote).toBe("Moved stock");
     }
   });
 });

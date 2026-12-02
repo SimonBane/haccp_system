@@ -2,23 +2,30 @@ import { describe, expect, it } from "vitest";
 import { correctiveFields, savedCorrective } from "./corrective-action";
 
 describe("savedCorrective", () => {
-  it("returns the answers and note as they were entered", () => {
+  it("returns the answers by id and the note as they were entered", () => {
     expect(
       savedCorrective({
-        correctiveAction: "Moved product, Door was open",
-        corrective: { answerIds: ["a_moved"], note: "Door was open" },
+        corrective: {
+          answers: [{ id: "a_moved", label: "Moved product" }],
+          note: "Door was open",
+        },
       }),
     ).toEqual({ answerIds: ["a_moved"], note: "Door was open" });
   });
 
-  it("returns an older record's text as the note", () => {
+  it("returns an empty note when only answers were picked", () => {
     expect(
-      savedCorrective({ correctiveAction: "Moved product", corrective: null }),
-    ).toEqual({ answerIds: [], note: "Moved product" });
+      savedCorrective({
+        corrective: {
+          answers: [{ id: "a_moved", label: "Moved product" }],
+          note: null,
+        },
+      }),
+    ).toEqual({ answerIds: ["a_moved"], note: "" });
   });
 
   it("returns nothing for a record with no corrective action", () => {
-    expect(savedCorrective({ correctiveAction: null })).toBeNull();
+    expect(savedCorrective({ corrective: null })).toBeNull();
   });
 });
 
@@ -27,7 +34,7 @@ describe("correctiveFields", () => {
     expect(
       correctiveFields({ answerIds: ["a_moved"], note: "  Door seal torn " }),
     ).toEqual({
-      correctiveAction: "Door seal torn",
+      correctiveNote: "Door seal torn",
       correctiveAnswerIds: ["a_moved"],
     });
   });
@@ -35,7 +42,7 @@ describe("correctiveFields", () => {
   it("sends nothing for a passing check or an empty answer", () => {
     expect(correctiveFields(undefined)).toEqual({});
     expect(correctiveFields({ answerIds: [], note: "  " })).toEqual({
-      correctiveAction: undefined,
+      correctiveNote: undefined,
       correctiveAnswerIds: undefined,
     });
   });

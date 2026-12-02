@@ -110,10 +110,9 @@ describe("toTodayTaskItem", () => {
       voidedAt: null,
       result: null,
       values: null,
-      correctiveAction: null,
       deviationId: null,
       correctiveNote: null,
-      correctiveAnswerIds: null,
+      correctiveAnswers: null,
       ...overrides,
     };
   }
@@ -126,18 +125,18 @@ describe("toTodayTaskItem", () => {
         recordedByUserId: "00000000-0000-4000-8000-0000000000d1",
         result: "fail",
         values: {},
-        correctiveAction: "Moved product, Door was open",
         deviationId: "00000000-0000-4000-8000-0000000000e9",
         correctiveNote: "Door was open",
-        correctiveAnswerIds: ["a_moved"],
+        correctiveAnswers: [{ id: "a_moved", label: "Moved product" }],
       }),
       NOW,
     );
 
     expect(item.corrective).toEqual({
-      answerIds: ["a_moved"],
+      answers: [{ id: "a_moved", label: "Moved product" }],
       note: "Door was open",
     });
+    expect(item).not.toHaveProperty("correctiveAction");
     expect(toTodayTaskItem(occurrenceRow(), NOW).corrective).toBeNull();
   });
 
@@ -234,7 +233,6 @@ describe("toTodayTaskItem", () => {
           fails: false,
         },
       },
-      correctiveAction: null,
     });
 
     const item = toTodayTaskItem(row, NOW);
@@ -272,7 +270,6 @@ describe("toTodayTaskItem", () => {
           fails: false,
         },
       },
-      correctiveAction: null,
     });
 
     const item = toTodayTaskItem(row, NOW);
@@ -307,10 +304,9 @@ describe("toTodayEntryItem", () => {
       recordedByLastName: null,
       result: "pass",
       values: {},
-      correctiveAction: null,
       deviationId: null,
       correctiveNote: null,
-      correctiveAnswerIds: null,
+      correctiveAnswers: null,
     });
 
     expect(item).toMatchObject({

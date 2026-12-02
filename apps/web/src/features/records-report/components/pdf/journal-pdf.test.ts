@@ -71,7 +71,8 @@ function reading(entryDate: string, value: number): RecordItem {
           fails: value > 7,
         },
       },
-      correctiveAction: value > 7 ? "Стоката е преместена" : null,
+      corrective:
+        value > 7 ? { answers: [], note: "Стоката е преместена" } : null,
     },
   } as RecordItem;
 }
@@ -126,7 +127,7 @@ function cleaned(
       values: {
         disinfected: { type: "choice", value: ["yes"], fails: false },
       },
-      correctiveAction: null,
+      corrective: null,
     },
   } as RecordItem;
 }

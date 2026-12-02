@@ -176,7 +176,7 @@ export function recordHistory(item: RecordItem): RecordEvent[] {
     events.push({ kind: RECORD_EVENT.RECORDED, at: record.recordedAt, actor: record.recordedBy, timing });
   }
 
-  if (record.correctiveAction) {
+  if (record.corrective) {
     events.push({ kind: RECORD_EVENT.CORRECTIVE_ACTION, at: record.recordedAt, actor: record.recordedBy, timing: null });
   }
 
@@ -226,7 +226,7 @@ export function recordCaption(item: RecordItem): RecordCaption | null {
   if (
     item.displayState === RECORD_DISPLAY_STATE.SUBMITTED &&
     item.result === RECORD_RESULT.FAIL &&
-    item.record?.correctiveAction
+    item.record?.corrective
   ) {
     return { kind: RECORD_CAPTION.CORRECTIVE_ACTION };
   }

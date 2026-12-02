@@ -61,7 +61,7 @@ function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
     completedBy: null,
     result: null,
     values: null,
-    correctiveAction: null,
+    corrective: null,
     ...overrides,
   };
 }

@@ -305,6 +305,47 @@ describe("repository dispatch", () => {
       listAt("2026-08-23T09:00:00.000Z", query({ page: "9", pageSize: "25" })),
     ).resolves.toEqual({ items: [], total: 18, formVersions: {} });
   });
+
+  it("loads what was done about the page's failing records in one query", async () => {
+    const recordId = "99999999-9999-4999-8999-999999999999";
+    const failing: RecordRow = {
+      ...row("00000000-0000-4000-8000-000000000002"),
+      recordId,
+      recordCreatedAt: new Date("2026-08-23T05:00:00.000Z"),
+      recordedAt: new Date("2026-08-23T05:00:00.000Z"),
+      recordResult: "fail",
+      values: {},
+    };
+    vi.spyOn(recordsRepository, "findPage").mockResolvedValue([
+      row("00000000-0000-4000-8000-000000000001"),
+      failing,
+    ]);
+    vi.spyOn(recordsRepository, "countPage").mockResolvedValue(2);
+    const findCorrectives = vi
+      .spyOn(recordsRepository, "findCorrectivesByRecordIds")
+      .mockResolvedValue([
+        { taskRecordId: recordId, note: "Door was open", answerId: "a_moved", label: "Moved product" },
+      ]);
+
+    const page = await listAt("2026-08-23T09:00:00.000Z");
+
+    expect(findCorrectives).toHaveBeenCalledTimes(1);
+    expect(findCorrectives).toHaveBeenCalledWith(db, [recordId]);
+    expect(page.items.map((item) => item.record?.corrective ?? null)).toEqual([
+      null,
+      { answers: [{ id: "a_moved", label: "Moved product" }], note: "Door was open" },
+    ]);
+  });
+
+  it("does not look for correctives when nothing on the page fails", async () => {
+    vi.spyOn(recordsRepository, "findPage").mockResolvedValue(rows(3));
+    vi.spyOn(recordsRepository, "countPage").mockResolvedValue(3);
+    const findCorrectives = vi.spyOn(recordsRepository, "findCorrectivesByRecordIds");
+
+    await listAt("2026-08-23T09:00:00.000Z");
+
+    expect(findCorrectives).not.toHaveBeenCalled();
+  });
 });
 
 function reportQuery(
@@ -350,7 +391,6 @@ function row(occurrenceId: string): RecordRow {
     voidedByLastName: null,
     recordResult: null,
     values: null,
-    correctiveAction: null,
   };
 }
 
