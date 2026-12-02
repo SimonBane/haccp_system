@@ -38,6 +38,7 @@ const USER_ID = "00000000-0000-4000-8000-0000000000d1";
 const VERSION_ID = "00000000-0000-4000-8000-0000000000e1";
 const TARGET_ID = "00000000-0000-4000-8000-0000000000f1";
 const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000a2";
+const AREA_ID = "00000000-0000-4000-8000-0000000000a3";
 const TZ = "Europe/Sofia";
 // 15:00 in Sofia (UTC+3).
 const NOW = new Date("2026-08-19T12:00:00Z");
@@ -333,6 +334,25 @@ describe("create", () => {
       "tx",
       RECORD_ID,
       [],
+    );
+  });
+
+
+  it("copies the occurrence's room onto the record", async () => {
+    taskRecordRepository.findOccurrenceForRecording.mockResolvedValue(
+      makeOccurrence({ targetAreaId: AREA_ID, targetAreaName: "Cold store" }),
+    );
+
+    await taskRecordService.create(fakeDb(), SCOPE, {
+      values: { temperature: 3 },
+    });
+
+    expect(taskRecordRepository.insertRecord).toHaveBeenCalledWith(
+      "tx",
+      expect.objectContaining({
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold store",
+      }),
     );
   });
 
@@ -685,7 +705,29 @@ describe("createOnDemand", () => {
     targetRepository.findActiveItem.mockResolvedValue({
       targetId: TARGET_ID,
       targetName: "Blast chiller",
+      targetAreaId: null,
+      targetAreaName: null,
     });
+  });
+
+  it("snapshots the room the item stands in", async () => {
+    formRepository.findActiveWithLatestVersion.mockResolvedValue(makeForm());
+    targetRepository.findActiveItem.mockResolvedValue({
+      targetId: TARGET_ID,
+      targetName: "Blast chiller",
+      targetAreaId: AREA_ID,
+      targetAreaName: "Cold store",
+    });
+
+    await taskRecordService.createOnDemand(fakeDb(), ON_DEMAND_SCOPE, input());
+
+    expect(taskRecordRepository.insertRecord).toHaveBeenCalledWith(
+      "tx",
+      expect.objectContaining({
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold store",
+      }),
+    );
   });
 
   it("stores a record with no task or occurrence, judged by the form's own limits", async () => {

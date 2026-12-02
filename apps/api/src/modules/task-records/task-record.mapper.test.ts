@@ -21,6 +21,8 @@ function makeRecord(overrides: Partial<TaskRecord> = {}): TaskRecord {
     formVersionId: VERSION_ID,
     targetId: null,
     targetName: null,
+    targetAreaId: null,
+    targetAreaName: null,
     resolvedLimits: {},
     entryDate: "2026-08-19",
     entryTime: "08:00",

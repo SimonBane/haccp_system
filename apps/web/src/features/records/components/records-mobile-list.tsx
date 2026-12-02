@@ -1,10 +1,20 @@
 "use client";
 
 import type { RecordItem } from "@haccp/shared";
+import { ChevronDownIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { RecordFormat } from "@/features/records/hooks/use-record-format";
+import {
+  foldRecordsByRoom,
+  recordNameInRoom,
+  roomExceptions,
+  roomOutcome,
+  toggleRoom,
+  type RecordsRoom,
+} from "@/features/records/lib/record-rooms";
 import {
   groupRecordsByDay,
   recordCaption,
@@ -30,6 +40,7 @@ export function RecordsMobileList({
   onOpen,
 }: RecordsMobileListProps) {
   const t = useTranslations("RecordsPage");
+  const [openRooms, setOpenRooms] = useState<ReadonlySet<string>>(new Set());
 
   return (
     <div className="flex flex-col gap-4">
@@ -53,11 +64,29 @@ export function RecordsMobileList({
               </span>
             </div>
             <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
-              {day.items.map((item) => (
-                <li key={item.id}>
-                  <MobileRow item={item} format={format} onOpen={onOpen} />
-                </li>
-              ))}
+              {foldRecordsByRoom(day.items, format.foldsByRoom).map((row) =>
+                row.kind === "room" ? (
+                  <li key={row.room.key}>
+                    <MobileRoom
+                      room={row.room}
+                      expanded={openRooms.has(row.room.key)}
+                      format={format}
+                      onOpen={onOpen}
+                      onToggle={() =>
+                        setOpenRooms((open) => toggleRoom(open, row.room.key))
+                      }
+                    />
+                  </li>
+                ) : (
+                  <li key={row.item.id}>
+                    <MobileRow
+                      item={row.item}
+                      format={format}
+                      onOpen={onOpen}
+                    />
+                  </li>
+                ),
+              )}
             </ul>
           </section>
         );
@@ -66,17 +95,101 @@ export function RecordsMobileList({
   );
 }
 
+// Button wraps its children in a span; it is the row's real layout box.
+const ROW_CLASS =
+  "h-auto min-h-16 w-full justify-start rounded-none px-3.5 py-3 text-left font-normal whitespace-normal [&>span]:w-full [&>span]:items-start [&>span]:gap-3";
+
+function MobileRoom({
+  room,
+  expanded,
+  format,
+  onOpen,
+  onToggle,
+}: {
+  room: RecordsRoom;
+  expanded: boolean;
+  format: RecordFormat;
+  onOpen: (item: RecordItem) => void;
+  onToggle: () => void;
+}) {
+  const t = useTranslations("RecordsPage");
+  const outcome = roomOutcome(room);
+  const status = t(`outcome.${outcome}`);
+  const exceptions = roomExceptions(room);
+  const count = t("day.checks", { count: room.items.length });
+  const nameOf = (item: RecordItem) =>
+    recordNameInRoom(item, room.area) ?? t("room.wholeRoom");
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        data-row-key={room.key}
+        aria-expanded={expanded}
+        aria-label={`${room.area.name}, ${room.title}, ${count}, ${room.entryTime}, ${status}`}
+        onClick={onToggle}
+        className={ROW_CLASS}
+      >
+        <span className="w-10 flex-none font-medium tabular-nums">
+          {room.entryTime}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-medium">{room.area.name}</span>
+          <span className="text-xs text-muted-foreground">
+            {room.title} · {count}
+          </span>
+          {exceptions.length > 0 ? (
+            <span className="text-xs text-muted-foreground">
+              {exceptions.map(nameOf).join(", ")}
+            </span>
+          ) : null}
+        </span>
+        <span className="flex flex-none flex-col items-end gap-1 text-right">
+          <Badge variant={RECORD_OUTCOME_VARIANT[outcome]}>{status}</Badge>
+          <ChevronDownIcon
+            className={cn(
+              "size-4 text-muted-foreground transition-transform",
+              expanded && "rotate-180",
+            )}
+          />
+        </span>
+      </Button>
+      {expanded ? (
+        <ul className="flex flex-col divide-y border-t bg-muted/30">
+          {room.items.map((item) => (
+            <li key={item.id}>
+              <MobileRow
+                item={item}
+                format={format}
+                onOpen={onOpen}
+                nameInRoom={nameOf(item)}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
 function MobileRow({
   item,
   format,
   onOpen,
+  nameInRoom,
 }: {
   item: RecordItem;
   format: RecordFormat;
   onOpen: (item: RecordItem) => void;
+  /** Set under an open room, which already shows the time and the check. */
+  nameInRoom?: string;
 }) {
   const t = useTranslations("RecordsPage");
-  const heading = format.heading(item);
+  const heading =
+    nameInRoom === undefined
+      ? format.heading(item)
+      : { primary: nameInRoom, secondary: null };
   const outcome = recordOutcome(item);
   const short = format.short(item);
   const caption = captionText(recordCaption(item), format, t);
@@ -88,18 +201,21 @@ function MobileRow({
       variant="ghost"
       data-row-key={item.id}
       onClick={() => onOpen(item)}
-      aria-label={`${heading.primary}, ${heading.secondary}, ${item.entryTime}, ${status}`}
-      // Button wraps its children in a span; it is the row's real layout box.
-      className="h-auto min-h-16 w-full justify-start rounded-none px-3.5 py-3 text-left font-normal whitespace-normal [&>span]:w-full [&>span]:items-start [&>span]:gap-3"
+      aria-label={[heading.primary, heading.secondary, item.entryTime, status]
+        .filter(Boolean)
+        .join(", ")}
+      className={cn(ROW_CLASS, nameInRoom !== undefined && "min-h-12")}
     >
       <span className="w-10 flex-none font-medium tabular-nums">
-        {item.entryTime}
+        {nameInRoom === undefined ? item.entryTime : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{heading.primary}</span>
-        <span className="text-xs text-muted-foreground">
-          {heading.secondary}
-        </span>
+        {heading.secondary ? (
+          <span className="text-xs text-muted-foreground">
+            {heading.secondary}
+          </span>
+        ) : null}
         {caption ? (
           <span className="text-xs text-muted-foreground">{caption}</span>
         ) : null}

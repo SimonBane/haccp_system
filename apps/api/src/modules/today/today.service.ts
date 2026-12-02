@@ -71,7 +71,11 @@ export const todayService = {
       },
       onDemand: {
         forms: onDemandForms,
-        items,
+        items: items.map(({ targetId, targetName, limits }) => ({
+          targetId,
+          targetName,
+          limits,
+        })),
         entries: entryRows.map(toTodayEntryItem),
       },
     };

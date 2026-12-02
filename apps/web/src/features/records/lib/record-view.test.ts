@@ -40,6 +40,7 @@ function recordItem(overrides: Partial<RecordItem> = {}): RecordItem {
     category: "temperature",
     targetId: "33333333-3333-4333-8333-333333333333",
     targetName: "Walk-in fridge",
+    area: null,
     resolvedLimits: { temp: { min: 0, max: 4 } },
     displayState: RECORD_DISPLAY_STATE.SUBMITTED,
     recordState: RECORD_ENTRY_STATE.SUBMITTED,

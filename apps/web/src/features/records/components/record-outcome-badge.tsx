@@ -17,9 +17,8 @@ const OUTCOME_ICON: Partial<Record<RecordOutcome, typeof CheckIcon>> = {
   [RECORD_OUTCOME.MISSED]: TriangleAlertIcon,
 };
 
-export function RecordOutcomeBadge({ item }: { item: RecordItem }) {
+export function OutcomeBadge({ outcome }: { outcome: RecordOutcome }) {
   const t = useTranslations("RecordsPage.outcome");
-  const outcome = recordOutcome(item);
   const Icon = OUTCOME_ICON[outcome];
 
   return (
@@ -28,4 +27,8 @@ export function RecordOutcomeBadge({ item }: { item: RecordItem }) {
       {t(outcome)}
     </Badge>
   );
+}
+
+export function RecordOutcomeBadge({ item }: { item: RecordItem }) {
+  return <OutcomeBadge outcome={recordOutcome(item)} />;
 }

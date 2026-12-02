@@ -92,6 +92,7 @@ describe("Records list (GET)", () => {
     templateId?: string;
     formVersionId?: string;
     target?: { id: string; name: string } | null;
+    area?: { id: string; name: string };
   }): Promise<string> {
     const locationId = overrides.locationId ?? org.locations.main.id;
     const occurrenceDate = overrides.occurrenceDate ?? daysAgo(1);
@@ -134,6 +135,8 @@ describe("Records list (GET)", () => {
             : org.forms.cleaning.versionId),
         targetId: target?.id ?? null,
         targetName: target?.name ?? null,
+        targetAreaId: overrides.area?.id ?? null,
+        targetAreaName: overrides.area?.name ?? null,
         resolvedLimits: isTemperature
           ? { [FRIDGE_FIELD_ID]: { min: 0, max: 5 } }
           : {},
@@ -679,6 +682,52 @@ describe("Records list (GET)", () => {
       expect(
         titles(await listRecords({ sortBy: "title", sortOrder: "desc" })),
       ).toEqual(["Gamma", "Beta", "Alpha"]);
+    });
+  });
+
+  describe("rooms", () => {
+    it("lists one check's rows room by room and returns each row's room, recorded or not", async () => {
+      const cutting = await insertTarget({ kind: "area", name: "Cutting room" });
+      const storage = await insertTarget({ kind: "area", name: "Storage" });
+      const surfaces: [{ id: string; name: string }, string][] = [
+        [storage, "Floor"],
+        [cutting, "Walls"],
+        [storage, "Walls"],
+        [cutting, "Floor"],
+      ];
+
+      let recordedId = "";
+      for (const [area, name] of surfaces) {
+        const surface = await insertTarget({
+          kind: "component",
+          name,
+          parentId: area.id,
+        });
+        recordedId = await insertOccurrence({
+          type: "cleaning",
+          scheduledTime: "12:00",
+          target: { id: surface.id, name: `${area.name} › ${name}` },
+          area,
+        });
+      }
+      await insertRecord(recordedId, { recordedAt: yesterdayAt("12:05") });
+      await insertOccurrence({ type: "cleaning", scheduledTime: "12:00" });
+
+      const page = await listRecords();
+
+      expect(
+        page.items.map((item) => [item.targetName, item.area?.name ?? null]),
+      ).toEqual([
+        ["Cutting room › Floor", "Cutting room"],
+        ["Cutting room › Walls", "Cutting room"],
+        ["Storage › Floor", "Storage"],
+        ["Storage › Walls", "Storage"],
+        [null, null],
+      ]);
+      expect(find(page, recordedId)).toMatchObject({
+        recordState: "submitted",
+        area: { id: cutting.id, name: "Cutting room" },
+      });
     });
   });
 

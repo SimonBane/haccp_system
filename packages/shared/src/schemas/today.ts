@@ -15,7 +15,12 @@ import {
   TASK_TEMPLATE_ALL_WEEKDAYS,
 } from "./task-template.js";
 import { RECORD_KIND, recordKindSchema } from "./records.js";
-import { targetKindSchema, type TargetKind } from "./target.js";
+import {
+  targetAreaSchema,
+  targetKindSchema,
+  type TargetArea,
+  type TargetKind,
+} from "./target.js";
 import { recordCorrectiveSchema, type RecordCorrective } from "./task-record.js";
 import { userSummarySchema } from "./user.js";
 
@@ -52,13 +57,6 @@ export const todayDateQuerySchema = z.object({
 
 export type TodayDateQuery = z.infer<typeof todayDateQuerySchema>;
 
-export const todayAreaSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-});
-
-export type TodayArea = z.infer<typeof todayAreaSchema>;
-
 export const todayTaskItemSchema = z.object({
   kind: recordKindSchema,
   /** Null for an on-demand entry, which has no scheduled occurrence. */
@@ -73,7 +71,7 @@ export const todayTaskItemSchema = z.object({
   targetName: z.string().nullable(),
   targetKind: targetKindSchema.nullable(),
   /** The room the check belongs to: the area itself, or the one holding the component or equipment; null when standalone. */
-  area: todayAreaSchema.nullable(),
+  area: targetAreaSchema.nullable(),
   resolvedLimits: resolvedLimitsSchema,
   scheduledTime: scheduledTimeSchema,
   timeSlot: taskTemplateTimeSlotSchema,
@@ -212,7 +210,7 @@ export function buildTodayTaskItemFromOccurrence(params: {
   targetId: string | null;
   targetName: string | null;
   targetKind?: TargetKind | null;
-  area?: TodayArea | null;
+  area?: TargetArea | null;
   resolvedLimits: TodayTaskItem["resolvedLimits"];
   scheduledTime: TodayTaskItem["scheduledTime"];
   date: TodayTaskItem["date"];
@@ -268,7 +266,7 @@ export function buildTodayEntryItem(params: {
   targetId: string | null;
   targetName: string | null;
   targetKind?: TargetKind | null;
-  area?: TodayArea | null;
+  area?: TargetArea | null;
   resolvedLimits: TodayTaskItem["resolvedLimits"];
   entryDate: TodayTaskItem["date"];
   entryTime: TodayTaskItem["scheduledTime"];

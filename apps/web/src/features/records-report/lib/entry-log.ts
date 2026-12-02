@@ -37,6 +37,8 @@ export type EntryLogRow = {
   date: string;
   time: string;
   targetName: string | null;
+  /** The room the row was checked in, as snapshotted on it. */
+  areaName: string | null;
   status: ReportStatus;
   late: boolean;
   onDemand: boolean;
@@ -196,6 +198,7 @@ export function toEntryLog(
       date: formatOccurrenceDate(item.entryDate),
       time: item.entryTime,
       targetName: item.targetName,
+      areaName: item.area?.name ?? null,
       status: reportStatus(item),
       late:
         showsTiming(item.displayState, item.timing) &&

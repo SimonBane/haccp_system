@@ -97,6 +97,8 @@ export type RecordRow = {
   category: string;
   targetId: string | null;
   targetName: string | null;
+  targetAreaId: string | null;
+  targetAreaName: string | null;
   resolvedLimits: ResolvedLimits;
   recordId: string | null;
   recordCreatedAt: Date | null;
@@ -122,6 +124,8 @@ const COLUMN = {
   entryDate: "row_entry_date",
   entryTime: "row_entry_time",
   title: "row_title",
+  targetName: "row_target_name",
+  targetAreaName: "row_target_area_name",
 } as const;
 
 /** Rows that are records: every record in range is audit evidence, whether or not it fulfils an occurrence. */
@@ -381,18 +385,25 @@ function orderByTerms(sortBy: RecordsSortField, sortOrder: SortOrder): SQL[] {
   const direction = sortOrder === "desc" ? sql`desc` : sql`asc`;
   const asc = sql`asc`;
 
+  // Room then item keeps a check's rows adjacent, so the page can fold them into one row per room.
+  const withinCheck: [string, SQL][] = [
+    [COLUMN.targetAreaName, asc],
+    [COLUMN.targetName, asc],
+    [COLUMN.rowId, asc],
+  ];
   const terms: [string, SQL][] =
     sortBy === "title"
       ? [
           [COLUMN.title, direction],
           [COLUMN.entryDate, asc],
           [COLUMN.entryTime, asc],
-          [COLUMN.rowId, asc],
+          ...withinCheck,
         ]
       : [
           [COLUMN.entryDate, direction],
           [COLUMN.entryTime, direction],
-          [COLUMN.rowId, asc],
+          [COLUMN.title, asc],
+          ...withinCheck,
         ];
 
   return terms.map(([name, dir]) => sql`${column(name)} ${dir}`);
@@ -417,7 +428,13 @@ function selectRecords(db: DbClient, where: SQL) {
       formVersionId: taskRecords.formVersionId,
       category: forms.category,
       targetId: taskRecords.targetId,
-      targetName: taskRecords.targetName,
+      targetName: sql<string | null>`${taskRecords.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetAreaId: taskRecords.targetAreaId,
+      targetAreaName: sql<string | null>`${taskRecords.targetAreaName}`.as(
+        COLUMN.targetAreaName,
+      ),
       resolvedLimits: taskRecords.resolvedLimits,
       recordId: sql<string | null>`${taskRecords.id}`,
       recordCreatedAt: nullableTimestamp(taskRecords.createdAt),
@@ -471,7 +488,13 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       formVersionId: taskOccurrences.formVersionId,
       category: forms.category,
       targetId: taskOccurrences.targetId,
-      targetName: taskOccurrences.targetName,
+      targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetAreaId: taskOccurrences.targetAreaId,
+      targetAreaName: sql<
+        string | null
+      >`${taskOccurrences.targetAreaName}`.as(COLUMN.targetAreaName),
       resolvedLimits: taskOccurrences.resolvedLimits,
       recordId: sql<string | null>`null::uuid`,
       recordCreatedAt: sql<Date | null>`null::timestamptz`,
@@ -729,7 +752,7 @@ export const recordsRepository = {
   ): Promise<RecordsFilterOptionRow[]> {
     const rows = await db
       .select({
-        id: targets.id,
+        targetId: targets.id,
         archivedAt: targets.archivedAt,
         ...targetLabelColumns,
       })
@@ -740,7 +763,7 @@ export const recordsRepository = {
     return rows
       .map(withTargetLabel)
       .map((row) => ({
-        id: row.id,
+        id: row.targetId,
         name: row.targetName,
         archivedAt: row.archivedAt,
       }));

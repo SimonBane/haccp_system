@@ -331,6 +331,8 @@ function row(occurrenceId: string): RecordRow {
     category: "temperature",
     targetId: null,
     targetName: null,
+    targetAreaId: null,
+    targetAreaName: null,
     resolvedLimits: {},
     recordId: null,
     recordCreatedAt: null,

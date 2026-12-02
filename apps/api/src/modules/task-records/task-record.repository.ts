@@ -26,6 +26,8 @@ export type OccurrenceForRecording = {
   title: string;
   targetId: string | null;
   targetName: string | null;
+  targetAreaId: string | null;
+  targetAreaName: string | null;
   occurrenceDate: string;
   scheduledTime: string;
   availableAt: Date;
@@ -54,6 +56,8 @@ export const taskRecordRepository = {
         title: taskOccurrences.title,
         targetId: taskOccurrences.targetId,
         targetName: taskOccurrences.targetName,
+        targetAreaId: taskOccurrences.targetAreaId,
+        targetAreaName: taskOccurrences.targetAreaName,
         occurrenceDate: taskOccurrences.occurrenceDate,
         scheduledTime: taskOccurrences.scheduledTime,
         availableAt: taskOccurrences.availableAt,

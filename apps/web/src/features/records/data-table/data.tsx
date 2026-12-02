@@ -3,7 +3,7 @@
 import { GRID_PAGE_SIZE_OPTIONS, type RecordItem } from "@haccp/shared";
 import type { Row } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   DataTable,
   type DataTableRowGroup,
@@ -11,6 +11,13 @@ import {
 import type { DataTableFilterDefinition } from "@/components/ui/data-table/data-table-filter";
 import type { DataTableServerConfig } from "@/components/ui/data-table/server-grid/types";
 import type { RecordFormat } from "@/features/records/hooks/use-record-format";
+import {
+  expandRooms,
+  foldRecordsByRoom,
+  toggleRoom,
+  type RecordsListRow,
+  type RecordsRoom,
+} from "@/features/records/lib/record-rooms";
 import { groupRecordsByDay } from "@/features/records/lib/record-view";
 import { getRecordsColumns } from "./columns";
 
@@ -34,12 +41,24 @@ export function RecordsData({
   toolbar,
 }: RecordsDataProps) {
   const t = useTranslations("RecordsPage");
+  const [openRooms, setOpenRooms] = useState<ReadonlySet<string>>(new Set());
+
+  const rows = useMemo(
+    () => expandRooms(foldRecordsByRoom(items, format.foldsByRoom), openRooms),
+    [format, items, openRooms],
+  );
+
+  const onToggleRoom = useCallback(
+    (room: RecordsRoom) => setOpenRooms((open) => toggleRoom(open, room.key)),
+    [],
+  );
 
   const columns = useMemo(
     () =>
       getRecordsColumns({
         format,
         onOpen,
+        onToggleRoom,
         copy: {
           time: t("columns.time"),
           check: t("columns.check"),
@@ -49,10 +68,18 @@ export function RecordsData({
           details: t("columns.details"),
           noReading: t("noReading"),
           notRecorded: t("notRecorded"),
+          wholeRoom: t("room.wholeRoom"),
           viewRecord: (name, time) => t("viewRecord", { name, time }),
+          checks: (count) => t("day.checks", { count }),
+          done: (done, total) => t("checklist", { done, total }),
+          people: (count) => t("room.people", { count }),
+          more: (count) => t("room.more", { count }),
+          outcome: (outcome) => t(`outcome.${outcome}`),
+          showRoom: (name, time) => t("room.show", { name, time }),
+          hideRoom: (name, time) => t("room.hide", { name, time }),
         },
       }),
-    [format, onOpen, t],
+    [format, onOpen, onToggleRoom, t],
   );
 
   const groups = useMemo(() => {
@@ -73,14 +100,19 @@ export function RecordsData({
   }, [format, items, t]);
 
   const getRowGroup = useCallback(
-    (row: Row<RecordItem>) => groups.get(row.original.entryDate) ?? null,
+    (row: Row<RecordsListRow>) =>
+      groups.get(
+        row.original.kind === "room"
+          ? row.original.room.entryDate
+          : row.original.item.entryDate,
+      ) ?? null,
     [groups],
   );
 
   return (
     <DataTable
       columns={columns}
-      data={items}
+      data={rows}
       server={server}
       filters={filters}
       toolbar={toolbar}
@@ -91,16 +123,26 @@ export function RecordsData({
       enableRowSelection={false}
       enableColumnVisibility={false}
       truncateCellValue={false}
-      getRowId={(item) => item.id}
+      getRowId={(row) => (row.kind === "room" ? row.room.key : row.item.id)}
       getRowGroup={getRowGroup}
-      getRowClassName={(row) =>
-        row.original.id === selectedId ? "bg-muted" : undefined
-      }
+      getRowClassName={(row) => {
+        if (row.original.kind === "room") return undefined;
+        if (row.original.item.id === selectedId) return "bg-muted";
+        return row.original.room ? "bg-muted/30" : undefined;
+      }}
       emptyMessage={t("empty.rangeTitle")}
       emptyDescription={t("empty.rangeDescription")}
       noResultsMessage={t("empty.filteredTitle")}
-      onRowClick={(row) => onOpen(row.original)}
-      getRowLabel={(row) => format.heading(row.original).primary}
+      onRowClick={(row) =>
+        row.original.kind === "room"
+          ? onToggleRoom(row.original.room)
+          : onOpen(row.original.item)
+      }
+      getRowLabel={(row) =>
+        row.original.kind === "room"
+          ? row.original.room.area.name
+          : format.heading(row.original.item).primary
+      }
     />
   );
 }

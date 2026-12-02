@@ -78,6 +78,10 @@ export function toRecordItem(row: RecordRow): RecordItem {
     category: row.category as FormCategory,
     targetId: row.targetId,
     targetName: row.targetName,
+    area:
+      row.targetAreaId !== null && row.targetAreaName !== null
+        ? { id: row.targetAreaId, name: row.targetAreaName }
+        : null,
     resolvedLimits: row.resolvedLimits,
     displayState: deriveRecordDisplayState({ record, dueAt: row.dueAt }),
     recordState: deriveRecordEntryState(record),

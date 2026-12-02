@@ -12,6 +12,7 @@ const CREATOR_ID = "55555555-5555-4555-8555-555555555555";
 const RECORDER_ID = "66666666-6666-4666-8666-666666666666";
 const VOIDER_ID = "77777777-7777-4777-8777-777777777777";
 
+const AREA_ID = "99999999-9999-4999-8999-999999999999";
 const DUE_AT = new Date("2026-08-23T05:00:00.000Z");
 
 function row(overrides: Partial<RecordRow> = {}): RecordRow {
@@ -28,6 +29,8 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
+    targetAreaId: null,
+    targetAreaName: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
     recordId: null,
     recordCreatedAt: null,
@@ -97,6 +100,19 @@ describe("toRecordItem stored occurrence values", () => {
       targetName: "Fridge 1",
       resolvedLimits: { temperature: { min: 0, max: 5 } },
     });
+  });
+
+  it("returns the snapshotted room, and none for an item outside any area", () => {
+    expect(toRecordItem(row()).area).toBeNull();
+    expect(
+      toRecordItem(
+        row({
+          targetName: "Cutting room › Walls",
+          targetAreaId: AREA_ID,
+          targetAreaName: "Cutting room",
+        }),
+      ).area,
+    ).toEqual({ id: AREA_ID, name: "Cutting room" });
   });
 
   it("keeps an untargeted occurrence's target null", () => {

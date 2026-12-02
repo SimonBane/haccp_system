@@ -125,6 +125,7 @@ function item(overrides: Partial<RecordItem> = {}): RecordItem {
     category: "temperature",
     targetId: id(),
     targetName: "Хладилник 1",
+    area: null,
     resolvedLimits: { temperature: { min: 0, max: 4 } },
     displayState: "missed",
     recordState: "none",

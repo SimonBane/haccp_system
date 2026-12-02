@@ -121,6 +121,7 @@ function item(overrides: Partial<RecordItem> = {}): RecordItem {
     category: "temperature",
     targetId: CHAMBER_1,
     targetName: "Камера 1",
+    area: null,
     resolvedLimits: { temperature: { min: 0, max: 7 } },
     displayState: "missed",
     recordState: "none",
@@ -165,6 +166,8 @@ function reading(
   });
 }
 
+const HALL = { id: id(), name: "Цех" };
+
 function cleaned(targetName: string, overrides: Partial<RecordItem> = {}) {
   return item({
     formVersionId: CLEANING_V1,
@@ -172,6 +175,7 @@ function cleaned(targetName: string, overrides: Partial<RecordItem> = {}) {
     category: "cleaning",
     targetId: id(),
     targetName,
+    area: targetName.startsWith(`${HALL.name} › `) ? HALL : null,
     resolvedLimits: {},
     displayState: "submitted",
     recordState: "submitted",
@@ -385,6 +389,28 @@ describe("toReadingsGrid", () => {
 });
 
 describe("toDailyChecklist", () => {
+  it("groups by the room each row was checked in, not by how its name reads", () => {
+    const checklist = toDailyChecklist(
+      [
+        cleaned("Цех › Под"),
+        cleaned("Месомелачка", { area: HALL }),
+        cleaned("Цех", { area: HALL, targetId: HALL.id }),
+        cleaned("Линия 1 › Слайсер"),
+      ],
+      CONTEXT,
+    );
+
+    expect(
+      checklist.sheets[0]!.groups.map((group) => ({
+        area: group.area,
+        items: group.rows.map((row) => row.itemName),
+      })),
+    ).toEqual([
+      { area: null, items: ["Линия 1 › Слайсер"] },
+      { area: "Цех", items: ["Месомелачка", "Под", "Цех"] },
+    ]);
+  });
+
   it("prints one sheet per day and time, items grouped under their area", () => {
     const checklist = toDailyChecklist(
       [

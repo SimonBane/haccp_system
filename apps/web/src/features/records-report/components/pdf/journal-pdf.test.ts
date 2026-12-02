@@ -46,6 +46,7 @@ function reading(entryDate: string, value: number): RecordItem {
     category: "temperature",
     targetId: "00000000-0000-4000-8000-000000000003",
     targetName: "Камера 1",
+    area: null,
     resolvedLimits: { temperature: { min: null, max: 7 } },
     displayState: "submitted",
     recordState: "submitted",

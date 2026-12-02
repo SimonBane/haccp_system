@@ -206,21 +206,20 @@ export const targetService = {
           throw new NotFoundError("Target not found");
         }
 
-        // Occurrences copy the target's name and limits, and a component's copies its area's name, so upcoming ones are rebuilt.
-        const componentIds =
+        // Occurrences copy the target's name, limits and room, so upcoming ones are rebuilt; a nested area is its own room.
+        const roomMemberIds =
           current.name === input.name
             ? []
             : hierarchy
                 .filter(
                   (row) =>
-                    row.parentId === targetId &&
-                    row.kind === TARGET_KIND.COMPONENT,
+                    row.parentId === targetId && row.kind !== TARGET_KIND.AREA,
                 )
                 .map((row) => row.id);
         const templateIds =
           await targetRepository.findActiveTemplateIdsByTargets(tx, [
             targetId,
-            ...componentIds,
+            ...roomMemberIds,
           ]);
         await taskOccurrenceService.reconcileTemplatesAtLocation(
           tx,

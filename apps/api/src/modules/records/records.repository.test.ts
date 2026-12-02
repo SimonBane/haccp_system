@@ -363,23 +363,34 @@ describe("ordering", () => {
   }
 
   it("sorts entryAt by date then time in the requested direction", () => {
-    expect(terms("entryAt", "asc")).toEqual([
+    expect(terms("entryAt", "asc").slice(0, 2)).toEqual([
       '"row_entry_date" asc',
       '"row_entry_time" asc',
-      '"row_id" asc',
     ]);
-    expect(terms("entryAt", "desc")).toEqual([
+    expect(terms("entryAt", "desc").slice(0, 2)).toEqual([
       '"row_entry_date" desc',
       '"row_entry_time" desc',
-      '"row_id" asc',
     ]);
   });
 
   it("sorts title in the requested direction, then chronologically", () => {
-    expect(terms("title", "desc")).toEqual([
+    expect(terms("title", "desc").slice(0, 3)).toEqual([
       '"row_title" desc',
       '"row_entry_date" asc',
       '"row_entry_time" asc',
+    ]);
+  });
+
+  it("keeps one check's rows together within a time, room by room", () => {
+    expect(terms("entryAt", "desc").slice(2)).toEqual([
+      '"row_title" asc',
+      '"row_target_area_name" asc',
+      '"row_target_name" asc',
+      '"row_id" asc',
+    ]);
+    expect(terms("title", "asc").slice(3)).toEqual([
+      '"row_target_area_name" asc',
+      '"row_target_name" asc',
       '"row_id" asc',
     ]);
   });

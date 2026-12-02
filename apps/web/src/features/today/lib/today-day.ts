@@ -3,6 +3,7 @@ import {
   RECORD_RESULT,
   RECORD_STATE,
   startOfLocalDay,
+  targetNameInArea,
   zonedDateString,
   zonedTimeString,
   type FormVersionSummary,
@@ -234,8 +235,6 @@ export type CheckAreaGroup = {
   rows: CheckRow[];
 };
 
-const AREA_SEPARATOR = " › ";
-
 /** Rooms become headings; a room with one check keeps its full name on the row instead. */
 export function groupChecksByArea(
   checks: readonly TodayCheck[],
@@ -262,11 +261,7 @@ export function groupChecksByArea(
         if (check.task.targetId === area.id) {
           return { check, label: labels.wholeRoom };
         }
-        const prefix = `${area.name}${AREA_SEPARATOR}`;
-        return {
-          check,
-          label: name.startsWith(prefix) ? name.slice(prefix.length) : name,
-        };
+        return { check, label: targetNameInArea(name, area.name) };
       }),
     };
   });

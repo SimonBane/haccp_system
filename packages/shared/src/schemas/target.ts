@@ -119,16 +119,30 @@ export function targetDisplayName(
     : target.name;
 }
 
-/** Records keep only the display name they were snapshotted with, so the area is read back from it. */
-export function splitTargetDisplayName(displayName: string): {
-  area: string | null;
-  name: string;
-} {
-  const at = displayName.indexOf(AREA_SEPARATOR);
-  return at === -1
-    ? { area: null, name: displayName }
-    : {
-        area: displayName.slice(0, at),
-        name: displayName.slice(at + AREA_SEPARATOR.length),
-      };
+export const targetAreaSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+});
+
+export type TargetArea = z.infer<typeof targetAreaSchema>;
+
+/** The room a check belongs to: the area itself, or the one holding the component or equipment. */
+export function targetArea(
+  target: { id: string; name: string; kind: TargetKind | string },
+  parent: TargetArea | null,
+): TargetArea | null {
+  return target.kind === TARGET_KIND.AREA
+    ? { id: target.id, name: target.name }
+    : parent;
+}
+
+/** A component's own name under its room's heading; a name that does not lead with the room stays whole. */
+export function targetNameInArea(
+  displayName: string,
+  areaName: string | null,
+): string {
+  const prefix = `${areaName}${AREA_SEPARATOR}`;
+  return areaName !== null && displayName.startsWith(prefix)
+    ? displayName.slice(prefix.length)
+    : displayName;
 }

@@ -1,7 +1,7 @@
 import {
   FIELD_TYPE,
   FORM_APPLIES_TO,
-  splitTargetDisplayName,
+  targetNameInArea,
   type FormVersionSummary,
   type FormVersionSummaryMap,
   type RecordItem,
@@ -316,11 +316,13 @@ function sheetSummary(rows: readonly EntryLogRow[]): ChecklistSummary {
 function groupByArea(rows: readonly EntryLogRow[]): ChecklistGroup[] {
   const groups = new Map<string | null, ChecklistRow[]>();
   for (const row of rows) {
-    const { area, name } = splitTargetDisplayName(row.targetName ?? "");
-    const group = groups.get(area);
-    const checklistRow = { ...row, itemName: name };
+    const group = groups.get(row.areaName);
+    const checklistRow = {
+      ...row,
+      itemName: targetNameInArea(row.targetName ?? "", row.areaName),
+    };
     if (group) group.push(checklistRow);
-    else groups.set(area, [checklistRow]);
+    else groups.set(row.areaName, [checklistRow]);
   }
 
   return [...groups.entries()]

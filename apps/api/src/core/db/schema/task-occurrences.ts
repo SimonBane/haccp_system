@@ -33,6 +33,8 @@ export const taskOccurrences = pgTable(
       .references(() => formVersions.id, { onDelete: "restrict" }),
     targetId: uuid("target_id"),
     targetName: text("target_name"),
+    targetAreaId: uuid("target_area_id"),
+    targetAreaName: text("target_area_name"),
     resolvedLimits: jsonb("resolved_limits")
       .$type<ResolvedLimits>()
       .notNull()
@@ -68,6 +70,11 @@ export const taskOccurrences = pgTable(
     foreignKey({
       name: "task_occurrences_target_location_fk",
       columns: [table.targetId, table.locationId],
+      foreignColumns: [targets.id, targets.locationId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "task_occurrences_target_area_location_fk",
+      columns: [table.targetAreaId, table.locationId],
       foreignColumns: [targets.id, targets.locationId],
     }).onDelete("restrict"),
   ],

@@ -38,6 +38,7 @@ const TARGET_ID = "33333333-3333-4333-8333-333333333333";
 const FORM_VERSION_ID = "77777777-7777-4777-8777-777777777777";
 const RECORD_ID = "44444444-4444-4444-8444-444444444444";
 const USER_ID = "55555555-5555-4555-8555-555555555555";
+const AREA_ID = "66666666-6666-4666-8666-666666666666";
 
 function parse(query: Record<string, string>) {
   return recordsListQuerySchema.safeParse({
@@ -62,6 +63,7 @@ function item(overrides: Record<string, unknown> = {}) {
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
+    area: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
     displayState: "submitted",
     recordState: "submitted",
@@ -396,6 +398,20 @@ describe("recordItemSchema", () => {
         }),
       ).record,
     ).toBeNull();
+  });
+
+  it("carries the room a component was checked in", () => {
+    const area = { id: AREA_ID, name: "Cutting room" };
+    expect(
+      recordItemSchema.parse(item({ targetName: "Cutting room › Walls", area }))
+        .area,
+    ).toEqual(area);
+  });
+
+  it("rejects a row that does not say whether it has a room", () => {
+    expect(
+      recordItemSchema.safeParse(item({ area: undefined })).success,
+    ).toBe(false);
   });
 
   it("accepts a row with no target and no measurement limits", () => {

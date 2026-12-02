@@ -11,6 +11,7 @@ import {
   parentTargets,
   targetLabelColumns,
   withTargetLabel,
+  type TargetAreaColumns,
 } from "../targets/target-label.js";
 
 export type TaskTemplateRow = typeof taskTemplates.$inferSelect;
@@ -47,11 +48,11 @@ export type TaskTemplateSourceRow = {
   createdAt: Date;
   formVersionId: string;
   definition: FormDefinition;
-  targets: {
+  targets: ({
     targetId: string;
     targetName: string;
     limits: ItemLimits;
-  }[];
+  } & TargetAreaColumns)[];
 };
 
 const withFormColumns = {
@@ -306,6 +307,8 @@ export const taskTemplateRepository = {
       list.push({
         targetId: link.targetId,
         targetName: link.targetName,
+        targetAreaId: link.targetAreaId,
+        targetAreaName: link.targetAreaName,
         limits: link.limits,
       });
       linksByTemplate.set(link.taskTemplateId, list);

@@ -403,7 +403,7 @@ describe("Task occurrence materialization — configuration writes", () => {
     });
   });
 
-  it("lets one task check a room, its components and equipment, labelling components with the room", async () => {
+  it("lets one task check a room, its components and equipment, labelling components with the room and snapshotting each item's room", async () => {
     const actor = asAdmin(world);
     const targetsPath = `/locations/${world.locations.main.id}/targets`;
     const post = async (path: string, body: unknown) => {
@@ -428,6 +428,11 @@ describe("Task occurrence materialization — configuration writes", () => {
       kind: "component",
       parentId: bar.id,
     });
+    const slicer = await post(targetsPath, {
+      name: "Slicer",
+      kind: "equipment",
+      parentId: kitchen.id,
+    });
     const form = await post("/forms", {
       name: "Surface cleaning",
       category: "cleaning",
@@ -444,24 +449,42 @@ describe("Task occurrence materialization — configuration writes", () => {
           { targetId: kitchen.id },
           { targetId: kitchenWalls.id },
           { targetId: barWalls.id },
+          { targetId: slicer.id },
           { targetId: world.targets.fridge.id },
         ],
       },
     );
 
     const futureDate = addCalendarDays(todayLocal(), 2);
+    const upcoming = async () =>
+      (await findOccurrencesByTemplate(template.id)).filter(
+        (row) => row.occurrenceDate === futureDate,
+      );
     const labels = async () =>
-      (await findOccurrencesByTemplate(template.id))
-        .filter((row) => row.occurrenceDate === futureDate)
-        .map((row) => row.targetName)
-        .sort();
+      (await upcoming()).map((row) => row.targetName).sort();
+    const rooms = async () =>
+      Object.fromEntries(
+        (await upcoming()).map((row) => [row.targetName, row.targetAreaName]),
+      );
 
     expect(await labels()).toEqual([
       "Bar › Walls",
       world.targets.fridge.name,
       "Kitchen 2",
       "Kitchen 2 › Walls",
+      "Slicer",
     ]);
+    expect(await rooms()).toEqual({
+      "Bar › Walls": "Bar",
+      [world.targets.fridge.name]: null,
+      "Kitchen 2": "Kitchen 2",
+      "Kitchen 2 › Walls": "Kitchen 2",
+      Slicer: "Kitchen 2",
+    });
+    expect(
+      (await upcoming()).find((row) => row.targetName === "Slicer")
+        ?.targetAreaId,
+    ).toBe(kitchen.id);
 
     const renamed = await apiRequest(`${targetsPath}/${kitchen.id}`, {
       method: "PATCH",
@@ -475,7 +498,13 @@ describe("Task occurrence materialization — configuration writes", () => {
       world.targets.fridge.name,
       "Main kitchen",
       "Main kitchen › Walls",
+      "Slicer",
     ]);
+    expect(await rooms()).toMatchObject({
+      "Main kitchen": "Main kitchen",
+      "Main kitchen › Walls": "Main kitchen",
+      Slicer: "Main kitchen",
+    });
   });
 
   it("materializes one occurrence per target per slot, with each target's limits", async () => {

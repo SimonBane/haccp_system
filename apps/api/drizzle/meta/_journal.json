@@ -8,6 +8,13 @@
       "when": 1795521369299,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796231724835,
+      "tag": "0001_add_target_area_snapshot",
+      "breakpoints": true
     }
   ]
 }

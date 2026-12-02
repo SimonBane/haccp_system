@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   TARGET_NAME_MAX_LENGTH,
   isTargetNameTaken,
-  splitTargetDisplayName,
+  targetArea,
   targetDisplayName,
   targetDuplicateInputSchema,
   targetInputSchema,
+  targetNameInArea,
 } from "./target.js";
 
 const AREA_ID = "8f9d3a52-6f2e-4c1b-9a7e-1d2c3b4a5f60";
@@ -153,21 +154,42 @@ describe("targetDisplayName", () => {
   });
 });
 
-describe("splitTargetDisplayName", () => {
-  it("reads a component's area back out of its display name", () => {
-    expect(splitTargetDisplayName("Kitchen 2 › Walls")).toEqual({
-      area: "Kitchen 2",
-      name: "Walls",
-    });
+describe("targetArea", () => {
+  const kitchen = { id: AREA_ID, name: "Kitchen 2" };
+
+  it("is the area itself for an area", () => {
+    expect(targetArea({ ...kitchen, kind: "area" }, null)).toEqual(kitchen);
   });
 
-  it("leaves a name without an area whole", () => {
-    expect(splitTargetDisplayName("Fridge")).toEqual({ area: null, name: "Fridge" });
+  it("is the area holding a component or a piece of equipment", () => {
+    expect(
+      targetArea({ id: OTHER_AREA_ID, name: "Walls", kind: "component" }, kitchen),
+    ).toEqual(kitchen);
+    expect(
+      targetArea({ id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" }, kitchen),
+    ).toEqual(kitchen);
   });
 
-  it("round-trips what targetDisplayName wrote", () => {
+  it("is null for equipment that stands in no area", () => {
+    expect(
+      targetArea({ id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" }, null),
+    ).toBeNull();
+  });
+});
+
+describe("targetNameInArea", () => {
+  it("drops the area a component's display name leads with", () => {
     const shown = targetDisplayName({ name: "Floor", kind: "component" }, "Cold room");
-    expect(splitTargetDisplayName(shown)).toEqual({ area: "Cold room", name: "Floor" });
+    expect(targetNameInArea(shown, "Cold room")).toBe("Floor");
+  });
+
+  it("leaves a name that does not lead with the area whole", () => {
+    expect(targetNameInArea("Fridge", "Kitchen 2")).toBe("Fridge");
+    expect(targetNameInArea("Fridge", null)).toBe("Fridge");
+  });
+
+  it("does not read an area out of a name that only contains the separator", () => {
+    expect(targetNameInArea("Line 1 › Slicer", "Kitchen 2")).toBe("Line 1 › Slicer");
   });
 });
 

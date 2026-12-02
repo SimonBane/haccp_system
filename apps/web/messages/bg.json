@@ -918,6 +918,13 @@
       "open": "{count} отворени",
       "allWithinLimits": "Всички са в норма"
     },
+    "room": {
+      "wholeRoom": "Цялото помещение",
+      "people": "{count} души",
+      "more": "още {count}",
+      "show": "Покажи проверките в {name}, {time}",
+      "hide": "Скрий проверките в {name}, {time}"
+    },
     "caption": {
       "wasDue": "Срок до {time}",
       "correctiveAction": "Записано коригиращо действие",

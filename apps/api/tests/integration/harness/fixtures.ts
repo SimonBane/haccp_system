@@ -440,6 +440,8 @@ export async function recordContextFor(db: Db, occurrenceId: string) {
     formVersionId: occurrence.formVersionId,
     targetId: occurrence.targetId,
     targetName: occurrence.targetName,
+    targetAreaId: occurrence.targetAreaId,
+    targetAreaName: occurrence.targetAreaName,
     resolvedLimits: occurrence.resolvedLimits,
     entryDate: occurrence.occurrenceDate,
     entryTime: occurrence.scheduledTime,

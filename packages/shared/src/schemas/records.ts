@@ -21,7 +21,7 @@ import {
   resolvedLimitsSchema,
   type RecordResult,
 } from "./form.js";
-import { targetKindSchema } from "./target.js";
+import { targetAreaSchema, targetKindSchema } from "./target.js";
 import { scheduledTimeSchema } from "./task-template.js";
 import { userSummarySchema } from "./user.js";
 
@@ -373,6 +373,8 @@ export const recordItemSchema = z.object({
   category: formCategorySchema,
   targetId: z.uuid().nullable(),
   targetName: z.string().nullable(),
+  /** The room as it was when the check was scheduled or logged; null for an item outside any area. */
+  area: targetAreaSchema.nullable(),
   resolvedLimits: resolvedLimitsSchema,
   displayState: recordDisplayStateSchema,
   recordState: recordEntryStateSchema,

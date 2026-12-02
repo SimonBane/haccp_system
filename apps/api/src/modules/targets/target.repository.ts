@@ -8,6 +8,7 @@ import {
   parentTargets,
   targetLabelColumns,
   withTargetLabel,
+  type TargetAreaColumns,
 } from "./target-label.js";
 
 export type TargetRow = typeof targets.$inferSelect;
@@ -47,7 +48,7 @@ export type TargetItemRow = {
   targetId: string;
   targetName: string;
   limits: ItemLimits;
-};
+} & TargetAreaColumns;
 
 export const targetRepository = {
   /** Every active item at the location, components labelled with their area. */

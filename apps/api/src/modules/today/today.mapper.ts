@@ -1,8 +1,8 @@
 import type {
   RecordCorrective,
   RecordResult,
+  TargetArea,
   TargetKind,
-  TodayArea,
   TodayOnDemandForm,
   TodayTaskItem,
 } from "@haccp/shared";
@@ -49,7 +49,7 @@ function areaOf(
     | "targetParentId"
     | "targetParentName"
   >,
-): TodayArea | null {
+): TargetArea | null {
   if (row.targetKind === TARGET_KIND.AREA && row.targetId && row.targetLiveName) {
     return { id: row.targetId, name: row.targetLiveName };
   }

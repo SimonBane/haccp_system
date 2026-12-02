@@ -918,6 +918,13 @@
       "open": "{count} open",
       "allWithinLimits": "All within limits"
     },
+    "room": {
+      "wholeRoom": "Whole room",
+      "people": "{count} people",
+      "more": "+{count} more",
+      "show": "Show the checks in {name}, {time}",
+      "hide": "Hide the checks in {name}, {time}"
+    },
     "caption": {
       "wasDue": "Was due by {time}",
       "correctiveAction": "Corrective action recorded",
