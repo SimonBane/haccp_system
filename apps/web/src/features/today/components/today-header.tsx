@@ -342,7 +342,7 @@ export function TodayHeader({
       {heading}
       <div
         className={cn(
-          pageWidthVariants(),
+          pageWidthVariants({ width: "wide" }),
           "grid grid-cols-[1fr_auto_1fr] items-center gap-6",
         )}
       >

@@ -39,7 +39,7 @@ export function TodayPageSkeleton() {
       <div className="hidden border-b py-4 md:block">
         <div
           className={cn(
-            pageWidthVariants(),
+            pageWidthVariants({ width: "wide" }),
             "grid grid-cols-[1fr_auto_1fr] items-center gap-6",
           )}
         >
@@ -55,7 +55,7 @@ export function TodayPageSkeleton() {
 
       <div
         className={cn(
-          pageWidthVariants(),
+          pageWidthVariants({ width: "wide" }),
           "flex flex-col gap-6 pt-4 pb-16 md:pt-6 xl:flex-row xl:items-start",
         )}
       >

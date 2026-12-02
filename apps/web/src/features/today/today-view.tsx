@@ -485,7 +485,7 @@ export function TodayView({
       <div className="flex flex-1 flex-col">
         {header}
         {error && !response ? (
-          <div className={cn(pageWidthVariants(), "pt-6")}>
+          <div className={cn(pageWidthVariants({ width: "wide" }), "pt-6")}>
             <ApiQueryError error={error} onRetry={() => void refetch()} />
           </div>
         ) : (
@@ -507,7 +507,7 @@ export function TodayView({
 
       <div
         className={cn(
-          pageWidthVariants(),
+          pageWidthVariants({ width: "wide" }),
           "flex flex-1 flex-col gap-6 pt-4 pb-16 md:pt-6 xl:flex-row xl:items-start",
         )}
       >
