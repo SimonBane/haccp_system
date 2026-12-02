@@ -177,7 +177,7 @@ describe("Task record writes", () => {
         fieldId: FRIDGE_FIELD_ID,
         targetId: org.targets.fridge.id,
         locationId: org.locations.main.id,
-        unit: "celsius",
+        parameter: "temperature",
         value: "3.0000",
         minValue: "0.0000",
         maxValue: "5.0000",

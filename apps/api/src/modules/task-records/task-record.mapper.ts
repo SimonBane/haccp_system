@@ -1,5 +1,6 @@
 import type {
   CorrectiveAnswer,
+  FormDefinition,
   RecordCorrective,
   RecordResult,
   RecordValues,
@@ -92,20 +93,26 @@ export function toReadingRows(params: {
   locationId: string;
   targetId: string | null;
   recordedAt: Date;
+  definition: FormDefinition;
   values: RecordValues;
 }): NewTaskRecordReading[] {
-  return Object.entries(params.values).flatMap(([fieldId, answer]) => {
-    if (answer.type !== FIELD_TYPE.MEASUREMENT || answer.value === null) {
+  return params.definition.fields.flatMap((field) => {
+    const answer = params.values[field.id];
+    if (
+      field.type !== FIELD_TYPE.MEASUREMENT ||
+      answer?.type !== FIELD_TYPE.MEASUREMENT ||
+      answer.value === null
+    ) {
       return [];
     }
 
     return [
       {
         taskRecordId: params.recordId,
-        fieldId,
+        fieldId: field.id,
         locationId: params.locationId,
         targetId: params.targetId,
-        unit: answer.unit,
+        parameter: field.parameter,
         value: String(answer.value),
         minValue: answer.min === null ? null : String(answer.min),
         maxValue: answer.max === null ? null : String(answer.max),

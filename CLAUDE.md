@@ -220,7 +220,7 @@ once the work is done.
   `resolvedLimits`, entry date/time); a scheduled check sets its template and occurrence, while a
   form flagged `onDemand` is logged from Today at any location and sets neither. Tasks have no name of their own: they show their form's, and renaming a
   form reconciles upcoming checks. Judge with the shared `evaluateAnswers`, never on the web or in
-  SQL. `task_record_readings`: one typed row per measurement.
+  SQL. `task_record_readings`: one typed row per measurement, with its `parameter` (the unit follows).
   A form's `corrective` settings (its own answers, one or several, note or not) drive the fail
   prompt — check input with the shared `resolveCorrective`. Every failed record gets a
   `task_record_deviations` row plus one `task_record_deviation_answers` row per answer, rewritten

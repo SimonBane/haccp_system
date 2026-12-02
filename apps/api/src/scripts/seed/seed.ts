@@ -103,6 +103,7 @@ type Recorder = { userId: string; name: string };
 
 type PendingRecord = {
   row: NewTaskRecord & { id: string };
+  definition: FormDefinition;
   deviation: JudgedDeviation | null;
 };
 
@@ -478,6 +479,7 @@ function buildRecord(params: {
   });
 
   return {
+    definition: params.version.definition,
     row: {
       id: randomUUID(),
       locationId: params.locationId,
@@ -530,6 +532,10 @@ async function writeRecords(tx: DbTransaction, pending: PendingRecord[]): Promis
     ),
   );
 
+  const definitions = new Map(
+    pending.map((record) => [record.row.id, record.definition] as const),
+  );
+
   await insertChunked(pending, async (chunk) => {
     const inserted = await tx
       .insert(taskRecords)
@@ -542,6 +548,7 @@ async function writeRecords(tx: DbTransaction, pending: PendingRecord[]): Promis
         locationId: record.locationId,
         targetId: record.targetId,
         recordedAt: record.recordedAt,
+        definition: definitions.get(record.id)!,
         values: record.values,
       }),
     );

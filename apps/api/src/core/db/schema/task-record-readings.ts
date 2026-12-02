@@ -25,7 +25,8 @@ export const taskRecordReadings = pgTable(
       .notNull()
       .references(() => locations.id, { onDelete: "restrict" }),
     targetId: uuid("target_id"),
-    unit: text("unit").notNull(),
+    /** A `MEASUREMENT_PARAMETERS` id, which fixes the unit; field ids alone do not say what was measured. */
+    parameter: text("parameter").notNull(),
     value: numeric("value", { precision: 12, scale: 4 }).notNull(),
     minValue: numeric("min_value", { precision: 12, scale: 4 }),
     maxValue: numeric("max_value", { precision: 12, scale: 4 }),

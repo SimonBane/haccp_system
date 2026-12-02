@@ -118,6 +118,7 @@ async function insertWithReadings(
   db: Db,
   values: NewTaskRecord,
   recordedAt: Date,
+  definition: FormDefinition,
   deviation: JudgedDeviation | null,
 ): Promise<TaskRecordResponse> {
   return db.transaction(async (tx) => {
@@ -135,6 +136,7 @@ async function insertWithReadings(
         locationId: record.locationId,
         targetId: record.targetId,
         recordedAt,
+        definition,
         values: record.values,
       }),
     );
@@ -193,6 +195,7 @@ export const taskRecordService = {
           recordedByUserId: scope.actorUserId,
         },
         now,
+        occurrence.definition,
         judged.deviation,
       );
     } catch (error) {
@@ -287,6 +290,7 @@ export const taskRecordService = {
           recordedByUserId: scope.actorUserId,
         },
         now,
+        latestVersion.definition,
         judged.deviation,
       );
     } catch (error) {
@@ -346,6 +350,7 @@ export const taskRecordService = {
           locationId: updated.locationId,
           targetId: updated.targetId,
           recordedAt: now,
+          definition: found.definition,
           values: judged.values,
         }),
       );

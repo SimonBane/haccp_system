@@ -276,7 +276,7 @@ describe("task occurrence and record constraints", () => {
       fieldId: "temperature",
       locationId: world.alpha.locations.main.id,
       targetId: world.alpha.targets.fridge.id,
-      unit: "celsius",
+      parameter: "temperature",
       value: "3.0",
       minValue: "0.0",
       maxValue: "5.0",
