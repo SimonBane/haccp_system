@@ -97,6 +97,7 @@ export type RecordRow = {
   category: string;
   targetId: string | null;
   targetName: string | null;
+  targetKind: string | null;
   targetAreaId: string | null;
   targetAreaName: string | null;
   resolvedLimits: ResolvedLimits;
@@ -254,7 +255,7 @@ function occurrenceOutcomeFilter(outcomes: RecordOutcome[]): BranchFilter {
 /** Wildcards in the term must match literally, or a search for "100%" would match everything. */
 function searchFilter(
   term: string,
-  columns: readonly [AnyPgColumn, AnyPgColumn],
+  columns: readonly AnyPgColumn[],
 ): SQL {
   const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
   return or(
@@ -287,7 +288,7 @@ type Branch = {
   timingFilter: (timings: RecordsTimingFilter[]) => BranchFilter;
   outcomeFilter: (outcomes: RecordOutcome[]) => BranchFilter;
   /** The check's and the item's names as snapshotted on this side. */
-  searchColumns: readonly [AnyPgColumn, AnyPgColumn];
+  searchColumns: readonly AnyPgColumn[];
   targetColumn: AnyPgColumn;
   /** Null rules the branch out under a person filter: an unrecorded occurrence has nobody who recorded it. */
   recordedByColumn: AnyPgColumn | null;
@@ -349,7 +350,11 @@ function recordBranchCondition(params: {
       resultFilter: recordResultFilter,
       timingFilter: recordTimingFilter,
       outcomeFilter: recordOutcomeFilter,
-      searchColumns: [taskRecords.title, taskRecords.targetName],
+      searchColumns: [
+        taskRecords.title,
+        taskRecords.targetName,
+        taskRecords.targetAreaName,
+      ],
       targetColumn: taskRecords.targetId,
       recordedByColumn: taskRecords.recordedByUserId,
     },
@@ -368,7 +373,11 @@ function occurrenceBranchCondition(params: {
       resultFilter: occurrenceResultFilter,
       timingFilter: occurrenceTimingFilter,
       outcomeFilter: occurrenceOutcomeFilter,
-      searchColumns: [taskOccurrences.title, taskOccurrences.targetName],
+      searchColumns: [
+        taskOccurrences.title,
+        taskOccurrences.targetName,
+        taskOccurrences.targetAreaName,
+      ],
       targetColumn: taskOccurrences.targetId,
       recordedByColumn: null,
     },
@@ -431,6 +440,7 @@ function selectRecords(db: DbClient, where: SQL) {
       targetName: sql<string | null>`${taskRecords.targetName}`.as(
         COLUMN.targetName,
       ),
+      targetKind: targets.kind,
       targetAreaId: taskRecords.targetAreaId,
       targetAreaName: sql<string | null>`${taskRecords.targetAreaName}`.as(
         COLUMN.targetAreaName,
@@ -460,6 +470,7 @@ function selectRecords(db: DbClient, where: SQL) {
     .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
     .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
     .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .leftJoin(targets, eq(targets.id, taskRecords.targetId))
     .leftJoin(createdByUser, eq(createdByUser.id, taskRecords.createdByUserId))
     .leftJoin(
       recordedByUser,
@@ -491,6 +502,7 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
         COLUMN.targetName,
       ),
+      targetKind: targets.kind,
       targetAreaId: taskOccurrences.targetAreaId,
       targetAreaName: sql<
         string | null
@@ -520,6 +532,7 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       eq(formVersions.id, taskOccurrences.formVersionId),
     )
     .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
     .where(where);
 }
 
@@ -745,7 +758,7 @@ export const recordsRepository = {
       .orderBy(forms.name, forms.id);
   },
 
-  /** Every item of the location, archived ones included, labelled "Area › Component" like their snapshots. */
+  /** Every item of the location, archived ones included, each under the label its rows show. */
   async findTargetsOfLocation(
     db: DbClient,
     locationId: string,
@@ -764,7 +777,7 @@ export const recordsRepository = {
       .map(withTargetLabel)
       .map((row) => ({
         id: row.targetId,
-        name: row.targetName,
+        name: row.targetLabel,
         archivedAt: row.archivedAt,
       }));
   },

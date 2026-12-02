@@ -3,7 +3,7 @@ import {
   RECORD_RESULT,
   RECORD_STATE,
   startOfLocalDay,
-  targetNameInArea,
+  checkTargetLabel,
   zonedDateString,
   zonedTimeString,
   type FormVersionSummary,
@@ -256,12 +256,16 @@ export function groupChecksByArea(
       key,
       heading: grouped ? area.name : null,
       rows: list.map((check) => {
-        const name = check.task.targetName ?? labels.fallback;
-        if (!grouped) return { check, label: name };
+        if (!grouped) {
+          return {
+            check,
+            label: checkTargetLabel(check.task) ?? labels.fallback,
+          };
+        }
         if (check.task.targetId === area.id) {
           return { check, label: labels.wholeRoom };
         }
-        return { check, label: targetNameInArea(name, area.name) };
+        return { check, label: check.task.targetName ?? labels.fallback };
       }),
     };
   });

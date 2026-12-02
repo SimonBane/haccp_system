@@ -48,18 +48,27 @@ describe("sortItemsByScheduledTime", () => {
   });
 
   it("keeps a room's components together across tasks at the same time", () => {
+    const component = (name: string, room: string, occurrenceId: string, title: string) =>
+      ({
+        ...item("22:00", occurrenceId, name, title),
+        targetKind: "component",
+        area: { id: room, name: room },
+      }) as TodayTaskItem;
+
     const sorted = sortItemsByScheduledTime([
-      item("22:00", OCCURRENCE_A, "Kitchen 2 › Walls", "Weekly walls"),
-      item("22:00", OCCURRENCE_A, "Bar › Floor", "Daily floors"),
-      item("22:00", OCCURRENCE_B, "Kitchen 2 › Floor", "Daily floors"),
+      component("Walls", "Kitchen 2", OCCURRENCE_A, "Weekly walls"),
+      component("Floor", "Bar", OCCURRENCE_A, "Daily floors"),
+      component("Floor", "Kitchen 2", OCCURRENCE_B, "Daily floors"),
+      component("Walls", "Bar", OCCURRENCE_B, "Weekly walls"),
       item("22:00", OCCURRENCE_B, null, "Closing checklist"),
     ]);
 
-    expect(sorted.map((i) => i.targetName)).toEqual([
-      null,
-      "Bar › Floor",
-      "Kitchen 2 › Floor",
-      "Kitchen 2 › Walls",
+    expect(sorted.map((i) => [i.area?.name ?? null, i.targetName])).toEqual([
+      [null, null],
+      ["Bar", "Floor"],
+      ["Bar", "Walls"],
+      ["Kitchen 2", "Floor"],
+      ["Kitchen 2", "Walls"],
     ]);
   });
 
@@ -151,7 +160,7 @@ describe("toTodayTaskItem", () => {
       toTodayTaskItem(
         occurrenceRow({
           targetKind: "component",
-          targetName: "Kitchen › Walls",
+          targetName: "Walls",
           targetLiveName: "Walls",
           targetParentId: KITCHEN,
           targetParentName: "Kitchen",

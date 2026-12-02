@@ -40,6 +40,7 @@ function recordItem(overrides: Partial<RecordItem> = {}): RecordItem {
     category: "temperature",
     targetId: "33333333-3333-4333-8333-333333333333",
     targetName: "Walk-in fridge",
+    targetKind: "equipment",
     area: null,
     resolvedLimits: { temp: { min: 0, max: 4 } },
     displayState: RECORD_DISPLAY_STATE.SUBMITTED,
@@ -94,6 +95,13 @@ describe("record outcome", () => {
   it("leads with the item, falling back to the form for a whole-location check", () => {
     expect(recordHeading(recordItem())).toEqual({ primary: "Walk-in fridge", secondary: "Fridge temperature" });
     expect(recordHeading(recordItem({ targetName: null }))).toEqual({ primary: "Fridge temperature", secondary: null });
+  });
+
+  it("leads a component with its room", () => {
+    const area = { id: "55555555-5555-4555-8555-555555555555", name: "Cutting room" };
+    expect(
+      recordHeading(recordItem({ targetName: "Walls", targetKind: "component", area })).primary,
+    ).toBe("Cutting room › Walls");
   });
 });
 

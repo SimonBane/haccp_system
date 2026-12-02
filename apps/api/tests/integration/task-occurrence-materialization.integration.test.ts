@@ -460,27 +460,18 @@ describe("Task occurrence materialization — configuration writes", () => {
       (await findOccurrencesByTemplate(template.id)).filter(
         (row) => row.occurrenceDate === futureDate,
       );
-    const labels = async () =>
-      (await upcoming()).map((row) => row.targetName).sort();
-    const rooms = async () =>
-      Object.fromEntries(
-        (await upcoming()).map((row) => [row.targetName, row.targetAreaName]),
-      );
+    const snapshots = async () =>
+      (await upcoming())
+        .map((row) => [row.targetAreaName, row.targetName])
+        .sort((x, y) => `${x}`.localeCompare(`${y}`));
 
-    expect(await labels()).toEqual([
-      "Bar › Walls",
-      world.targets.fridge.name,
-      "Kitchen 2",
-      "Kitchen 2 › Walls",
-      "Slicer",
+    expect(await snapshots()).toEqual([
+      [null, world.targets.fridge.name],
+      ["Bar", "Walls"],
+      ["Kitchen 2", "Kitchen 2"],
+      ["Kitchen 2", "Slicer"],
+      ["Kitchen 2", "Walls"],
     ]);
-    expect(await rooms()).toEqual({
-      "Bar › Walls": "Bar",
-      [world.targets.fridge.name]: null,
-      "Kitchen 2": "Kitchen 2",
-      "Kitchen 2 › Walls": "Kitchen 2",
-      Slicer: "Kitchen 2",
-    });
     expect(
       (await upcoming()).find((row) => row.targetName === "Slicer")
         ?.targetAreaId,
@@ -493,18 +484,13 @@ describe("Task occurrence materialization — configuration writes", () => {
     });
     expect(renamed.status).toBe(200);
 
-    expect(await labels()).toEqual([
-      "Bar › Walls",
-      world.targets.fridge.name,
-      "Main kitchen",
-      "Main kitchen › Walls",
-      "Slicer",
+    expect(await snapshots()).toEqual([
+      [null, world.targets.fridge.name],
+      ["Bar", "Walls"],
+      ["Main kitchen", "Main kitchen"],
+      ["Main kitchen", "Slicer"],
+      ["Main kitchen", "Walls"],
     ]);
-    expect(await rooms()).toMatchObject({
-      "Main kitchen": "Main kitchen",
-      "Main kitchen › Walls": "Main kitchen",
-      Slicer: "Main kitchen",
-    });
   });
 
   it("materializes one occurrence per target per slot, with each target's limits", async () => {

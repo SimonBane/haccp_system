@@ -45,7 +45,8 @@ function surface(name: string, overrides: Partial<RecordItem> = {}): RecordItem 
     formVersionId: "77777777-7777-4777-8777-777777777777",
     category: "cleaning",
     targetId: id,
-    targetName: area ? `${area.name} › ${name}` : name,
+    targetName: name,
+    targetKind: area ? "component" : "equipment",
     resolvedLimits: {},
     displayState: RECORD_DISPLAY_STATE.SUBMITTED,
     recordState: RECORD_ENTRY_STATE.SUBMITTED,
@@ -112,7 +113,11 @@ describe("foldRecordsByRoom", () => {
       always,
     );
 
-    expect(shape(rows)).toEqual(["Cutting room › Floor", "Storage › Floor"]);
+    expect(shape(rows)).toEqual(["Floor", "Floor"]);
+    expect(rows.map((row) => row.kind === "record" && row.item.area?.name)).toEqual([
+      "Cutting room",
+      "Storage",
+    ]);
   });
 
   it("keeps rooms, checks, times and days apart", () => {
@@ -174,7 +179,7 @@ describe("foldRecordsByRoom", () => {
   it("never folds rows the caller keeps apart", () => {
     const rows = foldRecordsByRoom([surface("Floor"), surface("Walls")], () => false);
 
-    expect(shape(rows)).toEqual(["Cutting room › Floor", "Cutting room › Walls"]);
+    expect(shape(rows)).toEqual(["Floor", "Walls"]);
   });
 });
 
@@ -266,17 +271,19 @@ describe("room summaries", () => {
 });
 
 describe("recordNameInRoom", () => {
-  it("drops the room a component's name leads with", () => {
+  it("is the item's own name, component or equipment", () => {
     expect(recordNameInRoom(surface("Floor"), CUTTING)).toBe("Floor");
-  });
-
-  it("keeps the name of equipment standing in the room", () => {
-    expect(recordNameInRoom(surface("Slicer", { targetName: "Slicer" }), CUTTING)).toBe("Slicer");
+    expect(
+      recordNameInRoom(surface("Slicer", { targetKind: "equipment" }), CUTTING),
+    ).toBe("Slicer");
   });
 
   it("has no name for the room itself", () => {
     expect(
-      recordNameInRoom(surface("", { targetId: CUTTING.id, targetName: CUTTING.name }), CUTTING),
+      recordNameInRoom(
+        surface(CUTTING.name, { targetId: CUTTING.id, targetKind: "area" }),
+        CUTTING,
+      ),
     ).toBeNull();
   });
 });

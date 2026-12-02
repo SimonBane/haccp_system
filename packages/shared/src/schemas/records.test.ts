@@ -63,6 +63,7 @@ function item(overrides: Record<string, unknown> = {}) {
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
+    targetKind: "equipment",
     area: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
     displayState: "submitted",
@@ -400,12 +401,18 @@ describe("recordItemSchema", () => {
     ).toBeNull();
   });
 
-  it("carries the room a component was checked in", () => {
+  it("carries a component's own name, its kind and the room it was checked in", () => {
     const area = { id: AREA_ID, name: "Cutting room" };
+    const parsed = recordItemSchema.parse(
+      item({ targetName: "Walls", targetKind: "component", area }),
+    );
+    expect(parsed).toMatchObject({ targetName: "Walls", targetKind: "component", area });
+  });
+
+  it("rejects a row that does not say what kind of item it checks", () => {
     expect(
-      recordItemSchema.parse(item({ targetName: "Cutting room › Walls", area }))
-        .area,
-    ).toEqual(area);
+      recordItemSchema.safeParse(item({ targetKind: undefined })).success,
+    ).toBe(false);
   });
 
   it("rejects a row that does not say whether it has a room", () => {

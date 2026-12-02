@@ -23,7 +23,7 @@ export function toTaskTemplateResponse(
     scheduledTimes: sortScheduledTimes(template.scheduledTimes),
     targets: targets.map((target) => ({
       targetId: target.targetId,
-      targetName: target.targetName,
+      targetName: target.targetLabel,
     })),
     completionOpensBeforeMinutes: template.completionOpensBeforeMinutes,
     completionDueAfterMinutes: template.completionDueAfterMinutes,

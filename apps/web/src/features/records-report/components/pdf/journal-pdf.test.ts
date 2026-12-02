@@ -46,6 +46,7 @@ function reading(entryDate: string, value: number): RecordItem {
     category: "temperature",
     targetId: "00000000-0000-4000-8000-000000000003",
     targetName: "Камера 1",
+    targetKind: "equipment",
     area: null,
     resolvedLimits: { temperature: { min: null, max: 7 } },
     displayState: "submitted",
@@ -100,7 +101,11 @@ const CLEANING: FormVersionSummary = {
   },
 };
 
-function cleaned(suffix: string, targetName: string): RecordItem {
+function cleaned(
+  suffix: string,
+  targetName: string,
+  area: RecordItem["area"] = null,
+): RecordItem {
   const id = `00000000-0000-4000-8000-0000000002${suffix}`;
   return {
     ...reading("2026-11-01", 3),
@@ -111,6 +116,8 @@ function cleaned(suffix: string, targetName: string): RecordItem {
     category: "cleaning",
     targetId: id,
     targetName,
+    targetKind: area ? "component" : "equipment",
+    area,
     resolvedLimits: {},
     result: "pass",
     record: {
@@ -184,7 +191,10 @@ describe("renderJournalPdf", () => {
         [
           reading("2026-11-01", 3),
           reading("2026-11-02", 9),
-          cleaned("01", "Цех › Под"),
+          cleaned("01", "Под", {
+            id: "00000000-0000-4000-8000-000000000300",
+            name: "Цех",
+          }),
           cleaned("02", "Мивка"),
         ],
         context,

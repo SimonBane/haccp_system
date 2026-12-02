@@ -227,10 +227,10 @@ once the work is done.
   with the record like readings.
 - **Targets** have a fixed `kind` (`equipment` | `area` | `component`); only areas contain others
   (`parentId`), and a component (walls, floor) must sit in one. Component names are unique per area,
-  everything else per location (`isTargetNameTaken`); occurrences snapshot a component as
-  "Area › Component" (`targetDisplayName`), and they and records snapshot their room (the area
-  itself, else its parent: shared `targetArea`) in `targetAreaId`/`targetAreaName` — read the room
-  from there, never out of the name. A form's `appliesTo` is `per_item` (a task picks any mix
+  everything else per location (`isTargetNameTaken`); occurrences and records snapshot the item's
+  own name in `targetName` and its room (the area itself, else its parent: shared `targetArea`) in
+  `targetAreaId`/`targetAreaName`. "Area › Component" is display only, built by the shared
+  `checkTargetLabel` — never stored, never parsed. A form's `appliesTo` is `per_item` (a task picks any mix
   of kinds) or `location` (no items) — validate with the shared `checkTemplateTargets`, web and API
   alike. Today folds a time slot's checks that share a room into one card; Records folds a
   checklist's rows per room on the page (`record-rooms.ts`), never a form with a measurement.

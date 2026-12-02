@@ -19,7 +19,7 @@ function row(overrides: {
 }
 
 describe("withTargetLabel", () => {
-  it("labels a component with its area and names that area as its room", () => {
+  it("keeps a component's own name, labels it with its area and names that area as its room", () => {
     expect(
       withTargetLabel(
         row({
@@ -31,7 +31,8 @@ describe("withTargetLabel", () => {
       ),
     ).toEqual({
       targetId: TARGET_ID,
-      targetName: "Kitchen 2 › Walls",
+      targetName: "Walls",
+      targetLabel: "Kitchen 2 › Walls",
       targetAreaId: AREA_ID,
       targetAreaName: "Kitchen 2",
     });
@@ -49,6 +50,7 @@ describe("withTargetLabel", () => {
       ),
     ).toMatchObject({
       targetName: "Fridge",
+      targetLabel: "Fridge",
       targetAreaId: AREA_ID,
       targetAreaName: "Kitchen 2",
     });

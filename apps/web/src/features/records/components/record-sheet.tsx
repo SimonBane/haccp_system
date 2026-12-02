@@ -5,6 +5,7 @@ import {
   RECORD_TIMING,
   type FormVersionSummary,
   type RecordItem,
+  checkTargetLabel,
 } from "@haccp/shared";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -173,7 +174,7 @@ function RecordBody({
           })
         : item.title,
     ],
-    [t("target"), item.targetName ?? format.heading(item).secondary],
+    [t("target"), checkTargetLabel(item) ?? format.heading(item).secondary],
     [t("category"), tForms(`categories.${item.category}`)],
     [t("type"), isOnDemand(item) ? t("onDemand") : t("scheduled")],
     ...(locationName ? [[t("location"), locationName] as [string, string]] : []),

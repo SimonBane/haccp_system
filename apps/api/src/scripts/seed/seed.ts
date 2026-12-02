@@ -10,7 +10,6 @@ import {
   sortScheduledTimes,
   startOfLocalDay,
   targetArea,
-  targetDisplayName,
   TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
   TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
   wallClockToInstant,
@@ -96,7 +95,6 @@ const VOIDED_ON_DEMAND_RATE = 0.01;
 
 type SeededTarget = SeedTarget & {
   id: string;
-  displayName: string;
   area: TargetArea | null;
 };
 type SeededVersion = { id: string; definition: FormDefinition; effectiveFrom: string };
@@ -381,7 +379,6 @@ async function seedTargets(
     seeded.set(target.key, {
       ...target,
       id: row!.id,
-      displayName: targetDisplayName(target, parent?.name),
       area: targetArea(
         { id: row!.id, name: target.name, kind: target.kind },
         parent ? { id: parent.id, name: parent.name } : null,
@@ -489,7 +486,7 @@ function buildRecord(params: {
       title: params.form.name,
       formVersionId: params.version.id,
       targetId: params.target?.id ?? null,
-      targetName: params.target?.displayName ?? null,
+      targetName: params.target?.name ?? null,
       targetAreaId: params.target?.area?.id ?? null,
       targetAreaName: params.target?.area?.name ?? null,
       resolvedLimits: params.resolvedLimits,
@@ -684,7 +681,7 @@ export async function seedOrganization(
               title: form.name,
               formVersionId: version.id,
               targetId: target.id,
-              targetName: target.displayName,
+              targetName: target.name,
               targetAreaId: target.area?.id ?? null,
               targetAreaName: target.area?.name ?? null,
               resolvedLimits: resolveLimits(version.definition, target.limits ?? null),

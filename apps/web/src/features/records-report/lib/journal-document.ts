@@ -1,7 +1,7 @@
 import {
   FIELD_TYPE,
   FORM_APPLIES_TO,
-  targetNameInArea,
+  checkTargetLabel,
   type FormVersionSummary,
   type FormVersionSummaryMap,
   type RecordItem,
@@ -76,7 +76,6 @@ export type ReadingsGrid = {
 };
 
 export type ChecklistRow = EntryLogRow & {
-  /** The item's name without its area, which heads the group instead. */
   itemName: string;
 };
 
@@ -200,11 +199,10 @@ function byTarget(items: readonly RecordItem[]): Map<string, RecordItem[]> {
 }
 
 function latestTargetName(items: readonly RecordItem[]): string | null {
-  return (
-    [...items]
-      .sort((a, b) => chronological(b, a))
-      .find((item) => item.targetName)?.targetName ?? null
-  );
+  const latest = [...items]
+    .sort((a, b) => chronological(b, a))
+    .find((item) => item.targetName);
+  return latest ? checkTargetLabel(latest) : null;
 }
 
 function emptyCell(): GridCell {
@@ -317,10 +315,7 @@ function groupByArea(rows: readonly EntryLogRow[]): ChecklistGroup[] {
   const groups = new Map<string | null, ChecklistRow[]>();
   for (const row of rows) {
     const group = groups.get(row.areaName);
-    const checklistRow = {
-      ...row,
-      itemName: targetNameInArea(row.targetName ?? "", row.areaName),
-    };
+    const checklistRow = { ...row, itemName: row.itemName ?? "" };
     if (group) group.push(checklistRow);
     else groups.set(row.areaName, [checklistRow]);
   }

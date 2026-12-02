@@ -168,14 +168,18 @@ function reading(
 
 const HALL = { id: id(), name: "Цех" };
 
-function cleaned(targetName: string, overrides: Partial<RecordItem> = {}) {
+/** "Цех › Под" is shorthand for the component Под in the hall; any other label is equipment outside it. */
+function cleaned(label: string, overrides: Partial<RecordItem> = {}) {
+  const prefix = `${HALL.name} › `;
+  const inHall = label.startsWith(prefix);
   return item({
     formVersionId: CLEANING_V1,
     title: "Почистване и дезинфекция",
     category: "cleaning",
     targetId: id(),
-    targetName,
-    area: targetName.startsWith(`${HALL.name} › `) ? HALL : null,
+    targetName: inHall ? label.slice(prefix.length) : label,
+    targetKind: inHall ? "component" : "equipment",
+    area: inHall ? HALL : null,
     resolvedLimits: {},
     displayState: "submitted",
     recordState: "submitted",
@@ -394,7 +398,7 @@ describe("toDailyChecklist", () => {
       [
         cleaned("Цех › Под"),
         cleaned("Месомелачка", { area: HALL }),
-        cleaned("Цех", { area: HALL, targetId: HALL.id }),
+        cleaned("Цех", { area: HALL, targetId: HALL.id, targetKind: "area" }),
         cleaned("Линия 1 › Слайсер"),
       ],
       CONTEXT,
@@ -456,7 +460,9 @@ describe("toDailyChecklist", () => {
         cleaned("Цех › Под", { result: "fail" }),
         item({
           formVersionId: CLEANING_V1,
-          targetName: "Цех › Стени",
+          targetName: "Стени",
+          targetKind: "component",
+          area: HALL,
           targetId: id(),
         }),
       ],

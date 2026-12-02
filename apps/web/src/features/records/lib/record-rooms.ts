@@ -1,6 +1,5 @@
 import {
   FIELD_TYPE,
-  targetNameInArea,
   type FormDefinition,
   type RecordItem,
   type TargetArea,
@@ -130,7 +129,7 @@ export function recordNameInRoom(
   area: TargetArea,
 ): string | null {
   if (item.targetId === area.id) return null;
-  return targetNameInArea(item.targetName ?? item.title, area.name);
+  return item.targetName ?? item.title;
 }
 
 /** What the list renders: a room row, then its rows while it is open. */

@@ -25,7 +25,7 @@ export type TaskTemplateWithFormRow = {
 export type TemplateTargetRow = {
   taskTemplateId: string;
   targetId: string;
-  targetName: string;
+  targetLabel: string;
 };
 
 export type FormForTemplateRow = {
@@ -119,7 +119,7 @@ export const taskTemplateRepository = {
 
     return rows
       .map(withTargetLabel)
-      .sort((a, b) => a.targetName.localeCompare(b.targetName));
+      .sort((a, b) => a.targetLabel.localeCompare(b.targetLabel));
   },
 
   /** The form a template at this location may use: active, in the location's organisation, with its latest definition. */

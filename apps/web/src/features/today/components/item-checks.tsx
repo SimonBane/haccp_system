@@ -5,6 +5,7 @@ import type {
   CorrectiveInput,
   FormVersionSummary,
 } from "@haccp/shared";
+import { checkTargetLabel } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -97,7 +98,7 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
                   <StatusTile icon={CategoryIcon} tone="muted" />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span>{task.targetName ?? group.title}</span>
+                  <span>{checkTargetLabel(task) ?? group.title}</span>
                   {sub ? (
                     <span className="text-xs font-normal text-muted-foreground tabular-nums">
                       {sub}

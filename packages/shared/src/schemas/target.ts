@@ -136,13 +136,16 @@ export function targetArea(
     : parent;
 }
 
-/** A component's own name under its room's heading; a name that does not lead with the room stays whole. */
-export function targetNameInArea(
-  displayName: string,
-  areaName: string | null,
-): string {
-  const prefix = `${areaName}${AREA_SEPARATOR}`;
-  return areaName !== null && displayName.startsWith(prefix)
-    ? displayName.slice(prefix.length)
-    : displayName;
+/** A check's item as staff name it; the stored name is the item's own, so a component gets its room here. */
+export function checkTargetLabel(check: {
+  targetName: string | null;
+  targetKind: TargetKind | null;
+  area: TargetArea | null;
+}): string | null {
+  return check.targetName === null
+    ? null
+    : targetDisplayName(
+        { name: check.targetName, kind: check.targetKind ?? "" },
+        check.area?.name,
+      );
 }

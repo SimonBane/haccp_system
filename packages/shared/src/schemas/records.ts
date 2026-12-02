@@ -372,7 +372,9 @@ export const recordItemSchema = z.object({
   formVersionId: z.uuid(),
   category: formCategorySchema,
   targetId: z.uuid().nullable(),
+  /** The item's own name; a component's says nothing without `area`, so show `checkTargetLabel`. */
   targetName: z.string().nullable(),
+  targetKind: targetKindSchema.nullable(),
   /** The room as it was when the check was scheduled or logged; null for an item outside any area. */
   area: targetAreaSchema.nullable(),
   resolvedLimits: resolvedLimitsSchema,

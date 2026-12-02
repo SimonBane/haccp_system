@@ -10,6 +10,7 @@ import {
   TARGET_KIND,
   buildTodayEntryItem,
   buildTodayTaskItemFromOccurrence,
+  checkTargetLabel,
   parseScheduledTimeToMinutes,
   resolveLimits,
 } from "@haccp/shared";
@@ -23,7 +24,7 @@ function todayItemKey(item: TodayTaskItem): string {
   return item.occurrenceId ?? item.recordId ?? "";
 }
 
-/** Within a time, by what is checked: component labels lead with their room, so one walk covers "Kitchen 2 › Floor" then "› Walls". */
+/** Within a time, by label: a component's leads with its room, so one walk covers "Kitchen 2 › Floor" then "› Walls". */
 export function sortItemsByScheduledTime(
   items: TodayTaskItem[],
 ): TodayTaskItem[] {
@@ -32,7 +33,9 @@ export function sortItemsByScheduledTime(
       parseScheduledTimeToMinutes(a.scheduledTime) -
       parseScheduledTimeToMinutes(b.scheduledTime);
     if (byTime !== 0) return byTime;
-    const byTarget = (a.targetName ?? "").localeCompare(b.targetName ?? "");
+    const byTarget = (checkTargetLabel(a) ?? "").localeCompare(
+      checkTargetLabel(b) ?? "",
+    );
     if (byTarget !== 0) return byTarget;
     const byTitle = a.title.localeCompare(b.title);
     if (byTitle !== 0) return byTitle;

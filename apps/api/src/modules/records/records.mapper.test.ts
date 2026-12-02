@@ -29,6 +29,7 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
+    targetKind: "equipment",
     targetAreaId: null,
     targetAreaName: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
@@ -107,12 +108,26 @@ describe("toRecordItem stored occurrence values", () => {
     expect(
       toRecordItem(
         row({
-          targetName: "Cutting room › Walls",
+          targetName: "Walls",
           targetAreaId: AREA_ID,
           targetAreaName: "Cutting room",
         }),
       ).area,
     ).toEqual({ id: AREA_ID, name: "Cutting room" });
+  });
+
+  it("returns the item's own name and its kind, leaving the label to the reader", () => {
+    expect(
+      toRecordItem(
+        row({
+          targetName: "Walls",
+          targetKind: "component",
+          targetAreaId: AREA_ID,
+          targetAreaName: "Cutting room",
+        }),
+      ),
+    ).toMatchObject({ targetName: "Walls", targetKind: "component" });
+    expect(toRecordItem(row({ targetId: null, targetName: null, targetKind: null })).targetKind).toBeNull();
   });
 
   it("keeps an untargeted occurrence's target null", () => {

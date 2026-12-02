@@ -4,6 +4,7 @@ import {
   RECORD_RESULT,
   type RecordItem,
   type RecordOutcome,
+  checkTargetLabel,
 } from "@haccp/shared";
 
 export { RECORD_OUTCOME, type RecordOutcome };
@@ -44,7 +45,8 @@ export function recordHeading(item: RecordItem): {
   primary: string;
   secondary: string | null;
 } {
-  return item.targetName
-    ? { primary: item.targetName, secondary: item.title }
+  const label = checkTargetLabel(item);
+  return label
+    ? { primary: label, secondary: item.title }
     : { primary: item.title, secondary: null };
 }

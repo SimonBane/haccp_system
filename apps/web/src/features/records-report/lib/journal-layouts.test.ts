@@ -125,6 +125,7 @@ function item(overrides: Partial<RecordItem> = {}): RecordItem {
     category: "temperature",
     targetId: id(),
     targetName: "Хладилник 1",
+    targetKind: "equipment",
     area: null,
     resolvedLimits: { temperature: { min: 0, max: 4 } },
     displayState: "missed",
@@ -334,6 +335,22 @@ describe("toEntryLog", () => {
       first.id,
       third.id,
     ]);
+  });
+
+  it("heads a component's group with its room and keeps its own name on the row", () => {
+    const log = toEntryLog(
+      [
+        recorded(temperature(3), {
+          targetName: "Стени",
+          targetKind: "component",
+          area: { id: id(), name: "Цех" },
+        }),
+      ],
+      context,
+    );
+
+    expect(log.groups[0]!.targetName).toBe("Цех › Стени");
+    expect(log.rows[0]).toMatchObject({ itemName: "Стени", areaName: "Цех" });
   });
 
   it("keeps an item together after a rename and names it as last recorded", () => {

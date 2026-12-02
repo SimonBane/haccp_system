@@ -112,7 +112,7 @@ beforeEach(() => {
     {
       taskTemplateId: TEMPLATE_ID,
       targetId: TARGET_ID,
-      targetName: "Fish fridge",
+      targetLabel: "Fish fridge",
     },
   ]);
 });

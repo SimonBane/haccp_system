@@ -174,7 +174,11 @@ describe("todayService.getToday — grouping", () => {
       },
     ]);
     targetRepository.findActiveItemsByLocation.mockResolvedValueOnce([
-      { targetId: "00000000-0000-4000-8000-0000000000e1", targetName: "Blast chiller" },
+      {
+        targetId: "00000000-0000-4000-8000-0000000000e1",
+        targetName: "Walls",
+        targetLabel: "Kitchen › Walls",
+      },
     ]);
 
     const response = await todayService.getToday(
@@ -203,7 +207,7 @@ describe("todayService.getToday — grouping", () => {
       },
     ]);
     expect(response.onDemand.items).toEqual([
-      { targetId: "00000000-0000-4000-8000-0000000000e1", targetName: "Blast chiller" },
+      { targetId: "00000000-0000-4000-8000-0000000000e1", targetName: "Kitchen › Walls" },
     ]);
     expect(formRepository.findVersionSummariesByIds).toHaveBeenLastCalledWith(
       {},

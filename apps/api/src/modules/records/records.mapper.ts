@@ -8,6 +8,7 @@ import {
   type RecordDetail,
   type RecordItem,
   type RecordResult,
+  type TargetKind,
   type UserSummary,
 } from "@haccp/shared";
 import type { RecordRow } from "./records.repository.js";
@@ -78,6 +79,7 @@ export function toRecordItem(row: RecordRow): RecordItem {
     category: row.category as FormCategory,
     targetId: row.targetId,
     targetName: row.targetName,
+    targetKind: row.targetKind as TargetKind | null,
     area:
       row.targetAreaId !== null && row.targetAreaName !== null
         ? { id: row.targetAreaId, name: row.targetAreaName }

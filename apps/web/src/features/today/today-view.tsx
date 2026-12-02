@@ -3,6 +3,7 @@
 import {
   addCalendarDays,
   API_ERROR_CODE,
+  checkTargetLabel,
   zonedDateString,
   zonedTimeString,
   type AnswersInput,
@@ -403,7 +404,7 @@ export function TodayView({
       title: entry.task.title,
       subtitle: [
         labels.completion(entry.task.completedAt, entry.task.completedBy),
-        entry.task.targetName,
+        checkTargetLabel(entry.task),
       ]
         .filter(Boolean)
         .join(" · "),

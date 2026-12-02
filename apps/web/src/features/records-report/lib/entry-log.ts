@@ -6,6 +6,7 @@ import {
   type MeasurementLimits,
   type MeasurementUnit,
   type RecordItem,
+  checkTargetLabel,
 } from "@haccp/shared";
 import {
   describeAnswers,
@@ -36,7 +37,10 @@ export type EntryLogRow = {
   targetId: string | null;
   date: string;
   time: string;
+  /** The item's label, which leads a component with its room. */
   targetName: string | null;
+  /** The item's own name, for a row printed under its room. */
+  itemName: string | null;
   /** The room the row was checked in, as snapshotted on it. */
   areaName: string | null;
   status: ReportStatus;
@@ -197,7 +201,8 @@ export function toEntryLog(
       targetId: item.targetId,
       date: formatOccurrenceDate(item.entryDate),
       time: item.entryTime,
-      targetName: item.targetName,
+      targetName: checkTargetLabel(item),
+      itemName: item.targetName,
       areaName: item.area?.name ?? null,
       status: reportStatus(item),
       late:

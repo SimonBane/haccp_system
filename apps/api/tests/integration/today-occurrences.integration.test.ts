@@ -257,7 +257,7 @@ describe("Today occurrences (GET)", () => {
       .returning();
     const ids = {
       kitchen: await insertOccurrence({ type: "cleaning", targetId: kitchen!.id, targetName: "Kitchen 2" }),
-      walls: await insertOccurrence({ type: "cleaning", targetId: walls!.id, targetName: "Kitchen 2 › Walls" }),
+      walls: await insertOccurrence({ type: "cleaning", targetId: walls!.id, targetName: "Walls" }),
       slicer: await insertOccurrence({ type: "cleaning", targetId: slicer!.id, targetName: "Slicer" }),
       fridge: await insertOccurrence({ type: "temperature" }),
       untargeted: await insertOccurrence({ type: "cleaning" }),
@@ -269,7 +269,11 @@ describe("Today occurrences (GET)", () => {
     const room = { id: kitchen!.id, name: "Kitchen 2" };
 
     expect(byId(ids.kitchen)).toMatchObject({ targetKind: "area", area: room });
-    expect(byId(ids.walls)).toMatchObject({ targetKind: "component", area: room });
+    expect(byId(ids.walls)).toMatchObject({
+      targetName: "Walls",
+      targetKind: "component",
+      area: room,
+    });
     expect(byId(ids.slicer)).toMatchObject({ targetKind: "equipment", area: room });
     expect(byId(ids.fridge)).toMatchObject({ targetKind: "equipment", area: null });
     expect(byId(ids.untargeted)).toMatchObject({ targetKind: null, area: null });

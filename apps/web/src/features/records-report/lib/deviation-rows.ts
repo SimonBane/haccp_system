@@ -6,6 +6,7 @@ import {
   type MeasurementLimits,
   type MeasurementUnit,
   type RecordItem,
+  checkTargetLabel,
 } from "@haccp/shared";
 import {
   describeAnswers,
@@ -77,7 +78,7 @@ export function toDeviationRows(
         date: formatOccurrenceDate(item.entryDate),
         time: item.entryTime,
         title: item.title,
-        targetName: item.targetName,
+        targetName: checkTargetLabel(item),
         failed,
         correctiveAction: record.correctiveAction,
         recordedBy: actorName(record.recordedBy),

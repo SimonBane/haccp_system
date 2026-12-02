@@ -4,6 +4,7 @@ import {
   RECORD_TIMING,
   type FormVersionSummaryMap,
   type RecordItem,
+  checkTargetLabel,
 } from "@haccp/shared";
 import {
   describeAnswers,
@@ -76,9 +77,8 @@ export function toReportRow(
     onDemand: isOnDemand(item),
   };
 
-  if (item.targetName !== null) {
-    row.targetName = item.targetName;
-  }
+  const label = checkTargetLabel(item);
+  if (label !== null) row.targetName = label;
 
   if (record) {
     const lines = describeAnswers(

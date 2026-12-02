@@ -259,7 +259,7 @@ describe("exclude filter", () => {
 });
 
 describe("search", () => {
-  it("matches the check or the item name snapshot on each branch, case-insensitively", () => {
+  it("matches the check, the item or its room snapshot on each branch, case-insensitively", () => {
     for (const [branch, table] of [
       [recordBranch, '"task_records"'],
       [occurrenceBranch, '"task_occurrences"'],
@@ -267,7 +267,7 @@ describe("search", () => {
       const { sql, params } = branch({ search: "Fridge" })!;
       expect(sql).toMatch(
         new RegExp(
-          `\\(${table}\\."title" ilike \\$\\d+ escape '\\\\' or ${table}\\."target_name" ilike \\$\\d+ escape '\\\\'\\)`,
+          `\\(${table}\\."title" ilike \\$\\d+ escape '\\\\' or ${table}\\."target_name" ilike \\$\\d+ escape '\\\\' or ${table}\\."target_area_name" ilike \\$\\d+ escape '\\\\'\\)`,
         ),
       );
       expect(sql).not.toContain("Fridge");

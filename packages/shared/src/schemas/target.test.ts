@@ -3,10 +3,10 @@ import {
   TARGET_NAME_MAX_LENGTH,
   isTargetNameTaken,
   targetArea,
+  checkTargetLabel,
   targetDisplayName,
   targetDuplicateInputSchema,
   targetInputSchema,
-  targetNameInArea,
 } from "./target.js";
 
 const AREA_ID = "8f9d3a52-6f2e-4c1b-9a7e-1d2c3b4a5f60";
@@ -177,19 +177,26 @@ describe("targetArea", () => {
   });
 });
 
-describe("targetNameInArea", () => {
-  it("drops the area a component's display name leads with", () => {
-    const shown = targetDisplayName({ name: "Floor", kind: "component" }, "Cold room");
-    expect(targetNameInArea(shown, "Cold room")).toBe("Floor");
+describe("checkTargetLabel", () => {
+  const kitchen = { id: AREA_ID, name: "Kitchen 2" };
+
+  it("leads a component with its room", () => {
+    expect(
+      checkTargetLabel({ targetName: "Floor", targetKind: "component", area: kitchen }),
+    ).toBe("Kitchen 2 › Floor");
   });
 
-  it("leaves a name that does not lead with the area whole", () => {
-    expect(targetNameInArea("Fridge", "Kitchen 2")).toBe("Fridge");
-    expect(targetNameInArea("Fridge", null)).toBe("Fridge");
+  it("names equipment and the room itself plainly", () => {
+    expect(
+      checkTargetLabel({ targetName: "Fridge", targetKind: "equipment", area: kitchen }),
+    ).toBe("Fridge");
+    expect(
+      checkTargetLabel({ targetName: "Kitchen 2", targetKind: "area", area: kitchen }),
+    ).toBe("Kitchen 2");
   });
 
-  it("does not read an area out of a name that only contains the separator", () => {
-    expect(targetNameInArea("Line 1 › Slicer", "Kitchen 2")).toBe("Line 1 › Slicer");
+  it("is null for a check on the whole location", () => {
+    expect(checkTargetLabel({ targetName: null, targetKind: null, area: null })).toBeNull();
   });
 });
 

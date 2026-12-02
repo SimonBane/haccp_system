@@ -706,7 +706,7 @@ describe("Records list (GET)", () => {
         recordedId = await insertOccurrence({
           type: "cleaning",
           scheduledTime: "12:00",
-          target: { id: surface.id, name: `${area.name} › ${name}` },
+          target: { id: surface.id, name },
           area,
         });
       }
@@ -716,13 +716,17 @@ describe("Records list (GET)", () => {
       const page = await listRecords();
 
       expect(
-        page.items.map((item) => [item.targetName, item.area?.name ?? null]),
+        page.items.map((item) => [
+          item.area?.name ?? null,
+          item.targetName,
+          item.targetKind,
+        ]),
       ).toEqual([
-        ["Cutting room › Floor", "Cutting room"],
-        ["Cutting room › Walls", "Cutting room"],
-        ["Storage › Floor", "Storage"],
-        ["Storage › Walls", "Storage"],
-        [null, null],
+        ["Cutting room", "Floor", "component"],
+        ["Cutting room", "Walls", "component"],
+        ["Storage", "Floor", "component"],
+        ["Storage", "Walls", "component"],
+        [null, null, null],
       ]);
       expect(find(page, recordedId)).toMatchObject({
         recordState: "submitted",
@@ -1344,7 +1348,7 @@ describe("Records list (GET)", () => {
       await insertOccurrence({
         type: "temperature",
         scheduledTime: "09:00",
-        target: { id: walls.id, name: "Cold room › Walls" },
+        target: { id: walls.id, name: "Walls" },
       });
       await insertOccurrence({
         type: "temperature",
@@ -1639,6 +1643,23 @@ describe("Records list (GET)", () => {
     it("matches the item name on both branches", async () => {
       expect(await search("cooler")).toEqual([coolerId]);
       expect(await search("back_room")).toEqual([freezerId]);
+    });
+
+    it("matches the room a check was done in", async () => {
+      const room = await insertTarget({ kind: "area", name: "Butchery" });
+      const walls = await insertTarget({
+        kind: "component",
+        name: "Walls",
+        parentId: room.id,
+      });
+      const wallsId = await insertOccurrence({
+        type: "cleaning",
+        scheduledTime: "13:00",
+        target: { id: walls.id, name: "Walls" },
+        area: room,
+      });
+
+      expect(await search("butchery")).toEqual([wallsId]);
     });
 
     it("lists a row once when both its names match", async () => {
