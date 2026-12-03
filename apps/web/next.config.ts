@@ -10,12 +10,12 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@haccp/shared"],
-  serverExternalPackages: ["@react-pdf/renderer"],
+  serverExternalPackages: ["@react-pdf/renderer", "fontkit"],
   // The journal PDF reads its fonts from disk, which file tracing cannot see on its own.
   outputFileTracingIncludes: {
     // Keys are globs, so the route's [locale] segment is matched with a wildcard.
     "/*/records/print/pdf": [
-      "./node_modules/@fontsource/noto-sans/files/noto-sans-{latin,cyrillic}-{400,700}-normal.woff",
+      "./node_modules/@fontsource/noto-sans/files/noto-sans-{latin,cyrillic}-{400,600,700}-normal.woff",
       "./node_modules/@fontsource/noto-sans-math/files/noto-sans-math-math-400-normal.woff",
     ],
   },

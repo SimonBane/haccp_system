@@ -156,6 +156,9 @@ importers:
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
+      fontkit:
+        specifier: 3.0.0
+        version: 3.0.0
       lucide-react:
         specifier: ^1.23.0
         version: 1.23.0(react@19.2.4)
@@ -214,6 +217,9 @@ importers:
       '@tanstack/react-query-devtools':
         specifier: ^5.101.4
         version: 5.101.4(@tanstack/react-query@5.101.4(react@19.2.4))(react@19.2.4)
+      '@types/fontkit':
+        specifier: 2.0.9
+        version: 2.0.9
       '@types/node':
         specifier: ^24
         version: 24.13.3

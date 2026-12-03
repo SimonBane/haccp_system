@@ -1,4 +1,3 @@
-import path from "node:path";
 import {
   Circle,
   Document,
@@ -12,6 +11,12 @@ import {
   renderToBuffer,
 } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
+import {
+  PDF_FONT_FAMILY,
+  PDF_FONT_SCRIPTS,
+  PDF_FONT_WEIGHTS,
+  pdfFontFile,
+} from "../../lib/pdf/fonts";
 import type { DeviationRow } from "../../lib/deviation-rows";
 import type { EntryLogColumn, EntryLogGroup, EntryLogRow } from "../../lib/entry-log";
 import {
@@ -68,33 +73,19 @@ export type JournalPdfProps = {
   deviations: DeviationRow[] | null;
 };
 
-const FONTS = "node_modules/@fontsource";
-
-function fontFile(pkg: string, file: string): string {
-  return path.join(process.cwd(), FONTS, pkg, "files", file);
-}
-
-function notoWeights(script: "latin" | "cyrillic") {
-  return [400, 600, 700].map((fontWeight) => ({
-    src: fontFile("noto-sans", `noto-sans-${script}-${fontWeight}-normal.woff`),
-    fontWeight,
-  }));
-}
-
-// Fontsource ships per-script subsets; react-pdf falls back along the family list per glyph.
-Font.register({ family: "NotoSans", fonts: notoWeights("latin") });
-Font.register({ family: "NotoSansCyrillic", fonts: notoWeights("cyrillic") });
-Font.register({
-  family: "NotoSansMath",
-  fonts: [400, 600, 700].map((fontWeight) => ({
-    src: fontFile("noto-sans-math", "noto-sans-math-math-400-normal.woff"),
-    fontWeight,
-  })),
+PDF_FONT_SCRIPTS.forEach((script, index) => {
+  Font.register({
+    family: PDF_FONT_FAMILY[index]!,
+    fonts: PDF_FONT_WEIGHTS.map((fontWeight) => ({
+      src: pdfFontFile(script, fontWeight),
+      fontWeight,
+    })),
+  });
 });
 // Hyphenating Bulgarian words mid-cell reads as a typo on paper.
 Font.registerHyphenationCallback((word) => [word]);
 
-const FONT_FAMILY = ["NotoSans", "NotoSansCyrillic", "NotoSansMath"];
+const FONT_FAMILY = PDF_FONT_FAMILY;
 
 /** The SafeCheck tokens in print: sRGB of the oklch values the screen uses. */
 const C = {
