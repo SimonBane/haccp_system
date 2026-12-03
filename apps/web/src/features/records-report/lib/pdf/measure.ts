@@ -147,3 +147,33 @@ export function wrapText(
 
   return lines;
 }
+
+export type FlowSegment = { text: string; size: number; weight: PdfFontWeight };
+
+/** Lays styled pieces left to right, wrapping a long one onto further lines, each placed at `x`. */
+export function flowSegments<T extends FlowSegment>(
+  segments: T[],
+  width: number,
+  gap: number,
+): (T & { x: number })[][] {
+  const lines: (T & { x: number })[][] = [[]];
+  let x = 0;
+  for (const segment of segments) {
+    let wrapped = wrapText(segment.text.replace(/\n/g, " · "), width, segment.size, segment.weight, x);
+    if (x > 0 && wrapped[0] === "") {
+      wrapped = wrapped.slice(1);
+      lines.push([]);
+      x = 0;
+    }
+    wrapped.forEach((text, index) => {
+      if (index > 0) {
+        lines.push([]);
+        x = 0;
+      }
+      lines.at(-1)!.push({ ...segment, text, x });
+      x += measureText(text, segment.size, segment.weight);
+    });
+    x += gap;
+  }
+  return lines;
+}

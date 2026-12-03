@@ -107,13 +107,17 @@ export type LogFixture = {
   answer?: (field: number, row: number) => string;
   /** Every n-th row fails its first reading and carries a corrective action. */
   failEvery?: number;
+  /** Starts the field list further in, for forms with shorter labels and answers. */
+  offset?: number;
 };
 
 export function logDocument(options: LogFixture): JournalDocument {
   const name = "Входящ контрол на суровини и опаковъчни материали";
+  const offset = options.offset ?? 0;
+  const fieldAt = (index: number) => FIELDS[(index + offset) % FIELDS.length]!;
   const columns: EntryLogColumn[] = Array.from({ length: options.fields }, (_, index) => {
-    const field = FIELDS[index % FIELDS.length]!;
-    const label = index < FIELDS.length ? field.label : `${field.label} ${index + 1}`;
+    const field = fieldAt(index);
+    const label = index + offset < FIELDS.length ? field.label : `${field.label} ${index + 1}`;
     return {
       fieldId: `f${index}`,
       label: pad(label, options.labelLength),
@@ -141,7 +145,7 @@ export function logDocument(options: LogFixture): JournalDocument {
         late: false,
         onDemand: true,
         cells: columns.map((_, field) => ({
-          text: options.answer?.(field, index) ?? FIELDS[field % FIELDS.length]!.answer,
+          text: options.answer?.(field, index) ?? fieldAt(field).answer,
           fails: fails && field === Math.max(firstNumeric, 0),
         })),
         correctiveAction: fails ? ACTION : null,

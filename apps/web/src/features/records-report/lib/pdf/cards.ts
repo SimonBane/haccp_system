@@ -17,7 +17,7 @@ import {
   type LaidSection,
   type LeadSegment,
 } from "./fit";
-import { measureText, wrapText } from "./measure";
+import { flowSegments, wrapText } from "./measure";
 import type { PdfRow, PdfTable } from "./table";
 
 export type CardLayout = {
@@ -39,33 +39,6 @@ const PER_ROW = 3;
 const LABEL_SIZE = 7;
 const LEAD_GAP = 10;
 
-/** Lays lead cells left to right, wrapping a long one onto further lines inside the card. */
-function leadLines(
-  segments: { text: string; size: number; weight: LeadSegment["weight"]; muted: boolean }[],
-  width: number,
-): LeadSegment[][] {
-  const lines: LeadSegment[][] = [[]];
-  let x = 0;
-  for (const segment of segments) {
-    let wrapped = wrapText(segment.text.replace(/\n/g, " · "), width, segment.size, segment.weight, x);
-    if (x > 0 && wrapped[0] === "") {
-      wrapped = wrapped.slice(1);
-      lines.push([]);
-      x = 0;
-    }
-    wrapped.forEach((text, index) => {
-      if (index > 0) {
-        lines.push([]);
-        x = 0;
-      }
-      lines.at(-1)!.push({ ...segment, text, x });
-      x += measureText(text, segment.size, segment.weight);
-    });
-    x += LEAD_GAP;
-  }
-  return lines;
-}
-
 /** One block per entry: holds any form, because a field takes a label–value pair, not a column. */
 export function layoutCards(source: PdfTable): CardLayout {
   const m = metrics(8.5);
@@ -77,7 +50,7 @@ export function layoutCards(source: PdfTable): CardLayout {
   const leadLineH = (m.size + 1) * LINE_HEIGHT;
 
   const card = (row: PdfRow, norms: (string | null)[] | undefined): LaidCard => {
-    const lead: Parameters<typeof leadLines>[0] = [];
+    const lead: Omit<LeadSegment, "x">[] = [];
     const pairs: CardPair[] = [];
 
     table.columns.forEach((column, c) => {
@@ -126,7 +99,7 @@ export function layoutCards(source: PdfTable): CardLayout {
       });
     }
 
-    const leadLaid = leadLines(lead, inner);
+    const leadLaid = flowSegments(lead, inner, LEAD_GAP);
     const notes = row.notes.map((note) => layoutNote(note, inner, m));
     const cellsH = 7 + leadLaid.length * leadLineH + 4 + grid.reduce((sum, each) => sum + each.h, 0) + 4;
     return {
