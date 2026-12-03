@@ -251,13 +251,30 @@ describe("entryLogColumns", () => {
     } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
 
     expect(entryLogColumns([old, FORM_VERSIONS[FRIDGE_V2]!])).toEqual([
-      { fieldId: "door", label: "Вратата е затворена", numeric: false },
+      { fieldId: "door", label: "Вратата е затворена", numeric: false, multiline: false },
       {
         fieldId: "temperature",
         label: "Температура в камерата",
         numeric: true,
+        multiline: false,
       },
-      { fieldId: "note", label: "Бележка", numeric: false },
+      { fieldId: "note", label: "Бележка", numeric: false, multiline: false },
+    ]);
+  });
+
+  it("flags a multiline text field", () => {
+    const notes = version({
+      id: id(),
+      definition: {
+        correctiveAction: "optional",
+        fields: [
+          { id: "note", type: "text", label: "Бележка", required: false, multiline: true },
+        ],
+      },
+    } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
+
+    expect(entryLogColumns([notes])).toEqual([
+      { fieldId: "note", label: "Бележка", numeric: false, multiline: true },
     ]);
   });
 });

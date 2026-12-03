@@ -29,6 +29,8 @@ export type EntryLogColumn = {
   label: string;
   /** A reading, aligned right so its digits line up down the column. */
   numeric: boolean;
+  /** Free text written as sentences, which prints under its row rather than in a column. */
+  multiline: boolean;
 };
 
 export type EntryLogCell = { text: string; fails: boolean };
@@ -94,6 +96,7 @@ export function entryLogColumns(
           fieldId: field.id,
           label: field.label,
           numeric: field.type === FIELD_TYPE.MEASUREMENT,
+          multiline: field.type === FIELD_TYPE.TEXT && field.multiline === true,
         });
       }
     }
