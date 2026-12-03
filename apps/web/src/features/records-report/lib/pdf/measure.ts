@@ -115,6 +115,14 @@ export function wrapText(
         line = word;
         continue;
       }
+      // A word that only misses because of the indent starts the next line whole.
+      if (indent > 0) {
+        push();
+        if (fits(word)) {
+          line = word;
+          continue;
+        }
+      }
       for (const piece of breakPieces(word)) {
         if (fits(line + piece)) {
           line += piece;

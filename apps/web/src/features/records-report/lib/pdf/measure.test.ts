@@ -80,6 +80,10 @@ describe("wrapText", () => {
     expect(measureText(lines[1]!, 8.5, 400)).toBeGreaterThan(40);
   });
 
+  it("moves a word that does not fit after the indent to the next line", () => {
+    expect(wrapText("Изпълнена днес", 100, 8.5, 400, 90)).toEqual(["", "Изпълнена днес"]);
+  });
+
   it("returns one empty line for empty text", () => {
     expect(wrapText("", 100, 8.5, 400)).toEqual([""]);
   });

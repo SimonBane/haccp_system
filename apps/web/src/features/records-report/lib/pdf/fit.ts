@@ -60,9 +60,18 @@ export type LaidSub = { kind: "sub"; text: string; h: number };
 
 export type CardPair = { label: string[]; value: LaidCell };
 
+/** A piece of a card's lead line, placed at `x` so a long item name wraps inside the card. */
+export type LeadSegment = {
+  text: string;
+  size: number;
+  weight: PdfFontWeight;
+  muted: boolean;
+  x: number;
+};
+
 export type LaidCard = {
   kind: "card";
-  lead: { text: string; bold: boolean; muted: boolean }[];
+  lead: LeadSegment[][];
   grid: { pairs: CardPair[]; h: number }[];
   notes: LaidNote[];
   cellsH: number;
