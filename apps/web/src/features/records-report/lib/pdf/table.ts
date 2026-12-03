@@ -49,12 +49,16 @@ export type PdfSection = {
   heading: PdfHeading | null;
   /** Aligned with the columns. */
   norms?: (string | null)[];
+  /** Norms too long for their column, printed once under the heading. */
+  normNote?: string;
   items: (PdfRow | PdfSub)[];
 };
 
 /** Every journal shape and the deviations page, in one form the layout understands. */
 export type PdfTable = {
   title: string;
+  /** Labels the norm note under a heading. */
+  normLabel: string;
   columns: PdfColumn[];
   sections: PdfSection[];
   noteIndent?: number;

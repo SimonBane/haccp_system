@@ -1,0 +1,347 @@
+import type { PdfFontWeight } from "./fonts";
+import {
+  DECORATION,
+  HEADING_H,
+  IDEAL_CAP,
+  MAX_HEAD_LINES,
+  MAX_ROW_LINES,
+  NORM_SPILL_LINES,
+  NOTE,
+  SPILL_LINES,
+  TALL_ROWS_ALLOWED,
+  TOKEN_CAP,
+  metrics,
+  pageBody,
+  type Metrics,
+  type Orientation,
+  type TypeSize,
+} from "./geometry";
+import { breakPieces, measureText, wrapText } from "./measure";
+import type {
+  CellTone,
+  PdfCell,
+  PdfColumn,
+  PdfHeading,
+  PdfNote,
+  PdfRow,
+  PdfSection,
+  PdfTable,
+} from "./table";
+
+export type LaidCell = {
+  text: string;
+  tone?: CellTone;
+  weight: PdfFontWeight;
+  lines: string[];
+  sub: string | null;
+};
+
+export type LaidNote = {
+  kind: PdfNote["kind"];
+  label: string | null;
+  tone?: "fail" | "muted";
+  lines: string[];
+  h: number;
+};
+
+export type LaidRow = {
+  kind: "row";
+  cells: (LaidCell | null)[];
+  notes: LaidNote[];
+  repeat: boolean;
+  indent: number;
+  cellsH: number;
+  h: number;
+  /** The rest of a note that did not fit the previous page: no cells. */
+  continuation: boolean;
+};
+
+export type LaidSub = { kind: "sub"; text: string; h: number };
+
+export type CardPair = { label: string[]; value: LaidCell };
+
+export type LaidCard = {
+  kind: "card";
+  lead: { text: string; bold: boolean; muted: boolean }[];
+  grid: { pairs: CardPair[]; h: number }[];
+  notes: LaidNote[];
+  cellsH: number;
+  h: number;
+  continuation: boolean;
+};
+
+export type LaidItem = LaidRow | LaidSub | LaidCard;
+
+export type LaidSection = {
+  heading: PdfHeading | null;
+  headingH: number;
+  /** Column header, norms and norm note: everything repeated above a continued fragment. */
+  headerH: number;
+  normLines: string[][] | null;
+  normNote: LaidNote | null;
+  items: LaidItem[];
+};
+
+export type TableLayout = {
+  mode: "table";
+  orientation: Orientation;
+  m: Metrics;
+  widths: number[];
+  headLines: string[][];
+  noteIndent: number;
+  columns: PdfColumn[];
+  sections: LaidSection[];
+  avgLines: number;
+};
+
+const SUB_SIZE_DROP = 1.5;
+const ARROW = "↓";
+
+export function cellWeight(cell: NonNullable<PdfCell>, column: PdfColumn): PdfFontWeight {
+  if (cell.tone === "fail" || cell.bold || column.bold) return 700;
+  return cell.tone === "done" ? 600 : 400;
+}
+
+const rowsOf = (table: PdfTable): PdfRow[] =>
+  table.sections.flatMap((section) =>
+    section.items.filter((item): item is PdfRow => item.kind === "row"),
+  );
+
+/** Content too long for any column leaves the grid, so no row outgrows a page. */
+export function spillOversized(table: PdfTable, size: TypeSize): PdfTable {
+  const m = metrics(size);
+  const tooLong = (text: string, fontSize: number, weight: PdfFontWeight, limit: number) =>
+    wrapText(text, IDEAL_CAP, fontSize, weight).length > limit;
+
+  const spillRow = (row: PdfRow): PdfRow => {
+    const spilled: PdfNote[] = [];
+    const cells = row.cells.map((cell, c): PdfCell => {
+      const column = table.columns[c]!;
+      if (!cell || column.kind !== "field") return cell;
+      if (!tooLong(cell.text, size, cellWeight(cell, column), SPILL_LINES)) return cell;
+      spilled.push({ kind: "answer", label: column.header, text: cell.text });
+      return { text: ARROW, tone: "muted" };
+    });
+    if (spilled.length === 0) return row;
+    const firstOwn = row.notes.findIndex((note) => note.kind !== "answer");
+    const at = firstOwn === -1 ? row.notes.length : firstOwn;
+    return { ...row, cells, notes: [...row.notes.slice(0, at), ...spilled, ...row.notes.slice(at)] };
+  };
+
+  const spillSection = (section: PdfSection): PdfSection => {
+    const moved: string[] = section.normNote ? [section.normNote] : [];
+    const norms = section.norms?.map((norm, c) => {
+      if (!norm || !tooLong(norm, m.head, 600, NORM_SPILL_LINES)) return norm;
+      moved.push(`${table.columns[c]!.header}: ${norm}`);
+      return null;
+    });
+    return {
+      ...section,
+      ...(norms ? { norms } : {}),
+      ...(moved.length > 0 ? { normNote: moved.join("\n") } : {}),
+      items: section.items.map((item) => (item.kind === "row" ? spillRow(item) : item)),
+    };
+  };
+
+  return { ...table, sections: table.sections.map(spillSection) };
+}
+
+function longestToken(text: string, size: number, weight: PdfFontWeight): number {
+  let longest = 0;
+  for (const word of text.split(/[ \t\n]+/)) {
+    const whole = measureText(word, size, weight);
+    if (whole <= TOKEN_CAP) {
+      longest = Math.max(longest, whole);
+      continue;
+    }
+    // Only a long token (a lot number, a double surname) may break inside itself.
+    for (const piece of breakPieces(word)) {
+      longest = Math.max(longest, Math.min(measureText(piece, size, weight), TOKEN_CAP));
+    }
+  }
+  return longest + 1;
+}
+
+function widest(text: string, size: number, weight: PdfFontWeight): number {
+  return Math.max(...text.split("\n").map((line) => measureText(line, size, weight)));
+}
+
+/** Column widths from what the columns hold, or null when this width and size cannot hold them. */
+export function fitColumns(table: PdfTable, avail: number, m: Metrics): number[] | null {
+  const rows = rowsOf(table);
+
+  const columns = table.columns.map((column, c) => {
+    const headMin = longestToken(column.header, m.head, 600);
+    const headFull = measureText(column.header, m.head, 600);
+    const headIdeal = Math.max(headMin, Math.min(headFull, headFull * 0.56 + 4));
+
+    let cellMin = 0;
+    let cellIdeal = 0;
+    for (const row of rows) {
+      const cell = row.cells[c];
+      if (!cell || cell.text === "") continue;
+      const weight = cellWeight(cell, column);
+      const extra = (cell.tone ? DECORATION[cell.tone] : 0) + (c === 0 ? (row.indent ?? 0) : 0);
+      const sub = cell.sub ? measureText(cell.sub, m.size - SUB_SIZE_DROP, 400) : 0;
+      cellIdeal = Math.max(cellIdeal, widest(cell.text, m.size, weight) + extra, sub);
+      cellMin = Math.max(cellMin, longestToken(cell.text, m.size, weight) + extra, sub);
+    }
+    for (const section of table.sections) {
+      const norm = section.norms?.[c];
+      if (!norm) continue;
+      cellIdeal = Math.max(cellIdeal, measureText(norm, m.head, 600));
+      cellMin = Math.max(cellMin, longestToken(norm, m.head, 600));
+    }
+
+    const min = Math.max(headMin, cellMin) + 2 * m.padX;
+    const ideal = Math.max(min, Math.min(Math.max(headIdeal, cellIdeal), IDEAL_CAP) + 2 * m.padX);
+    return { min, ideal, grows: column.kind === "field" || column.grows === true };
+  });
+
+  const sumMin = columns.reduce((sum, column) => sum + column.min, 0);
+  const sumIdeal = columns.reduce((sum, column) => sum + column.ideal, 0);
+  if (sumMin > avail) return null;
+
+  if (sumIdeal <= avail) {
+    const growers = columns.filter((column) => column.grows);
+    const takers = growers.length === 0 ? columns : growers;
+    const pool = takers.reduce((sum, column) => sum + column.ideal, 0);
+    return columns.map((column) =>
+      takers.includes(column) ? column.ideal + ((avail - sumIdeal) * column.ideal) / pool : column.ideal,
+    );
+  }
+
+  const stretch = sumIdeal - sumMin;
+  return columns.map(
+    (column) => column.min + ((avail - sumMin) * (column.ideal - column.min)) / stretch,
+  );
+}
+
+export function layoutNote(note: PdfNote, width: number, m: Metrics): LaidNote {
+  const room = width - NOTE.rule - 2 * NOTE.padX;
+  const label = note.label ? `${note.label}: ` : "";
+  const indent = label ? measureText(label, m.note, 600) : 0;
+  const lines = wrapText(note.text, room, m.note, note.tone === "fail" ? 600 : 400, indent);
+  return {
+    kind: note.kind,
+    label: note.label,
+    ...(note.tone ? { tone: note.tone } : {}),
+    lines,
+    h: noteHeight(lines.length, m),
+  };
+}
+
+export function noteHeight(lineCount: number, m: Metrics): number {
+  return lineCount * m.noteLineH + 2 * NOTE.padY + 1;
+}
+
+export function notesHeight(notes: LaidNote[]): number {
+  if (notes.length === 0) return 0;
+  return (
+    notes.reduce((sum, note) => sum + note.h, 0) +
+    (notes.length - 1) * NOTE.gap +
+    NOTE.top +
+    NOTE.bottom
+  );
+}
+
+export function layoutTable(
+  source: PdfTable,
+  orientation: Orientation,
+  size: TypeSize,
+): TableLayout | null {
+  const table = spillOversized(source, size);
+  const m = metrics(size);
+  const body = pageBody(orientation);
+  const widths = fitColumns(table, body.w, m);
+  if (!widths) return null;
+
+  const inner = (c: number) => widths[c]! - 2 * m.padX;
+  const headLines = table.columns.map((column, c) =>
+    wrapText(column.header, inner(c), m.head, 600),
+  );
+  const maxHead = Math.max(...headLines.map((lines) => lines.length));
+  if (maxHead > MAX_HEAD_LINES) return null;
+  const columnHeadH = maxHead * m.headLineH + 9;
+
+  const noteIndent = table.noteIndent ?? widths[0]!;
+  const noteWidth = body.w - noteIndent - 2 * m.padX;
+
+  let count = 0;
+  let tall = 0;
+  let totalLines = 0;
+
+  const sections = table.sections.map((section): LaidSection => {
+    const normLines = section.norms?.some(Boolean)
+      ? section.norms.map((norm, c) => (norm ? wrapText(norm, inner(c), m.head, 600) : []))
+      : null;
+    const normH = normLines
+      ? Math.max(...normLines.map((lines) => lines.length)) * m.headLineH + 5
+      : 0;
+    const normNote = section.normNote
+      ? layoutNote({ kind: "marker", label: table.normLabel, text: section.normNote }, body.w - 2 * m.padX, m)
+      : null;
+
+    const items = section.items.map((item): LaidItem => {
+      if (item.kind === "sub") return { kind: "sub", text: item.text, h: m.lineH + 7 };
+
+      const indent = item.indent ?? 0;
+      const cells = item.cells.map((cell, c): LaidCell | null => {
+        if (!cell || cell.text === "") return null;
+        const weight = cellWeight(cell, table.columns[c]!);
+        const room =
+          inner(c) - (cell.tone ? DECORATION[cell.tone] : 0) - (c === 0 ? indent : 0);
+        return {
+          text: cell.text,
+          ...(cell.tone ? { tone: cell.tone } : {}),
+          weight,
+          lines: wrapText(cell.text, room, m.size, weight),
+          sub: cell.sub ?? null,
+        };
+      });
+      const lines = Math.max(
+        1,
+        ...cells.map((cell) => (cell ? cell.lines.length + (cell.sub ? 1 : 0) : 0)),
+      );
+      count += 1;
+      totalLines += lines;
+      if (lines > MAX_ROW_LINES) tall += 1;
+
+      const notes = item.notes.map((note) => layoutNote(note, noteWidth, m));
+      const cellsH = lines * m.lineH + 2 * m.padY + 1;
+      return {
+        kind: "row",
+        cells,
+        notes,
+        repeat: item.repeat ?? false,
+        indent,
+        cellsH,
+        h: cellsH + notesHeight(notes),
+        continuation: false,
+      };
+    });
+
+    return {
+      heading: section.heading,
+      headingH: section.heading ? HEADING_H : 0,
+      headerH: columnHeadH + normH + (normNote ? normNote.h + NOTE.top + NOTE.bottom : 0),
+      normLines,
+      normNote,
+      items,
+    };
+  });
+
+  if (count > 0 && tall / count > TALL_ROWS_ALLOWED) return null;
+
+  return {
+    mode: "table",
+    orientation,
+    m,
+    widths,
+    headLines,
+    noteIndent,
+    columns: table.columns,
+    sections,
+    avgLines: count === 0 ? 1 : totalLines / count,
+  };
+}

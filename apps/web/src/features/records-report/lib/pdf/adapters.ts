@@ -68,6 +68,7 @@ function gridValue(cell: GridCell | null, labels: JournalPdfLabels): PdfCell {
 function gridTable(document: JournalDocument, grid: ReadingsGrid, labels: JournalPdfLabels): PdfTable {
   return {
     title: document.name,
+    normLabel: labels.norm,
     columns: [
       { key: "date", header: labels.columns.date, kind: "lead", bold: true },
       ...grid.times.map(
@@ -129,6 +130,7 @@ function checklistTable(
 ): PdfTable {
   return {
     title: document.name,
+    normLabel: labels.norm,
     noteIndent: 16,
     columns: [
       { key: "item", header: labels.columns.item, kind: "lead", grows: true },
@@ -182,6 +184,7 @@ function logTable(document: JournalDocument, log: EntryLog, labels: JournalPdfLa
 
   return {
     title: document.name,
+    normLabel: labels.norm,
     columns: [
       { key: "date", header: labels.columns.date, kind: "lead", bold: true },
       { key: "time", header: labels.columns.time, kind: "lead", muted: true },
@@ -248,6 +251,7 @@ function failedText(row: DeviationRow, labels: JournalPdfLabels): string {
 export function deviationsTable(rows: DeviationRow[], labels: JournalPdfLabels): PdfTable {
   return {
     title: labels.deviationsTitle,
+    normLabel: labels.norm,
     columns: [
       { key: "date", header: labels.columns.date, kind: "lead", bold: true },
       { key: "time", header: labels.columns.time, kind: "lead", muted: true },
