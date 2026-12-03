@@ -427,6 +427,7 @@ async function seedForms(
         .insert(formVersions)
         .values({
           formId: row!.id,
+          organizationId,
           version: index + 1,
           definition: version.definition,
           createdAt,
@@ -457,6 +458,7 @@ function buildRecord(params: {
   form: SeededForm;
   version: SeededVersion;
   locationId: string;
+  organizationId: string;
   target: SeededTarget | null;
   resolvedLimits: ResolvedLimits;
   entryDate: string;
@@ -483,6 +485,7 @@ function buildRecord(params: {
     row: {
       id: randomUUID(),
       locationId: params.locationId,
+      organizationId: params.organizationId,
       taskTemplateId: params.occurrence?.taskTemplateId ?? null,
       occurrenceId: params.occurrence?.id ?? null,
       title: params.form.name,
@@ -631,6 +634,7 @@ export async function seedOrganization(
         .insert(taskTemplates)
         .values({
           locationId: location.id,
+          organizationId: organization.id,
           formId: form.id,
           weekdays: template.weekdays,
           scheduledTimes: template.times,
@@ -667,6 +671,7 @@ export async function seedOrganization(
             occurrences.push({
               id: randomUUID(),
               locationId: location.id,
+              organizationId: organization.id,
               taskTemplateId: templateRow!.id,
               occurrenceDate: date,
               scheduledTime: time,
@@ -721,6 +726,7 @@ export async function seedOrganization(
           form,
           version,
           locationId: location.id,
+          organizationId: organization.id,
           target: targetsById.get(occurrence.targetId!) ?? null,
           resolvedLimits: occurrence.resolvedLimits!,
           entryDate: occurrence.occurrenceDate,
@@ -760,6 +766,7 @@ export async function seedOrganization(
             form,
             version,
             locationId: location.id,
+            organizationId: organization.id,
             target,
             resolvedLimits: resolveLimits(version.definition, target?.limits ?? null),
             entryDate: date,

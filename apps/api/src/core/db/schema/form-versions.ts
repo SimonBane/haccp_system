@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  foreignKey,
   integer,
   jsonb,
   pgTable,
@@ -17,9 +18,8 @@ export const formVersions = pgTable(
   "form_versions",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    formId: uuid("form_id")
-      .notNull()
-      .references(() => forms.id, { onDelete: "restrict" }),
+    formId: uuid("form_id").notNull(),
+    organizationId: uuid("organization_id").notNull(),
     version: integer("version").notNull(),
     definition: jsonb("definition").$type<FormDefinition>().notNull(),
     /** Read by the Records query, which pages a form without a measurement room by room. */
@@ -33,6 +33,16 @@ export const formVersions = pgTable(
       .notNull(),
   },
   (table) => [
+    // Composite keys carry the organization so nothing at a location can use another organization's form.
+    foreignKey({
+      name: "form_versions_form_organization_fk",
+      columns: [table.formId, table.organizationId],
+      foreignColumns: [forms.id, forms.organizationId],
+    }).onDelete("restrict"),
+    unique("form_versions_id_organization_id_unique").on(
+      table.id,
+      table.organizationId,
+    ),
     unique("form_versions_form_id_version_unique").on(
       table.formId,
       table.version,

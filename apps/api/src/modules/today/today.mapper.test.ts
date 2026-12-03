@@ -338,6 +338,7 @@ describe("toTodayOnDemandForm", () => {
       latestVersion: {
         id: "00000000-0000-4000-8000-0000000000f9",
         formId: "00000000-0000-4000-8000-0000000000f8",
+        organizationId: "00000000-0000-4000-8000-0000000000o1",
         version: 3,
         hasMeasurement: true,
         definition: {

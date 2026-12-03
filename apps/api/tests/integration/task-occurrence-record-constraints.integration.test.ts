@@ -37,6 +37,7 @@ describe("task occurrence and record constraints", () => {
   }) {
     return {
       locationId: overrides.locationId,
+      organizationId: world.alpha.organizationId,
       taskTemplateId: overrides.taskTemplateId,
       occurrenceDate: overrides.occurrenceDate ?? "2026-08-19",
       scheduledTime: overrides.scheduledTime ?? "08:00",
@@ -53,6 +54,7 @@ describe("task occurrence and record constraints", () => {
   ) {
     return {
       locationId: world.alpha.locations.main.id,
+      organizationId: world.alpha.organizationId,
       // A scheduled record carries its task; an on-demand one carries neither.
       taskTemplateId:
         occurrenceId === null ? null : world.alpha.templates.temperature.id,

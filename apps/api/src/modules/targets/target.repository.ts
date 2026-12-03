@@ -203,10 +203,9 @@ export const targetRepository = {
   },
 
   async archive(db: DbClient, locationId: string, targetId: string) {
-    const now = new Date();
     const [archived] = await db
       .update(targets)
-      .set({ archivedAt: now, updatedAt: now })
+      .set({ archivedAt: new Date() })
       .where(
         and(
           eq(targets.id, targetId),

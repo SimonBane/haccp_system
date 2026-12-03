@@ -23,6 +23,7 @@ import { taskOccurrenceService } from "../task-occurrences/task-occurrence.servi
 import { toTaskTemplateResponse } from "./task-template.mapper.js";
 import {
   taskTemplateRepository,
+  type FormForTemplateRow,
   type TemplateTargetRow,
 } from "./task-template.repository.js";
 
@@ -37,7 +38,7 @@ async function assertInputUsable(
   db: DbClient,
   locationId: string,
   input: TemplateInput,
-): Promise<void> {
+): Promise<FormForTemplateRow> {
   const form = await taskTemplateRepository.findActiveFormForLocation(
     db,
     locationId,
@@ -66,6 +67,8 @@ async function assertInputUsable(
   if (issue) {
     throw new ValidationError(TARGETS_ISSUE_MESSAGES[issue]);
   }
+
+  return form;
 }
 
 function templateColumns(input: TemplateInput) {
@@ -140,12 +143,13 @@ export const taskTemplateService = {
     locationId: string,
     input: CreateTaskTemplateInput,
   ): Promise<TaskTemplateResponse> {
-    await assertInputUsable(db, locationId, input);
+    const form = await assertInputUsable(db, locationId, input);
 
     try {
       return await db.transaction(async (tx) => {
         const created = await taskTemplateRepository.insert(tx, {
           locationId,
+          organizationId: form.organizationId,
           ...templateColumns(input),
         });
 
@@ -187,7 +191,7 @@ export const taskTemplateService = {
             tx,
             locationId,
             taskTemplateId,
-            { ...templateColumns(input), updatedAt: new Date() },
+            templateColumns(input),
           );
 
         if (!updated) {

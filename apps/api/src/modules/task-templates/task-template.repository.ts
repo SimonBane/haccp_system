@@ -30,6 +30,7 @@ export type TemplateTargetRow = {
 
 export type FormForTemplateRow = {
   formId: string;
+  organizationId: string;
   formName: string;
   formCategory: string;
   appliesTo: string;
@@ -40,6 +41,7 @@ export type FormForTemplateRow = {
 export type TaskTemplateSourceRow = {
   id: string;
   locationId: string;
+  organizationId: string;
   title: string;
   weekdays: string[];
   scheduledTimes: string[];
@@ -131,6 +133,7 @@ export const taskTemplateRepository = {
     const [form] = await db
       .select({
         formId: forms.id,
+        organizationId: forms.organizationId,
         formName: forms.name,
         formCategory: forms.category,
         appliesTo: forms.appliesTo,
@@ -227,10 +230,9 @@ export const taskTemplateRepository = {
     locationId: string,
     taskTemplateId: string,
   ) {
-    const now = new Date();
     const [archived] = await db
       .update(taskTemplates)
-      .set({ archivedAt: now, updatedAt: now })
+      .set({ archivedAt: new Date() })
       .where(
         and(
           eq(taskTemplates.id, taskTemplateId),
@@ -322,6 +324,7 @@ export const taskTemplateRepository = {
         {
           id: template.id,
           locationId: template.locationId,
+          organizationId: template.organizationId,
           title: formName,
           weekdays: template.weekdays,
           scheduledTimes: template.scheduledTimes,

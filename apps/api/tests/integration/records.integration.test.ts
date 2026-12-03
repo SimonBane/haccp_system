@@ -111,6 +111,7 @@ describe("Records list (GET)", () => {
       .insert(taskOccurrences)
       .values({
         locationId,
+        organizationId: org.organizationId,
         taskTemplateId:
           overrides.templateId ??
           (isTemperature
@@ -636,6 +637,7 @@ describe("Records list (GET)", () => {
         .values(
           Array.from({ length: 12 }, () => ({
             locationId: org.locations.main.id,
+            organizationId: org.organizationId,
             formId: org.forms.cleaning.id,
             weekdays: [
               "monday",
@@ -1251,7 +1253,12 @@ describe("Records list (GET)", () => {
       .returning({ id: forms.id });
     const [version] = await db
       .insert(formVersions)
-      .values({ formId: form!.id, version: 1, definition: CLEANING_DEFINITION })
+      .values({
+        formId: form!.id,
+        organizationId: org.organizationId,
+        version: 1,
+        definition: CLEANING_DEFINITION,
+      })
       .returning({ id: formVersions.id });
     return { id: form!.id, versionId: version!.id };
   }

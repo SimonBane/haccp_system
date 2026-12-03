@@ -85,6 +85,7 @@ function makeSource(
   return {
     id: TEMPLATE_ID,
     locationId: LOCATION_ID,
+    organizationId: ORG_ID,
     title: "Wipe counters",
     weekdays: ALL_WEEKDAYS,
     scheduledTimes: ["08:00"],

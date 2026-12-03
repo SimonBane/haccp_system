@@ -132,6 +132,15 @@ describe("isTargetNameTaken", () => {
     ).toBe(true);
   });
 
+  it("ignores case, as the database's unique index does", () => {
+    expect(
+      isTargetNameTaken(existing, { name: "FRIDGE", kind: "equipment", parentId: null }),
+    ).toBe(true);
+    expect(
+      isTargetNameTaken(existing, { name: "walls", kind: "component", parentId: AREA_ID }),
+    ).toBe(true);
+  });
+
   it("never clashes a component with equipment or an area, nor an item with itself", () => {
     expect(
       isTargetNameTaken(existing, { name: "Kitchen", kind: "component", parentId: AREA_ID }),

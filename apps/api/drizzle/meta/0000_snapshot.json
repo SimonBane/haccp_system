@@ -1,5 +1,5 @@
 {
-  "id": "673956c0-3629-45a3-9e0f-069086454808",
+  "id": "9738c49e-9638-4f1c-b997-03caddffd3a9",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -370,7 +370,16 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "organization_memberships_role_valid": {
+          "name": "organization_memberships_role_valid",
+          "value": "\"organization_memberships\".\"role\" IN ('org:admin', 'org:employee')"
+        },
+        "organization_memberships_status_valid": {
+          "name": "organization_memberships_status_valid",
+          "value": "\"organization_memberships\".\"status\" IN ('draft', 'invited', 'active')"
+        }
+      },
       "isRLSEnabled": true
     },
     "public.organization_member_locations": {
@@ -556,9 +565,9 @@
               "nulls": "last"
             },
             {
-              "expression": "name",
-              "isExpression": false,
+              "expression": "lower(\"name\")",
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
@@ -649,6 +658,16 @@
           "primaryKey": false,
           "notNull": false
         },
+        "parent_kind": {
+          "name": "parent_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "CASE WHEN \"parent_id\" IS NOT NULL THEN 'area' END",
+            "type": "stored"
+          }
+        },
         "limits": {
           "name": "limits",
           "type": "jsonb",
@@ -688,9 +707,9 @@
               "nulls": "last"
             },
             {
-              "expression": "name",
-              "isExpression": false,
+              "expression": "lower(\"name\")",
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             },
             {
@@ -702,6 +721,21 @@
           ],
           "isUnique": true,
           "where": "\"targets\".\"archived_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "targets_parent_id_idx": {
+          "name": "targets_parent_id_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -721,17 +755,19 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "targets_parent_id_location_id_targets_id_location_id_fk": {
-          "name": "targets_parent_id_location_id_targets_id_location_id_fk",
+        "targets_parent_area_fk": {
+          "name": "targets_parent_area_fk",
           "tableFrom": "targets",
           "tableTo": "targets",
           "columnsFrom": [
             "parent_id",
-            "location_id"
+            "location_id",
+            "parent_kind"
           ],
           "columnsTo": [
             "id",
-            "location_id"
+            "location_id",
+            "kind"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -745,6 +781,15 @@
           "columns": [
             "id",
             "location_id"
+          ]
+        },
+        "targets_id_location_id_kind_unique": {
+          "name": "targets_id_location_id_kind_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "location_id",
+            "kind"
           ]
         }
       },
@@ -847,9 +892,9 @@
               "nulls": "last"
             },
             {
-              "expression": "name",
-              "isExpression": false,
+              "expression": "lower(\"name\")",
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
@@ -876,7 +921,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "forms_id_organization_id_unique": {
+          "name": "forms_id_organization_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "forms_name_length": {
@@ -907,6 +961,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -919,6 +979,16 @@
           "primaryKey": false,
           "notNull": true
         },
+        "has_measurement": {
+          "name": "has_measurement",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "jsonb_path_exists(\"definition\", '$.fields[*] ? (@.type == \"measurement\")')",
+            "type": "stored"
+          }
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -929,15 +999,17 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "form_versions_form_id_forms_id_fk": {
-          "name": "form_versions_form_id_forms_id_fk",
+        "form_versions_form_organization_fk": {
+          "name": "form_versions_form_organization_fk",
           "tableFrom": "form_versions",
           "tableTo": "forms",
           "columnsFrom": [
-            "form_id"
+            "form_id",
+            "organization_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "organization_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -945,6 +1017,14 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
+        "form_versions_id_organization_id_unique": {
+          "name": "form_versions_id_organization_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
         "form_versions_form_id_version_unique": {
           "name": "form_versions_form_id_version_unique",
           "nullsNotDistinct": false,
@@ -976,6 +1056,12 @@
         },
         "location_id": {
           "name": "location_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1066,28 +1152,32 @@
         }
       },
       "foreignKeys": {
-        "task_templates_location_id_locations_id_fk": {
-          "name": "task_templates_location_id_locations_id_fk",
+        "task_templates_location_organization_fk": {
+          "name": "task_templates_location_organization_fk",
           "tableFrom": "task_templates",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id"
+            "location_id",
+            "organization_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "organization_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_templates_form_id_forms_id_fk": {
-          "name": "task_templates_form_id_forms_id_fk",
+        "task_templates_form_organization_fk": {
+          "name": "task_templates_form_organization_fk",
           "tableFrom": "task_templates",
           "tableTo": "forms",
           "columnsFrom": [
-            "form_id"
+            "form_id",
+            "organization_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "organization_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1106,6 +1196,14 @@
       },
       "policies": {},
       "checkConstraints": {
+        "task_templates_weekdays_valid": {
+          "name": "task_templates_weekdays_valid",
+          "value": "cardinality(\"task_templates\".\"weekdays\") > 0 AND \"task_templates\".\"weekdays\" <@ ARRAY['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']::text[]"
+        },
+        "task_templates_scheduled_times_valid": {
+          "name": "task_templates_scheduled_times_valid",
+          "value": "array_to_string(\"task_templates\".\"scheduled_times\", ',', '?') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*$'"
+        },
         "task_templates_completion_opens_before_range": {
           "name": "task_templates_completion_opens_before_range",
           "value": "\"task_templates\".\"completion_opens_before_minutes\" >= 0 AND \"task_templates\".\"completion_opens_before_minutes\" <= 1440"
@@ -1220,6 +1318,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "task_template_id": {
           "name": "task_template_id",
           "type": "uuid",
@@ -1270,6 +1374,18 @@
         },
         "target_name": {
           "name": "target_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_area_id": {
+          "name": "target_area_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_area_name": {
+          "name": "target_area_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1325,28 +1441,32 @@
         }
       },
       "foreignKeys": {
-        "task_occurrences_location_id_locations_id_fk": {
-          "name": "task_occurrences_location_id_locations_id_fk",
+        "task_occurrences_location_organization_fk": {
+          "name": "task_occurrences_location_organization_fk",
           "tableFrom": "task_occurrences",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id"
+            "location_id",
+            "organization_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "organization_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_occurrences_form_version_id_form_versions_id_fk": {
-          "name": "task_occurrences_form_version_id_form_versions_id_fk",
+        "task_occurrences_form_version_organization_fk": {
+          "name": "task_occurrences_form_version_organization_fk",
           "tableFrom": "task_occurrences",
           "tableTo": "form_versions",
           "columnsFrom": [
-            "form_version_id"
+            "form_version_id",
+            "organization_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "organization_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1380,6 +1500,21 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "task_occurrences_target_area_location_fk": {
+          "name": "task_occurrences_target_area_location_fk",
+          "tableFrom": "task_occurrences",
+          "tableTo": "targets",
+          "columnsFrom": [
+            "target_area_id",
+            "location_id"
+          ],
+          "columnsTo": [
+            "id",
+            "location_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1404,7 +1539,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "task_occurrences_scheduled_time_valid": {
+          "name": "task_occurrences_scheduled_time_valid",
+          "value": "\"task_occurrences\".\"scheduled_time\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
+        }
+      },
       "isRLSEnabled": true
     },
     "public.task_records": {
@@ -1420,6 +1560,12 @@
         },
         "location_id": {
           "name": "location_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1460,6 +1606,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "target_area_id": {
+          "name": "target_area_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_area_name": {
+          "name": "target_area_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "resolved_limits": {
           "name": "resolved_limits",
           "type": "jsonb",
@@ -1490,12 +1648,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "corrective_action": {
-          "name": "corrective_action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -1586,32 +1738,6 @@
         }
       },
       "foreignKeys": {
-        "task_records_location_id_locations_id_fk": {
-          "name": "task_records_location_id_locations_id_fk",
-          "tableFrom": "task_records",
-          "tableTo": "locations",
-          "columnsFrom": [
-            "location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "task_records_form_version_id_form_versions_id_fk": {
-          "name": "task_records_form_version_id_form_versions_id_fk",
-          "tableFrom": "task_records",
-          "tableTo": "form_versions",
-          "columnsFrom": [
-            "form_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
         "task_records_created_by_user_id_users_id_fk": {
           "name": "task_records_created_by_user_id_users_id_fk",
           "tableFrom": "task_records",
@@ -1647,6 +1773,36 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "task_records_location_organization_fk": {
+          "name": "task_records_location_organization_fk",
+          "tableFrom": "task_records",
+          "tableTo": "locations",
+          "columnsFrom": [
+            "location_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "task_records_form_version_organization_fk": {
+          "name": "task_records_form_version_organization_fk",
+          "tableFrom": "task_records",
+          "tableTo": "form_versions",
+          "columnsFrom": [
+            "form_version_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1695,15 +1851,47 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "task_records_target_area_location_fk": {
+          "name": "task_records_target_area_location_fk",
+          "tableFrom": "task_records",
+          "tableTo": "targets",
+          "columnsFrom": [
+            "target_area_id",
+            "location_id"
+          ],
+          "columnsTo": [
+            "id",
+            "location_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "task_records_id_location_id_unique": {
+          "name": "task_records_id_location_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "location_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "task_records_template_with_occurrence": {
           "name": "task_records_template_with_occurrence",
           "value": "(\"task_records\".\"occurrence_id\" IS NULL) = (\"task_records\".\"task_template_id\" IS NULL)"
+        },
+        "task_records_voided_with_actor": {
+          "name": "task_records_voided_with_actor",
+          "value": "(\"task_records\".\"voided_at\" IS NULL) = (\"task_records\".\"voided_by_user_id\" IS NULL)"
+        },
+        "task_records_entry_time_valid": {
+          "name": "task_records_entry_time_valid",
+          "value": "\"task_records\".\"entry_time\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
         },
         "task_records_result_valid": {
           "name": "task_records_result_valid",
@@ -1740,8 +1928,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unit": {
-          "name": "unit",
+        "parameter": {
+          "name": "parameter",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -1807,30 +1995,19 @@
         }
       },
       "foreignKeys": {
-        "task_record_readings_task_record_id_task_records_id_fk": {
-          "name": "task_record_readings_task_record_id_task_records_id_fk",
+        "task_record_readings_record_location_fk": {
+          "name": "task_record_readings_record_location_fk",
           "tableFrom": "task_record_readings",
           "tableTo": "task_records",
           "columnsFrom": [
-            "task_record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "task_record_readings_location_id_locations_id_fk": {
-          "name": "task_record_readings_location_id_locations_id_fk",
-          "tableFrom": "task_record_readings",
-          "tableTo": "locations",
-          "columnsFrom": [
+            "task_record_id",
             "location_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "location_id"
           ],
-          "onDelete": "restrict",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "task_record_readings_target_location_fk": {
@@ -1892,23 +2069,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "task_record_deviation_answers_answer_id_idx": {
-          "name": "task_record_deviation_answers_answer_id_idx",
-          "columns": [
-            {
-              "expression": "answer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "task_record_deviation_answers_deviation_id_task_record_deviations_id_fk": {
           "name": "task_record_deviation_answers_deviation_id_task_record_deviations_id_fk",
@@ -1955,59 +2116,11 @@
           "primaryKey": false,
           "notNull": true
         },
-        "location_id": {
-          "name": "location_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "task_template_id": {
-          "name": "task_template_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "form_version_id": {
-          "name": "form_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target_id": {
-          "name": "target_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "entry_date": {
-          "name": "entry_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "failed_field_ids": {
-          "name": "failed_field_ids",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
         "note": {
           "name": "note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recorded_by_user_id": {
-          "name": "recorded_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
         }
       },
       "indexes": {
@@ -2025,48 +2138,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "task_record_deviations_location_entry_date_idx": {
-          "name": "task_record_deviations_location_entry_date_idx",
-          "columns": [
-            {
-              "expression": "location_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entry_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "task_record_deviations_target_entry_date_idx": {
-          "name": "task_record_deviations_target_entry_date_idx",
-          "columns": [
-            {
-              "expression": "target_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entry_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -2081,75 +2152,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "task_record_deviations_location_id_locations_id_fk": {
-          "name": "task_record_deviations_location_id_locations_id_fk",
-          "tableFrom": "task_record_deviations",
-          "tableTo": "locations",
-          "columnsFrom": [
-            "location_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "task_record_deviations_form_version_id_form_versions_id_fk": {
-          "name": "task_record_deviations_form_version_id_form_versions_id_fk",
-          "tableFrom": "task_record_deviations",
-          "tableTo": "form_versions",
-          "columnsFrom": [
-            "form_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "task_record_deviations_recorded_by_user_id_users_id_fk": {
-          "name": "task_record_deviations_recorded_by_user_id_users_id_fk",
-          "tableFrom": "task_record_deviations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "recorded_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "task_record_deviations_template_location_fk": {
-          "name": "task_record_deviations_template_location_fk",
-          "tableFrom": "task_record_deviations",
-          "tableTo": "task_templates",
-          "columnsFrom": [
-            "task_template_id",
-            "location_id"
-          ],
-          "columnsTo": [
-            "id",
-            "location_id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "task_record_deviations_target_location_fk": {
-          "name": "task_record_deviations_target_location_fk",
-          "tableFrom": "task_record_deviations",
-          "tableTo": "targets",
-          "columnsFrom": [
-            "target_id",
-            "location_id"
-          ],
-          "columnsTo": [
-            "id",
-            "location_id"
-          ],
-          "onDelete": "restrict",
           "onUpdate": "no action"
         }
       },

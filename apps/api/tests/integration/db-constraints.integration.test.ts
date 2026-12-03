@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
+  formVersions,
   forms,
   locations,
   organizationMemberLocations,
@@ -304,6 +305,7 @@ describe("database constraints", () => {
     const code = await codeFor(
       db.insert(taskOccurrences).values({
         locationId: world.alpha.locations.main.id,
+        organizationId: world.alpha.organizationId,
         taskTemplateId: world.alpha.templates.temperature.id,
         occurrenceDate: "2026-03-02",
         scheduledTime: "08:00",
@@ -480,6 +482,144 @@ describe("database constraints", () => {
     expect(
       await codeFor(insertReading(world.alpha.locations.main.id)),
     ).toBeNull();
+  });
+
+  it("refuses a template that uses another organization's form", async () => {
+    const code = await codeFor(
+      db
+        .update(taskTemplates)
+        .set({ formId: world.beta.forms.cleaning.id })
+        .where(eq(taskTemplates.id, world.alpha.templates.cleaning.id)),
+    );
+
+    expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+  });
+
+  it("refuses an occurrence or record on another organization's form version", async () => {
+    const record = await seedRecord();
+    const foreignVersionId = world.beta.forms.cleaning.versionId;
+
+    expect(
+      await codeFor(
+        db
+          .update(taskOccurrences)
+          .set({ formVersionId: foreignVersionId })
+          .where(eq(taskOccurrences.id, record.occurrenceId)),
+      ),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    expect(
+      await codeFor(
+        db
+          .update(taskRecords)
+          .set({ formVersionId: foreignVersionId })
+          .where(eq(taskRecords.id, record.id)),
+      ),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+  });
+
+  it("refuses rows filed under another organization than their location or form", async () => {
+    const record = await seedRecord();
+    const betaId = world.beta.organizationId;
+
+    expect(
+      await codeFor(
+        db
+          .update(taskRecords)
+          .set({ organizationId: betaId })
+          .where(eq(taskRecords.id, record.id)),
+      ),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    expect(
+      await codeFor(
+        db
+          .update(taskTemplates)
+          .set({ organizationId: betaId })
+          .where(eq(taskTemplates.id, world.alpha.templates.temperature.id)),
+      ),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    expect(
+      await codeFor(
+        db
+          .update(formVersions)
+          .set({ organizationId: betaId })
+          .where(eq(formVersions.id, world.alpha.forms.fridgeCheck.versionId)),
+      ),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+  });
+
+  it("lets only an area contain other items", async () => {
+    const mainId = world.alpha.locations.main.id;
+    const [kitchen] = await db
+      .insert(targets)
+      .values({ locationId: mainId, kind: "area", name: "Kitchen" })
+      .returning();
+    const [walls] = await db
+      .insert(targets)
+      .values({
+        locationId: mainId,
+        kind: "component",
+        name: "Walls",
+        parentId: kitchen!.id,
+      })
+      .returning();
+    const insertInside = (parentId: string, name: string) =>
+      db
+        .insert(targets)
+        .values({ locationId: mainId, kind: "equipment", name, parentId });
+
+    expect(
+      await codeFor(insertInside(world.alpha.targets.fridge.id, "In fridge")),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    expect(await codeFor(insertInside(walls!.id, "On walls"))).toBe(
+      PG_ERROR.FOREIGN_KEY_VIOLATION,
+    );
+    expect(await codeFor(insertInside(kitchen!.id, "Kitchen fridge"))).toBeNull();
+    expect(
+      await codeFor(
+        db
+          .update(targets)
+          .set({ kind: "equipment" })
+          .where(eq(targets.id, kitchen!.id)),
+      ),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+  });
+
+  it("treats names that differ only by case as taken", async () => {
+    const [form] = await db
+      .select()
+      .from(forms)
+      .where(eq(forms.id, world.alpha.forms.cleaning.id));
+    const mainId = world.alpha.locations.main.id;
+
+    expect(
+      await codeFor(
+        db.insert(forms).values({
+          organizationId: world.alpha.organizationId,
+          name: form!.name.toUpperCase(),
+          category: form!.category,
+          appliesTo: form!.appliesTo,
+        }),
+      ),
+    ).toBe(PG_ERROR.UNIQUE_VIOLATION);
+    expect(
+      await codeFor(
+        db.insert(locations).values({
+          organizationId: world.alpha.organizationId,
+          name: world.alpha.locations.main.name.toUpperCase(),
+        }),
+      ),
+    ).toBe(PG_ERROR.UNIQUE_VIOLATION);
+
+    await db
+      .insert(targets)
+      .values({ locationId: mainId, kind: "equipment", name: "Хладилник 2" });
+    expect(
+      await codeFor(
+        db
+          .insert(targets)
+          .values({ locationId: mainId, kind: "equipment", name: "ХЛАДИЛНИК 2" }),
+      ),
+    ).toBe(PG_ERROR.UNIQUE_VIOLATION);
   });
 
   it("treats user email as globally unique, not per tenant", async () => {

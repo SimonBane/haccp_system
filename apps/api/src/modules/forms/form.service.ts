@@ -132,6 +132,7 @@ export const formService = {
 
         const version = await formRepository.insertVersion(tx, {
           formId: form.id,
+          organizationId,
           version: 1,
           definition: input.definition,
         });
@@ -174,7 +175,6 @@ export const formService = {
           category: input.category,
           appliesTo: input.appliesTo,
           onDemand: input.onDemand ?? current.form.onDemand,
-          updatedAt: new Date(),
         });
 
         // Tasks are named after their form, so upcoming checks take the new name.
@@ -240,6 +240,7 @@ export const formService = {
 
       const version = await formRepository.insertVersion(tx, {
         formId,
+        organizationId,
         version: current.latestVersion.version + 1,
         definition: input.definition,
       });

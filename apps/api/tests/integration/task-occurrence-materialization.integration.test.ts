@@ -172,6 +172,7 @@ describe("Task occurrence materialization — daily job", () => {
       .insert(taskTemplates)
       .values({
         locationId: world.locations.main.id,
+        organizationId: world.organizationId,
         formId: world.forms.cleaning.id,
         weekdays: [weekday],
         scheduledTimes: [pastTimeToday()],

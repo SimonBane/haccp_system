@@ -92,16 +92,17 @@ type NamedTarget = {
   parentId: string | null;
 };
 
-/** Mirrors the database's unique index: a component name repeats across areas ("Walls"), anything else is unique per location. */
+/** Mirrors the database's unique index: case-insensitive, a component name repeats across areas ("Walls"), anything else is unique per location. */
 export function isTargetNameTaken(
   existing: readonly NamedTarget[],
   candidate: Omit<NamedTarget, "id"> & { id?: string },
 ): boolean {
   const isComponent = candidate.kind === TARGET_KIND.COMPONENT;
+  const name = candidate.name.toLowerCase();
   return existing.some(
     (item) =>
       item.id !== candidate.id &&
-      item.name === candidate.name &&
+      item.name.toLowerCase() === name &&
       (item.kind === TARGET_KIND.COMPONENT) === isComponent &&
       (!isComponent || item.parentId === candidate.parentId),
   );

@@ -62,6 +62,12 @@ targets, fixture kind renamed to component) were squashed into a regenerated
 `0000_baseline.sql`, verified identical on scratch databases as above. The
 hosted database was recreated empty.
 
+On 2026-12-03 that baseline and its follow-ups `0001`–`0012` (room snapshots,
+reading parameters, slimmer deviations, integrity checks, organization keys,
+area-only parents, case-insensitive names) were squashed into a regenerated
+`0000_baseline.sql`, verified identical on scratch databases as above. Local
+Docker kept its data and had its ledger swapped per step 4 below.
+
 CI enforces the rule: `validate-migrations` runs `db:check` and fails if it
 produces a migration, which catches both a schema change with no migration and a
 migration the snapshots never saw.

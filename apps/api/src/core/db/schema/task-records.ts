@@ -26,15 +26,12 @@ export const taskRecords = pgTable(
   "task_records",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .notNull()
-      .references(() => locations.id, { onDelete: "restrict" }),
+    locationId: uuid("location_id").notNull(),
+    organizationId: uuid("organization_id").notNull(),
     taskTemplateId: uuid("task_template_id"),
     occurrenceId: uuid("occurrence_id"),
     title: text("title").notNull(),
-    formVersionId: uuid("form_version_id")
-      .notNull()
-      .references(() => formVersions.id, { onDelete: "restrict" }),
+    formVersionId: uuid("form_version_id").notNull(),
     targetId: uuid("target_id"),
     targetName: text("target_name"),
     targetAreaId: uuid("target_area_id"),
@@ -71,6 +68,16 @@ export const taskRecords = pgTable(
       table.entryTime,
       table.id,
     ),
+    foreignKey({
+      name: "task_records_location_organization_fk",
+      columns: [table.locationId, table.organizationId],
+      foreignColumns: [locations.id, locations.organizationId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "task_records_form_version_organization_fk",
+      columns: [table.formVersionId, table.organizationId],
+      foreignColumns: [formVersions.id, formVersions.organizationId],
+    }).onDelete("restrict"),
     // Composite keys pin the template, occurrence and target to the record's location.
     foreignKey({
       name: "task_records_template_location_fk",

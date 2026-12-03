@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -28,12 +29,17 @@ export const forms = pgTable(
       .notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
-      .notNull(),
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
-    // Archived forms free their name; also serves organization_id lookups as its left prefix.
+    unique("forms_id_organization_id_unique").on(
+      table.id,
+      table.organizationId,
+    ),
+    // Names are unique ignoring case; archived forms free theirs; also serves organization_id lookups as its left prefix.
     uniqueIndex("forms_organization_id_name_active_unique")
-      .on(table.organizationId, table.name)
+      .on(table.organizationId, sql`lower(${table.name})`)
       .where(sql`${table.archivedAt} IS NULL`),
     // Same limit as FORM_NAME_MAX_LENGTH in @haccp/shared.
     check(

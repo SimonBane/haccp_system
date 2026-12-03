@@ -22,6 +22,7 @@ import {
 export type OccurrenceForRecording = {
   id: string;
   locationId: string;
+  organizationId: string;
   taskTemplateId: string;
   title: string;
   targetId: string | null;
@@ -52,6 +53,7 @@ export const taskRecordRepository = {
       .select({
         id: taskOccurrences.id,
         locationId: taskOccurrences.locationId,
+        organizationId: taskOccurrences.organizationId,
         taskTemplateId: taskOccurrences.taskTemplateId,
         title: taskOccurrences.title,
         targetId: taskOccurrences.targetId,

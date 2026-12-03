@@ -11,11 +11,13 @@ const VERSION_ID = "00000000-0000-4000-8000-000000000005";
 const LOCATION_ID = "00000000-0000-4000-8000-000000000006";
 const TARGET_ID = "00000000-0000-4000-8000-000000000007";
 const TEMPLATE_ID = "00000000-0000-4000-8000-000000000008";
+const ORGANIZATION_ID = "00000000-0000-4000-8000-000000000009";
 
 function makeRecord(overrides: Partial<TaskRecord> = {}): TaskRecord {
   return {
     id: RECORD_ID,
     locationId: LOCATION_ID,
+    organizationId: ORGANIZATION_ID,
     taskTemplateId: TEMPLATE_ID,
     occurrenceId: OCCURRENCE_ID,
     title: "Wipe counters",

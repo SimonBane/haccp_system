@@ -169,6 +169,7 @@ export const taskRecordService = {
         db,
         {
           locationId: occurrence.locationId,
+          organizationId: occurrence.organizationId,
           taskTemplateId: occurrence.taskTemplateId,
           occurrenceId: occurrence.id,
           title: occurrence.title,
@@ -263,6 +264,7 @@ export const taskRecordService = {
         db,
         {
           locationId: scope.locationId,
+          organizationId: scope.organizationId,
           taskTemplateId: null,
           occurrenceId: null,
           title: form.name,

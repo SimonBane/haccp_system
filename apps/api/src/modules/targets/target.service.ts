@@ -198,7 +198,6 @@ export const targetService = {
             kind: input.kind,
             parentId: input.parentId,
             limits: input.limits,
-            updatedAt: new Date(),
           },
         );
 

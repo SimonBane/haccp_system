@@ -75,6 +75,7 @@ describe("Today occurrences (GET)", () => {
       .insert(taskOccurrences)
       .values({
         locationId,
+        organizationId: org.organizationId,
         taskTemplateId,
         occurrenceDate,
         scheduledTime,
@@ -135,6 +136,7 @@ describe("Today occurrences (GET)", () => {
       .insert(taskTemplates)
       .values({
         locationId: org.locations.annex.id,
+        organizationId: org.organizationId,
         formId: org.forms.cleaning.id,
         weekdays: [
           "monday",
@@ -150,6 +152,7 @@ describe("Today occurrences (GET)", () => {
       .returning({ id: taskTemplates.id });
     await db.insert(taskOccurrences).values({
       locationId: org.locations.annex.id,
+      organizationId: org.organizationId,
       taskTemplateId: annexTemplate!.id,
       occurrenceDate: today(),
       scheduledTime: "10:00",
