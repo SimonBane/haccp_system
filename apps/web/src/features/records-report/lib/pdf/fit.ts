@@ -1,8 +1,11 @@
 import type { PdfFontWeight } from "./fonts";
 import {
   DECORATION,
+  FRAME,
+  HEADING,
   HEADING_H,
   IDEAL_CAP,
+  LINE_HEIGHT,
   MAX_HEAD_LINES,
   MAX_ROW_LINES,
   NORM_SPILL_LINES,
@@ -16,7 +19,7 @@ import {
   type Orientation,
   type TypeSize,
 } from "./geometry";
-import { breakPieces, measureText, wrapText } from "./measure";
+import { breakPieces, flowSegments, measureText, wrapText } from "./measure";
 import type {
   CellTone,
   PdfCell,
@@ -81,8 +84,19 @@ export type LaidCard = {
 
 export type LaidItem = LaidRow | LaidSub | LaidCard;
 
+export type HeadingSegment = {
+  text: string;
+  size: number;
+  weight: PdfFontWeight;
+  muted: boolean;
+  role: "title" | "norm" | "continued" | "aside";
+  x: number;
+};
+
 export type LaidSection = {
   heading: PdfHeading | null;
+  /** Always holds the continued label's room, so a fragment's height never depends on its page. */
+  headingLines: HeadingSegment[][];
   headingH: number;
   /** Column header, norms and norm note: everything repeated above a continued fragment. */
   headerH: number;
@@ -226,6 +240,33 @@ export function fitColumns(table: PdfTable, avail: number, m: Metrics): number[]
   );
 }
 
+/** A heading wraps rather than clipping: forms name their items, and the name can be long. */
+export function layoutHeading(
+  heading: PdfHeading | null,
+  continuedLabel: string,
+  frameInner: number,
+): { headingLines: HeadingSegment[][]; headingH: number } {
+  if (!heading) return { headingLines: [], headingH: 0 };
+  const width = frameInner - 2 * HEADING.padX;
+  const aside = heading.aside
+    ? { text: heading.aside, size: HEADING.small, weight: 400 as const, muted: true, role: "aside" as const }
+    : null;
+  const asideW = aside ? measureText(aside.text, aside.size, aside.weight) + 12 : 0;
+  const segments: Omit<HeadingSegment, "x">[] = [
+    { text: heading.title, size: HEADING.title, weight: 700, muted: false, role: "title" },
+    ...(heading.norm
+      ? [{ text: `· ${heading.norm}`, size: HEADING.norm, weight: 600 as const, muted: false, role: "norm" as const }]
+      : []),
+    { text: continuedLabel, size: HEADING.small, weight: 400, muted: true, role: "continued" },
+  ];
+  const lines = flowSegments(segments, width - asideW, measureText("  ", HEADING.norm, 400));
+  if (aside) lines[0]!.push({ ...aside, x: width - measureText(aside.text, aside.size, aside.weight) });
+  return {
+    headingLines: lines,
+    headingH: HEADING_H + (lines.length - 1) * HEADING.title * LINE_HEIGHT,
+  };
+}
+
 export function layoutNote(note: PdfNote, width: number, m: Metrics): LaidNote {
   const room = width - NOTE.rule - 2 * NOTE.padX;
   const label = note.label ? `${note.label}: ` : "";
@@ -262,7 +303,8 @@ export function layoutTable(
   const table = spillOversized(source, size);
   const m = metrics(size);
   const body = pageBody(orientation);
-  const widths = fitColumns(table, body.w, m);
+  const width = body.w - 2 * FRAME;
+  const widths = fitColumns(table, width, m);
   if (!widths) return null;
 
   const inner = (c: number) => widths[c]! - 2 * m.padX;
@@ -274,7 +316,7 @@ export function layoutTable(
   const columnHeadH = maxHead * m.headLineH + 9;
 
   const noteIndent = table.noteIndent ?? widths[0]!;
-  const noteWidth = body.w - noteIndent - 2 * m.padX;
+  const noteWidth = width - noteIndent - 2 * m.padX;
 
   let count = 0;
   let tall = 0;
@@ -288,7 +330,7 @@ export function layoutTable(
       ? Math.max(...normLines.map((lines) => lines.length)) * m.headLineH + 5
       : 0;
     const normNote = section.normNote
-      ? layoutNote({ kind: "marker", label: table.normLabel, text: section.normNote }, body.w - 2 * m.padX, m)
+      ? layoutNote({ kind: "marker", label: table.normLabel, text: section.normNote }, width - 2 * m.padX, m)
       : null;
 
     const items = section.items.map((item): LaidItem => {
@@ -332,7 +374,7 @@ export function layoutTable(
 
     return {
       heading: section.heading,
-      headingH: section.heading ? HEADING_H : 0,
+      ...layoutHeading(section.heading, table.continuedLabel, width),
       headerH: columnHeadH + normH + (normNote ? normNote.h + NOTE.top + NOTE.bottom : 0),
       normLines,
       normNote,

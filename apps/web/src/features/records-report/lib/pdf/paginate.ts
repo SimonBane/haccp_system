@@ -9,7 +9,7 @@ import {
   type LaidSection,
   type TableLayout,
 } from "./fit";
-import { NOTE, SECTION_GAP, SIGN_OFF_H, pageBody, type Metrics } from "./geometry";
+import { FRAME, NOTE, SECTION_GAP, SIGN_OFF_H, pageBody, type Metrics } from "./geometry";
 
 export type JournalLayout = TableLayout | CardLayout;
 
@@ -117,7 +117,7 @@ export function paginate(layout: JournalLayout, options: PaginateOptions): PageB
 
   layout.sections.forEach((section, sectionIndex) => {
     const { items } = section;
-    const headRoom = section.headingH + section.headerH;
+    const headRoom = section.headingH + section.headerH + 2 * FRAME;
     const body = pageH - options.runningH - headRoom;
 
     /** What must stay together from this item on: an area with its first row, a day's rows. */

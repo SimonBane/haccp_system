@@ -13,8 +13,6 @@ import type { JournalPdfLabels } from "./labels";
 export const TEST_LABELS: JournalPdfLabels = {
   documentTitle: "Дневници",
   brand: "SafeCheck",
-  title: "Дневници за проверка",
-  position: (index, total) => `Дневник ${index} от ${total}`,
   empty: { title: "Празно", description: "Няма записи" },
   columns: {
     date: "Дата",
@@ -44,6 +42,7 @@ export const TEST_LABELS: JournalPdfLabels = {
   checkedBy: "Проверил",
   signatureDate: "Дата",
   page: (page, total) => `Стр. ${page} от ${total}`,
+  continued: "продължение",
   deviationsTitle: "Отклонения",
   deviationsEmpty: "Няма",
 };

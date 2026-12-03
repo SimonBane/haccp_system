@@ -45,7 +45,10 @@ export function metrics(size: TypeSize): Metrics {
 
 export const NOTE = { rule: 2, padX: 6, padY: 3, gap: 3, top: 2, bottom: 6 };
 
+/** A table's outline, inside the page body on both sides. */
+export const FRAME = 0.75;
 export const HEADING_H = 24;
+export const HEADING = { title: 11, norm: 9.5, small: 8, padX: 6 };
 export const SECTION_GAP = 14;
 export const SIGN_OFF_H = 46;
 

@@ -1085,7 +1085,7 @@
       "checkedBy": "Проверил (ръководител екип HACCP): име и подпис",
       "signatureDate": "Дата",
       "page": "Стр. {page} от {total}",
-      "position": "Дневник {index} от {total}",
+      "continued": "продължение",
       "sheetDone": "{done} от {total} изпълнени",
       "sheetFailed": "{count, plural, one {# неуспешна} other {# неуспешни}}",
       "sheetMissed": "{count, plural, one {# пропусната} other {# пропуснати}}",

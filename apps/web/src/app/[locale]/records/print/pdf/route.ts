@@ -9,10 +9,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
 import { formatLimits } from "@/features/forms/lib/measurement";
-import {
-  formatOccurrenceDate,
-  formatRecordInstant,
-} from "@/features/records/lib/format";
+import { formatOccurrenceDate } from "@/features/records/lib/format";
 import { renderJournalPdf } from "@/features/records-report/components/pdf/journal-pdf";
 import { toDeviationRows } from "@/features/records-report/lib/deviation-rows";
 import { toJournalDocuments } from "@/features/records-report/lib/journal-document";
@@ -120,24 +117,19 @@ export async function GET(
     dateFrom: formatOccurrenceDate(dateFrom),
     dateTo: formatOccurrenceDate(dateTo),
   });
-  const generatedAt = formatRecordInstant(report.generatedAt, locale, timeZone);
   const deviations = parsed.params.deviations
     ? toDeviationRows(report.items, context)
     : null;
 
   const pdf = await renderJournalPdf({
-    organization: tenant.organization.name,
     context: [tenant.organization.name, locationName, period]
       .filter(Boolean)
       .join(" · "),
-    generatedAt,
     documents: toJournalDocuments(report.items, context),
     deviations,
     labels: {
       documentTitle: `${t("journal.title")} · ${period}`,
       brand: t("brand"),
-      title: t("journal.title"),
-      position: (index, total) => t("journal.position", { index, total }),
       empty: {
         title: t("empty.title"),
         description: t("empty.description"),
@@ -181,6 +173,7 @@ export async function GET(
       checkedBy: t("journal.checkedBy"),
       signatureDate: t("journal.signatureDate"),
       page: (page, total) => t("journal.page", { page, total }),
+      continued: t("journal.continued"),
       deviationsTitle: t("deviations.title"),
       deviationsEmpty: t("deviations.empty.description"),
     },

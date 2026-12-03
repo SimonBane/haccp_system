@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { journalTable } from "./adapters";
 import { fitColumns, layoutTable, spillOversized, type LaidRow } from "./fit";
-import { checklistDocument, logDocument, TEST_LABELS } from "./fixtures";
+import { checklistDocument, gridDocument, logDocument, TEST_LABELS } from "./fixtures";
 import { metrics, pageBody } from "./geometry";
 import { measureText } from "./measure";
 import type { PdfTable } from "./table";
@@ -14,8 +14,8 @@ const rowsOf = (layout: { sections: { items: { kind: string }[] }[] }) =>
 describe("fitColumns", () => {
   it("gives short columns their content width and the rest to fields", () => {
     const table = journalTable(logDocument({ fields: 2, days: 3, rowsPerDay: 1 }), TEST_LABELS);
-    const widths = fitColumns(table, pageBody("portrait").w, metrics(8.5))!;
-    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(pageBody("portrait").w, 3);
+    const widths = fitColumns(table, pageBody("portrait").w - 1.5, metrics(8.5))!;
+    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(pageBody("portrait").w - 1.5, 3);
     expect(widths[2]).toBeGreaterThan(widths[1]!);
     expect(widths[1]).toBeLessThan(45);
   });
@@ -117,6 +117,36 @@ describe("layoutTable", () => {
     const note = layout.sections[0]!.normNote!;
     expect(note.label).toBe(TEST_LABELS.norm);
     expect(note.lines.join(" ")).toBe(`Температура при приемане: ${options.join(", ")}`);
+  });
+
+  it("wraps a long heading and grows it, reserving room for the continued label", () => {
+    const document = gridDocument({ times: 3, days: 2, blocks: 1 });
+    if (document.body.shape !== "grid") throw new Error("not a grid");
+    document.body.grid.blocks[0]!.targetName = "Хладилна витрина за охладено месо и колбаси ".repeat(4).trim();
+    const layout = layoutTable(journalTable(document, TEST_LABELS), "portrait", 8.5)!;
+    const section = layout.sections[0]!;
+
+    expect(section.headingLines.length).toBeGreaterThan(1);
+    expect(section.headingH).toBeGreaterThan(24);
+    const roles = section.headingLines.flat().map((segment) => segment.role);
+    expect(roles).toContain("norm");
+    expect(roles.at(-1)).toBe("continued");
+    for (const line of section.headingLines) {
+      const last = line.at(-1)!;
+      expect(last.x + measureText(last.text, last.size, last.weight)).toBeLessThanOrEqual(
+        pageBody("portrait").w - 1.5 - 12,
+      );
+    }
+  });
+
+  it("keeps a short heading at one line", () => {
+    const layout = layoutTable(
+      journalTable(gridDocument({ times: 3, days: 2, blocks: 1 }), TEST_LABELS),
+      "portrait",
+      8.5,
+    )!;
+    expect(layout.sections[0]!.headingLines).toHaveLength(1);
+    expect(layout.sections[0]!.headingH).toBeCloseTo(24, 5);
   });
 
   it("indents notes to the first data column", () => {

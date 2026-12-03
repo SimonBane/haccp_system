@@ -17,7 +17,7 @@ describe("layoutCards", () => {
       journalTable(logDocument({ fields: 7, days: 1, rowsPerDay: 1 }), TEST_LABELS),
     );
     expect(layout.orientation).toBe("portrait");
-    expect(layout.pairW).toBeCloseTo((pageBody("portrait").w - 2 * 9 - 2 * 14) / 3, 5);
+    expect(layout.pairW).toBeCloseTo((pageBody("portrait").w - 1.5 - 2 * 9 - 2 * 14) / 3, 5);
     expect(cardsOf(layout)[0]!.grid.map((row) => row.pairs.length)).toEqual([3, 3, 1]);
   });
 
@@ -77,7 +77,7 @@ describe("layoutCards", () => {
       "Хладилна витрина за охладено месо и колбаси с ".repeat(4).trim();
     const layout = layoutCards(journalTable(document, TEST_LABELS));
     const card = cardsOf(layout)[0]!;
-    const inner = pageBody("portrait").w - 2 * 9;
+    const inner = pageBody("portrait").w - 1.5 - 2 * 9;
 
     expect(card.lead.length).toBeGreaterThan(1);
     for (const line of card.lead) {

@@ -1085,7 +1085,7 @@
       "checkedBy": "Checked by (HACCP team lead): name and signature",
       "signatureDate": "Date",
       "page": "Page {page} of {total}",
-      "position": "Journal {index} of {total}",
+      "continued": "continued",
       "sheetDone": "{done} of {total} done",
       "sheetFailed": "{count} failed",
       "sheetMissed": "{count} missed",

@@ -5,8 +5,6 @@ import type { ReportStatus } from "../report-rows";
 export type JournalPdfLabels = {
   documentTitle: string;
   brand: string;
-  title: string;
-  position: (index: number, total: number) => string;
   empty: { title: string; description: string };
   columns: {
     date: string;
@@ -30,6 +28,8 @@ export type JournalPdfLabels = {
   checkedBy: string;
   signatureDate: string;
   page: (page: number, total: number) => string;
+  /** After a heading whose section carries on from the previous page. */
+  continued: string;
   deviationsTitle: string;
   deviationsEmpty: string;
 };

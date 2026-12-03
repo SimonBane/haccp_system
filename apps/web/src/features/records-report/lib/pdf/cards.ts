@@ -1,4 +1,5 @@
 import {
+  FRAME,
   LINE_HEIGHT,
   NOTE,
   DECORATION,
@@ -8,6 +9,7 @@ import {
 } from "./geometry";
 import {
   cellWeight,
+  layoutHeading,
   layoutNote,
   notesHeight,
   spillOversized,
@@ -44,7 +46,7 @@ export function layoutCards(source: PdfTable): CardLayout {
   const m = metrics(8.5);
   const table = spillOversized(source, m.size);
   const body = pageBody("portrait");
-  const inner = body.w - 2 * PAD;
+  const inner = body.w - 2 * FRAME - 2 * PAD;
   const pairW = (inner - GAP * (PER_ROW - 1)) / PER_ROW;
   const labelLineH = LABEL_SIZE * LINE_HEIGHT;
   const leadLineH = (m.size + 1) * LINE_HEIGHT;
@@ -119,7 +121,7 @@ export function layoutCards(source: PdfTable): CardLayout {
       : null;
     return {
       heading: section.heading,
-      headingH: section.heading ? 24 : 0,
+      ...layoutHeading(section.heading, table.continuedLabel, body.w - 2 * FRAME),
       headerH: normNote ? normNote.h + NOTE.top + NOTE.bottom : 0,
       normLines: null,
       normNote,

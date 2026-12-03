@@ -59,6 +59,8 @@ export type PdfTable = {
   title: string;
   /** Labels the norm note under a heading. */
   normLabel: string;
+  /** Follows a heading whose section carries on from the previous page. */
+  continuedLabel: string;
   columns: PdfColumn[];
   sections: PdfSection[];
   noteIndent?: number;
