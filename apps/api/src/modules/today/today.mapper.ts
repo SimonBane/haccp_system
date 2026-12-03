@@ -25,6 +25,15 @@ function todayItemKey(item: TodayTaskItem): string {
   return item.occurrenceId ?? item.recordId ?? "";
 }
 
+// Explicit fields: Vercel's build checks without strictNullChecks, where Zod makes nullable keys optional.
+function targetLabel(item: TodayTaskItem): string | null {
+  return checkTargetLabel({
+    targetName: item.targetName,
+    targetKind: item.targetKind,
+    area: item.area,
+  });
+}
+
 /** Within a time, by label: a component's leads with its room, so one walk covers "Kitchen 2 › Floor" then "› Walls". */
 export function sortItemsByScheduledTime(
   items: TodayTaskItem[],
@@ -34,8 +43,8 @@ export function sortItemsByScheduledTime(
       parseScheduledTimeToMinutes(a.scheduledTime) -
       parseScheduledTimeToMinutes(b.scheduledTime);
     if (byTime !== 0) return byTime;
-    const byTarget = (checkTargetLabel(a) ?? "").localeCompare(
-      checkTargetLabel(b) ?? "",
+    const byTarget = (targetLabel(a) ?? "").localeCompare(
+      targetLabel(b) ?? "",
     );
     if (byTarget !== 0) return byTarget;
     const byTitle = a.title.localeCompare(b.title);
