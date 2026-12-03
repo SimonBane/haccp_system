@@ -3,6 +3,7 @@ import type {
   EvaluatedAnswers,
   FormDefinition,
   OnDemandRecordInput,
+  RecordCorrective,
   ResolvedLimits,
   TaskRecordInput,
   TaskRecordResponse,
@@ -34,9 +35,7 @@ import {
 import {
   toDeviationRows,
   toReadingRows,
-  toRecordCorrective,
   toTaskRecordResponse,
-  type JudgedDeviation,
 } from "./task-record.mapper.js";
 import { taskRecordRepository } from "./task-record.repository.js";
 
@@ -47,7 +46,7 @@ type ActorScope = {
 
 type JudgedAnswers = EvaluatedAnswers & {
   /** Null unless the record fails. */
-  deviation: JudgedDeviation | null;
+  deviation: RecordCorrective | null;
 };
 
 const CORRECTIVE_ISSUE_MESSAGE: Record<CorrectiveIssue, string> = {
@@ -104,11 +103,7 @@ function judgeAnswers(
 
   return {
     ...evaluated,
-    deviation: {
-      failedFieldIds: evaluated.failedFieldIds,
-      answers: corrective.answers,
-      note: corrective.note,
-    },
+    deviation: { answers: corrective.answers, note: corrective.note },
   };
 }
 
@@ -117,7 +112,7 @@ async function insertWithReadings(
   values: NewTaskRecord,
   recordedAt: Date,
   definition: FormDefinition,
-  deviation: JudgedDeviation | null,
+  deviation: RecordCorrective | null,
 ): Promise<TaskRecordResponse> {
   return db.transaction(async (tx) => {
     const record = await taskRecordRepository.insertRecord(tx, values);
@@ -142,10 +137,10 @@ async function insertWithReadings(
     await taskRecordRepository.replaceDeviation(
       tx,
       record.id,
-      deviation ? toDeviationRows(record, deviation) : null,
+      deviation ? toDeviationRows(record.id, deviation) : null,
     );
 
-    return toTaskRecordResponse(record, toRecordCorrective(deviation));
+    return toTaskRecordResponse(record, deviation);
   });
 }
 
@@ -353,13 +348,10 @@ export const taskRecordService = {
       await taskRecordRepository.replaceDeviation(
         tx,
         updated.id,
-        judged.deviation ? toDeviationRows(updated, judged.deviation) : null,
+        judged.deviation ? toDeviationRows(updated.id, judged.deviation) : null,
       );
 
-      return toTaskRecordResponse(
-        updated,
-        toRecordCorrective(judged.deviation),
-      );
+      return toTaskRecordResponse(updated, judged.deviation);
     });
   },
 

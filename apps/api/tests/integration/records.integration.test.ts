@@ -202,18 +202,7 @@ describe("Records list (GET)", () => {
     if (reading?.correctiveNote !== undefined) {
       const [deviation] = await db
         .insert(taskRecordDeviations)
-        .values({
-          taskRecordId: record!.id,
-          locationId: context.locationId,
-          taskTemplateId: context.taskTemplateId,
-          formVersionId: context.formVersionId,
-          targetId: context.targetId,
-          entryDate: context.entryDate,
-          failedFieldIds: [FRIDGE_FIELD_ID],
-          note: reading.correctiveNote,
-          recordedAt: overrides.recordedAt,
-          recordedByUserId,
-        })
+        .values({ taskRecordId: record!.id, note: reading.correctiveNote })
         .returning({ id: taskRecordDeviations.id });
 
       if (reading.correctiveAnswers?.length) {

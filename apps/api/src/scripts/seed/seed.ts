@@ -15,6 +15,7 @@ import {
   wallClockToInstant,
   zonedDateString,
   type FormDefinition,
+  type RecordCorrective,
   type ResolvedLimits,
   type TargetArea,
 } from "@haccp/shared";
@@ -44,7 +45,6 @@ import { taskOccurrenceService } from "../../modules/task-occurrences/task-occur
 import {
   toDeviationRows,
   toReadingRows,
-  type JudgedDeviation,
 } from "../../modules/task-records/task-record.mapper.js";
 import { createRng, generateEntry, pick, randomInt, type Rng } from "./answers.js";
 import {
@@ -104,7 +104,7 @@ type Recorder = { userId: string; name: string };
 type PendingRecord = {
   row: NewTaskRecord & { id: string };
   definition: FormDefinition;
-  deviation: JudgedDeviation | null;
+  deviation: RecordCorrective | null;
 };
 
 async function insertChunked<T>(
@@ -502,11 +502,7 @@ function buildRecord(params: {
       recordedByUserId: params.recorder.userId,
     },
     deviation: entry.corrective
-      ? {
-          failedFieldIds: entry.failedFieldIds,
-          answers: entry.corrective.answers,
-          note: entry.corrective.note,
-        }
+      ? { answers: entry.corrective.answers, note: entry.corrective.note }
       : null,
   };
 }
@@ -556,7 +552,7 @@ async function writeRecords(tx: DbTransaction, pending: PendingRecord[]): Promis
     for (const record of inserted) {
       const deviation = deviations.get(record.id);
       if (!deviation) continue;
-      const { row, answers } = toDeviationRows(record, deviation);
+      const { row, answers } = toDeviationRows(record.id, deviation);
       const [created] = await tx
         .insert(taskRecordDeviations)
         .values(row)

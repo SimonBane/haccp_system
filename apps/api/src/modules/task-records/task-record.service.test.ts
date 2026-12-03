@@ -451,18 +451,7 @@ describe("deviations", () => {
       "tx",
       RECORD_ID,
       {
-        row: {
-          taskRecordId: RECORD_ID,
-          locationId: LOCATION_ID,
-          taskTemplateId: TEMPLATE_ID,
-          formVersionId: VERSION_ID,
-          targetId: TARGET_ID,
-          entryDate: "2026-08-19",
-          failedFieldIds: ["temperature"],
-          note: "Door was open",
-          recordedAt: NOW,
-          recordedByUserId: USER_ID,
-        },
+        row: { taskRecordId: RECORD_ID, note: "Door was open" },
         answers: [
           { answerId: "a_moved", label: "Moved product", position: 0 },
           { answerId: "a_manager", label: "Notified manager", position: 1 },

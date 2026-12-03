@@ -99,7 +99,7 @@ describe("Task record deviations", () => {
     return { rows, answers };
   }
 
-  it("stores a failed record's deviation, linked to everything a report joins on", async () => {
+  it("stores a failed record's deviation as its note and answers only", async () => {
     const response = await write("POST", `occurrences/${occurrenceId}/record`, {
       values: { [FRIDGE_FIELD_ID]: 12 },
       correctiveAnswerIds: ["a_manager", "a_moved"],
@@ -118,15 +118,10 @@ describe("Task record deviations", () => {
 
     const { rows, answers } = await deviationsOf(record.id);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
+    expect(rows[0]).toEqual({
+      id: expect.any(String),
       taskRecordId: record.id,
-      locationId: org.locations.main.id,
-      taskTemplateId: org.templates.temperature.id,
-      formVersionId,
-      targetId: org.targets.fridge.id,
-      failedFieldIds: [FRIDGE_FIELD_ID],
       note: "Door was open",
-      recordedByUserId: org.employee.userId,
     });
     expect(answers).toEqual([
       { deviationId: rows[0]!.id, answerId: "a_moved", label: "Moved product" },

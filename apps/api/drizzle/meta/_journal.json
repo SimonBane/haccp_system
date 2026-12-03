@@ -50,6 +50,13 @@
       "when": 1796284208699,
       "tag": "0006_pin_readings_to_record_location",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796284209781,
+      "tag": "0007_slim_task_record_deviations",
+      "breakpoints": true
     }
   ]
 }

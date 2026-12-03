@@ -1,5 +1,4 @@
 import type {
-  CorrectiveAnswer,
   FormDefinition,
   RecordCorrective,
   RecordResult,
@@ -40,42 +39,16 @@ export function toTaskRecordResponse(
   };
 }
 
-export type JudgedDeviation = {
-  failedFieldIds: string[];
-  answers: CorrectiveAnswer[];
-  note: string | null;
-};
-
-export function toRecordCorrective(
-  deviation: JudgedDeviation | null,
-): RecordCorrective | null {
-  return deviation
-    ? { answers: deviation.answers, note: deviation.note }
-    : null;
-}
-
-/** The deviation copies the record's context so reports can filter without joining back. */
 export function toDeviationRows(
-  record: TaskRecord,
-  deviation: JudgedDeviation,
+  recordId: string,
+  corrective: RecordCorrective,
 ): {
   row: NewTaskRecordDeviation;
   answers: Omit<NewTaskRecordDeviationAnswer, "deviationId">[];
 } {
   return {
-    row: {
-      taskRecordId: record.id,
-      locationId: record.locationId,
-      taskTemplateId: record.taskTemplateId,
-      formVersionId: record.formVersionId,
-      targetId: record.targetId,
-      entryDate: record.entryDate,
-      failedFieldIds: deviation.failedFieldIds,
-      note: deviation.note,
-      recordedAt: record.recordedAt,
-      recordedByUserId: record.recordedByUserId,
-    },
-    answers: deviation.answers.map((answer, position) => ({
+    row: { taskRecordId: recordId, note: corrective.note },
+    answers: corrective.answers.map((answer, position) => ({
       answerId: answer.id,
       label: answer.label,
       position,
