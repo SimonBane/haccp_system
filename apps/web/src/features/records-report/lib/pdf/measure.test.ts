@@ -88,8 +88,9 @@ describe("wrapText", () => {
     expect(wrapText("", 100, 8.5, 400)).toEqual([""]);
   });
 
+  // Measures past the whole cache limit: CI runners need longer than Vitest's 5s default.
   it("keeps its cache bounded on a long-lived server", () => {
     for (let index = 0; index <= MEASURE_CACHE_LIMIT + 50; index += 1) measureText(`L${index}`, 8.5, 400);
     expect(measureCacheSize()).toBeLessThanOrEqual(MEASURE_CACHE_LIMIT);
-  });
+  }, 30_000);
 });
