@@ -122,6 +122,7 @@ describe("planJournal", () => {
     expect(overfull(plan(document, text(200)))).toEqual([]);
   });
 
+  // An exhaustive layout sweep: CI runners need longer than Vitest's 5s default.
   it("never plans more onto a page than the page body holds", () => {
     const failures: string[] = [];
     for (const fields of [3, 6, 12, 25, 40]) {
@@ -161,7 +162,7 @@ describe("planJournal", () => {
       }
     }
     expect(failures).toEqual([]);
-  });
+  }, 30_000);
 
   it("prints a norm note taller than a page once, split across pages", () => {
     const document = logDocument({ fields: 3, days: 4, rowsPerDay: 2 });
