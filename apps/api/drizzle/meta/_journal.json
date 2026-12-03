@@ -36,6 +36,20 @@
       "when": 1796240925767,
       "tag": "0004_add_form_version_has_measurement",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796284207630,
+      "tag": "0005_add_integrity_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796284208699,
+      "tag": "0006_pin_readings_to_record_location",
+      "breakpoints": true
     }
   ]
 }

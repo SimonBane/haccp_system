@@ -1,0 +1,8 @@
+ALTER TABLE "task_records" ADD CONSTRAINT "task_records_id_location_id_unique" UNIQUE("id","location_id");--> statement-breakpoint
+ALTER TABLE "organization_memberships" ADD CONSTRAINT "organization_memberships_role_valid" CHECK ("organization_memberships"."role" IN ('org:admin', 'org:employee'));--> statement-breakpoint
+ALTER TABLE "organization_memberships" ADD CONSTRAINT "organization_memberships_status_valid" CHECK ("organization_memberships"."status" IN ('draft', 'invited', 'active'));--> statement-breakpoint
+ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_weekdays_valid" CHECK (cardinality("task_templates"."weekdays") > 0 AND "task_templates"."weekdays" <@ ARRAY['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']::text[]);--> statement-breakpoint
+ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_scheduled_times_valid" CHECK (array_to_string("task_templates"."scheduled_times", ',', '?') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*$');--> statement-breakpoint
+ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_scheduled_time_valid" CHECK ("task_occurrences"."scheduled_time" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$');--> statement-breakpoint
+ALTER TABLE "task_records" ADD CONSTRAINT "task_records_voided_with_actor" CHECK (("task_records"."voided_at" IS NULL) = ("task_records"."voided_by_user_id" IS NULL));--> statement-breakpoint
+ALTER TABLE "task_records" ADD CONSTRAINT "task_records_entry_time_valid" CHECK ("task_records"."entry_time" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$');

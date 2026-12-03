@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -17,6 +18,7 @@ import { locations } from "./locations.js";
 import { targets } from "./targets.js";
 import { taskOccurrences } from "./task-occurrences.js";
 import { taskTemplates } from "./task-templates.js";
+import { isTimeOfDay } from "./time-of-day.js";
 import { users } from "./users.js";
 
 /** A record carries its own context; a scheduled check sets the template and occurrence, an on-demand entry neither. */
@@ -62,6 +64,7 @@ export const taskRecords = pgTable(
   },
   (table) => [
     uniqueIndex("task_records_occurrence_id_unique").on(table.occurrenceId),
+    unique("task_records_id_location_id_unique").on(table.id, table.locationId),
     index("task_records_location_entry_idx").on(
       table.locationId,
       table.entryDate,
@@ -93,6 +96,11 @@ export const taskRecords = pgTable(
       "task_records_template_with_occurrence",
       sql`(${table.occurrenceId} IS NULL) = (${table.taskTemplateId} IS NULL)`,
     ),
+    check(
+      "task_records_voided_with_actor",
+      sql`(${table.voidedAt} IS NULL) = (${table.voidedByUserId} IS NULL)`,
+    ),
+    check("task_records_entry_time_valid", isTimeOfDay(table.entryTime)),
     check(
       "task_records_result_valid",
       sql`${table.result} IN ('pass', 'fail', 'not_evaluated')`,

@@ -1,5 +1,6 @@
 import type { ResolvedLimits } from "@haccp/shared";
 import {
+  check,
   date,
   foreignKey,
   index,
@@ -14,6 +15,7 @@ import { formVersions } from "./form-versions.js";
 import { locations } from "./locations.js";
 import { targets } from "./targets.js";
 import { taskTemplates } from "./task-templates.js";
+import { isTimeOfDay } from "./time-of-day.js";
 
 export const taskOccurrences = pgTable(
   "task_occurrences",
@@ -77,6 +79,10 @@ export const taskOccurrences = pgTable(
       columns: [table.targetAreaId, table.locationId],
       foreignColumns: [targets.id, targets.locationId],
     }).onDelete("restrict"),
+    check(
+      "task_occurrences_scheduled_time_valid",
+      isTimeOfDay(table.scheduledTime),
+    ),
   ],
 ).enableRLS();
 

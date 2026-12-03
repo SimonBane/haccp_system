@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { forms } from "./forms.js";
 import { locations } from "./locations.js";
+import { isTimeOfDayList } from "./time-of-day.js";
 
 export const taskTemplates = pgTable(
   "task_templates",
@@ -44,6 +45,15 @@ export const taskTemplates = pgTable(
     unique("task_templates_id_location_id_unique").on(
       table.id,
       table.locationId,
+    ),
+    // Same values as taskTemplateWeekdaySchema in @haccp/shared.
+    check(
+      "task_templates_weekdays_valid",
+      sql`cardinality(${table.weekdays}) > 0 AND ${table.weekdays} <@ ARRAY['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']::text[]`,
+    ),
+    check(
+      "task_templates_scheduled_times_valid",
+      isTimeOfDayList(table.scheduledTimes),
     ),
     check(
       "task_templates_completion_opens_before_range",

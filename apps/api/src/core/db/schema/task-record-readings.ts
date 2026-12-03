@@ -9,7 +9,6 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { locations } from "./locations.js";
 import { targets } from "./targets.js";
 import { taskRecords } from "./task-records.js";
 
@@ -17,13 +16,9 @@ import { taskRecords } from "./task-records.js";
 export const taskRecordReadings = pgTable(
   "task_record_readings",
   {
-    taskRecordId: uuid("task_record_id")
-      .notNull()
-      .references(() => taskRecords.id, { onDelete: "cascade" }),
+    taskRecordId: uuid("task_record_id").notNull(),
     fieldId: text("field_id").notNull(),
-    locationId: uuid("location_id")
-      .notNull()
-      .references(() => locations.id, { onDelete: "restrict" }),
+    locationId: uuid("location_id").notNull(),
     targetId: uuid("target_id"),
     /** A `MEASUREMENT_PARAMETERS` id, which fixes the unit; field ids alone do not say what was measured. */
     parameter: text("parameter").notNull(),
@@ -40,6 +35,12 @@ export const taskRecordReadings = pgTable(
       table.fieldId,
       table.recordedAt,
     ),
+    // Pins the reading to its record's location; the PK's task_record_id prefix indexes it.
+    foreignKey({
+      name: "task_record_readings_record_location_fk",
+      columns: [table.taskRecordId, table.locationId],
+      foreignColumns: [taskRecords.id, taskRecords.locationId],
+    }).onDelete("cascade"),
     foreignKey({
       name: "task_record_readings_target_location_fk",
       columns: [table.targetId, table.locationId],

@@ -1,19 +1,27 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
   forms,
   locations,
   organizationMemberLocations,
+  organizationMemberships,
   targets,
   taskOccurrences,
+  taskRecordReadings,
   taskRecords,
+  taskTemplates,
   taskTemplateTargets,
   users,
 } from "../../src/core/db/schema/index.js";
-import { FORM_NAME_MAX_LENGTH, TARGET_NAME_MAX_LENGTH } from "@haccp/shared";
+import {
+  FORM_NAME_MAX_LENGTH,
+  ORG_ROLE,
+  TARGET_NAME_MAX_LENGTH,
+} from "@haccp/shared";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import {
+  FRIDGE_FIELD_ID,
   recordContextFor,
   seedOccurrence,
   seedTwoTenants,
@@ -38,6 +46,26 @@ describe("database constraints", () => {
     } catch (error) {
       return postgresErrorCode(error);
     }
+  }
+
+  async function seedRecord() {
+    const occurrenceId = await seedOccurrence(db, world.alpha, {
+      type: "cleaning",
+      occurrenceDate: "2026-03-02",
+    });
+    const [record] = await db
+      .insert(taskRecords)
+      .values({
+        ...(await recordContextFor(db, occurrenceId)),
+        values: {},
+        result: "pass",
+        createdByUserId: world.alpha.admin.userId,
+        recordedAt: new Date(),
+        recordedByUserId: world.alpha.admin.userId,
+      })
+      .returning({ id: taskRecords.id });
+
+    return { id: record!.id, occurrenceId };
   }
 
   it("refuses to assign a membership to another organization's location", async () => {
@@ -335,6 +363,123 @@ describe("database constraints", () => {
     );
 
     expect(code).toBe(PG_ERROR.CHECK_VIOLATION);
+  });
+
+  it("refuses a void without who voided it, or the other way round", async () => {
+    const record = await seedRecord();
+    const setVoid = (voidedAt: Date | null, voidedByUserId: string | null) =>
+      db
+        .update(taskRecords)
+        .set({ voidedAt, voidedByUserId })
+        .where(eq(taskRecords.id, record.id));
+
+    expect(await codeFor(setVoid(new Date(), null))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+    expect(await codeFor(setVoid(null, world.alpha.admin.userId))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+    expect(
+      await codeFor(setVoid(new Date(), world.alpha.admin.userId)),
+    ).toBeNull();
+  });
+
+  it("refuses record and occurrence times that are not a zero-padded HH:MM", async () => {
+    // Indexes sort these as text, which matches clock order only when zero-padded.
+    const record = await seedRecord();
+    const setEntryTime = (entryTime: string) =>
+      db
+        .update(taskRecords)
+        .set({ entryTime })
+        .where(eq(taskRecords.id, record.id));
+    const setScheduledTime = (scheduledTime: string) =>
+      db
+        .update(taskOccurrences)
+        .set({ scheduledTime })
+        .where(eq(taskOccurrences.id, record.occurrenceId));
+
+    expect(await codeFor(setEntryTime("23:59"))).toBeNull();
+    expect(await codeFor(setScheduledTime("00:00"))).toBeNull();
+    for (const time of ["8:00", "24:00", "12:60", "08:00:00", ""]) {
+      expect(await codeFor(setEntryTime(time))).toBe(PG_ERROR.CHECK_VIOLATION);
+      expect(await codeFor(setScheduledTime(time))).toBe(
+        PG_ERROR.CHECK_VIOLATION,
+      );
+    }
+  });
+
+  it("refuses a template schedule without days or times, or with unreadable ones", async () => {
+    const setSchedule = (values: {
+      weekdays?: string[];
+      scheduledTimes?: string[];
+    }) =>
+      db
+        .update(taskTemplates)
+        .set(values)
+        .where(eq(taskTemplates.id, world.alpha.templates.cleaning.id));
+
+    expect(
+      await codeFor(
+        setSchedule({
+          weekdays: ["monday", "sunday"],
+          scheduledTimes: ["08:00", "17:30"],
+        }),
+      ),
+    ).toBeNull();
+    expect(await codeFor(setSchedule({ weekdays: [] }))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+    expect(await codeFor(setSchedule({ weekdays: ["mon"] }))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+    expect(await codeFor(setSchedule({ scheduledTimes: [] }))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+    expect(await codeFor(setSchedule({ scheduledTimes: ["08:00", "8:30"] }))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+  });
+
+  it("refuses an unknown membership role or status", async () => {
+    const setMembership = (values: { role?: string; status?: string }) =>
+      db
+        .update(organizationMemberships)
+        .set(values)
+        .where(
+          eq(organizationMemberships.id, world.alpha.employee.membershipId),
+        );
+
+    expect(
+      await codeFor(setMembership({ role: ORG_ROLE.ADMIN, status: "invited" })),
+    ).toBeNull();
+    expect(await codeFor(setMembership({ role: "org:member" }))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+    expect(await codeFor(setMembership({ status: "pending" }))).toBe(
+      PG_ERROR.CHECK_VIOLATION,
+    );
+  });
+
+  it("refuses a reading filed under another location than its record", async () => {
+    const record = await seedRecord();
+    const insertReading = (locationId: string) =>
+      db.insert(taskRecordReadings).values({
+        taskRecordId: record.id,
+        fieldId: FRIDGE_FIELD_ID,
+        locationId,
+        targetId: null,
+        parameter: "temperature",
+        value: "3",
+        fails: false,
+        recordedAt: new Date(),
+      });
+
+    expect(await codeFor(insertReading(world.alpha.locations.annex.id))).toBe(
+      PG_ERROR.FOREIGN_KEY_VIOLATION,
+    );
+    expect(
+      await codeFor(insertReading(world.alpha.locations.main.id)),
+    ).toBeNull();
   });
 
   it("treats user email as globally unique, not per tenant", async () => {
