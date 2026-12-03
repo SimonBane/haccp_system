@@ -11,8 +11,9 @@ import type {
   LeadSegment,
   TableLayout,
 } from "../../lib/pdf/fit";
-import { FRAME, HEADING, NOTE, SECTION_GAP, type Metrics } from "../../lib/pdf/geometry";
+import { FRAME, HEADING, NOTE, type Metrics } from "../../lib/pdf/geometry";
 import type { JournalPdfLabels } from "../../lib/pdf/labels";
+import { showsLead } from "../../lib/pdf/paginate";
 import type { CellTone } from "../../lib/pdf/table";
 import { PDF_COLORS as C } from "./pdf-theme";
 
@@ -201,30 +202,39 @@ export function Notes({
               }}
             />
             <View style={{ paddingHorizontal: NOTE.padX, paddingVertical: NOTE.padY }}>
-              {note.lines.map((line, lineIndex) => (
-                <View
-                  key={lineIndex}
-                  style={{ flexDirection: "row", height: m.noteLineH, alignItems: "center" }}
-                >
-                  <Text
-                    style={{
-                      flexShrink: 0,
-                      lineHeight: TEXT_LINE_HEIGHT,
-                      fontSize: m.note,
-                      color: note.tone === "muted" ? C.muted : C.fg,
-                    }}
+              {note.lines.map((line, lineIndex) => {
+                const label = { fontWeight: 600, color: action ? C.redDark : C.fg } as const;
+                return (
+                  <View
+                    key={lineIndex}
+                    style={{ flexDirection: "row", height: m.noteLineH, alignItems: "center" }}
                   >
-                    {lineIndex === 0 && note.label ? (
-                      <Text style={{ fontWeight: 600, color: action ? C.redDark : C.fg }}>
-                        {`${note.label}: `}
+                    <Text
+                      style={{
+                        flexShrink: 0,
+                        lineHeight: TEXT_LINE_HEIGHT,
+                        fontSize: m.note,
+                        color: note.tone === "muted" ? C.muted : C.fg,
+                      }}
+                    >
+                      {lineIndex === 0 && note.label ? (
+                        <Text style={label}>{`${note.label}: `}</Text>
+                      ) : null}
+                      <Text
+                        style={
+                          lineIndex < note.labelLines
+                            ? label
+                            : note.tone === "fail"
+                              ? { color: C.red, fontWeight: 600 }
+                              : {}
+                        }
+                      >
+                        {line}
                       </Text>
-                    ) : null}
-                    <Text style={note.tone === "fail" ? { color: C.red, fontWeight: 600 } : {}}>
-                      {line}
                     </Text>
-                  </Text>
-                </View>
-              ))}
+                  </View>
+                );
+              })}
             </View>
           </View>
         );
@@ -295,14 +305,6 @@ function SectionHeading({ section, continued }: { section: LaidSection; continue
   );
 }
 
-function NormNote({ section, m, inset }: { section: LaidSection; m: Metrics; inset: number }) {
-  if (!section.normNote) return null;
-  return <Notes notes={[section.normNote]} m={m} left={inset} right={inset} />;
-}
-
-const normNoteH = (section: LaidSection) =>
-  section.normNote ? section.normNote.h + NOTE.top + NOTE.bottom : 0;
-
 function Frame({ children }: { children: ReactNode }) {
   return (
     <View
@@ -310,7 +312,6 @@ function Frame({ children }: { children: ReactNode }) {
         borderWidth: FRAME,
         borderColor: C.border,
         borderRadius: RADIUS,
-        marginBottom: SECTION_GAP,
       }}
     >
       {children}
@@ -333,9 +334,9 @@ function SubRow({ item, m, last }: { item: LaidSub; m: Metrics; last: boolean })
           : { borderBottomWidth: 0.5, borderBottomColor: C.border }),
       }}
     >
-      <Text style={{ fontSize: m.size, fontWeight: 700, color: C.subFg, lineHeight: TEXT_LINE_HEIGHT }}>
-        {item.text}
-      </Text>
+      {item.lines.map((line, index) => (
+        <Line key={index} text={line} size={m.size} lineH={m.lineH} style={{ fontWeight: 700, color: C.subFg }} />
+      ))}
     </View>
   );
 }
@@ -352,19 +353,17 @@ export function TableFragment({
   const { m, widths, columns, headLines } = layout;
   const { section, items } = fragment;
   const right = (c: number) => columns[c]!.align === "right";
-  const columnHeadH = section.headerH - normNoteH(section);
 
   return (
     <Frame>
       <SectionHeading section={section} continued={fragment.continued} />
-      <NormNote section={section} m={m} inset={m.padX} />
       <View
         style={{
-          height: columnHeadH,
+          height: section.headerH,
           backgroundColor: C.head,
           borderBottomWidth: 0.75,
           borderBottomColor: C.border,
-          ...(section.heading || section.normNote
+          ...(section.heading
             ? {}
             : { borderTopLeftRadius: INNER_RADIUS, borderTopRightRadius: INNER_RADIUS }),
         }}
@@ -414,8 +413,7 @@ export function TableFragment({
         if (item.kind === "sub") return <SubRow key={index} item={item} m={m} last={last} />;
         if (item.kind !== "row") return null;
         const row: LaidRow = item;
-        // A day's date prints once, and again at the top of a continued fragment.
-        const showLead = index === 0 || !row.repeat;
+        const showLead = showsLead(items, index);
         const next = items[index + 1];
         return (
           <View
@@ -454,7 +452,12 @@ export function TableFragment({
                 ))}
               </View>
             ) : null}
-            <Notes notes={row.notes} m={m} left={layout.noteIndent + m.padX} right={m.padX} />
+            <Notes
+              notes={row.notes}
+              m={m}
+              left={row.fullWidth ? m.padX : layout.noteIndent + m.padX}
+              right={m.padX}
+            />
           </View>
         );
       })}
@@ -475,10 +478,16 @@ export function CardFragment({
   return (
     <Frame>
       <SectionHeading section={section} continued={fragment.continued} />
-      <NormNote section={section} m={m} inset={pad} />
       {items.map((item, index) => {
         const last = index === items.length - 1;
         if (item.kind === "sub") return <SubRow key={index} item={item} m={m} last={last} />;
+        if (item.kind === "row") {
+          return (
+            <View key={index} style={{ height: item.h, paddingHorizontal: pad }}>
+              <Notes notes={item.notes} m={m} left={0} right={0} />
+            </View>
+          );
+        }
         if (item.kind !== "card") return null;
         const card: LaidCard = item;
         return (

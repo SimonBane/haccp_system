@@ -1,7 +1,6 @@
 import {
   FRAME,
   LINE_HEIGHT,
-  NOTE,
   DECORATION,
   metrics,
   pageBody,
@@ -11,6 +10,8 @@ import {
   cellWeight,
   layoutHeading,
   layoutNote,
+  layoutSub,
+  normEntry,
   notesHeight,
   spillOversized,
   type CardPair,
@@ -115,24 +116,21 @@ export function layoutCards(source: PdfTable): CardLayout {
     };
   };
 
-  const sections = table.sections.map((section): LaidSection => {
-    const normNote = section.normNote
-      ? layoutNote({ kind: "marker", label: table.normLabel, text: section.normNote }, inner, m)
-      : null;
-    return {
-      heading: section.heading,
-      ...layoutHeading(section.heading, table.continuedLabel, body.w - 2 * FRAME),
-      headerH: normNote ? normNote.h + NOTE.top + NOTE.bottom : 0,
-      normLines: null,
-      normNote,
-      items: section.items.map(
+  const sections = table.sections.map((section): LaidSection => ({
+    heading: section.heading,
+    ...layoutHeading(section.heading, table.continuedLabel, body.w - 2 * FRAME),
+    headerH: 0,
+    normLines: null,
+    items: [
+      ...normEntry(section.normNote, table.normLabel, inner, m),
+      ...section.items.map(
         (item): LaidItem =>
           item.kind === "sub"
-            ? { kind: "sub", text: item.text, h: m.lineH + 7 }
+            ? layoutSub(item.text, body.w - 2 * FRAME - 2 * m.padX, m)
             : card(item, section.norms),
       ),
-    };
-  });
+    ],
+  }));
 
   return {
     mode: "cards",

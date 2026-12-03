@@ -41,7 +41,10 @@ export type LaidCell = {
 
 export type LaidNote = {
   kind: PdfNote["kind"];
+  /** Printed before the first line; null when the label is too wide and takes lines of its own. */
   label: string | null;
+  /** How many leading `lines` are the label, wrapped because it is wider than the note. */
+  labelLines: number;
   tone?: "fail" | "muted";
   lines: string[];
   h: number;
@@ -57,9 +60,11 @@ export type LaidRow = {
   h: number;
   /** The rest of a note that did not fit the previous page: no cells. */
   continuation: boolean;
+  /** The section's norm note: no cells, its note spans the frame. */
+  fullWidth: boolean;
 };
 
-export type LaidSub = { kind: "sub"; text: string; h: number };
+export type LaidSub = { kind: "sub"; text: string; lines: string[]; h: number };
 
 export type CardPair = { label: string[]; value: LaidCell };
 
@@ -98,10 +103,9 @@ export type LaidSection = {
   /** Always holds the continued label's room, so a fragment's height never depends on its page. */
   headingLines: HeadingSegment[][];
   headingH: number;
-  /** Column header, norms and norm note: everything repeated above a continued fragment. */
+  /** Column header and norms: everything repeated above a continued fragment. */
   headerH: number;
   normLines: string[][] | null;
-  normNote: LaidNote | null;
   items: LaidItem[];
 };
 
@@ -269,16 +273,41 @@ export function layoutHeading(
 
 export function layoutNote(note: PdfNote, width: number, m: Metrics): LaidNote {
   const room = width - NOTE.rule - 2 * NOTE.padX;
-  const label = note.label ? `${note.label}: ` : "";
-  const indent = label ? measureText(label, m.note, 600) : 0;
-  const lines = wrapText(note.text, room, m.note, note.tone === "fail" ? 600 : 400, indent);
-  return {
-    kind: note.kind,
-    label: note.label,
-    ...(note.tone ? { tone: note.tone } : {}),
-    lines,
-    h: noteHeight(lines.length, m),
-  };
+  const weight = note.tone === "fail" ? 600 : 400;
+  const indent = note.label ? measureText(`${note.label}: `, m.note, 600) : 0;
+  const base = { kind: note.kind, ...(note.tone ? { tone: note.tone } : {}) };
+  if (note.label && indent > room) {
+    const label = wrapText(`${note.label}:`, room, m.note, 600);
+    const lines = [...label, ...wrapText(note.text, room, m.note, weight)];
+    return { ...base, label: null, labelLines: label.length, lines, h: noteHeight(lines.length, m) };
+  }
+  const lines = wrapText(note.text, room, m.note, weight, indent);
+  return { ...base, label: note.label, labelLines: 0, lines, h: noteHeight(lines.length, m) };
+}
+
+/** An area's name, wrapped in bold across the frame. */
+export function layoutSub(text: string, width: number, m: Metrics): LaidSub {
+  const lines = wrapText(text, width, m.size, 700);
+  return { kind: "sub", text, lines, h: lines.length * m.lineH + 7 };
+}
+
+/** The section's over-long norms, printed once as its first entry so they can split like a note. */
+export function normEntry(text: string | undefined, label: string, width: number, m: Metrics): LaidRow[] {
+  if (!text) return [];
+  const notes = [layoutNote({ kind: "marker", label, text }, width, m)];
+  return [
+    {
+      kind: "row",
+      cells: [],
+      notes,
+      repeat: false,
+      indent: 0,
+      cellsH: 0,
+      h: notesHeight(notes),
+      continuation: false,
+      fullWidth: true,
+    },
+  ];
 }
 
 export function noteHeight(lineCount: number, m: Metrics): number {
@@ -329,12 +358,9 @@ export function layoutTable(
     const normH = normLines
       ? Math.max(...normLines.map((lines) => lines.length)) * m.headLineH + 5
       : 0;
-    const normNote = section.normNote
-      ? layoutNote({ kind: "marker", label: table.normLabel, text: section.normNote }, width - 2 * m.padX, m)
-      : null;
 
     const items = section.items.map((item): LaidItem => {
-      if (item.kind === "sub") return { kind: "sub", text: item.text, h: m.lineH + 7 };
+      if (item.kind === "sub") return layoutSub(item.text, width - 2 * m.padX, m);
 
       const indent = item.indent ?? 0;
       const cells = item.cells.map((cell, c): LaidCell | null => {
@@ -369,16 +395,16 @@ export function layoutTable(
         cellsH,
         h: cellsH + notesHeight(notes),
         continuation: false,
+        fullWidth: false,
       };
     });
 
     return {
       heading: section.heading,
       ...layoutHeading(section.heading, table.continuedLabel, width),
-      headerH: columnHeadH + normH + (normNote ? normNote.h + NOTE.top + NOTE.bottom : 0),
+      headerH: columnHeadH + normH,
       normLines,
-      normNote,
-      items,
+      items: [...normEntry(section.normNote, table.normLabel, width - 2 * m.padX, m), ...items],
     };
   });
 

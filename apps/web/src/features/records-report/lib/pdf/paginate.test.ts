@@ -4,8 +4,8 @@ import { journalTable } from "./adapters";
 import { layoutCards } from "./cards";
 import { layoutTable, type LaidCard, type LaidRow, type TableLayout } from "./fit";
 import { checklistDocument, logDocument, TEST_LABELS } from "./fixtures";
-import { SECTION_GAP, SIGN_OFF_H, pageBody, type Orientation } from "./geometry";
-import { paginate, type PageBlock, type PaginateOptions } from "./paginate";
+import { FRAME, SECTION_GAP, SIGN_OFF_H, pageBody, type Orientation } from "./geometry";
+import { paginate, showsLead, type PageBlock, type PaginateOptions } from "./paginate";
 
 const OPTIONS: PaginateOptions = { titleH: 60, runningH: 20, signOff: true };
 
@@ -18,23 +18,24 @@ function table(document: JournalDocument, orientation: Orientation = "portrait")
 const fragments = (page: PageBlock[]) =>
   page.filter((block): block is Extract<PageBlock, { type: "fragment" }> => block.type === "fragment");
 
+/** What the renderer draws: frames included, gaps only where the plan puts them. */
 function height(page: PageBlock[], options: PaginateOptions): number {
-  const parts = fragments(page);
-  return (
-    page.reduce((sum, block) => {
-      if (block.type === "title") return sum + options.titleH;
-      if (block.type === "running") return sum + options.runningH;
-      if (block.type === "signOff") return sum + SIGN_OFF_H;
-      return (
-        sum +
-        block.section.headingH +
-        block.section.headerH +
-        block.items.reduce((total, item) => total + item.h, 0)
-      );
-    }, 0) +
-    SECTION_GAP * Math.max(0, parts.length - 1)
-  );
+  return page.reduce((sum, block) => {
+    if (block.type === "title") return sum + options.titleH;
+    if (block.type === "running") return sum + options.runningH;
+    if (block.type === "signOff") return sum + SIGN_OFF_H;
+    if (block.type === "gap") return sum + SECTION_GAP;
+    return (
+      sum +
+      2 * FRAME +
+      block.section.headingH +
+      block.section.headerH +
+      block.items.reduce((total, item) => total + item.h, 0)
+    );
+  }, 0);
 }
+
+const room = (orientation: Orientation) => pageBody(orientation).h - 2;
 
 const rows = (pages: PageBlock[][]) =>
   pages.flatMap((page) =>
@@ -55,7 +56,7 @@ describe("paginate", () => {
       const pages = paginate(layout, OPTIONS);
       expect(pages.length).toBeGreaterThan(1);
       for (const page of pages) {
-        expect(height(page, OPTIONS)).toBeLessThanOrEqual(pageBody(orientation).h);
+        expect(height(page, OPTIONS)).toBeLessThanOrEqual(room(orientation));
       }
     }
   });
@@ -188,7 +189,7 @@ describe("paginate", () => {
     const layout = table(logDocument({ fields: 3, days: 30, rowsPerDay: 3 }));
     const tall = { ...OPTIONS, runningH: 60 };
     const pages = paginate(layout, tall);
-    for (const page of pages) expect(height(page, tall)).toBeLessThanOrEqual(pageBody("portrait").h);
+    for (const page of pages) expect(height(page, tall)).toBeLessThanOrEqual(room("portrait"));
     expect(pages.length).toBeGreaterThanOrEqual(paginate(layout, OPTIONS).length);
   });
 
@@ -198,5 +199,47 @@ describe("paginate", () => {
       signOff: false,
     });
     expect(pages.flat().some((block) => block.type === "signOff")).toBe(false);
+  });
+
+  it("puts a gap between fragments and none before the sign-off or at a page's end", () => {
+    const pages = paginate(
+      table(checklistDocument({ questions: 2, dates: 8, areas: 1, itemsPerArea: 3 }), "landscape"),
+      OPTIONS,
+    );
+    const types = pages.map((page) => page.map((block) => block.type));
+    expect(types.flat()).toContain("gap");
+    for (const page of types) {
+      page.forEach((type, index) => {
+        if (type === "gap") {
+          expect(page[index - 1]).toBe("fragment");
+          expect(page[index + 1]).toBe("fragment");
+        }
+        if (type === "fragment" && page[index + 1] === "fragment") throw new Error("missing gap");
+      });
+    }
+  });
+
+  it("throws instead of looping when a header leaves no room for rows", () => {
+    const layout = table(logDocument({ fields: 3, days: 2, rowsPerDay: 1 }));
+    const blocked = {
+      ...layout,
+      sections: layout.sections.map((section) => ({ ...section, headerH: pageBody("portrait").h })),
+    };
+    expect(() => paginate(blocked, OPTIONS)).toThrow();
+  });
+});
+
+describe("showsLead", () => {
+  const layout = table(logDocument({ fields: 3, days: 1, rowsPerDay: 2 }));
+  const [first, second] = layout.sections[0]!.items as LaidRow[];
+
+  it("shows a day's date once", () => {
+    expect(showsLead([first!, second!], 0)).toBe(true);
+    expect(showsLead([first!, second!], 1)).toBe(false);
+  });
+
+  it("shows the date on a continued page whose first entry is only a note's rest", () => {
+    const rest: LaidRow = { ...first!, cells: first!.cells.map(() => null), repeat: true, cellsH: 0, continuation: true };
+    expect(showsLead([rest, second!], 1)).toBe(true);
   });
 });

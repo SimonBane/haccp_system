@@ -22,7 +22,12 @@ function fontsFor(weight: PdfFontWeight): Font[] {
   return fonts.get(weight)!;
 }
 
+export const MEASURE_CACHE_LIMIT = 50_000;
 const widths = new Map<string, number>();
+
+export function measureCacheSize(): number {
+  return widths.size;
+}
 
 /** Width in em, shaped per font run the way react-pdf falls back per glyph. */
 function advance(text: string, weight: PdfFontWeight): number {
@@ -51,6 +56,8 @@ function advance(text: string, weight: PdfFontWeight): number {
     run += char;
   }
   flush();
+  // Reports differ in what they hold, so a warm server would otherwise keep every string it ever saw.
+  if (widths.size >= MEASURE_CACHE_LIMIT) widths.clear();
   widths.set(key, total);
   return total;
 }

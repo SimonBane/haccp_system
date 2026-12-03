@@ -8,7 +8,14 @@ import {
   PDF_FONT_WEIGHTS,
   pdfFontFile,
 } from "../../lib/pdf/fonts";
-import { FRAME, LINE_HEIGHT, PAGE_PAD, SIGN_OFF_H, pageBody } from "../../lib/pdf/geometry";
+import {
+  FRAME,
+  LINE_HEIGHT,
+  PAGE_PAD,
+  SECTION_GAP,
+  SIGN_OFF_H,
+  pageBody,
+} from "../../lib/pdf/geometry";
 import { RUNNING, TITLE, planJournal, type PlannedJournal } from "../../lib/pdf/journal-layout";
 import type { JournalPdfLabels } from "../../lib/pdf/labels";
 import type { PageBlock } from "../../lib/pdf/paginate";
@@ -153,6 +160,8 @@ function Block({
       ) : (
         <CardFragment layout={layout} fragment={block} />
       );
+    case "gap":
+      return <View style={{ height: SECTION_GAP }} />;
     case "signOff":
       return (
         <View style={{ height: SIGN_OFF_H, paddingTop: 16, paddingHorizontal: FRAME, flexDirection: "row", gap: 24 }}>

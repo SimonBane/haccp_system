@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PdfFontWeight } from "./fonts";
-import { breakPieces, measureText, wrapText } from "./measure";
+import { MEASURE_CACHE_LIMIT, breakPieces, measureCacheSize, measureText, wrapText } from "./measure";
 
 describe("measureText", () => {
   it("is wider in bold than regular", () => {
@@ -86,5 +86,10 @@ describe("wrapText", () => {
 
   it("returns one empty line for empty text", () => {
     expect(wrapText("", 100, 8.5, 400)).toEqual([""]);
+  });
+
+  it("keeps its cache bounded on a long-lived server", () => {
+    for (let index = 0; index <= MEASURE_CACHE_LIMIT + 50; index += 1) measureText(`L${index}`, 8.5, 400);
+    expect(measureCacheSize()).toBeLessThanOrEqual(MEASURE_CACHE_LIMIT);
   });
 });

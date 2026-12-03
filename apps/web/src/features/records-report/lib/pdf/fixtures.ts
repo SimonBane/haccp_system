@@ -108,6 +108,7 @@ export type LogFixture = {
   failEvery?: number;
   /** Starts the field list further in, for forms with shorter labels and answers. */
   offset?: number;
+  multiline?: (field: number) => boolean;
 };
 
 export function logDocument(options: LogFixture): JournalDocument {
@@ -121,7 +122,7 @@ export function logDocument(options: LogFixture): JournalDocument {
       fieldId: `f${index}`,
       label: pad(label, options.labelLength),
       numeric: field.numeric ?? false,
-      multiline: false,
+      multiline: options.multiline?.(index) ?? false,
     };
   });
   const firstNumeric = columns.findIndex((column) => column.numeric);

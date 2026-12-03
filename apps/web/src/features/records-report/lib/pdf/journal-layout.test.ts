@@ -3,18 +3,40 @@ import type { JournalDocument } from "../journal-document";
 import { journalTable } from "./adapters";
 import { checklistDocument, gridDocument, logDocument, TEST_LABELS } from "./fixtures";
 import { layoutTable } from "./fit";
-import { pageBody } from "./geometry";
-import { planJournal } from "./journal-layout";
+import { FRAME, SECTION_GAP, SIGN_OFF_H, pageBody } from "./geometry";
+import { planJournal, type PlannedJournal } from "./journal-layout";
 import { measureText } from "./measure";
-import { paginate } from "./paginate";
+import { paginate, type PageBlock } from "./paginate";
 
-const plan = (document: JournalDocument) =>
+const plan = (document: JournalDocument, title = document.name) =>
   planJournal(journalTable(document, TEST_LABELS), {
-    title: document.name,
+    title,
     subtitle: "Месарница · 01.11.2026 – 30.11.2026",
     running: { name: document.name, context: "Месарница · 01.11.2026 – 30.11.2026" },
     signOff: true,
   });
+
+/** What the renderer draws for a page: every block at its planned height. */
+function drawn(page: PageBlock[], planned: PlannedJournal): number {
+  return page.reduce((sum, block) => {
+    if (block.type === "title") return sum + planned.titleH;
+    if (block.type === "running") return sum + planned.runningH;
+    if (block.type === "signOff") return sum + SIGN_OFF_H;
+    if (block.type === "fragment") {
+      const { section, items } = block;
+      return sum + 2 * FRAME + section.headingH + section.headerH + items.reduce((t, i) => t + i.h, 0);
+    }
+    return sum + SECTION_GAP;
+  }, 0);
+}
+
+const overfull = (planned: PlannedJournal) =>
+  planned.pages.flatMap((page, index) =>
+    drawn(page, planned) > pageBody(planned.layout.orientation).h - 2 + 1e-6 ? [index + 1] : [],
+  );
+
+const text = (length: number) =>
+  "Партидата е приета след допълнителна проверка ".repeat(60).slice(0, length).trim();
 
 const shape = (planned: ReturnType<typeof plan>) => [
   planned.layout.mode,
@@ -87,5 +109,80 @@ describe("planJournal", () => {
       expect(last.x + measureText(last.text, last.size, last.weight)).toBeLessThanOrEqual(width);
     }
     expect(planned.runningH).toBeGreaterThan(20);
+  });
+
+  it("fits the first entry under a long title on page 1", () => {
+    const document = logDocument({
+      fields: 6,
+      days: 3,
+      rowsPerDay: 1,
+      multiline: (field) => field >= 3,
+      answer: (field) => (field >= 3 ? text(1600) : "ок"),
+    });
+    expect(overfull(plan(document, text(200)))).toEqual([]);
+  });
+
+  it("never plans more onto a page than the page body holds", () => {
+    const failures: string[] = [];
+    for (const fields of [3, 6, 12, 25, 40]) {
+      for (const labelLength of [undefined, 120, 200]) {
+        for (const answer of [0, 300, 1600]) {
+          for (const multiline of [false, true]) {
+            for (const title of [30, 200]) {
+              const document = logDocument({
+                fields,
+                days: 3,
+                rowsPerDay: 2,
+                failEvery: 4,
+                ...(labelLength ? { labelLength } : {}),
+                ...(answer > 0
+                  ? {
+                      answer: (field: number) => (field % 3 === 2 ? text(answer) : "ок"),
+                      multiline: (field: number) => multiline && field % 3 === 2,
+                    }
+                  : {}),
+              });
+              const pages = overfull(plan(document, text(title)));
+              if (pages.length > 0) {
+                failures.push(`${fields}f ${labelLength}l ${answer}a ${multiline} ${title}t: p${pages}`);
+              }
+            }
+          }
+        }
+      }
+    }
+    for (const title of [30, 200]) {
+      for (const document of [
+        checklistDocument({ questions: 4, dates: 6, areas: 3, itemsPerArea: 7 }),
+        gridDocument({ times: 6, days: 40, blocks: 3 }),
+      ]) {
+        const pages = overfull(plan(document, text(title)));
+        if (pages.length > 0) failures.push(`${document.id} ${title}t: p${pages}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("prints a norm note taller than a page once, split across pages", () => {
+    const document = logDocument({ fields: 3, days: 4, rowsPerDay: 2 });
+    if (document.body.shape !== "log") throw new Error("not a log");
+    const options = Array.from({ length: 29 }, (_, index) => `${text(110)} ${index + 1}`).join(", ");
+    document.body.log.groups[0]!.norms = [options, options, null];
+
+    const planned = plan(document);
+    const pieces = planned.pages.flatMap((page) =>
+      page.flatMap((block) =>
+        block.type === "fragment"
+          ? block.items.flatMap((item) =>
+              item.kind === "row" && item.fullWidth ? item.notes : [],
+            )
+          : [],
+      ),
+    );
+    const lines = pieces.flatMap((note) => note.lines).join(" ");
+
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(lines.split(options).length - 1).toBe(2);
+    expect(overfull(planned)).toEqual([]);
   });
 });

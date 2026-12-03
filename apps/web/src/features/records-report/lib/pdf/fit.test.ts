@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { journalTable } from "./adapters";
-import { fitColumns, layoutTable, spillOversized, type LaidRow } from "./fit";
+import { fitColumns, layoutNote, layoutTable, spillOversized, type LaidNote, type LaidRow } from "./fit";
 import { checklistDocument, gridDocument, logDocument, TEST_LABELS } from "./fixtures";
-import { metrics, pageBody } from "./geometry";
+import { NOTE, metrics, pageBody } from "./geometry";
 import { measureText } from "./measure";
 import type { PdfTable } from "./table";
 
@@ -103,7 +103,7 @@ describe("layoutTable", () => {
     ]);
   });
 
-  it("moves an over-long norm to a note under the heading", () => {
+  it("moves an over-long norm to a note opening the section", () => {
     const table: PdfTable = journalTable(
       logDocument({ fields: 4, days: 1, rowsPerDay: 1 }),
       TEST_LABELS,
@@ -114,7 +114,9 @@ describe("layoutTable", () => {
     expect(spilled.sections[0]!.norms![5]).toBeNull();
 
     const layout = layoutTable(table, "landscape", 8.5)!;
-    const note = layout.sections[0]!.normNote!;
+    const entry = layout.sections[0]!.items[0] as LaidRow;
+    const note = entry.notes[0]!;
+    expect(entry.fullWidth).toBe(true);
     expect(note.label).toBe(TEST_LABELS.norm);
     expect(note.lines.join(" ")).toBe(`Температура при приемане: ${options.join(", ")}`);
   });
@@ -174,5 +176,62 @@ describe("layoutTable", () => {
     const m = layout.m;
     expect(sub!.h).toBeCloseTo(m.lineH + 7, 5);
     expect(row!.h).toBeCloseTo(m.lineH + 2 * m.padY + 1, 5);
+  });
+
+  it("wraps a long area name and grows its row", () => {
+    const document = checklistDocument({ questions: 2, dates: 1, areas: 1, itemsPerArea: 1 });
+    if (document.body.shape !== "checklist") throw new Error("not a checklist");
+    document.body.checklist.sheets[0]!.groups[0]!.area = "ЗАЛА ЗА РАЗФАСОВКА И ОПАКОВАНЕ НА ОХЛАДЕНО МЕСО ".repeat(3).slice(0, 100);
+    const layout = layoutTable(journalTable(document, TEST_LABELS), "portrait", 8.5)!;
+    const sub = layout.sections[0]!.items[0]!;
+    if (sub.kind !== "sub") throw new Error("not an area row");
+
+    expect(sub.lines.length).toBeGreaterThan(1);
+    for (const line of sub.lines) {
+      expect(measureText(line, layout.m.size, 700)).toBeLessThanOrEqual(
+        pageBody("portrait").w - 1.5 - 2 * layout.m.padX,
+      );
+    }
+    expect(sub.h).toBeCloseTo(sub.lines.length * layout.m.lineH + 7, 5);
+  });
+
+  it("keeps a long norm out of the repeated header, as the section's first note", () => {
+    const document = logDocument({ fields: 3, days: 2, rowsPerDay: 1 });
+    if (document.body.shape !== "log") throw new Error("not a log");
+    const options = Array.from({ length: 29 }, (_, index) => `Вариант ${index + 1} `.repeat(12)).join(", ");
+    document.body.log.groups[0]!.norms = [options, options, null];
+    const layout = layoutTable(journalTable(document, TEST_LABELS), "landscape", 8.5)!;
+    const section = layout.sections[0]!;
+    const first = section.items[0]!;
+
+    expect(section.headerH).toBeLessThan(80);
+    expect(first.kind === "row" && first.fullWidth).toBe(true);
+    expect(first.kind === "row" && first.notes[0]!.label).toBe(TEST_LABELS.norm);
+  });
+});
+
+describe("layoutNote", () => {
+  const m = metrics(8.5);
+  const drawnWidths = (note: LaidNote) =>
+    note.lines.map(
+      (line, index) =>
+        (index === 0 && note.label ? measureText(`${note.label}: `, m.note, 600) : 0) +
+        measureText(line, m.note, index < note.labelLines ? 600 : 400),
+    );
+
+  it("wraps a label wider than its note onto lines of its own", () => {
+    const label = "Състояние на опаковката и транспортното средство при приемане на суровината ".repeat(2).trim();
+    const width = 433 + NOTE.rule + 2 * NOTE.padX;
+    const note = layoutNote({ kind: "answer", label, text: "Отговаря на изискванията" }, width, m);
+
+    expect(note.labelLines).toBeGreaterThan(1);
+    for (const each of drawnWidths(note)) expect(each).toBeLessThanOrEqual(433);
+    expect(note.lines.slice(note.labelLines).join(" ")).toBe("Отговаря на изискванията");
+  });
+
+  it("keeps a short label inline before the text", () => {
+    const note = layoutNote({ kind: "answer", label: "Продукт", text: "Свински бут" }, 300, m);
+    expect(note.labelLines).toBe(0);
+    expect(note.lines).toEqual(["Свински бут"]);
   });
 });
