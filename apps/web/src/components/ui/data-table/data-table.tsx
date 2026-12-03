@@ -32,6 +32,7 @@ import { DataTableSearch } from "@/components/ui/data-table/data-table-search";
 import { createSelectColumn } from "@/components/ui/data-table/data-table-select-column";
 import { DataTableViewOptions } from "@/components/ui/data-table/data-table-view-options";
 import { resolveGridTableMode } from "@/components/ui/data-table/server-grid/grid-mode";
+import { countPagedRows } from "@/components/ui/data-table/server-grid/grid-pagination";
 import type { DataTableServerConfig } from "@/components/ui/data-table/server-grid/types";
 import { useSearchCommitter } from "@/components/ui/data-table/server-grid/use-search-committer";
 import {
@@ -56,6 +57,8 @@ interface DataTableProps<TData, TValue> {
    * rows arriving in group order (e.g. by day) read under one heading each. Desktop only.
    */
   getRowGroup?: (row: Row<TData>) => DataTableRowGroup | null;
+  /** A row shown under another one; the server does not page it, so the footer does not count it. */
+  isNestedRow?: (row: Row<TData>) => boolean;
   renderMobileRow?: (row: Row<TData>) => React.ReactNode;
   getRowActions?: (row: Row<TData>) => RowAction[];
   getRowLabel?: (row: Row<TData>) => string;
@@ -122,6 +125,7 @@ export function DataTable<TData, TValue>({
   renderMobileRow,
   getRowClassName,
   getRowGroup,
+  isNestedRow,
   getRowActions,
   getRowLabel,
   mobileVariant,
@@ -544,6 +548,7 @@ export function DataTable<TData, TValue>({
             pageSizeOptions={pageSizeOptions}
             showSelectionCount={shouldShowSelectionCount}
             canNavigateForward={!server?.isPlaceholderData}
+            pageRowsCount={countPagedRows(visibleRows, isNestedRow)}
           />
         </div>
       ) : null}

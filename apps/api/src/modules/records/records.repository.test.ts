@@ -402,4 +402,37 @@ describe("ordering", () => {
       }
     }
   });
+
+  function lineTerms(
+    sortBy: "entryAt" | "title",
+    sortOrder: "asc" | "desc",
+  ): string[] {
+    return recordsQueryInternals
+      .lineOrderByTerms(sortBy, sortOrder)
+      .map((term) => render(term).sql);
+  }
+
+  it("sorts lines by their first row under the same terms as the rows", () => {
+    expect(lineTerms("entryAt", "desc")).toEqual([
+      'min("row_entry_date") desc',
+      'min("row_entry_time") desc',
+      'min("row_title") asc',
+      'min("row_target_area_name") asc',
+      'min("row_target_name") asc',
+      '"row_line_key" asc',
+    ]);
+    expect(lineTerms("title", "desc").slice(0, 3)).toEqual([
+      'min("row_title") desc',
+      'min("row_entry_date") asc',
+      'min("row_entry_time") asc',
+    ]);
+  });
+
+  it("always ends on the line key, so paging by line is stable", () => {
+    for (const sortBy of ["entryAt", "title"] as const) {
+      for (const sortOrder of ["asc", "desc"] as const) {
+        expect(lineTerms(sortBy, sortOrder).at(-1)).toBe('"row_line_key" asc');
+      }
+    }
+  });
 });

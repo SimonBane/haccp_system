@@ -1,6 +1,7 @@
 import type { FormDefinition } from "@haccp/shared";
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   integer,
   jsonb,
@@ -21,6 +22,12 @@ export const formVersions = pgTable(
       .references(() => forms.id, { onDelete: "restrict" }),
     version: integer("version").notNull(),
     definition: jsonb("definition").$type<FormDefinition>().notNull(),
+    /** Read by the Records query, which pages a form without a measurement room by room. */
+    hasMeasurement: boolean("has_measurement")
+      .generatedAlwaysAs(
+        sql`jsonb_path_exists("definition", '$.fields[*] ? (@.type == "measurement")')`,
+      )
+      .notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

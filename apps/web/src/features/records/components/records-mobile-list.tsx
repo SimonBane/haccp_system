@@ -64,7 +64,7 @@ export function RecordsMobileList({
               </span>
             </div>
             <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
-              {foldRecordsByRoom(day.items, format.foldsByRoom).map((row) =>
+              {foldRecordsByRoom(day.items).map((row) =>
                 row.kind === "room" ? (
                   <li key={row.room.key}>
                     <MobileRoom

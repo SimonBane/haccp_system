@@ -29,6 +29,13 @@
       "when": 1796237076470,
       "tag": "0003_drop_record_corrective_action",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796240925767,
+      "tag": "0004_add_form_version_has_measurement",
+      "breakpoints": true
     }
   ]
 }

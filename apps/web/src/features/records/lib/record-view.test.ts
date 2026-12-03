@@ -43,6 +43,7 @@ function recordItem(overrides: Partial<RecordItem> = {}): RecordItem {
     targetKind: "equipment",
     area: null,
     resolvedLimits: { temp: { min: 0, max: 4 } },
+    roomKey: null,
     displayState: RECORD_DISPLAY_STATE.SUBMITTED,
     recordState: RECORD_ENTRY_STATE.SUBMITTED,
     timing: RECORD_TIMING.ON_TIME,

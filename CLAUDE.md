@@ -234,7 +234,8 @@ once the work is done.
   `checkTargetLabel` — never stored, never parsed. A form's `appliesTo` is `per_item` (a task picks any mix
   of kinds) or `location` (no items) — validate with the shared `checkTemplateTargets`, web and API
   alike. Today folds a time slot's checks that share a room into one card; Records folds a
-  checklist's rows per room on the page (`record-rooms.ts`), never a form with a measurement.
+  checklist's rows per room, never a form with a measurement: the API gives those rows one `roomKey`
+  and pages and counts a room as one row (`findLinePage`), so a page never cuts a room.
 - Readings are Postgres `numeric` — mappers convert with `Number(...)`, services write
   `String(...)`.
 - Clerk token verification distinguishes a bad token (401) from an upstream/JWKS failure (503) on

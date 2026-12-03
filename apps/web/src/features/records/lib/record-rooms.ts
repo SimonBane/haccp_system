@@ -1,10 +1,4 @@
-import {
-  FIELD_TYPE,
-  type FormDefinition,
-  type RecordItem,
-  type TargetArea,
-  type UserSummary,
-} from "@haccp/shared";
+import type { RecordItem, TargetArea, UserSummary } from "@haccp/shared";
 import {
   RECORD_OUTCOME,
   recordOutcome,
@@ -25,33 +19,13 @@ export type RecordsRow =
   | { kind: "record"; item: RecordItem }
   | { kind: "room"; room: RecordsRoom };
 
-/** A reading is what the reader came for, so only forms without one fold. */
-export function foldsByRoom(definition: FormDefinition | null): boolean {
-  return (
-    definition !== null &&
-    definition.fields.every((field) => field.type !== FIELD_TYPE.MEASUREMENT)
-  );
-}
-
-function roomKey(item: RecordItem, area: TargetArea): string {
-  return [
-    item.entryDate,
-    item.entryTime,
-    item.taskTemplateId ?? item.formVersionId,
-    area.id,
-  ].join("|");
-}
-
-/** Folds within the rows given: a room split across two pages shows on each with the rows that page holds. */
-export function foldRecordsByRoom(
-  items: readonly RecordItem[],
-  folds: (item: RecordItem) => boolean,
-): RecordsRow[] {
+/** The API decides what folds and pages by it, so a page always holds a room's every row. */
+export function foldRecordsByRoom(items: readonly RecordItem[]): RecordsRow[] {
   const rooms = new Map<string, RecordsRoom>();
   const keyed = items.map((item) => {
-    if (!item.area || !folds(item)) return { item, room: null };
+    if (!item.area || item.roomKey === null) return { item, room: null };
 
-    const key = roomKey(item, item.area);
+    const key = item.roomKey;
     let room = rooms.get(key);
     if (!room) {
       room = {

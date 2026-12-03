@@ -112,6 +112,7 @@ export function toRecordItem(
         ? { id: row.targetAreaId, name: row.targetAreaName }
         : null,
     resolvedLimits: row.resolvedLimits,
+    roomKey: row.roomKey,
     displayState: deriveRecordDisplayState({ record, dueAt: row.dueAt }),
     recordState: deriveRecordEntryState(record),
     timing: deriveRecordTiming({ record, dueAt: row.dueAt }),

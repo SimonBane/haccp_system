@@ -16,7 +16,6 @@ import {
   summarizeAnswers,
 } from "@/features/forms/lib/answer-summary";
 import { actorName, formatRecordTimeOfDay } from "@/features/records/lib/format";
-import { foldsByRoom } from "@/features/records/lib/record-rooms";
 import { shortAnswer } from "@/features/records/lib/record-view";
 import { recordHeading } from "@/features/records/lib/records-outcome";
 
@@ -63,7 +62,6 @@ export function useRecordFormat(input: {
       timeZone,
       definitionOf,
       lines,
-      foldsByRoom: (item: RecordItem) => foldsByRoom(definitionOf(item)),
       heading: (item: RecordItem) => {
         const { primary, secondary } = recordHeading(item);
         return { primary, secondary: secondary ?? t("wholeLocation") };

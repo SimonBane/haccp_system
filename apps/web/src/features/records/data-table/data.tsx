@@ -44,8 +44,8 @@ export function RecordsData({
   const [openRooms, setOpenRooms] = useState<ReadonlySet<string>>(new Set());
 
   const rows = useMemo(
-    () => expandRooms(foldRecordsByRoom(items, format.foldsByRoom), openRooms),
-    [format, items, openRooms],
+    () => expandRooms(foldRecordsByRoom(items), openRooms),
+    [items, openRooms],
   );
 
   const onToggleRoom = useCallback(
@@ -125,6 +125,9 @@ export function RecordsData({
       truncateCellValue={false}
       getRowId={(row) => (row.kind === "room" ? row.room.key : row.item.id)}
       getRowGroup={getRowGroup}
+      isNestedRow={(row) =>
+        row.original.kind === "record" && row.original.room !== null
+      }
       getRowClassName={(row) => {
         if (row.original.kind === "room") return undefined;
         if (row.original.item.id === selectedId) return "bg-muted";

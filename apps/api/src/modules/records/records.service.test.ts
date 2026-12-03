@@ -51,7 +51,14 @@ function stubRepository() {
     .spyOn(recordsRepository, "countPage")
     .mockResolvedValue(0);
 
-  return { findPage, countPage };
+  const findLinePage = vi
+    .spyOn(recordsRepository, "findLinePage")
+    .mockResolvedValue([]);
+  const countLines = vi
+    .spyOn(recordsRepository, "countLines")
+    .mockResolvedValue(0);
+
+  return { findPage, countPage, findLinePage, countLines };
 }
 
 function listAt(instant: string, input: RecordsListQuery = query()) {
@@ -189,14 +196,14 @@ describe("date-range validation", () => {
   });
 
   it("never reaches the database for a rejected range", async () => {
-    const { findPage, countPage } = stubRepository();
+    const { findLinePage, countLines } = stubRepository();
 
     await expect(
       listAt("2026-08-23T09:00:00.000Z", query({ dateTo: "2026-08-24" })),
     ).rejects.toBeInstanceOf(ValidationError);
 
-    expect(findPage).not.toHaveBeenCalled();
-    expect(countPage).not.toHaveBeenCalled();
+    expect(findLinePage).not.toHaveBeenCalled();
+    expect(countLines).not.toHaveBeenCalled();
   });
 
   it("accepts a multi-month historical span", async () => {
@@ -226,46 +233,57 @@ describe("date-range validation", () => {
 
 describe("repository dispatch", () => {
   it("converts a one-based page into a limit and offset", async () => {
-    const { findPage } = stubRepository();
+    const { findLinePage } = stubRepository();
 
     await listAt(
       "2026-08-23T09:00:00.000Z",
       query({ page: "3", pageSize: "25" }),
     );
 
-    expect(findPage.mock.calls[0]![1]).toMatchObject({
+    expect(findLinePage.mock.calls[0]![1]).toMatchObject({
       limit: 25,
       offset: 50,
     });
   });
 
-  it("asks for offset zero on page one", async () => {
-    const { findPage } = stubRepository();
+  it("pages and counts by line, leaving the per-record queries to the report", async () => {
+    const { findPage, countPage, findLinePage, countLines } = stubRepository();
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    expect(findPage.mock.calls[0]![1]).toMatchObject({ limit: 25, offset: 0 });
+    expect(findLinePage).toHaveBeenCalledTimes(1);
+    expect(countLines).toHaveBeenCalledTimes(1);
+    expect(findPage).not.toHaveBeenCalled();
+    expect(countPage).not.toHaveBeenCalled();
+  });
+
+  it("asks for offset zero on page one", async () => {
+    const { findLinePage } = stubRepository();
+
+    await listAt("2026-08-23T09:00:00.000Z");
+
+    expect(findLinePage.mock.calls[0]![1]).toMatchObject({ limit: 25, offset: 0 });
   });
 
   it("gives the page and the count the same captured now", async () => {
-    const { findPage, countPage } = stubRepository();
+    const { findLinePage, countLines } = stubRepository();
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    expect(findPage.mock.calls[0]![1]!.now).toEqual(
-      countPage.mock.calls[0]![1]!.now,
+    expect(findLinePage.mock.calls[0]![1]!.now).toEqual(
+      countLines.mock.calls[0]![1]!.now,
     );
-    expect(findPage.mock.calls[0]![1]!.now.toISOString()).toBe(
+    expect(findLinePage.mock.calls[0]![1]!.now.toISOString()).toBe(
       "2026-08-23T09:00:00.000Z",
     );
   });
 
   it("scopes the page query and the count to the location and its organization", async () => {
-    const { findPage, countPage } = stubRepository();
+    const { findLinePage, countLines } = stubRepository();
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    for (const call of [findPage.mock.calls[0]!, countPage.mock.calls[0]!]) {
+    for (const call of [findLinePage.mock.calls[0]!, countLines.mock.calls[0]!]) {
       expect(call[1]).toMatchObject({
         locationId: LOCATION_ID,
         organizationId: ORGANIZATION_ID,
@@ -276,7 +294,7 @@ describe("repository dispatch", () => {
   });
 
   it("applies the same optional filters to the page and the count", async () => {
-    const { findPage, countPage } = stubRepository();
+    const { findLinePage, countLines } = stubRepository();
 
     await listAt(
       "2026-08-23T09:00:00.000Z",
@@ -284,13 +302,13 @@ describe("repository dispatch", () => {
     );
 
     const filters = { category: ["temperature"], state: ["submitted"] };
-    expect(findPage.mock.calls[0]![1]!.filters).toMatchObject(filters);
-    expect(countPage.mock.calls[0]![1]!.filters).toMatchObject(filters);
+    expect(findLinePage.mock.calls[0]![1]!.filters).toMatchObject(filters);
+    expect(countLines.mock.calls[0]![1]!.filters).toMatchObject(filters);
   });
 
   it("reads the total from the counting query", async () => {
-    vi.spyOn(recordsRepository, "findPage").mockResolvedValue([]);
-    vi.spyOn(recordsRepository, "countPage").mockResolvedValue(18);
+    vi.spyOn(recordsRepository, "findLinePage").mockResolvedValue([]);
+    vi.spyOn(recordsRepository, "countLines").mockResolvedValue(18);
 
     await expect(listAt("2026-08-23T09:00:00.000Z")).resolves.toMatchObject({
       total: 18,
@@ -298,8 +316,8 @@ describe("repository dispatch", () => {
   });
 
   it("returns an empty page beyond the last one without changing the total", async () => {
-    vi.spyOn(recordsRepository, "findPage").mockResolvedValue([]);
-    vi.spyOn(recordsRepository, "countPage").mockResolvedValue(18);
+    vi.spyOn(recordsRepository, "findLinePage").mockResolvedValue([]);
+    vi.spyOn(recordsRepository, "countLines").mockResolvedValue(18);
 
     await expect(
       listAt("2026-08-23T09:00:00.000Z", query({ page: "9", pageSize: "25" })),
@@ -316,11 +334,11 @@ describe("repository dispatch", () => {
       recordResult: "fail",
       values: {},
     };
-    vi.spyOn(recordsRepository, "findPage").mockResolvedValue([
+    vi.spyOn(recordsRepository, "findLinePage").mockResolvedValue([
       row("00000000-0000-4000-8000-000000000001"),
       failing,
     ]);
-    vi.spyOn(recordsRepository, "countPage").mockResolvedValue(2);
+    vi.spyOn(recordsRepository, "countLines").mockResolvedValue(2);
     const findCorrectives = vi
       .spyOn(recordsRepository, "findCorrectivesByRecordIds")
       .mockResolvedValue([
@@ -338,8 +356,8 @@ describe("repository dispatch", () => {
   });
 
   it("does not look for correctives when nothing on the page fails", async () => {
-    vi.spyOn(recordsRepository, "findPage").mockResolvedValue(rows(3));
-    vi.spyOn(recordsRepository, "countPage").mockResolvedValue(3);
+    vi.spyOn(recordsRepository, "findLinePage").mockResolvedValue(rows(3));
+    vi.spyOn(recordsRepository, "countLines").mockResolvedValue(3);
     const findCorrectives = vi.spyOn(recordsRepository, "findCorrectivesByRecordIds");
 
     await listAt("2026-08-23T09:00:00.000Z");
@@ -376,6 +394,7 @@ function row(occurrenceId: string): RecordRow {
     targetAreaId: null,
     targetAreaName: null,
     resolvedLimits: {},
+    roomKey: null,
     recordId: null,
     recordCreatedAt: null,
     recordedAt: null,

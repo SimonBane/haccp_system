@@ -1,0 +1,1 @@
+ALTER TABLE "form_versions" ADD COLUMN "has_measurement" boolean GENERATED ALWAYS AS (jsonb_path_exists("definition", '$.fields[*] ? (@.type == "measurement")')) STORED NOT NULL;

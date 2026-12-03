@@ -4,14 +4,12 @@ import {
   RECORD_KIND,
   RECORD_RESULT,
   RECORD_TIMING,
-  type FormDefinition,
   type RecordItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   expandRooms,
   foldRecordsByRoom,
-  foldsByRoom,
   recordNameInRoom,
   roomExceptions,
   roomOutcome,
@@ -32,7 +30,7 @@ function surface(name: string, overrides: Partial<RecordItem> = {}): RecordItem 
   nextId += 1;
   const id = `00000000-0000-4000-8000-${String(nextId).padStart(12, "0")}`;
   const area = overrides.area === undefined ? CUTTING : overrides.area;
-  return {
+  const item: Omit<RecordItem, "roomKey"> = {
     id,
     kind: RECORD_KIND.SCHEDULED,
     occurrenceId: id,
@@ -66,6 +64,20 @@ function surface(name: string, overrides: Partial<RecordItem> = {}): RecordItem 
     ...overrides,
     area,
   };
+  return {
+    ...item,
+    // The key the API gives a checklist's row in a room.
+    roomKey:
+      overrides.roomKey !== undefined
+        ? overrides.roomKey
+        : area &&
+          [
+            item.entryDate,
+            item.entryTime,
+            item.taskTemplateId ?? item.formVersionId,
+            area.id,
+          ].join("|"),
+  };
 }
 
 function missed(name: string, overrides: Partial<RecordItem> = {}): RecordItem {
@@ -77,8 +89,6 @@ function missed(name: string, overrides: Partial<RecordItem> = {}): RecordItem {
     ...overrides,
   });
 }
-
-const always = () => true;
 
 /** "room:Cutting room(2)" or the record's item name, so a fold reads at a glance. */
 function shape(rows: readonly RecordsRow[]): string[] {
@@ -93,25 +103,21 @@ describe("foldRecordsByRoom", () => {
   it("folds one check's rows that share a room into a single row where the first one stood", () => {
     const fridge = surface("Fridge", { area: null, title: "Fridge temperature" });
     const rows = foldRecordsByRoom(
-      [surface("Floor"), surface("Walls"), fridge, surface("Ceiling")],
-      always,
-    );
+      [surface("Floor"), surface("Walls"), fridge, surface("Ceiling")]);
 
     expect(shape(rows)).toEqual(["room:Cutting room(3)", "Fridge"]);
   });
 
   it("keeps the room's rows in the order they arrived", () => {
     const [floor, walls] = [surface("Floor"), surface("Walls")];
-    const [row] = foldRecordsByRoom([floor, walls], always);
+    const [row] = foldRecordsByRoom([floor, walls]);
 
     expect(row).toMatchObject({ kind: "room", room: { items: [floor, walls] } });
   });
 
   it("leaves a room with a single row as that row", () => {
     const rows = foldRecordsByRoom(
-      [surface("Floor"), surface("Floor", { area: STORAGE })],
-      always,
-    );
+      [surface("Floor"), surface("Floor", { area: STORAGE })]);
 
     expect(shape(rows)).toEqual(["Floor", "Floor"]);
     expect(rows.map((row) => row.kind === "record" && row.item.area?.name)).toEqual([
@@ -134,9 +140,7 @@ describe("foldRecordsByRoom", () => {
         surface("Walls", { entryTime: "14:00" }),
         surface("Floor", { entryDate: "2026-11-27" }),
         surface("Walls", { entryDate: "2026-11-27" }),
-      ],
-      always,
-    );
+      ]);
 
     expect(shape(rows)).toEqual([
       "room:Cutting room(2)",
@@ -160,24 +164,23 @@ describe("foldRecordsByRoom", () => {
         surface("Walls"),
         surface("Floor", onDemand),
         surface("Walls", onDemand),
-      ],
-      always,
-    );
+      ]);
 
     expect(shape(rows)).toEqual(["room:Cutting room(2)", "room:Cutting room(2)"]);
   });
 
   it("never folds a row outside any area", () => {
     const rows = foldRecordsByRoom(
-      [surface("Van", { area: null }), surface("Trailer", { area: null })],
-      always,
-    );
+      [surface("Van", { area: null }), surface("Trailer", { area: null })]);
 
     expect(shape(rows)).toEqual(["Van", "Trailer"]);
   });
 
-  it("never folds rows the caller keeps apart", () => {
-    const rows = foldRecordsByRoom([surface("Floor"), surface("Walls")], () => false);
+  it("never folds rows the API gave no room key", () => {
+    const rows = foldRecordsByRoom([
+      surface("Floor", { roomKey: null }),
+      surface("Walls", { roomKey: null }),
+    ]);
 
     expect(shape(rows)).toEqual(["Floor", "Walls"]);
   });
@@ -186,7 +189,7 @@ describe("foldRecordsByRoom", () => {
 describe("expandRooms", () => {
   const [floor, walls] = [surface("Floor"), surface("Walls")];
   const fridge = surface("Fridge", { area: null });
-  const folded = foldRecordsByRoom([floor, walls, fridge], always);
+  const folded = foldRecordsByRoom([floor, walls, fridge]);
   const room = folded[0]?.kind === "room" ? folded[0].room : null;
 
   it("keeps a closed room as one row", () => {
@@ -206,26 +209,9 @@ describe("expandRooms", () => {
   });
 });
 
-describe("foldsByRoom", () => {
-  const field = (type: string) =>
-    ({ id: type, type, label: type }) as unknown as FormDefinition["fields"][number];
-
-  it("folds a checklist, whose answers read the same on every row", () => {
-    expect(foldsByRoom({ fields: [field("checkbox"), field("choice")] } as FormDefinition)).toBe(true);
-  });
-
-  it("keeps a form with a reading one row per item, so the reading stays in view", () => {
-    expect(foldsByRoom({ fields: [field("checkbox"), field("measurement")] } as FormDefinition)).toBe(false);
-  });
-
-  it("does not fold a row whose form is unknown", () => {
-    expect(foldsByRoom(null)).toBe(false);
-  });
-});
-
 describe("room summaries", () => {
   const room = (items: RecordItem[]) => {
-    const [row] = foldRecordsByRoom(items, always);
+    const [row] = foldRecordsByRoom(items);
     if (row?.kind !== "room") throw new Error("expected a room row");
     return row.room;
   };

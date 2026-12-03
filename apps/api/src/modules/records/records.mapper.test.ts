@@ -33,6 +33,7 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
     targetAreaId: null,
     targetAreaName: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
+    roomKey: null,
     recordId: null,
     recordCreatedAt: null,
     recordedAt: null,
@@ -112,6 +113,13 @@ describe("toRecordItem stored occurrence values", () => {
         }),
       ).area,
     ).toEqual({ id: AREA_ID, name: "Cutting room" });
+  });
+
+  it("carries the room key the query gave the row", () => {
+    expect(toRecordItem(row()).roomKey).toBeNull();
+    expect(toRecordItem(row({ roomKey: "2026-08-23|08:00|t|a" })).roomKey).toBe(
+      "2026-08-23|08:00|t|a",
+    );
   });
 
   it("returns the item's own name and its kind, leaving the label to the reader", () => {

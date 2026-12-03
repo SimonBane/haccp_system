@@ -49,6 +49,7 @@ function reading(entryDate: string, value: number): RecordItem {
     targetKind: "equipment",
     area: null,
     resolvedLimits: { temperature: { min: null, max: 7 } },
+    roomKey: null,
     displayState: "submitted",
     recordState: "submitted",
     timing: "on_time",

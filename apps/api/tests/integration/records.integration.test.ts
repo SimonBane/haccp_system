@@ -775,6 +775,136 @@ describe("Records list (GET)", () => {
         area: { id: cutting.id, name: "Cutting room" },
       });
     });
+
+    /** Two rooms of two surfaces each at 12:00, one surface recorded, then a check with no item. */
+    async function seedRooms(type: "temperature" | "cleaning") {
+      const cutting = await insertTarget({ kind: "area", name: "Cutting room" });
+      const storage = await insertTarget({ kind: "area", name: "Storage" });
+
+      let recordedId = "";
+      for (const area of [cutting, storage]) {
+        for (const name of ["Floor", "Walls"]) {
+          const surface = await insertTarget({
+            kind: "component",
+            name,
+            parentId: area.id,
+          });
+          recordedId = await insertOccurrence({
+            type,
+            scheduledTime: "12:00",
+            target: { id: surface.id, name },
+            area,
+          });
+        }
+      }
+      await insertRecord(recordedId, {
+        recordedAt: yesterdayAt("12:05"),
+        ...(type === "temperature"
+          ? { temperature: { recordedC: "3.0", result: "ok" as const } }
+          : {}),
+      });
+      await insertOccurrence({ type: "cleaning", scheduledTime: "13:00" });
+
+      return { cutting, storage, recordedId };
+    }
+
+    function areas(page: RecordsListResponse): (string | null)[] {
+      return page.items.map((item) => item.area?.name ?? null);
+    }
+
+    it("counts a room as one row and gives its rows one key, recorded or not", async () => {
+      await seedRooms("cleaning");
+
+      const page = await listRecords();
+
+      expect(page.total).toBe(3);
+      expect(page.items).toHaveLength(5);
+
+      const keys = page.items.map((item) => item.roomKey);
+      expect(keys[0]).not.toBeNull();
+      expect(keys[1]).toBe(keys[0]);
+      expect(keys[2]).not.toBeNull();
+      expect(keys[3]).toBe(keys[2]);
+      expect(keys[2]).not.toBe(keys[0]);
+      expect(keys[4]).toBeNull();
+      expect(page.items.map((item) => item.recordState)).toEqual([
+        "none",
+        "none",
+        "none",
+        "submitted",
+        "none",
+      ]);
+    });
+
+    it("never cuts a room at a page edge", async () => {
+      await seedRooms("cleaning");
+
+      const first = await listRecords({ page: "1", pageSize: "1" });
+      const second = await listRecords({ page: "2", pageSize: "1" });
+      const third = await listRecords({ page: "3", pageSize: "1" });
+      const beyond = await listRecords({ page: "4", pageSize: "1" });
+
+      expect(areas(first)).toEqual(["Cutting room", "Cutting room"]);
+      expect(areas(second)).toEqual(["Storage", "Storage"]);
+      expect(areas(third)).toEqual([null]);
+      expect(beyond.items).toEqual([]);
+      for (const page of [first, second, third, beyond]) {
+        expect(page.total).toBe(3);
+      }
+    });
+
+    it("pages rooms in the direction the list is sorted", async () => {
+      await seedRooms("cleaning");
+
+      const first = await listRecords({
+        page: "1",
+        pageSize: "2",
+        sortBy: "entryAt",
+        sortOrder: "desc",
+      });
+
+      expect(areas(first)).toEqual([null, "Cutting room", "Cutting room"]);
+    });
+
+    it("pages a check with a measurement row by row", async () => {
+      await seedRooms("temperature");
+
+      const page = await listRecords({ page: "1", pageSize: "3" });
+
+      expect(page.total).toBe(5);
+      expect(page.items).toHaveLength(3);
+      expect(page.items.map((item) => item.roomKey)).toEqual([
+        null,
+        null,
+        null,
+      ]);
+    });
+
+    it("counts a room once when a filter keeps only some of its rows", async () => {
+      const { storage } = await seedRooms("cleaning");
+
+      const page = await listRecords({ state: "submitted" });
+
+      expect(page.total).toBe(1);
+      expect(page.items).toHaveLength(1);
+      expect(page.items[0]).toMatchObject({
+        area: { id: storage.id },
+        recordState: "submitted",
+      });
+      expect(page.items[0]!.roomKey).not.toBeNull();
+    });
+
+    it("leaves the report counting every row", async () => {
+      await seedRooms("cleaning");
+
+      const response = await apiRequest(
+        `/locations/${org.locations.main.id}/records/report?${new URLSearchParams({ dateFrom: daysAgo(6), dateTo: today() }).toString()}`,
+        { actor: asAdmin(org) },
+      );
+      const report = recordsReportResponseSchema.parse(await response.json());
+
+      expect(report).toMatchObject({ status: "ok", total: 5 });
+    });
   });
 
   describe("filters", () => {
@@ -2013,8 +2143,8 @@ describe("Records list (GET)", () => {
 
       expect(manyRows.items.length).toBe(11);
       expect(selectSpy.mock.calls.length).toBe(oneRowSelects);
-      // Both union branches, their two counts and one batched form-version lookup; none per row.
-      expect(oneRowSelects).toBeLessThanOrEqual(5);
+      // Three selects each for the page of lines and their count, two for the rows, one for form versions; none per row.
+      expect(oneRowSelects).toBeLessThanOrEqual(9);
       for (const item of manyRows.items) {
         expect(item.record?.recordedBy).not.toBeNull();
       }

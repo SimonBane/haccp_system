@@ -66,6 +66,7 @@ function item(overrides: Record<string, unknown> = {}) {
     targetKind: "equipment",
     area: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
+    roomKey: null,
     displayState: "submitted",
     recordState: "submitted",
     timing: "on_time",
@@ -494,6 +495,17 @@ describe("recordItemSchema", () => {
 
     expect(parsed.kind).toBe("on_demand");
     expect(parsed.occurrenceId).toBeNull();
+  });
+
+  it("carries a room key, or null for a row on its own", () => {
+    expect(recordItemSchema.parse(item()).roomKey).toBeNull();
+    expect(
+      recordItemSchema.parse({ ...item(), roomKey: "2026-08-23|08:00|t|a" })
+        .roomKey,
+    ).toBe("2026-08-23|08:00|t|a");
+    expect(
+      recordItemSchema.safeParse({ ...item(), roomKey: undefined }).success,
+    ).toBe(false);
   });
 
   it("has no last-edit or void-reason metadata M0 does not store", () => {

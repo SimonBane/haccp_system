@@ -17,3 +17,11 @@ export function clampPageIndex(
 ): number {
   return Math.min(Math.max(0, pageIndex), lastPageIndex(total, pageSize));
 }
+
+/** A row nested under another is shown but never paged, so it stays out of the page's count. */
+export function countPagedRows<TRow>(
+  rows: readonly TRow[],
+  isNested?: (row: TRow) => boolean,
+): number {
+  return isNested ? rows.filter((row) => !isNested(row)).length : rows.length;
+}

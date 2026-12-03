@@ -105,6 +105,8 @@ export type RecordRow = {
   targetAreaId: string | null;
   targetAreaName: string | null;
   resolvedLimits: ResolvedLimits;
+  /** Shared by the rows that fold into one room; null for a row on its own. */
+  roomKey: string | null;
   recordId: string | null;
   recordCreatedAt: Date | null;
   recordedAt: Date | null;
@@ -138,7 +140,23 @@ const COLUMN = {
   title: "row_title",
   targetName: "row_target_name",
   targetAreaName: "row_target_area_name",
+  roomKey: "row_room_key",
+  lineKey: "row_line_key",
 } as const;
+
+/** Only a check without a measurement folds: a reading is what the reader came for. */
+const recordRoomKey = sql<string | null>`case when ${taskRecords.targetAreaId} is not null and ${taskRecords.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskRecords.entryDate}, ${taskRecords.entryTime}, coalesce(${taskRecords.taskTemplateId}, ${taskRecords.formVersionId}), ${taskRecords.targetAreaId}) end`;
+
+/** The same key as a record of the same check, so a room holds its recorded and missed rows together. */
+const occurrenceRoomKey = sql<string | null>`case when ${taskOccurrences.targetAreaId} is not null and ${taskOccurrences.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskOccurrences.occurrenceDate}, ${taskOccurrences.scheduledTime}, ${taskOccurrences.taskTemplateId}, ${taskOccurrences.targetAreaId}) end`;
+
+/** A line is what the list shows as one row: a room, or a row on its own. */
+const recordLineKey = sql<string>`coalesce(${recordRoomKey}, ${taskRecords.id}::text)`;
+const occurrenceLineKey = sql<string>`coalesce(${occurrenceRoomKey}, ${taskOccurrences.id}::text)`;
+
+function lineKeyOf(row: { roomKey: string | null; rowId: string }): string {
+  return row.roomKey ?? row.rowId;
+}
 
 /** Rows that are records: every record in range is audit evidence, whether or not it fulfils an occurrence. */
 function recordScopeCondition(scope: RecordsScope): SQL {
@@ -400,33 +418,54 @@ function column(name: string): SQL {
   return sql.identifier(name) as unknown as SQL;
 }
 
-/** Every ordering ends in the row id, or limit/offset paging can repeat and drop rows. */
-function orderByTerms(sortBy: RecordsSortField, sortOrder: SortOrder): SQL[] {
+/** Room then item keeps a check's rows adjacent; the caller ends the ordering in a unique key. */
+function sortTerms(
+  sortBy: RecordsSortField,
+  sortOrder: SortOrder,
+): [string, SQL][] {
   const direction = sortOrder === "desc" ? sql`desc` : sql`asc`;
   const asc = sql`asc`;
 
-  // Room then item keeps a check's rows adjacent, so the page can fold them into one row per room.
   const withinCheck: [string, SQL][] = [
     [COLUMN.targetAreaName, asc],
     [COLUMN.targetName, asc],
-    [COLUMN.rowId, asc],
   ];
-  const terms: [string, SQL][] =
-    sortBy === "title"
-      ? [
-          [COLUMN.title, direction],
-          [COLUMN.entryDate, asc],
-          [COLUMN.entryTime, asc],
-          ...withinCheck,
-        ]
-      : [
-          [COLUMN.entryDate, direction],
-          [COLUMN.entryTime, direction],
-          [COLUMN.title, asc],
-          ...withinCheck,
-        ];
+  return sortBy === "title"
+    ? [
+        [COLUMN.title, direction],
+        [COLUMN.entryDate, asc],
+        [COLUMN.entryTime, asc],
+        ...withinCheck,
+      ]
+    : [
+        [COLUMN.entryDate, direction],
+        [COLUMN.entryTime, direction],
+        [COLUMN.title, asc],
+        ...withinCheck,
+      ];
+}
 
-  return terms.map(([name, dir]) => sql`${column(name)} ${dir}`);
+/** Every ordering ends in the row id, or limit/offset paging can repeat and drop rows. */
+function orderByTerms(sortBy: RecordsSortField, sortOrder: SortOrder): SQL[] {
+  return [
+    ...sortTerms(sortBy, sortOrder).map(
+      ([name, dir]) => sql`${column(name)} ${dir}`,
+    ),
+    sql`${column(COLUMN.rowId)} asc`,
+  ];
+}
+
+/** A line sorts by its first row, so lines of one row each keep the row order exactly. */
+function lineOrderByTerms(
+  sortBy: RecordsSortField,
+  sortOrder: SortOrder,
+): SQL[] {
+  return [
+    ...sortTerms(sortBy, sortOrder).map(
+      ([name, dir]) => sql`min(${column(name)}) ${dir}`,
+    ),
+    sql`${column(COLUMN.lineKey)} asc`,
+  ];
 }
 
 function nullableTimestamp(column: AnyPgColumn): SQL<Date | null> {
@@ -457,6 +496,7 @@ function selectRecords(db: DbClient, where: SQL) {
         COLUMN.targetAreaName,
       ),
       resolvedLimits: taskRecords.resolvedLimits,
+      roomKey: recordRoomKey.as(COLUMN.roomKey),
       recordId: sql<string | null>`${taskRecords.id}`,
       recordCreatedAt: nullableTimestamp(taskRecords.createdAt),
       recordedAt: nullableTimestamp(taskRecords.recordedAt),
@@ -518,6 +558,7 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
         string | null
       >`${taskOccurrences.targetAreaName}`.as(COLUMN.targetAreaName),
       resolvedLimits: taskOccurrences.resolvedLimits,
+      roomKey: occurrenceRoomKey.as(COLUMN.roomKey),
       recordId: sql<string | null>`null::uuid`,
       recordCreatedAt: sql<Date | null>`null::timestamptz`,
       recordedAt: sql<Date | null>`null::timestamptz`,
@@ -543,6 +584,109 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
     .innerJoin(forms, eq(forms.id, formVersions.formId))
     .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
     .where(where);
+}
+
+/** What a line is keyed and sorted by, without the columns only a fetched row needs. */
+function selectRecordLines(db: DbClient, where: SQL) {
+  return db
+    .select({
+      lineKey: recordLineKey.as(COLUMN.lineKey),
+      entryDate: sql<string>`${taskRecords.entryDate}`.as(COLUMN.entryDate),
+      entryTime: sql<string>`${taskRecords.entryTime}`.as(COLUMN.entryTime),
+      title: sql<string>`${taskRecords.title}`.as(COLUMN.title),
+      targetName: sql<string | null>`${taskRecords.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetAreaName: sql<string | null>`${taskRecords.targetAreaName}`.as(
+        COLUMN.targetAreaName,
+      ),
+    })
+    .from(taskRecords)
+    .innerJoin(locations, eq(locations.id, taskRecords.locationId))
+    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
+    .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
+    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .where(where);
+}
+
+function selectUnrecordedOccurrenceLines(db: DbClient, where: SQL) {
+  return db
+    .select({
+      lineKey: occurrenceLineKey.as(COLUMN.lineKey),
+      entryDate: sql<string>`${taskOccurrences.occurrenceDate}`.as(
+        COLUMN.entryDate,
+      ),
+      entryTime: sql<string>`${taskOccurrences.scheduledTime}`.as(
+        COLUMN.entryTime,
+      ),
+      title: sql<string>`${taskOccurrences.title}`.as(COLUMN.title),
+      targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetAreaName: sql<
+        string | null
+      >`${taskOccurrences.targetAreaName}`.as(COLUMN.targetAreaName),
+    })
+    .from(taskOccurrences)
+    .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
+    .innerJoin(
+      formVersions,
+      eq(formVersions.id, taskOccurrences.formVersionId),
+    )
+    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .where(where);
+}
+
+type BranchConditions = { record: SQL | null; occurrence: SQL | null };
+
+function branchConditions(
+  params: RecordsScope & { filters: RecordsFilters },
+): BranchConditions {
+  return {
+    record: recordBranchCondition({ scope: params, ...params }),
+    occurrence: occurrenceBranchCondition({ scope: params, ...params }),
+  };
+}
+
+/** A room can hold rows of both branches, so lines are told apart over the union, never per branch. */
+function linesSubquery(db: DbClient, where: BranchConditions) {
+  if (where.record && where.occurrence) {
+    return unionAll(
+      selectRecordLines(db, where.record),
+      selectUnrecordedOccurrenceLines(db, where.occurrence),
+    ).as("lines");
+  }
+  if (where.record) return selectRecordLines(db, where.record).as("lines");
+  if (where.occurrence) {
+    return selectUnrecordedOccurrenceLines(db, where.occurrence).as("lines");
+  }
+  return null;
+}
+
+async function findRowsOfLines(
+  db: DbClient,
+  where: BranchConditions,
+  lineKeys: string[],
+  order: SQL[],
+): Promise<RecordRow[]> {
+  const record = where.record
+    ? and(where.record, inArray(recordLineKey, lineKeys))!
+    : null;
+  const occurrence = where.occurrence
+    ? and(where.occurrence, inArray(occurrenceLineKey, lineKeys))!
+    : null;
+
+  if (record && occurrence) {
+    return unionAll(
+      selectRecords(db, record),
+      selectUnrecordedOccurrences(db, occurrence),
+    ).orderBy(...order);
+  }
+  if (record) return selectRecords(db, record).orderBy(...order);
+  if (occurrence) {
+    return selectUnrecordedOccurrences(db, occurrence).orderBy(...order);
+  }
+  return [];
 }
 
 async function countRecords(db: DbClient, where: SQL): Promise<number> {
@@ -721,6 +865,55 @@ export const recordsRepository = {
     return [];
   },
 
+  /** Pages by line and returns every row of the page's lines, so a room is never cut by a page edge. */
+  async findLinePage(
+    db: DbClient,
+    params: RecordsPageParams,
+  ): Promise<RecordRow[]> {
+    const where = branchConditions(params);
+    const lines = linesSubquery(db, where);
+    if (!lines) return [];
+
+    const page = await db
+      .select({ lineKey: sql<string>`${column(COLUMN.lineKey)}` })
+      .from(lines)
+      .groupBy(column(COLUMN.lineKey))
+      .orderBy(...lineOrderByTerms(params.sortBy, params.sortOrder))
+      .limit(params.limit)
+      .offset(params.offset);
+    if (page.length === 0) return [];
+
+    const position = new Map(page.map((line, index) => [line.lineKey, index]));
+    const rows = await findRowsOfLines(
+      db,
+      where,
+      [...position.keys()],
+      orderByTerms(params.sortBy, params.sortOrder),
+    );
+
+    return rows.sort(
+      (a, b) => position.get(lineKeyOf(a))! - position.get(lineKeyOf(b))!,
+    );
+  },
+
+  async countLines(
+    db: DbClient,
+    params: RecordsScope & { filters: RecordsFilters },
+  ): Promise<number> {
+    const lines = linesSubquery(db, branchConditions(params));
+    if (!lines) return 0;
+
+    const [row] = await db
+      .select({
+        total: sql<number>`count(distinct ${column(COLUMN.lineKey)})`.mapWith(
+          Number,
+        ),
+      })
+      .from(lines);
+
+    return row?.total ?? 0;
+  },
+
   async countPage(
     db: DbClient,
     params: RecordsScope & { filters: RecordsFilters },
@@ -836,6 +1029,7 @@ export const recordsRepository = {
 };
 
 export const recordsQueryInternals = {
+  lineOrderByTerms,
   occurrenceBranchCondition,
   orderByTerms,
   recordBranchCondition,

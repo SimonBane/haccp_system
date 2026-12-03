@@ -275,7 +275,7 @@ export const recordsService = {
     const scope = resolveScope(params, normalized);
 
     const [rows, total] = await Promise.all([
-      recordsRepository.findPage(db, {
+      recordsRepository.findLinePage(db, {
         ...scope,
         filters: normalized.filters,
         sortBy: normalized.sortBy,
@@ -283,7 +283,7 @@ export const recordsService = {
         limit: normalized.pageSize,
         offset: (normalized.page - 1) * normalized.pageSize,
       }),
-      recordsRepository.countPage(db, {
+      recordsRepository.countLines(db, {
         ...scope,
         filters: normalized.filters,
       }),

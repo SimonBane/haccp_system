@@ -388,6 +388,8 @@ export const recordItemSchema = z.object({
   /** The room as it was when the check was scheduled or logged; null for an item outside any area. */
   area: targetAreaSchema.nullable(),
   resolvedLimits: resolvedLimitsSchema,
+  /** Rows sharing it fold into one room, which the list pages and counts as one row; null for a row on its own. */
+  roomKey: z.string().nullable(),
   displayState: recordDisplayStateSchema,
   recordState: recordEntryStateSchema,
   timing: recordTimingSchema,
