@@ -46,9 +46,7 @@ export const userService = {
   ) {
     // Without an email there is nothing to match on, so each person is their own row.
     const email = input.email ? normalizeEmail(input.email) : null;
-    const existing = email
-      ? await userRepository.findByEmail(db, email)
-      : null;
+    const existing = email ? await userRepository.findByEmail(db, email) : null;
     if (existing) {
       return existing;
     }

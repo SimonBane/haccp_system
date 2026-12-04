@@ -80,11 +80,13 @@ function userRow(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
-function detail(overrides: {
-  membership?: Partial<Record<string, unknown>>;
-  user?: Partial<Record<string, unknown>>;
-  locationIds?: string[];
-} = {}) {
+function detail(
+  overrides: {
+    membership?: Partial<Record<string, unknown>>;
+    user?: Partial<Record<string, unknown>>;
+    locationIds?: string[];
+  } = {},
+) {
   return {
     membership: membershipRow(overrides.membership),
     user: userRow(overrides.user),
@@ -123,7 +125,9 @@ describe("employeeService.updateRole", () => {
 
   it("is a no-op — even targeting yourself — when the role does not actually change", async () => {
     employeeRepository.findDetailById.mockResolvedValue(
-      detail({ membership: { userId: ACTOR_USER_ID, role: ORG_ROLE.EMPLOYEE } }),
+      detail({
+        membership: { userId: ACTOR_USER_ID, role: ORG_ROLE.EMPLOYEE },
+      }),
     );
 
     const result = await employeeService.updateRole(
@@ -142,7 +146,9 @@ describe("employeeService.updateRole", () => {
 
   it("rejects an actual self-role-change", async () => {
     employeeRepository.findDetailById.mockResolvedValue(
-      detail({ membership: { userId: ACTOR_USER_ID, role: ORG_ROLE.EMPLOYEE } }),
+      detail({
+        membership: { userId: ACTOR_USER_ID, role: ORG_ROLE.EMPLOYEE },
+      }),
     );
 
     await expect(
@@ -202,7 +208,9 @@ describe("employeeService.updateLocations", () => {
       ),
     ).rejects.toBeInstanceOf(ValidationError);
 
-    expect(employeeRepository.replaceLocationAssignments).not.toHaveBeenCalled();
+    expect(
+      employeeRepository.replaceLocationAssignments,
+    ).not.toHaveBeenCalled();
   });
 
   it("rejects an empty array for a role that requires location assignments", async () => {
@@ -221,7 +229,9 @@ describe("employeeService.updateLocations", () => {
       ),
     ).rejects.toBeInstanceOf(ValidationError);
 
-    expect(employeeRepository.replaceLocationAssignments).not.toHaveBeenCalled();
+    expect(
+      employeeRepository.replaceLocationAssignments,
+    ).not.toHaveBeenCalled();
   });
 
   it("allows an empty array for an admin", async () => {
@@ -255,7 +265,9 @@ describe("employeeService.updateLocations", () => {
       tenantLocations,
     );
 
-    expect(employeeRepository.replaceLocationAssignments).not.toHaveBeenCalled();
+    expect(
+      employeeRepository.replaceLocationAssignments,
+    ).not.toHaveBeenCalled();
     expect(membershipCache.invalidate).not.toHaveBeenCalled();
   });
 
@@ -420,10 +432,72 @@ describe("employeeService.updateProfile", () => {
       db,
       ORGANIZATION_ID,
       MEMBERSHIP_ID,
-      expect.objectContaining({ clerkOrgId: CLERK_ORG_ID, role: ORG_ROLE.ADMIN }),
+      expect.objectContaining({
+        clerkOrgId: CLERK_ORG_ID,
+        role: ORG_ROLE.ADMIN,
+      }),
       { previousInvitationId: "inv_123" },
     );
     expect(result.role).toBe(ORG_ROLE.ADMIN);
+  });
+});
+
+describe("employeeService.updateProfile position", () => {
+  function update(input: Record<string, unknown>) {
+    return employeeService.updateProfile(
+      db,
+      ORGANIZATION_ID,
+      CLERK_ORG_ID,
+      ACTOR_USER_ID,
+      "en",
+      ACTOR_USER_ID,
+      MEMBERSHIP_ID,
+      input,
+      tenantLocations,
+    );
+  }
+
+  it("changes only the position of an invited employee without reissuing", async () => {
+    employeeRepository.findDetailById.mockResolvedValue(
+      detail({
+        membership: {
+          status: MEMBERSHIP_STATUS.INVITED,
+          clerkInvitationId: "inv_123",
+        },
+      }),
+    );
+    employeeRepository.updateByIdAndOrganization.mockResolvedValue(
+      membershipRow({
+        status: MEMBERSHIP_STATUS.INVITED,
+        clerkInvitationId: "inv_123",
+        position: "Месар",
+      }),
+    );
+
+    const result = await update({ position: "  Месар " });
+
+    expect(employeeRepository.updateByIdAndOrganization).toHaveBeenCalledWith(
+      db,
+      ORGANIZATION_ID,
+      MEMBERSHIP_ID,
+      { position: "Месар" },
+    );
+    expect(issueMembershipInvitation).not.toHaveBeenCalled();
+    expect(result.position).toBe("Месар");
+  });
+
+  it("changes the position of an active employee", async () => {
+    employeeRepository.findDetailById.mockResolvedValue(
+      detail({ membership: { position: "Стар" } }),
+    );
+    employeeRepository.updateByIdAndOrganization.mockResolvedValue(
+      membershipRow({ position: null }),
+    );
+
+    const result = await update({ position: null });
+
+    expect(result.position).toBeNull();
+    expect(userService.updateProfile).not.toHaveBeenCalled();
   });
 });
 
@@ -477,5 +551,50 @@ describe("employeeService.create", () => {
       ValidationError,
     );
     expect(issueMembershipInvitation).not.toHaveBeenCalled();
+    expect(employeeRepository.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("employeeService.invite", () => {
+  function invite(input: Record<string, unknown>) {
+    return employeeService.invite(
+      db,
+      ORGANIZATION_ID,
+      CLERK_ORG_ID,
+      ACTOR_USER_ID,
+      "en",
+      ACTOR_USER_ID,
+      MEMBERSHIP_ID,
+      input,
+      tenantLocations,
+    );
+  }
+
+  it("refuses staff with no email when none is given, without calling Clerk", async () => {
+    employeeRepository.findDetailById.mockResolvedValue(
+      detail({
+        membership: { status: MEMBERSHIP_STATUS.DRAFT },
+        user: { email: null, clerkUserId: null },
+      }),
+    );
+
+    await expect(invite({})).rejects.toMatchObject({
+      code: "EMPLOYEE_EMAIL_REQUIRED",
+    });
+    expect(issueMembershipInvitation).not.toHaveBeenCalled();
+  });
+
+  it("invites a draft that already has an email", async () => {
+    employeeRepository.findDetailById.mockResolvedValue(
+      detail({ membership: { status: MEMBERSHIP_STATUS.DRAFT } }),
+    );
+    issueMembershipInvitation.mockResolvedValue(
+      membershipRow({ status: MEMBERSHIP_STATUS.INVITED }),
+    );
+
+    const result = await invite({});
+
+    expect(issueMembershipInvitation).toHaveBeenCalledOnce();
+    expect(result.status).toBe(MEMBERSHIP_STATUS.INVITED);
   });
 });

@@ -250,7 +250,12 @@ describe("just-in-time provisioning", () => {
 
       const [draftUser] = await db
         .insert(users)
-        .values({ clerkUserId: null, firstName: "Иван", lastName: "Петров", email: null })
+        .values({
+          clerkUserId: null,
+          firstName: "Иван",
+          lastName: "Петров",
+          email: null,
+        })
         .returning();
       const [draft] = await db
         .insert(organizationMemberships)
@@ -263,10 +268,17 @@ describe("just-in-time provisioning", () => {
         .returning();
 
       const clerkUserId = `user_fresh_${suffix()}`;
-      clerkFake.setUser(clerkUserId, { firstName: "Nia", lastName: "Newcomer" });
+      clerkFake.setUser(clerkUserId, {
+        firstName: "Nia",
+        lastName: "Newcomer",
+      });
 
       const response = await apiRequest("/tenant/current", {
-        actor: { clerkUserId, clerkOrgId: org.clerkOrgId, orgRole: "org:employee" },
+        actor: {
+          clerkUserId,
+          clerkOrgId: org.clerkOrgId,
+          orgRole: "org:employee",
+        },
       });
       expect(response.status).toBe(200);
 

@@ -167,6 +167,25 @@ export const employeeRepository = {
     return row ?? null;
   },
 
+  // Counts removed memberships too: the unique (organization, user) index does.
+  async existsByOrganizationAndUser(
+    db: DbClient,
+    organizationId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const [row] = await db
+      .select({ id: organizationMemberships.id })
+      .from(organizationMemberships)
+      .where(
+        and(
+          eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.userId, userId),
+        ),
+      )
+      .limit(1);
+
+    return row !== undefined;
+  },
 
   async insert(
     db: DbClient,
