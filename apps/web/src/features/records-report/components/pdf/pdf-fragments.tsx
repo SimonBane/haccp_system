@@ -27,7 +27,8 @@ const RADIUS = 6;
 const INNER_RADIUS = RADIUS - 0.5;
 
 const TONES: Partial<Record<CellTone, Style>> = {
-  fail: { color: C.red, backgroundColor: C.redTint, borderRadius: 3, paddingHorizontal: 3 },
+  // The chip reaches into the cell padding, so its text lines up with plain values.
+  fail: { color: C.red, backgroundColor: C.redTint, borderRadius: 3, paddingHorizontal: 3, marginHorizontal: -3 },
   struck: { color: C.muted, textDecoration: "line-through" },
   muted: { color: C.muted },
   missed: { color: C.amber, backgroundColor: C.amberTint, borderRadius: 6, paddingHorizontal: 5 },

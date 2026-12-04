@@ -64,7 +64,7 @@ export const NORM_SPILL_LINES = 3;
 
 /** Room a tone's chip padding or icon takes beside its text. */
 export const DECORATION: Record<CellTone, number> = {
-  fail: 6,
+  fail: 0,
   missed: 10,
   open: 10,
   done: 11,
