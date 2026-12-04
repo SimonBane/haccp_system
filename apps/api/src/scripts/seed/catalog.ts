@@ -4,6 +4,8 @@ import {
   FORM_CATEGORY,
   TARGET_KIND,
   TASK_TEMPLATE_ALL_WEEKDAYS,
+  TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
+  TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
   type FormAppliesTo,
   type FormCategory,
   type FormDefinition,
@@ -476,6 +478,71 @@ export const SEED_ON_DEMAND: SeedOnDemand[] = [
     window: ["07:00", "07:45"],
     targets: [],
   },
+];
+
+const TEMPERATURE_FORM: SeedForm = {
+  key: "temperature",
+  name: "Контрол на температурата",
+  category: FORM_CATEGORY.TEMPERATURE,
+  appliesTo: FORM_APPLIES_TO.PER_ITEM,
+  onDemand: false,
+  versions: [{ publishedDaysAgo: null, definition: STORAGE_TEMPERATURE_V1 }],
+  failRate: 0.04,
+};
+
+const COLD_ROOMS = ["chamber1", "chamber2", "finished"];
+
+export const SEED_VARIANT = {
+  STANDARD: "standard",
+  NO_WINDOWS: "no-windows",
+} as const;
+export type SeedVariant = (typeof SEED_VARIANT)[keyof typeof SEED_VARIANT];
+
+export type SeedCatalog = {
+  forms: SeedForm[];
+  templates: SeedTemplate[];
+  completionOpensBeforeMinutes: number;
+  completionDueAfterMinutes: number | null;
+};
+
+export const SEED_CATALOGS: Record<SeedVariant, SeedCatalog> = {
+  [SEED_VARIANT.STANDARD]: {
+    forms: SEED_FORMS,
+    templates: SEED_TEMPLATES,
+    completionOpensBeforeMinutes: TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+    completionDueAfterMinutes: TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
+  },
+  // Opening at the start of the day and never overdue is the app's "no window".
+  [SEED_VARIANT.NO_WINDOWS]: {
+    forms: [...SEED_FORMS, TEMPERATURE_FORM],
+    templates: [
+      ...SEED_TEMPLATES.map((template) =>
+        template.form === "storage"
+          ? {
+              ...template,
+              targets: template.targets.filter((key) => !COLD_ROOMS.includes(key)),
+            }
+          : template,
+      ),
+      {
+        form: TEMPERATURE_FORM.key,
+        weekdays: TASK_TEMPLATE_ALL_WEEKDAYS,
+        times: ["08:00", "14:00", "20:00"],
+        targets: COLD_ROOMS,
+      },
+    ],
+    completionOpensBeforeMinutes: TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+    completionDueAfterMinutes: null,
+  },
+};
+
+/** Every variant's form names, so a reset clears whichever variant ran before. */
+export const SEED_FORM_NAMES = [
+  ...new Set(
+    Object.values(SEED_CATALOGS).flatMap((catalog) =>
+      catalog.forms.map((form) => form.name),
+    ),
+  ),
 ];
 
 export const SEED_STAFF: SeedStaff[] = [

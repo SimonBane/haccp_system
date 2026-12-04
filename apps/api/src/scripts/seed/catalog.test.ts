@@ -5,24 +5,28 @@ import {
   itemLimitsSchema,
   scheduledTimeSchema,
   TARGET_KIND,
+  TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
   TARGET_NAME_MAX_LENGTH,
   FORM_NAME_MAX_LENGTH,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
+  SEED_CATALOGS,
+  SEED_FORM_NAMES,
   SEED_FORMS,
   SEED_ON_DEMAND,
   SEED_TARGETS,
-  SEED_TEMPLATES,
+  SEED_VARIANT,
   seedStaffEmail,
 } from "./catalog.js";
 
 const targetsByKey = new Map(SEED_TARGETS.map((target) => [target.key, target]));
 const formsByKey = new Map(SEED_FORMS.map((form) => [form.key, form]));
+const catalogs = Object.entries(SEED_CATALOGS);
 
 describe("seed catalog", () => {
-  it("publishes only definitions the form builder would accept", () => {
-    for (const form of SEED_FORMS) {
+  it.each(catalogs)("%s publishes only definitions the form builder would accept", (_, catalog) => {
+    for (const form of catalog.forms) {
       expect(form.name.length).toBeLessThanOrEqual(FORM_NAME_MAX_LENGTH);
       for (const version of form.versions) {
         expect(formDefinitionSchema.safeParse(version.definition).success).toBe(true);
@@ -30,8 +34,8 @@ describe("seed catalog", () => {
     }
   });
 
-  it("keeps each measurement's parameter across versions", () => {
-    for (const form of SEED_FORMS) {
+  it.each(catalogs)("%s keeps each measurement's parameter across versions", (_, catalog) => {
+    for (const form of catalog.forms) {
       for (let index = 1; index < form.versions.length; index += 1) {
         expect(
           changedParameterFieldIds(
@@ -65,9 +69,13 @@ describe("seed catalog", () => {
     }
   });
 
-  it("schedules tasks the app would accept", () => {
-    for (const template of SEED_TEMPLATES) {
-      const form = formsByKey.get(template.form);
+  it.each(catalogs)("%s schedules tasks the app would accept", (_, catalog) => {
+    const forms = new Map(catalog.forms.map((form) => [form.key, form]));
+    expect(forms.size).toBe(catalog.forms.length);
+    expect(new Set(catalog.forms.map((form) => form.name)).size).toBe(catalog.forms.length);
+    for (const template of catalog.templates) {
+      const form = forms.get(template.form);
+      expect(template.targets.length).toBeGreaterThan(0);
       expect(form?.onDemand).toBe(false);
       expect(checkTemplateTargets(form!.appliesTo, template.targets.length)).toBeNull();
       for (const key of template.targets) expect(targetsByKey.has(key)).toBe(true);
@@ -83,6 +91,35 @@ describe("seed catalog", () => {
       expect(form?.onDemand).toBe(true);
       expect(checkTemplateTargets(form!.appliesTo, plan.targets.length)).toBeNull();
       for (const key of plan.targets) expect(targetsByKey.has(key)).toBe(true);
+    }
+  });
+
+  it("seeds the no-windows variant without windows and a temperature-only form", () => {
+    const catalog = SEED_CATALOGS[SEED_VARIANT.NO_WINDOWS];
+    expect(catalog.completionOpensBeforeMinutes).toBe(
+      TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+    );
+    expect(catalog.completionDueAfterMinutes).toBeNull();
+
+    const temperature = catalog.forms.find((form) => form.key === "temperature")!;
+    expect(temperature.versions).toHaveLength(1);
+    expect(temperature.versions[0]!.definition.fields.map((field) => field.type)).toEqual([
+      "measurement",
+    ]);
+
+    const scheduled = catalog.templates.flatMap((template) =>
+      template.targets.map((key) => `${template.form}|${key}`),
+    );
+    const temperatureRooms = catalog.templates
+      .filter((template) => template.form === "temperature" || template.form === "storage")
+      .flatMap((template) => template.targets);
+    expect(new Set(scheduled).size).toBe(scheduled.length);
+    expect(new Set(temperatureRooms).size).toBe(temperatureRooms.length);
+  });
+
+  it("resets the forms of every variant", () => {
+    for (const catalog of Object.values(SEED_CATALOGS)) {
+      for (const form of catalog.forms) expect(SEED_FORM_NAMES).toContain(form.name);
     }
   });
 
