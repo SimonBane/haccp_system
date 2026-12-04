@@ -36,6 +36,7 @@ import type { EmployeeDetail } from "./employee.mapper.js";
 import {
   buildEmployeeResponseFromDetail,
   mapLocationResponses,
+  normalizePosition,
   toEmployeeResponse,
 } from "./employee.mapper.js";
 import { issueMembershipInvitation } from "./employee.invitations.js";
@@ -45,6 +46,12 @@ import {
 } from "./employee.locations.js";
 import { membershipCache } from "./membership-cache.js";
 import { employeeRepository } from "./employee.repository.js";
+
+function emailRequiredError(): ValidationError {
+  return new ValidationError("An email is required to invite an employee", {
+    code: API_ERROR_CODE.EMPLOYEE_EMAIL_REQUIRED,
+  });
+}
 
 async function requireEmployeeDetail(
   db: Db,
@@ -100,7 +107,7 @@ async function createDraftEmployee(
   try {
     return await db.transaction(async (tx) => {
       const user = await userService.ensureDraftUser(tx, {
-        email: normalizeEmail(input.email),
+        email: input.email,
         firstName: input.firstName,
         lastName: input.lastName,
       });
@@ -114,6 +121,7 @@ async function createDraftEmployee(
         userId: user.id,
         role,
         status: MEMBERSHIP_STATUS.DRAFT,
+        position: normalizePosition(input.position),
       });
 
       if (!membership) {
@@ -181,17 +189,23 @@ export const employeeService = {
       locationIds,
     } = await createDraftEmployee(db, organizationId, input, tenantLocations);
 
-    const membership = input.inviteNow
-      ? await issueMembershipInvitation(db, organizationId, draft.id, {
-          locale: orgLocale,
-          clerkOrgId,
-          inviterUserId,
-          email: user.email,
-          role: draft.role,
-          firstName: user.firstName,
-          lastName: user.lastName,
-        })
-      : draft;
+    let membership = draft;
+
+    if (input.inviteNow) {
+      if (!user.email) {
+        throw emailRequiredError();
+      }
+
+      membership = await issueMembershipInvitation(db, organizationId, draft.id, {
+        locale: orgLocale,
+        clerkOrgId,
+        inviterUserId,
+        email: user.email,
+        role: draft.role,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
+    }
 
     await membershipCache.invalidate(clerkOrgId, user.clerkUserId);
 
@@ -323,7 +337,8 @@ export const employeeService = {
       input.role !== undefined ? normalizeOrgRole(input.role) : undefined;
 
     const emailChanged =
-      email !== undefined && email !== normalizeEmail(detail.user.email);
+      email !== undefined &&
+      email !== (detail.user.email ? normalizeEmail(detail.user.email) : null);
     const firstNameChanged =
       firstName !== undefined &&
       firstName !== normalizeName(detail.user.firstName);
@@ -389,6 +404,10 @@ export const employeeService = {
       detail.membership.status === MEMBERSHIP_STATUS.INVITED &&
       detail.membership.clerkInvitationId
     ) {
+      if (!next.user.email) {
+        throw emailRequiredError();
+      }
+
       membership = await issueMembershipInvitation(
         db,
         organizationId,
@@ -433,6 +452,10 @@ export const employeeService = {
 
     if (detail.membership.status !== MEMBERSHIP_STATUS.DRAFT) {
       throw new ValidationError("Only draft employees can be invited");
+    }
+
+    if (!detail.user.email) {
+      throw emailRequiredError();
     }
 
     const membership = await issueMembershipInvitation(

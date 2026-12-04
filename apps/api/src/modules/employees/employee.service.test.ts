@@ -7,13 +7,17 @@ import {
 } from "../../core/errors/app-errors.js";
 
 const employeeRepository = vi.hoisted(() => ({
+  insert: vi.fn(),
   findDetailById: vi.fn(),
   updateByIdAndOrganization: vi.fn(),
   replaceLocationAssignments: vi.fn(),
 }));
 const membershipCache = vi.hoisted(() => ({ invalidate: vi.fn() }));
 const changeActiveEmployeeRole = vi.hoisted(() => vi.fn());
-const userService = vi.hoisted(() => ({ updateProfile: vi.fn() }));
+const userService = vi.hoisted(() => ({
+  updateProfile: vi.fn(),
+  ensureDraftUser: vi.fn(),
+}));
 const issueMembershipInvitation = vi.hoisted(() => vi.fn());
 
 vi.mock("./employee.repository.js", () => ({ employeeRepository }));
@@ -52,6 +56,7 @@ function membershipRow(overrides: Partial<Record<string, unknown>> = {}) {
     status: MEMBERSHIP_STATUS.ACTIVE,
     clerkInvitationId: null,
     invitedAt: null,
+    position: null,
     deletedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -419,5 +424,58 @@ describe("employeeService.updateProfile", () => {
       { previousInvitationId: "inv_123" },
     );
     expect(result.role).toBe(ORG_ROLE.ADMIN);
+  });
+});
+
+describe("employeeService.create", () => {
+  const createInput = {
+    firstName: "Иван",
+    lastName: "Петров",
+    role: ORG_ROLE.EMPLOYEE,
+    locationIds: [LOCATION_ID],
+    inviteNow: false,
+  };
+
+  function create(input: Record<string, unknown>) {
+    return employeeService.create(
+      db,
+      ORGANIZATION_ID,
+      CLERK_ORG_ID,
+      ACTOR_USER_ID,
+      "en",
+      { ...createInput, ...input } as never,
+      tenantLocations,
+    );
+  }
+
+  beforeEach(() => {
+    userService.ensureDraftUser.mockResolvedValue(userRow({ email: null }));
+    employeeRepository.insert.mockImplementation(async (_tx, data) => ({
+      ...membershipRow({ status: MEMBERSHIP_STATUS.DRAFT }),
+      ...data,
+    }));
+  });
+
+  it("creates without inviting when there is no email", async () => {
+    const result = await create({ position: "Месар" });
+
+    expect(result).toMatchObject({ email: null, position: "Месар" });
+    expect(issueMembershipInvitation).not.toHaveBeenCalled();
+  });
+
+  it("stores a blank position as null", async () => {
+    await create({ position: "   " });
+
+    expect(employeeRepository.insert).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ position: null }),
+    );
+  });
+
+  it("refuses to invite when the user has no email", async () => {
+    await expect(create({ inviteNow: true })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    expect(issueMembershipInvitation).not.toHaveBeenCalled();
   });
 });

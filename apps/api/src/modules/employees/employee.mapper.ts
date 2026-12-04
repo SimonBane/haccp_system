@@ -10,6 +10,13 @@ export type EmployeeDetail = {
   locationIds: string[];
 };
 
+export function normalizePosition(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
 export function toEmployeeResponse(params: {
   membership: OrganizationMembership;
   user: User;
@@ -22,6 +29,7 @@ export function toEmployeeResponse(params: {
   return {
     id: membership.id,
     email: userResponse.email,
+    position: membership.position ?? null,
     firstName: userResponse.firstName,
     lastName: userResponse.lastName,
     role: normalizeOrgRole(membership.role),
