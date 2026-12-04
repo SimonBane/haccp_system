@@ -2,6 +2,7 @@ import { ORG_ROLE } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import {
+  ConflictError,
   ForbiddenError,
   ValidationError,
 } from "../../core/errors/app-errors.js";
@@ -12,6 +13,8 @@ const employeeRepository = vi.hoisted(() => ({
   updateByIdAndOrganization: vi.fn(),
   replaceLocationAssignments: vi.fn(),
   existsByOrganizationAndUser: vi.fn(),
+  existsOtherMembershipForUser: vi.fn(),
+  repointUserByIdAndOrganization: vi.fn(),
 }));
 const userRepository = vi.hoisted(() => ({
   findByEmail: vi.fn(),
@@ -522,6 +525,13 @@ describe("employeeService.updateProfile re-point", () => {
     );
     userRepository.findByEmail.mockResolvedValue(existing);
     employeeRepository.existsByOrganizationAndUser.mockResolvedValue(false);
+    employeeRepository.existsOtherMembershipForUser.mockResolvedValue(false);
+    employeeRepository.repointUserByIdAndOrganization.mockResolvedValue(
+      membershipRow({
+        status: MEMBERSHIP_STATUS.DRAFT,
+        userId: ACTOR_USER_ID,
+      }),
+    );
 
     await employeeService.updateProfile(
       db,
@@ -540,6 +550,37 @@ describe("employeeService.updateProfile re-point", () => {
       CLERK_ORG_ID,
       "user_existing",
     );
+  });
+
+  it("refuses, without deleting the old row, when the re-point loses a race", async () => {
+    employeeRepository.findDetailById.mockResolvedValue(
+      detail({
+        membership: { status: MEMBERSHIP_STATUS.DRAFT },
+        user: { email: null, clerkUserId: null },
+      }),
+    );
+    userRepository.findByEmail.mockResolvedValue(
+      userRow({ id: ACTOR_USER_ID, email: "ivan@shop.bg" }),
+    );
+    employeeRepository.existsByOrganizationAndUser.mockResolvedValue(false);
+    employeeRepository.existsOtherMembershipForUser.mockResolvedValue(false);
+    employeeRepository.repointUserByIdAndOrganization.mockResolvedValue(null);
+
+    await expect(
+      employeeService.updateProfile(
+        db,
+        ORGANIZATION_ID,
+        CLERK_ORG_ID,
+        ACTOR_USER_ID,
+        "en",
+        "00000000-0000-4000-8000-0000000000u9",
+        MEMBERSHIP_ID,
+        { email: "ivan@shop.bg" },
+        tenantLocations,
+      ),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(userRepository.deleteById).not.toHaveBeenCalled();
+    expect(membershipCache.invalidate).not.toHaveBeenCalled();
   });
 });
 
