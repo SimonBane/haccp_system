@@ -129,7 +129,7 @@ const updateProfileRouteDef = createRoute({
   },
 });
 
-// Clients send the JSON content type with no body; the validator would reject that as malformed.
+// Some clients send `Content-Type: application/json` with an empty body, which the validator rejects.
 employeeRoutes.use("/:id/invite", async (c, next) => {
   if (c.req.method === "POST" && (await c.req.raw.clone().text()) === "") {
     c.req.raw = new Request(c.req.raw, { body: "{}" });
