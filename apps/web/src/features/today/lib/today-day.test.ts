@@ -61,7 +61,7 @@ function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
     completedBy: null,
     result: null,
     values: null,
-    correctiveAction: null,
+    corrective: null,
     ...overrides,
   };
 }
@@ -85,7 +85,10 @@ function form(fields: FormVersionSummary["definition"]["fields"]) {
     formId: uuid(),
     formName: "Form",
     category: "temperature",
+    appliesTo: "per_item",
+    onDemand: false,
     version: 1,
+    publishedAt: "2026-01-01T00:00:00.000Z",
     definition: { fields, correctiveAction: "required_on_fail" },
   } satisfies FormVersionSummary;
 }
@@ -326,11 +329,11 @@ describe("groupChecksByArea", () => {
     }));
   }
 
-  it("heads a room's checks with its name and drops the repeated prefix", () => {
+  it("heads a room's checks with its name and lists each under its own", () => {
     expect(
       rowsFor([
-        task({ area: changing, targetName: "Changing room › Floor" }),
-        task({ area: changing, targetName: "Changing room › Walls" }),
+        task({ area: changing, targetKind: "component", targetName: "Floor" }),
+        task({ area: changing, targetKind: "component", targetName: "Walls" }),
         task({
           area: changing,
           targetId: changing.id,
@@ -345,13 +348,25 @@ describe("groupChecksByArea", () => {
   it("skips the heading when a room has a single check", () => {
     expect(
       rowsFor([
-        task({ area: changing, targetName: "Changing room › Floor" }),
+        task({ area: changing, targetKind: "component", targetName: "Floor" }),
         task({ area: toilet, targetId: toilet.id, targetName: "Toilet" }),
-        task({ area: changing, targetName: "Changing room › Walls" }),
+        task({ area: changing, targetKind: "component", targetName: "Walls" }),
       ]),
     ).toEqual([
       { heading: "Changing room", labels: ["Floor", "Walls"] },
       { heading: null, labels: ["Toilet"] },
+    ]);
+  });
+
+  it("names a component alone in its room with that room", () => {
+    expect(
+      rowsFor([
+        task({ area: changing, targetKind: "component", targetName: "Floor" }),
+        task({ targetKind: "equipment", targetName: "Freezer" }),
+      ]),
+    ).toEqual([
+      { heading: null, labels: ["Changing room › Floor"] },
+      { heading: null, labels: ["Freezer"] },
     ]);
   });
 

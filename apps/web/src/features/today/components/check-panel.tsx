@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { StatusTile, type TileTone } from "./status-tile";
 
 /** Sized to a form plus the card's padding; the list beside it takes the rest. */
-export const PANEL_COLUMN_CLASS = "xl:w-[min(40rem,58%)] xl:flex-none";
+export const PANEL_COLUMN_CLASS =
+  "xl:w-[min(40rem,58%)] xl:flex-none 2xl:w-[min(48rem,55%)]";
 
 export type PanelHeading = {
   title: string;

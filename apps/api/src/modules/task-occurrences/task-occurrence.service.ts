@@ -38,6 +38,7 @@ export type ReconcileSummary = {
 type DesiredOccurrence = {
   taskTemplateId: string;
   locationId: string;
+  organizationId: string;
   occurrenceDate: string;
   scheduledTime: string;
   availableAt: Date;
@@ -46,6 +47,8 @@ type DesiredOccurrence = {
   formVersionId: string;
   targetId: string | null;
   targetName: string | null;
+  targetAreaId: string | null;
+  targetAreaName: string | null;
   resolvedLimits: ResolvedLimits;
 };
 
@@ -79,16 +82,17 @@ function limitsKey(limits: ResolvedLimits): string {
 /** A template with no targets still gets one occurrence per slot, about nothing in particular. */
 function slotsFor(
   source: TaskTemplateSourceRow,
-): {
-  targetId: string | null;
-  targetName: string | null;
-  resolvedLimits: ResolvedLimits;
-}[] {
+): Pick<
+  DesiredOccurrence,
+  "targetId" | "targetName" | "targetAreaId" | "targetAreaName" | "resolvedLimits"
+>[] {
   if (source.targets.length === 0) {
     return [
       {
         targetId: null,
         targetName: null,
+        targetAreaId: null,
+        targetAreaName: null,
         resolvedLimits: resolveLimits(source.definition, null),
       },
     ];
@@ -97,6 +101,8 @@ function slotsFor(
   return source.targets.map((target) => ({
     targetId: target.targetId,
     targetName: target.targetName,
+    targetAreaId: target.targetAreaId,
+    targetAreaName: target.targetAreaName,
     resolvedLimits: resolveLimits(source.definition, target.limits),
   }));
 }
@@ -137,6 +143,7 @@ function buildDesiredOccurrences(
           desired.set(desiredKey(source.id, slot.targetId, date, time), {
             taskTemplateId: source.id,
             locationId: source.locationId,
+            organizationId: source.organizationId,
             occurrenceDate: date,
             scheduledTime: time,
             availableAt,
@@ -145,6 +152,8 @@ function buildDesiredOccurrences(
             formVersionId: source.formVersionId,
             targetId: slot.targetId,
             targetName: slot.targetName,
+            targetAreaId: slot.targetAreaId,
+            targetAreaName: slot.targetAreaName,
             resolvedLimits: slot.resolvedLimits,
           });
         }
@@ -163,6 +172,8 @@ function matchesDesired(
     existingRow.title === desiredRow.title &&
     existingRow.formVersionId === desiredRow.formVersionId &&
     existingRow.targetName === desiredRow.targetName &&
+    existingRow.targetAreaId === desiredRow.targetAreaId &&
+    existingRow.targetAreaName === desiredRow.targetAreaName &&
     limitsKey(existingRow.resolvedLimits) ===
       limitsKey(desiredRow.resolvedLimits) &&
     existingRow.availableAt.getTime() === desiredRow.availableAt.getTime() &&
@@ -175,6 +186,7 @@ function toInsertRow(row: DesiredOccurrence): NewTaskOccurrenceRow {
   return {
     taskTemplateId: row.taskTemplateId,
     locationId: row.locationId,
+    organizationId: row.organizationId,
     occurrenceDate: row.occurrenceDate,
     scheduledTime: row.scheduledTime,
     availableAt: row.availableAt,
@@ -183,6 +195,8 @@ function toInsertRow(row: DesiredOccurrence): NewTaskOccurrenceRow {
     formVersionId: row.formVersionId,
     targetId: row.targetId,
     targetName: row.targetName,
+    targetAreaId: row.targetAreaId,
+    targetAreaName: row.targetAreaName,
     resolvedLimits: row.resolvedLimits,
   };
 }

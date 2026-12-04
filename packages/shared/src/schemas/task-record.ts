@@ -6,21 +6,16 @@ import {
   formElementIdSchema,
   recordResultSchema,
 } from "./form.js";
-import { recordKindSchema, recordsCalendarDateSchema } from "./records.js";
+import {
+  recordCorrectiveSchema,
+  recordKindSchema,
+  recordsCalendarDateSchema,
+} from "./records.js";
 import { scheduledTimeSchema } from "./task-template.js";
-
-/** What was chosen and written about a failed check, so it can be edited again as entered. */
-export const recordCorrectiveSchema = z.object({
-  answerIds: z.array(formElementIdSchema),
-  note: z.string().nullable(),
-});
-
-export type RecordCorrective = z.infer<typeof recordCorrectiveSchema>;
 
 export const taskRecordInputSchema = z.object({
   values: answersInputSchema,
-  /** The free-text note; the form's own answers go in `correctiveAnswerIds`. */
-  correctiveAction: z
+  correctiveNote: z
     .string()
     .trim()
     .max(CORRECTIVE_ACTION_MAX_LENGTH)
@@ -81,8 +76,7 @@ export const taskRecordResponseSchema = z.object({
   voidedByUserId: z.uuid().nullable(),
   result: recordResultSchema,
   values: recordValuesSchema,
-  correctiveAction: z.string().nullable(),
-  corrective: recordCorrectiveSchema.nullable().optional(),
+  corrective: recordCorrectiveSchema.nullable(),
 });
 
 export type TaskRecordResponse = z.infer<typeof taskRecordResponseSchema>;

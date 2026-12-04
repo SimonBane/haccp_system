@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clampPageIndex,
+  countPagedRows,
   gridPageCount,
   lastPageIndex,
 } from "./grid-pagination";
@@ -34,5 +35,22 @@ describe("clampPageIndex", () => {
   it("clamps to the first page when nothing matches", () => {
     expect(clampPageIndex(3, 0, 25)).toBe(0);
     expect(clampPageIndex(-1, 100, 25)).toBe(0);
+  });
+});
+
+describe("countPagedRows", () => {
+  const rows = [
+    { id: "room", nested: false },
+    { id: "floor", nested: true },
+    { id: "walls", nested: true },
+    { id: "fridge", nested: false },
+  ];
+
+  it("counts every row when none can be nested", () => {
+    expect(countPagedRows(rows)).toBe(4);
+  });
+
+  it("leaves out rows shown under another, so opening a room changes nothing", () => {
+    expect(countPagedRows(rows, (row) => row.nested)).toBe(2);
   });
 });

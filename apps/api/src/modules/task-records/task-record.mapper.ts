@@ -1,5 +1,5 @@
 import type {
-  CorrectiveAnswer,
+  FormDefinition,
   RecordCorrective,
   RecordResult,
   RecordValues,
@@ -35,50 +35,20 @@ export function toTaskRecordResponse(
     voidedByUserId: record.voidedByUserId,
     result: record.result as RecordResult,
     values: record.values,
-    correctiveAction: record.correctiveAction,
     corrective,
   };
 }
 
-export type JudgedDeviation = {
-  failedFieldIds: string[];
-  answers: CorrectiveAnswer[];
-  note: string | null;
-};
-
-export function toRecordCorrective(
-  deviation: JudgedDeviation | null,
-): RecordCorrective | null {
-  return deviation
-    ? {
-        answerIds: deviation.answers.map((answer) => answer.id),
-        note: deviation.note,
-      }
-    : null;
-}
-
-/** The deviation copies the record's context so reports can filter without joining back. */
 export function toDeviationRows(
-  record: TaskRecord,
-  deviation: JudgedDeviation,
+  recordId: string,
+  corrective: RecordCorrective,
 ): {
   row: NewTaskRecordDeviation;
   answers: Omit<NewTaskRecordDeviationAnswer, "deviationId">[];
 } {
   return {
-    row: {
-      taskRecordId: record.id,
-      locationId: record.locationId,
-      taskTemplateId: record.taskTemplateId,
-      formVersionId: record.formVersionId,
-      targetId: record.targetId,
-      entryDate: record.entryDate,
-      failedFieldIds: deviation.failedFieldIds,
-      note: deviation.note,
-      recordedAt: record.recordedAt,
-      recordedByUserId: record.recordedByUserId,
-    },
-    answers: deviation.answers.map((answer, position) => ({
+    row: { taskRecordId: recordId, note: corrective.note },
+    answers: corrective.answers.map((answer, position) => ({
       answerId: answer.id,
       label: answer.label,
       position,
@@ -92,20 +62,26 @@ export function toReadingRows(params: {
   locationId: string;
   targetId: string | null;
   recordedAt: Date;
+  definition: FormDefinition;
   values: RecordValues;
 }): NewTaskRecordReading[] {
-  return Object.entries(params.values).flatMap(([fieldId, answer]) => {
-    if (answer.type !== FIELD_TYPE.MEASUREMENT || answer.value === null) {
+  return params.definition.fields.flatMap((field) => {
+    const answer = params.values[field.id];
+    if (
+      field.type !== FIELD_TYPE.MEASUREMENT ||
+      answer?.type !== FIELD_TYPE.MEASUREMENT ||
+      answer.value === null
+    ) {
       return [];
     }
 
     return [
       {
         taskRecordId: params.recordId,
-        fieldId,
+        fieldId: field.id,
         locationId: params.locationId,
         targetId: params.targetId,
-        unit: answer.unit,
+        parameter: field.parameter,
         value: String(answer.value),
         minValue: answer.min === null ? null : String(answer.min),
         maxValue: answer.max === null ? null : String(answer.max),

@@ -1,5 +1,6 @@
 "use client";
 
+import { checkTargetLabel } from "@haccp/shared";
 import {
   CheckIcon,
   ChevronRightIcon,
@@ -260,7 +261,7 @@ export function TodaySections({
           {day.entries.map((entry) => {
             const done = [
               labels.completion(entry.task.completedAt, entry.task.completedBy),
-              entry.task.targetName,
+              checkTargetLabel(entry.task),
             ]
               .filter(Boolean)
               .join(" · ");

@@ -1,6 +1,6 @@
 import { recordItemSchema } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { toRecordItem } from "./records.mapper.js";
+import { toCorrectivesByRecord, toRecordItem } from "./records.mapper.js";
 import type { RecordRow } from "./records.repository.js";
 
 const OCCURRENCE_ID = "11111111-1111-4111-8111-111111111111";
@@ -12,6 +12,7 @@ const CREATOR_ID = "55555555-5555-4555-8555-555555555555";
 const RECORDER_ID = "66666666-6666-4666-8666-666666666666";
 const VOIDER_ID = "77777777-7777-4777-8777-777777777777";
 
+const AREA_ID = "99999999-9999-4999-8999-999999999999";
 const DUE_AT = new Date("2026-08-23T05:00:00.000Z");
 
 function row(overrides: Partial<RecordRow> = {}): RecordRow {
@@ -28,7 +29,11 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
+    targetKind: "equipment",
+    targetAreaId: null,
+    targetAreaName: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
+    roomKey: null,
     recordId: null,
     recordCreatedAt: null,
     recordedAt: null,
@@ -44,7 +49,6 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
     voidedByLastName: null,
     recordResult: null,
     values: null,
-    correctiveAction: null,
     ...overrides,
   };
 }
@@ -75,7 +79,6 @@ const reading = (value: number, fails: boolean): Partial<RecordRow> => ({
       fails,
     },
   },
-  correctiveAction: null,
 });
 
 describe("toRecordItem stored occurrence values", () => {
@@ -97,6 +100,40 @@ describe("toRecordItem stored occurrence values", () => {
       targetName: "Fridge 1",
       resolvedLimits: { temperature: { min: 0, max: 5 } },
     });
+  });
+
+  it("returns the snapshotted room, and none for an item outside any area", () => {
+    expect(toRecordItem(row()).area).toBeNull();
+    expect(
+      toRecordItem(
+        row({
+          targetName: "Walls",
+          targetAreaId: AREA_ID,
+          targetAreaName: "Cutting room",
+        }),
+      ).area,
+    ).toEqual({ id: AREA_ID, name: "Cutting room" });
+  });
+
+  it("carries the room key the query gave the row", () => {
+    expect(toRecordItem(row()).roomKey).toBeNull();
+    expect(toRecordItem(row({ roomKey: "2026-08-23|08:00|t|a" })).roomKey).toBe(
+      "2026-08-23|08:00|t|a",
+    );
+  });
+
+  it("returns the item's own name and its kind, leaving the label to the reader", () => {
+    expect(
+      toRecordItem(
+        row({
+          targetName: "Walls",
+          targetKind: "component",
+          targetAreaId: AREA_ID,
+          targetAreaName: "Cutting room",
+        }),
+      ),
+    ).toMatchObject({ targetName: "Walls", targetKind: "component" });
+    expect(toRecordItem(row({ targetId: null, targetName: null, targetKind: null })).targetKind).toBeNull();
   });
 
   it("keeps an untargeted occurrence's target null", () => {
@@ -216,13 +253,14 @@ describe("toRecordItem state derivation", () => {
 });
 
 describe("toRecordItem record detail", () => {
-  it("maps timestamps to ISO strings and carries the answers and corrective action", () => {
+  it("maps timestamps to ISO strings and carries the answers and what was done about a failure", () => {
+    const corrective = {
+      answers: [{ id: "a_moved", label: "Moved product" }],
+      note: "Door was open",
+    };
     const item = toRecordItem(
-      row({
-        ...submittedRecord,
-        ...reading(9.1, true),
-        correctiveAction: "Moved stock to the walk-in",
-      }),
+      row({ ...submittedRecord, ...reading(9.1, true) }),
+      corrective,
     );
 
     expect(item.record).toMatchObject({
@@ -231,8 +269,12 @@ describe("toRecordItem record detail", () => {
       recordedAt: "2026-08-23T04:50:00.000Z",
       voidedAt: null,
       values: { temperature: { value: 9.1, fails: true } },
-      correctiveAction: "Moved stock to the walk-in",
+      corrective,
     });
+  });
+
+  it("has no corrective for a record that was given none", () => {
+    expect(toRecordItem(row(submittedRecord)).record?.corrective).toBeNull();
   });
 
   it("keeps the creator, current recorder and void actor apart", () => {
@@ -271,7 +313,7 @@ describe("toRecordItem record detail", () => {
     const detail = toRecordItem(row(submittedRecord)).record!;
 
     expect(Object.keys(detail).sort()).toEqual([
-      "correctiveAction",
+      "corrective",
       "createdAt",
       "createdBy",
       "recordId",
@@ -304,5 +346,26 @@ describe("toRecordItem on-demand entries", () => {
       displayState: "submitted",
       timing: "no_deadline",
     });
+  });
+});
+
+describe("toCorrectivesByRecord", () => {
+  const OTHER_RECORD = "44444444-4444-4444-8444-444444444445";
+
+  it("gathers each record's answers in the order they arrive, with its note", () => {
+    const byRecord = toCorrectivesByRecord([
+      { taskRecordId: RECORD_ID, note: "Door was open", answerId: "a_moved", label: "Moved product" },
+      { taskRecordId: RECORD_ID, note: "Door was open", answerId: "a_manager", label: "Notified manager" },
+      { taskRecordId: OTHER_RECORD, note: null, answerId: null, label: null },
+    ]);
+
+    expect(byRecord.get(RECORD_ID)).toEqual({
+      answers: [
+        { id: "a_moved", label: "Moved product" },
+        { id: "a_manager", label: "Notified manager" },
+      ],
+      note: "Door was open",
+    });
+    expect(byRecord.get(OTHER_RECORD)).toEqual({ answers: [], note: null });
   });
 });

@@ -22,10 +22,7 @@ const DEPTH_REM = { desktop: 2, mobile: 1.5 };
 
 type TargetListProps = {
   rows: TargetListRow[];
-  itemsById: ReadonlyMap<string, TargetResponse>;
   childCounts: ReadonlyMap<string, number>;
-  /** Flat equipment list: shows each item's area instead of nesting it. */
-  flat: boolean;
   isMobile: boolean;
   showCheckboxes: boolean;
   selected: ReadonlySet<string>;
@@ -40,9 +37,7 @@ type TargetListProps = {
 
 export function TargetList({
   rows,
-  itemsById,
   childCounts,
-  flat,
   isMobile,
   showCheckboxes,
   selected,
@@ -73,7 +68,6 @@ export function TargetList({
             />
           </span>
           <span className="min-w-0 flex-1">{t("columns.name")}</span>
-          {flat ? <span className="w-44">{t("columns.area")}</span> : null}
           <span className="w-48">{t("columns.range")}</span>
           <span className="w-28">{t("columns.tasks")}</span>
           <span className="w-20" />
@@ -96,13 +90,7 @@ export function TargetList({
               key={row.target.id}
               target={row.target}
               depth={row.depth}
-              parent={
-                row.target.parentId
-                  ? (itemsById.get(row.target.parentId) ?? null)
-                  : null
-              }
               childCount={childCounts.get(row.target.id) ?? 0}
-              flat={flat}
               isMobile={isMobile}
               showCheckbox={showCheckboxes}
               selected={selected.has(row.target.id)}
@@ -123,9 +111,7 @@ export function TargetList({
 type TargetListItemProps = {
   target: TargetResponse;
   depth: number;
-  parent: TargetResponse | null;
   childCount: number;
-  flat: boolean;
   isMobile: boolean;
   showCheckbox: boolean;
   selected: boolean;
@@ -140,9 +126,7 @@ type TargetListItemProps = {
 function TargetListItem({
   target,
   depth,
-  parent,
   childCount,
-  flat,
   isMobile,
   showCheckbox,
   selected,
@@ -163,7 +147,6 @@ function TargetListItem({
     isMobile && !showCheckbox,
   );
 
-  const location = parent ? parent.name : t("standalone");
   const tasks =
     target.taskCount === 0 ? (
       <Badge variant="warning">{t("noTasks")}</Badge>
@@ -180,9 +163,6 @@ function TargetListItem({
     </span>
   ) : isMobile ? (
     <span className="flex min-w-0 items-center gap-1.5 text-xs">
-      {flat ? (
-        <span className="truncate text-muted-foreground">{location} ·</span>
-      ) : null}
       {tasks}
       <span className="text-muted-foreground">
         <ItemRange target={target} variant="inline" />
@@ -250,7 +230,7 @@ function TargetListItem({
           width: `${depth * (isMobile ? DEPTH_REM.mobile : DEPTH_REM.desktop)}rem`,
         }}
       />
-      {flat || selecting ? null : !isArea || childCount === 0 ? (
+      {selecting ? null : !isArea || childCount === 0 ? (
         <span
           aria-hidden
           className={cn("shrink-0", isMobile ? "size-9" : "size-6")}
@@ -286,17 +266,6 @@ function TargetListItem({
           {nameBlock}
         </button>
       )}
-      {flat && !isMobile ? (
-        <span className="flex w-44 min-w-0">
-          {parent ? (
-            <Badge variant="secondary" className="max-w-full">
-              <span className="truncate">{parent.name}</span>
-            </Badge>
-          ) : (
-            <span className="text-muted-foreground">{t("standalone")}</span>
-          )}
-        </span>
-      ) : null}
       {isMobile ? null : (
         <span className="flex w-48 min-w-0">
           <ItemRange target={target} variant="chip" />

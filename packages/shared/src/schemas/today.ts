@@ -14,9 +14,18 @@ import {
   taskTemplateWeekdaySchema,
   TASK_TEMPLATE_ALL_WEEKDAYS,
 } from "./task-template.js";
-import { RECORD_KIND, recordKindSchema } from "./records.js";
-import { targetKindSchema, type TargetKind } from "./target.js";
-import { recordCorrectiveSchema, type RecordCorrective } from "./task-record.js";
+import {
+  RECORD_KIND,
+  recordCorrectiveSchema,
+  recordKindSchema,
+  type RecordCorrective,
+} from "./records.js";
+import {
+  targetAreaSchema,
+  targetKindSchema,
+  type TargetArea,
+  type TargetKind,
+} from "./target.js";
 import { userSummarySchema } from "./user.js";
 
 export const todayTaskStatusSchema = z.enum([
@@ -52,13 +61,6 @@ export const todayDateQuerySchema = z.object({
 
 export type TodayDateQuery = z.infer<typeof todayDateQuerySchema>;
 
-export const todayAreaSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-});
-
-export type TodayArea = z.infer<typeof todayAreaSchema>;
-
 export const todayTaskItemSchema = z.object({
   kind: recordKindSchema,
   /** Null for an on-demand entry, which has no scheduled occurrence. */
@@ -73,7 +75,7 @@ export const todayTaskItemSchema = z.object({
   targetName: z.string().nullable(),
   targetKind: targetKindSchema.nullable(),
   /** The room the check belongs to: the area itself, or the one holding the component or equipment; null when standalone. */
-  area: todayAreaSchema.nullable(),
+  area: targetAreaSchema.nullable(),
   resolvedLimits: resolvedLimitsSchema,
   scheduledTime: scheduledTimeSchema,
   timeSlot: taskTemplateTimeSlotSchema,
@@ -88,8 +90,7 @@ export const todayTaskItemSchema = z.object({
   /** Only an active record's answers; a voided record renders as not done. */
   result: recordResultSchema.nullable(),
   values: recordValuesSchema.nullable(),
-  correctiveAction: z.string().nullable(),
-  corrective: recordCorrectiveSchema.nullable().optional(),
+  corrective: recordCorrectiveSchema.nullable(),
 });
 
 export type TodayTaskItem = z.infer<typeof todayTaskItemSchema>;
@@ -199,8 +200,7 @@ export function deriveTodayTaskStatusFromOccurrence(params: {
 export type TodayRecordAnswers = {
   result: TodayTaskItem["result"];
   values: TodayTaskItem["values"];
-  correctiveAction: string | null;
-  corrective?: RecordCorrective | null;
+  corrective: RecordCorrective | null;
 };
 
 export function buildTodayTaskItemFromOccurrence(params: {
@@ -212,7 +212,7 @@ export function buildTodayTaskItemFromOccurrence(params: {
   targetId: string | null;
   targetName: string | null;
   targetKind?: TargetKind | null;
-  area?: TodayArea | null;
+  area?: TargetArea | null;
   resolvedLimits: TodayTaskItem["resolvedLimits"];
   scheduledTime: TodayTaskItem["scheduledTime"];
   date: TodayTaskItem["date"];
@@ -256,7 +256,6 @@ export function buildTodayTaskItemFromOccurrence(params: {
     completedBy: active ? params.recordedBy : null,
     result: answers?.result ?? null,
     values: answers?.values ?? null,
-    correctiveAction: answers?.correctiveAction ?? null,
     corrective: answers?.corrective ?? null,
   };
 }
@@ -268,7 +267,7 @@ export function buildTodayEntryItem(params: {
   targetId: string | null;
   targetName: string | null;
   targetKind?: TargetKind | null;
-  area?: TodayArea | null;
+  area?: TargetArea | null;
   resolvedLimits: TodayTaskItem["resolvedLimits"];
   entryDate: TodayTaskItem["date"];
   entryTime: TodayTaskItem["scheduledTime"];
@@ -300,7 +299,6 @@ export function buildTodayEntryItem(params: {
     completedBy: params.recordedBy,
     result: params.answers.result,
     values: params.answers.values,
-    correctiveAction: params.answers.correctiveAction,
-    corrective: params.answers.corrective ?? null,
+    corrective: params.answers.corrective,
   };
 }

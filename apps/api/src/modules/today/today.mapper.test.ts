@@ -48,18 +48,27 @@ describe("sortItemsByScheduledTime", () => {
   });
 
   it("keeps a room's components together across tasks at the same time", () => {
+    const component = (name: string, room: string, occurrenceId: string, title: string) =>
+      ({
+        ...item("22:00", occurrenceId, name, title),
+        targetKind: "component",
+        area: { id: room, name: room },
+      }) as TodayTaskItem;
+
     const sorted = sortItemsByScheduledTime([
-      item("22:00", OCCURRENCE_A, "Kitchen 2 › Walls", "Weekly walls"),
-      item("22:00", OCCURRENCE_A, "Bar › Floor", "Daily floors"),
-      item("22:00", OCCURRENCE_B, "Kitchen 2 › Floor", "Daily floors"),
+      component("Walls", "Kitchen 2", OCCURRENCE_A, "Weekly walls"),
+      component("Floor", "Bar", OCCURRENCE_A, "Daily floors"),
+      component("Floor", "Kitchen 2", OCCURRENCE_B, "Daily floors"),
+      component("Walls", "Bar", OCCURRENCE_B, "Weekly walls"),
       item("22:00", OCCURRENCE_B, null, "Closing checklist"),
     ]);
 
-    expect(sorted.map((i) => i.targetName)).toEqual([
-      null,
-      "Bar › Floor",
-      "Kitchen 2 › Floor",
-      "Kitchen 2 › Walls",
+    expect(sorted.map((i) => [i.area?.name ?? null, i.targetName])).toEqual([
+      [null, null],
+      ["Bar", "Floor"],
+      ["Bar", "Walls"],
+      ["Kitchen 2", "Floor"],
+      ["Kitchen 2", "Walls"],
     ]);
   });
 
@@ -101,10 +110,9 @@ describe("toTodayTaskItem", () => {
       voidedAt: null,
       result: null,
       values: null,
-      correctiveAction: null,
       deviationId: null,
       correctiveNote: null,
-      correctiveAnswerIds: null,
+      correctiveAnswers: null,
       ...overrides,
     };
   }
@@ -117,18 +125,18 @@ describe("toTodayTaskItem", () => {
         recordedByUserId: "00000000-0000-4000-8000-0000000000d1",
         result: "fail",
         values: {},
-        correctiveAction: "Moved product, Door was open",
         deviationId: "00000000-0000-4000-8000-0000000000e9",
         correctiveNote: "Door was open",
-        correctiveAnswerIds: ["a_moved"],
+        correctiveAnswers: [{ id: "a_moved", label: "Moved product" }],
       }),
       NOW,
     );
 
     expect(item.corrective).toEqual({
-      answerIds: ["a_moved"],
+      answers: [{ id: "a_moved", label: "Moved product" }],
       note: "Door was open",
     });
+    expect(item).not.toHaveProperty("correctiveAction");
     expect(toTodayTaskItem(occurrenceRow(), NOW).corrective).toBeNull();
   });
 
@@ -151,7 +159,7 @@ describe("toTodayTaskItem", () => {
       toTodayTaskItem(
         occurrenceRow({
           targetKind: "component",
-          targetName: "Kitchen › Walls",
+          targetName: "Walls",
           targetLiveName: "Walls",
           targetParentId: KITCHEN,
           targetParentName: "Kitchen",
@@ -225,7 +233,6 @@ describe("toTodayTaskItem", () => {
           fails: false,
         },
       },
-      correctiveAction: null,
     });
 
     const item = toTodayTaskItem(row, NOW);
@@ -263,7 +270,6 @@ describe("toTodayTaskItem", () => {
           fails: false,
         },
       },
-      correctiveAction: null,
     });
 
     const item = toTodayTaskItem(row, NOW);
@@ -298,10 +304,9 @@ describe("toTodayEntryItem", () => {
       recordedByLastName: null,
       result: "pass",
       values: {},
-      correctiveAction: null,
       deviationId: null,
       correctiveNote: null,
-      correctiveAnswerIds: null,
+      correctiveAnswers: null,
     });
 
     expect(item).toMatchObject({
@@ -333,7 +338,9 @@ describe("toTodayOnDemandForm", () => {
       latestVersion: {
         id: "00000000-0000-4000-8000-0000000000f9",
         formId: "00000000-0000-4000-8000-0000000000f8",
+        organizationId: "00000000-0000-4000-8000-0000000000o1",
         version: 3,
+        hasMeasurement: true,
         definition: {
           fields: [
             {

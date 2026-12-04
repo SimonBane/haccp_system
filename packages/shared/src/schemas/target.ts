@@ -92,20 +92,23 @@ type NamedTarget = {
   parentId: string | null;
 };
 
-/** Mirrors the database's unique index: a component name repeats across areas ("Walls"), anything else is unique per location. */
+/** Mirrors the database's unique index: case-insensitive, a component name repeats across areas ("Walls"), anything else is unique per location. */
 export function isTargetNameTaken(
   existing: readonly NamedTarget[],
   candidate: Omit<NamedTarget, "id"> & { id?: string },
 ): boolean {
   const isComponent = candidate.kind === TARGET_KIND.COMPONENT;
+  const name = candidate.name.toLowerCase();
   return existing.some(
     (item) =>
       item.id !== candidate.id &&
-      item.name === candidate.name &&
+      item.name.toLowerCase() === name &&
       (item.kind === TARGET_KIND.COMPONENT) === isComponent &&
       (!isComponent || item.parentId === candidate.parentId),
   );
 }
+
+const AREA_SEPARATOR = " › ";
 
 /** "Kitchen 2 › Walls": a component's own name says nothing once it leaves its area's list. */
 export function targetDisplayName(
@@ -113,6 +116,37 @@ export function targetDisplayName(
   parentName: string | null | undefined,
 ): string {
   return target.kind === TARGET_KIND.COMPONENT && parentName
-    ? `${parentName} › ${target.name}`
+    ? `${parentName}${AREA_SEPARATOR}${target.name}`
     : target.name;
+}
+
+export const targetAreaSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+});
+
+export type TargetArea = z.infer<typeof targetAreaSchema>;
+
+/** The room a check belongs to: the area itself, or the one holding the component or equipment. */
+export function targetArea(
+  target: { id: string; name: string; kind: TargetKind | string },
+  parent: TargetArea | null,
+): TargetArea | null {
+  return target.kind === TARGET_KIND.AREA
+    ? { id: target.id, name: target.name }
+    : parent;
+}
+
+/** A check's item as staff name it; the stored name is the item's own, so a component gets its room here. */
+export function checkTargetLabel(check: {
+  targetName: string | null;
+  targetKind: TargetKind | null;
+  area: TargetArea | null;
+}): string | null {
+  return check.targetName === null
+    ? null
+    : targetDisplayName(
+        { name: check.targetName, kind: check.targetKind ?? "" },
+        check.area?.name,
+      );
 }

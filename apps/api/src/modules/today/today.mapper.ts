@@ -1,8 +1,9 @@
 import type {
+  CorrectiveAnswer,
   RecordCorrective,
   RecordResult,
+  TargetArea,
   TargetKind,
-  TodayArea,
   TodayOnDemandForm,
   TodayTaskItem,
 } from "@haccp/shared";
@@ -10,6 +11,7 @@ import {
   TARGET_KIND,
   buildTodayEntryItem,
   buildTodayTaskItemFromOccurrence,
+  checkTargetLabel,
   parseScheduledTimeToMinutes,
   resolveLimits,
 } from "@haccp/shared";
@@ -23,7 +25,16 @@ function todayItemKey(item: TodayTaskItem): string {
   return item.occurrenceId ?? item.recordId ?? "";
 }
 
-/** Within a time, by what is checked: component labels lead with their room, so one walk covers "Kitchen 2 › Floor" then "› Walls". */
+// Explicit fields: Vercel's build checks without strictNullChecks, where Zod makes nullable keys optional.
+function targetLabel(item: TodayTaskItem): string | null {
+  return checkTargetLabel({
+    targetName: item.targetName,
+    targetKind: item.targetKind,
+    area: item.area,
+  });
+}
+
+/** Within a time, by label: a component's leads with its room, so one walk covers "Kitchen 2 › Floor" then "› Walls". */
 export function sortItemsByScheduledTime(
   items: TodayTaskItem[],
 ): TodayTaskItem[] {
@@ -32,7 +43,9 @@ export function sortItemsByScheduledTime(
       parseScheduledTimeToMinutes(a.scheduledTime) -
       parseScheduledTimeToMinutes(b.scheduledTime);
     if (byTime !== 0) return byTime;
-    const byTarget = (a.targetName ?? "").localeCompare(b.targetName ?? "");
+    const byTarget = (targetLabel(a) ?? "").localeCompare(
+      targetLabel(b) ?? "",
+    );
     if (byTarget !== 0) return byTarget;
     const byTitle = a.title.localeCompare(b.title);
     if (byTitle !== 0) return byTitle;
@@ -49,7 +62,7 @@ function areaOf(
     | "targetParentId"
     | "targetParentName"
   >,
-): TodayArea | null {
+): TargetArea | null {
   if (row.targetKind === TARGET_KIND.AREA && row.targetId && row.targetLiveName) {
     return { id: row.targetId, name: row.targetLiveName };
   }
@@ -61,11 +74,11 @@ function areaOf(
 function toCorrective(row: {
   deviationId: string | null;
   correctiveNote: string | null;
-  correctiveAnswerIds: string[] | null;
+  correctiveAnswers: CorrectiveAnswer[] | null;
 }): RecordCorrective | null {
   return row.deviationId === null
     ? null
-    : { answerIds: row.correctiveAnswerIds ?? [], note: row.correctiveNote };
+    : { answers: row.correctiveAnswers ?? [], note: row.correctiveNote };
 }
 
 export function toTodayTaskItem(
@@ -91,7 +104,6 @@ export function toTodayTaskItem(
       ? {
           result: row.result as RecordResult,
           values: row.values,
-          correctiveAction: row.correctiveAction,
       corrective: toCorrective(row),
         }
       : null;
@@ -140,7 +152,6 @@ export function toTodayEntryItem(row: OnDemandEntryRow): TodayTaskItem {
     answers: {
       result: row.result as RecordResult,
       values: row.values,
-      correctiveAction: row.correctiveAction,
       corrective: toCorrective(row),
     },
   });

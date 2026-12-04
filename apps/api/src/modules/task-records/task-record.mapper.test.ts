@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { FormDefinition } from "@haccp/shared";
 import type { TaskRecord } from "../../core/db/schema/task-records.js";
 import { toReadingRows, toTaskRecordResponse } from "./task-record.mapper.js";
 
@@ -10,23 +11,26 @@ const VERSION_ID = "00000000-0000-4000-8000-000000000005";
 const LOCATION_ID = "00000000-0000-4000-8000-000000000006";
 const TARGET_ID = "00000000-0000-4000-8000-000000000007";
 const TEMPLATE_ID = "00000000-0000-4000-8000-000000000008";
+const ORGANIZATION_ID = "00000000-0000-4000-8000-000000000009";
 
 function makeRecord(overrides: Partial<TaskRecord> = {}): TaskRecord {
   return {
     id: RECORD_ID,
     locationId: LOCATION_ID,
+    organizationId: ORGANIZATION_ID,
     taskTemplateId: TEMPLATE_ID,
     occurrenceId: OCCURRENCE_ID,
     title: "Wipe counters",
     formVersionId: VERSION_ID,
     targetId: null,
     targetName: null,
+    targetAreaId: null,
+    targetAreaName: null,
     resolvedLimits: {},
     entryDate: "2026-08-19",
     entryTime: "08:00",
     values: { cleaned: { type: "checkbox", value: true } },
     result: "not_evaluated",
-    correctiveAction: null,
     createdAt: new Date("2026-08-19T08:00:00Z"),
     createdByUserId: USER_ID,
     recordedAt: new Date("2026-08-19T08:00:00Z"),
@@ -56,7 +60,6 @@ describe("toTaskRecordResponse", () => {
       voidedByUserId: null,
       result: "not_evaluated",
       values: { cleaned: { type: "checkbox", value: true } },
-      correctiveAction: null,
       corrective: null,
     });
   });
@@ -100,6 +103,24 @@ describe("toTaskRecordResponse", () => {
 
 describe("toReadingRows", () => {
   const recordedAt = new Date("2026-08-19T08:00:00Z");
+  const measurement = (id: string, parameter: "temperature" | "ph") => ({
+    id,
+    label: id,
+    required: false,
+    type: "measurement" as const,
+    parameter,
+    unit: parameter === "ph" ? ("ph" as const) : ("celsius" as const),
+    limits: { min: null, max: null },
+  });
+  // Field ids are free text: only the definition says what a field measures.
+  const definition: FormDefinition = {
+    fields: [
+      measurement("core", "temperature"),
+      measurement("acidity", "ph"),
+      { id: "note", label: "Note", required: false, type: "text", multiline: false },
+    ],
+    correctiveAction: "optional",
+  };
 
   it("writes one typed row per answered measurement, with the limits it was judged against", () => {
     const rows = toReadingRows({
@@ -107,8 +128,9 @@ describe("toReadingRows", () => {
       locationId: LOCATION_ID,
       targetId: TARGET_ID,
       recordedAt,
+      definition,
       values: {
-        temperature: {
+        core: {
           type: "measurement",
           value: 7.5,
           unit: "celsius",
@@ -116,7 +138,7 @@ describe("toReadingRows", () => {
           max: 5,
           fails: true,
         },
-        ph: {
+        acidity: {
           type: "measurement",
           value: 4.2,
           unit: "ph",
@@ -131,10 +153,10 @@ describe("toReadingRows", () => {
     expect(rows).toEqual([
       {
         taskRecordId: RECORD_ID,
-        fieldId: "temperature",
+        fieldId: "core",
         locationId: LOCATION_ID,
         targetId: TARGET_ID,
-        unit: "celsius",
+        parameter: "temperature",
         value: "7.5",
         minValue: "0",
         maxValue: "5",
@@ -143,10 +165,10 @@ describe("toReadingRows", () => {
       },
       {
         taskRecordId: RECORD_ID,
-        fieldId: "ph",
+        fieldId: "acidity",
         locationId: LOCATION_ID,
         targetId: TARGET_ID,
-        unit: "ph",
+        parameter: "ph",
         value: "4.2",
         minValue: null,
         maxValue: "4.6",
@@ -163,8 +185,9 @@ describe("toReadingRows", () => {
         locationId: LOCATION_ID,
         targetId: null,
         recordedAt,
+        definition,
         values: {
-          temperature: {
+          core: {
             type: "measurement",
             value: null,
             unit: "celsius",

@@ -4,10 +4,11 @@ import {
   RECORD_TIMING,
   type FormVersionSummaryMap,
   type RecordItem,
+  checkTargetLabel,
+  correctiveText,
 } from "@haccp/shared";
 import {
   describeAnswers,
-  summarizeAnswers,
   type AnswerFormatters,
 } from "@/features/forms/lib/answer-summary";
 import { actorName, formatOccurrenceDate } from "@/features/records/lib/format";
@@ -30,7 +31,8 @@ export type ReportRow = {
   late: boolean;
   onDemand: boolean;
   targetName?: string;
-  answers?: string;
+  /** One line per answer; a single-answer form needs no label. */
+  answers?: string[];
   recordedBy?: string | null;
   correctiveAction?: string;
 };
@@ -40,7 +42,7 @@ export type ReportDateGroup = {
   rows: ReportRow[];
 };
 
-function reportStatus(item: RecordItem): ReportStatus {
+export function reportStatus(item: RecordItem): ReportStatus {
   switch (item.displayState) {
     case RECORD_DISPLAY_STATE.MISSED:
       return "missed";
@@ -76,9 +78,8 @@ export function toReportRow(
     onDemand: isOnDemand(item),
   };
 
-  if (item.targetName !== null) {
-    row.targetName = item.targetName;
-  }
+  const label = checkTargetLabel(item);
+  if (label !== null) row.targetName = label;
 
   if (record) {
     const lines = describeAnswers(
@@ -86,10 +87,12 @@ export function toReportRow(
       record.values,
       context.format,
     );
-    if (lines.length > 0) row.answers = summarizeAnswers(lines);
-    if (record.correctiveAction !== null) {
-      row.correctiveAction = record.correctiveAction;
+    if (lines.length === 1) row.answers = [lines[0]!.text];
+    else if (lines.length > 1) {
+      row.answers = lines.map((line) => `${line.label}: ${line.text}`);
     }
+    const correctiveAction = correctiveText(record.corrective);
+    if (correctiveAction !== null) row.correctiveAction = correctiveAction;
     row.recordedBy = actorName(record.recordedBy);
   }
 

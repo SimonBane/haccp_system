@@ -22,10 +22,13 @@ import {
 export type OccurrenceForRecording = {
   id: string;
   locationId: string;
+  organizationId: string;
   taskTemplateId: string;
   title: string;
   targetId: string | null;
   targetName: string | null;
+  targetAreaId: string | null;
+  targetAreaName: string | null;
   occurrenceDate: string;
   scheduledTime: string;
   availableAt: Date;
@@ -50,10 +53,13 @@ export const taskRecordRepository = {
       .select({
         id: taskOccurrences.id,
         locationId: taskOccurrences.locationId,
+        organizationId: taskOccurrences.organizationId,
         taskTemplateId: taskOccurrences.taskTemplateId,
         title: taskOccurrences.title,
         targetId: taskOccurrences.targetId,
         targetName: taskOccurrences.targetName,
+        targetAreaId: taskOccurrences.targetAreaId,
+        targetAreaName: taskOccurrences.targetAreaName,
         occurrenceDate: taskOccurrences.occurrenceDate,
         scheduledTime: taskOccurrences.scheduledTime,
         availableAt: taskOccurrences.availableAt,
@@ -120,7 +126,6 @@ export const taskRecordRepository = {
       NewTaskRecord,
       | "values"
       | "result"
-      | "correctiveAction"
       | "recordedAt"
       | "recordedByUserId"
     >,

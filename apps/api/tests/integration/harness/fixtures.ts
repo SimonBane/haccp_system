@@ -246,11 +246,13 @@ export async function seedOrganization(
       .values([
         {
           formId: fridgeForm.id,
+          organizationId,
           version: 1,
           definition: FRIDGE_CHECK_DEFINITION,
         },
         {
           formId: cleaningForm.id,
+          organizationId,
           version: 1,
           definition: CLEANING_DEFINITION,
         },
@@ -268,12 +270,14 @@ export async function seedOrganization(
       .values([
         {
           locationId: main.id,
+          organizationId,
           formId: fridgeForm.id,
           weekdays: ALL_WEEKDAYS,
           scheduledTimes: ["08:00"],
         },
         {
           locationId: main.id,
+          organizationId,
           formId: cleaningForm.id,
           weekdays: ALL_WEEKDAYS,
           scheduledTimes: ["09:00"],
@@ -373,6 +377,7 @@ export async function seedOccurrence(
     .insert(taskOccurrences)
     .values({
       locationId,
+      organizationId: org.organizationId,
       taskTemplateId: isTemperature
         ? org.templates.temperature.id
         : org.templates.cleaning.id,
@@ -434,12 +439,15 @@ export async function recordContextFor(db: Db, occurrenceId: string) {
 
   return {
     locationId: occurrence.locationId,
+    organizationId: occurrence.organizationId,
     taskTemplateId: occurrence.taskTemplateId,
     occurrenceId: occurrence.id,
     title: occurrence.title,
     formVersionId: occurrence.formVersionId,
     targetId: occurrence.targetId,
     targetName: occurrence.targetName,
+    targetAreaId: occurrence.targetAreaId,
+    targetAreaName: occurrence.targetAreaName,
     resolvedLimits: occurrence.resolvedLimits,
     entryDate: occurrence.occurrenceDate,
     entryTime: occurrence.scheduledTime,

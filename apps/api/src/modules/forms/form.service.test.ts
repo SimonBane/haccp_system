@@ -80,6 +80,7 @@ function versionRow(id: string, version: number, definition: FormDefinition) {
   return {
     id,
     formId: FORM_ID,
+    organizationId: ORG_ID,
     version,
     definition,
     createdAt: new Date("2026-10-01T00:00:00Z"),
@@ -138,6 +139,7 @@ describe("formService.create", () => {
 
     expect(formRepository.insertVersion).toHaveBeenCalledWith(db, {
       formId: FORM_ID,
+      organizationId: ORG_ID,
       version: 1,
       definition: v1,
     });
@@ -295,6 +297,7 @@ describe("formService.createVersion", () => {
     );
     expect(formRepository.insertVersion).toHaveBeenCalledWith(db, {
       formId: FORM_ID,
+      organizationId: ORG_ID,
       version: 2,
       definition: v2,
     });
@@ -363,6 +366,7 @@ describe("formService.createVersion", () => {
 
     expect(formRepository.insertVersion).toHaveBeenCalledWith(db, {
       formId: FORM_ID,
+      organizationId: ORG_ID,
       version: 2,
       definition: v2,
     });

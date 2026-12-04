@@ -11,6 +11,7 @@ import {
   parentTargets,
   targetLabelColumns,
   withTargetLabel,
+  type TargetAreaColumns,
 } from "../targets/target-label.js";
 
 export type TaskTemplateRow = typeof taskTemplates.$inferSelect;
@@ -24,11 +25,12 @@ export type TaskTemplateWithFormRow = {
 export type TemplateTargetRow = {
   taskTemplateId: string;
   targetId: string;
-  targetName: string;
+  targetLabel: string;
 };
 
 export type FormForTemplateRow = {
   formId: string;
+  organizationId: string;
   formName: string;
   formCategory: string;
   appliesTo: string;
@@ -39,6 +41,7 @@ export type FormForTemplateRow = {
 export type TaskTemplateSourceRow = {
   id: string;
   locationId: string;
+  organizationId: string;
   title: string;
   weekdays: string[];
   scheduledTimes: string[];
@@ -47,11 +50,11 @@ export type TaskTemplateSourceRow = {
   createdAt: Date;
   formVersionId: string;
   definition: FormDefinition;
-  targets: {
+  targets: ({
     targetId: string;
     targetName: string;
     limits: ItemLimits;
-  }[];
+  } & TargetAreaColumns)[];
 };
 
 const withFormColumns = {
@@ -118,7 +121,7 @@ export const taskTemplateRepository = {
 
     return rows
       .map(withTargetLabel)
-      .sort((a, b) => a.targetName.localeCompare(b.targetName));
+      .sort((a, b) => a.targetLabel.localeCompare(b.targetLabel));
   },
 
   /** The form a template at this location may use: active, in the location's organisation, with its latest definition. */
@@ -130,6 +133,7 @@ export const taskTemplateRepository = {
     const [form] = await db
       .select({
         formId: forms.id,
+        organizationId: forms.organizationId,
         formName: forms.name,
         formCategory: forms.category,
         appliesTo: forms.appliesTo,
@@ -226,10 +230,9 @@ export const taskTemplateRepository = {
     locationId: string,
     taskTemplateId: string,
   ) {
-    const now = new Date();
     const [archived] = await db
       .update(taskTemplates)
-      .set({ archivedAt: now, updatedAt: now })
+      .set({ archivedAt: new Date() })
       .where(
         and(
           eq(taskTemplates.id, taskTemplateId),
@@ -306,6 +309,8 @@ export const taskTemplateRepository = {
       list.push({
         targetId: link.targetId,
         targetName: link.targetName,
+        targetAreaId: link.targetAreaId,
+        targetAreaName: link.targetAreaName,
         limits: link.limits,
       });
       linksByTemplate.set(link.taskTemplateId, list);
@@ -319,6 +324,7 @@ export const taskTemplateRepository = {
         {
           id: template.id,
           locationId: template.locationId,
+          organizationId: template.organizationId,
           title: formName,
           weekdays: template.weekdays,
           scheduledTimes: template.scheduledTimes,

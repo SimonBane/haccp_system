@@ -33,6 +33,7 @@ code, not after the failure.
 | One test file | `pnpm --filter @haccp/api exec vitest run src/modules/today/today.mapper.test.ts` |
 | Local Postgres 16 + Redis 7 | `pnpm docker:up` (creds `haccp/haccp/haccp`) |
 | Migrations | `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:studio` |
+| Bulgarian demo data | `pnpm --filter @haccp/api db:seed --org <org_…> [--days 60] [--reset]` |
 | Format | `pnpm format` (Prettier defaults, no config file) |
 | Scope any turbo task | `pnpm turbo build --filter=@haccp/web...` |
 
@@ -138,7 +139,7 @@ UI hooks (`use-mobile`, `use-now`).
   pair every input with a label and inline validation.
 - **i18n**: `next-intl`, locales `bg` (default) and `en`, `localePrefix: "as-needed"`, routes
   under `src/app/[locale]/`. **Any user-facing string must be added to both `messages/en.json`
-  and `messages/bg.json`** — currently at exact key parity (1147 each). Pages call
+  and `messages/bg.json`** — currently at exact key parity (1212 each). Pages call
   `setRequestLocale(locale)` before rendering; middleware is `src/proxy.ts` (Clerk + intl), not
   `middleware.ts`.
 
@@ -219,17 +220,22 @@ once the work is done.
   `resolvedLimits`, entry date/time); a scheduled check sets its template and occurrence, while a
   form flagged `onDemand` is logged from Today at any location and sets neither. Tasks have no name of their own: they show their form's, and renaming a
   form reconciles upcoming checks. Judge with the shared `evaluateAnswers`, never on the web or in
-  SQL. `task_record_readings`: one typed row per measurement.
+  SQL. `task_record_readings`: one typed row per measurement, with its `parameter` (the unit follows).
   A form's `corrective` settings (its own answers, one or several, note or not) drive the fail
   prompt — check input with the shared `resolveCorrective`. Every failed record gets a
   `task_record_deviations` row plus one `task_record_deviation_answers` row per answer, rewritten
-  with the record like readings.
+  with the record like readings — the only store of a corrective action: the API returns
+  `corrective: { answers, note }` and the shared `correctiveText` builds any display text.
 - **Targets** have a fixed `kind` (`equipment` | `area` | `component`); only areas contain others
   (`parentId`), and a component (walls, floor) must sit in one. Component names are unique per area,
-  everything else per location (`isTargetNameTaken`); occurrences snapshot a component as
-  "Area › Component" (`targetDisplayName`). A form's `appliesTo` is `per_item` (a task picks any mix
+  everything else per location (`isTargetNameTaken`); occurrences and records snapshot the item's
+  own name in `targetName` and its room (the area itself, else its parent: shared `targetArea`) in
+  `targetAreaId`/`targetAreaName`. "Area › Component" is display only, built by the shared
+  `checkTargetLabel` — never stored, never parsed. A form's `appliesTo` is `per_item` (a task picks any mix
   of kinds) or `location` (no items) — validate with the shared `checkTemplateTargets`, web and API
-  alike. Today folds a time slot's checks that share a room into one card (`today-rooms.ts`).
+  alike. Today folds a time slot's checks that share a room into one card; Records folds a
+  checklist's rows per room, never a form with a measurement: the API gives those rows one `roomKey`
+  and pages and counts a room as one row (`findLinePage`), so a page never cuts a room.
 - Readings are Postgres `numeric` — mappers convert with `Number(...)`, services write
   `String(...)`.
 - Clerk token verification distinguishes a bad token (401) from an upstream/JWKS failure (503) on

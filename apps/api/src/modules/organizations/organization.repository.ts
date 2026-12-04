@@ -24,7 +24,7 @@ export const organizationRepository = {
   ) {
     const [updated] = await db
       .update(organizations)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(updates)
       .where(eq(organizations.id, organizationId))
       .returning();
 
@@ -39,7 +39,7 @@ export const organizationRepository = {
   ) {
     const [updated] = await db
       .update(organizations)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(updates)
       .where(eq(organizations.clerkOrgId, clerkOrgId))
       .returning();
 
@@ -49,7 +49,7 @@ export const organizationRepository = {
   async softDeleteByClerkOrgId(db: Db, clerkOrgId: string) {
     const [updated] = await db
       .update(organizations)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .set({ deletedAt: new Date() })
       .where(eq(organizations.clerkOrgId, clerkOrgId))
       .returning();
 

@@ -46,6 +46,7 @@ describe("Task record deviations", () => {
       .insert(formVersions)
       .values({
         formId: org.forms.fridgeCheck.id,
+        organizationId: org.organizationId,
         version: 2,
         definition: WITH_ANSWERS,
       })
@@ -56,6 +57,7 @@ describe("Task record deviations", () => {
       .insert(taskOccurrences)
       .values({
         locationId: org.locations.main.id,
+        organizationId: org.organizationId,
         taskTemplateId: org.templates.temperature.id,
         occurrenceDate: date,
         scheduledTime: "08:00",
@@ -99,34 +101,29 @@ describe("Task record deviations", () => {
     return { rows, answers };
   }
 
-  it("stores a failed record's deviation, linked to everything a report joins on", async () => {
+  it("stores a failed record's deviation as its note and answers only", async () => {
     const response = await write("POST", `occurrences/${occurrenceId}/record`, {
       values: { [FRIDGE_FIELD_ID]: 12 },
       correctiveAnswerIds: ["a_manager", "a_moved"],
-      correctiveAction: "Door was open",
+      correctiveNote: "Door was open",
     });
 
     expect(response.status).toBe(201);
     const record = taskRecordResponseSchema.parse(await response.json());
-    expect(record.correctiveAction).toBe(
-      "Moved product, Notified manager, Door was open",
-    );
     expect(record.corrective).toEqual({
-      answerIds: ["a_moved", "a_manager"],
+      answers: [
+        { id: "a_moved", label: "Moved product" },
+        { id: "a_manager", label: "Notified manager" },
+      ],
       note: "Door was open",
     });
 
     const { rows, answers } = await deviationsOf(record.id);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
+    expect(rows[0]).toEqual({
+      id: expect.any(String),
       taskRecordId: record.id,
-      locationId: org.locations.main.id,
-      taskTemplateId: org.templates.temperature.id,
-      formVersionId,
-      targetId: org.targets.fridge.id,
-      failedFieldIds: [FRIDGE_FIELD_ID],
       note: "Door was open",
-      recordedByUserId: org.employee.userId,
     });
     expect(answers).toEqual([
       { deviationId: rows[0]!.id, answerId: "a_moved", label: "Moved product" },
@@ -185,7 +182,10 @@ describe("Task record deviations", () => {
     ];
     expect(
       items.find((item) => item.occurrenceId === occurrenceId)?.corrective,
-    ).toEqual({ answerIds: ["a_moved"], note: null });
+    ).toEqual({
+      answers: [{ id: "a_moved", label: "Moved product" }],
+      note: null,
+    });
   });
 
   it("rejects an answer the record's form version does not have", async () => {

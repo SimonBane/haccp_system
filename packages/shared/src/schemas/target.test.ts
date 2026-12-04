@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   TARGET_NAME_MAX_LENGTH,
   isTargetNameTaken,
+  targetArea,
+  checkTargetLabel,
   targetDisplayName,
   targetDuplicateInputSchema,
   targetInputSchema,
@@ -130,6 +132,15 @@ describe("isTargetNameTaken", () => {
     ).toBe(true);
   });
 
+  it("ignores case, as the database's unique index does", () => {
+    expect(
+      isTargetNameTaken(existing, { name: "FRIDGE", kind: "equipment", parentId: null }),
+    ).toBe(true);
+    expect(
+      isTargetNameTaken(existing, { name: "walls", kind: "component", parentId: AREA_ID }),
+    ).toBe(true);
+  });
+
   it("never clashes a component with equipment or an area, nor an item with itself", () => {
     expect(
       isTargetNameTaken(existing, { name: "Kitchen", kind: "component", parentId: AREA_ID }),
@@ -149,6 +160,52 @@ describe("targetDisplayName", () => {
       "Fridge",
     );
     expect(targetDisplayName({ name: "Walls", kind: "component" }, null)).toBe("Walls");
+  });
+});
+
+describe("targetArea", () => {
+  const kitchen = { id: AREA_ID, name: "Kitchen 2" };
+
+  it("is the area itself for an area", () => {
+    expect(targetArea({ ...kitchen, kind: "area" }, null)).toEqual(kitchen);
+  });
+
+  it("is the area holding a component or a piece of equipment", () => {
+    expect(
+      targetArea({ id: OTHER_AREA_ID, name: "Walls", kind: "component" }, kitchen),
+    ).toEqual(kitchen);
+    expect(
+      targetArea({ id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" }, kitchen),
+    ).toEqual(kitchen);
+  });
+
+  it("is null for equipment that stands in no area", () => {
+    expect(
+      targetArea({ id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" }, null),
+    ).toBeNull();
+  });
+});
+
+describe("checkTargetLabel", () => {
+  const kitchen = { id: AREA_ID, name: "Kitchen 2" };
+
+  it("leads a component with its room", () => {
+    expect(
+      checkTargetLabel({ targetName: "Floor", targetKind: "component", area: kitchen }),
+    ).toBe("Kitchen 2 › Floor");
+  });
+
+  it("names equipment and the room itself plainly", () => {
+    expect(
+      checkTargetLabel({ targetName: "Fridge", targetKind: "equipment", area: kitchen }),
+    ).toBe("Fridge");
+    expect(
+      checkTargetLabel({ targetName: "Kitchen 2", targetKind: "area", area: kitchen }),
+    ).toBe("Kitchen 2");
+  });
+
+  it("is null for a check on the whole location", () => {
+    expect(checkTargetLabel({ targetName: null, targetKind: null, area: null })).toBeNull();
   });
 });
 

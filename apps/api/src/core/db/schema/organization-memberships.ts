@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   pgTable,
   text,
@@ -40,7 +41,8 @@ export const organizationMemberships = pgTable(
       .notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
-      .notNull(),
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     uniqueIndex("organization_memberships_org_user_unique").on(
@@ -55,6 +57,15 @@ export const organizationMemberships = pgTable(
     index("organization_memberships_org_active_created_idx")
       .on(table.organizationId, table.createdAt)
       .where(sql`${table.deletedAt} is null`),
+    // Same values as ORG_ROLE in @haccp/shared; writes go through safeNormalizeOrgRole.
+    check(
+      "organization_memberships_role_valid",
+      sql`${table.role} IN ('org:admin', 'org:employee')`,
+    ),
+    check(
+      "organization_memberships_status_valid",
+      sql`${table.status} IN ('draft', 'invited', 'active')`,
+    ),
   ],
 ).enableRLS();
 

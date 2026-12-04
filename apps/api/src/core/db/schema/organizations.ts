@@ -26,7 +26,8 @@ export const organizations = pgTable(
       .notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
-      .notNull(),
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     uniqueIndex("organizations_clerk_org_id_unique").on(table.clerkOrgId),

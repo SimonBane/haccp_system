@@ -1,9 +1,14 @@
 import {
   RECORD_DISPLAY_STATE,
+  RECORD_OUTCOME,
   RECORD_RESULT,
+  RECORD_TIMING,
+  type RECORDS_TIMING_FILTER_VALUES,
   type RecordDisplayState,
+  type RecordOutcome,
   type RecordResult,
   type RecordValues,
+  type RecordsExcludedItem,
   type RecordsSortField,
   type ResolvedLimits,
   type SortOrder,
@@ -11,24 +16,41 @@ import {
 import {
   and,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
   isNull,
   lte,
+  not,
   notExists,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
-import { alias, unionAll, type AnyPgColumn } from "drizzle-orm/pg-core";
+import {
+  alias,
+  union,
+  unionAll,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
 import type { DbClient } from "../../core/db/client.js";
 import { formVersions } from "../../core/db/schema/form-versions.js";
 import { forms } from "../../core/db/schema/forms.js";
 import { locations } from "../../core/db/schema/locations.js";
+import { targets } from "../../core/db/schema/targets.js";
 import { taskOccurrences } from "../../core/db/schema/task-occurrences.js";
+import {
+  taskRecordDeviationAnswers,
+  taskRecordDeviations,
+} from "../../core/db/schema/task-record-deviations.js";
 import { taskRecords } from "../../core/db/schema/task-records.js";
 import { users } from "../../core/db/schema/users.js";
+import {
+  parentTargets,
+  targetLabelColumns,
+  withTargetLabel,
+} from "../targets/target-label.js";
 
 const createdByUser = alias(users, "records_created_by");
 const recordedByUser = alias(users, "records_recorded_by");
@@ -42,10 +64,19 @@ export type RecordsScope = {
   now: Date;
 };
 
+export type RecordsTimingFilter = (typeof RECORDS_TIMING_FILTER_VALUES)[number];
+
 export type RecordsFilters = {
+  search?: string;
   category?: string[];
   state?: RecordDisplayState[];
   result?: RecordResult[];
+  timing?: RecordsTimingFilter[];
+  outcome?: RecordOutcome[];
+  form?: string[];
+  target?: string[];
+  recordedBy?: string[];
+  exclude?: RecordsExcludedItem[];
 };
 
 export type RecordsPageParams = RecordsScope & {
@@ -70,7 +101,12 @@ export type RecordRow = {
   category: string;
   targetId: string | null;
   targetName: string | null;
+  targetKind: string | null;
+  targetAreaId: string | null;
+  targetAreaName: string | null;
   resolvedLimits: ResolvedLimits;
+  /** Shared by the rows that fold into one room; null for a row on its own. */
+  roomKey: string | null;
   recordId: string | null;
   recordCreatedAt: Date | null;
   recordedAt: Date | null;
@@ -86,7 +122,14 @@ export type RecordRow = {
   voidedByLastName: string | null;
   recordResult: string | null;
   values: RecordValues | null;
-  correctiveAction: string | null;
+};
+
+/** One row per corrective answer; a deviation with a note alone has a single row with no answer. */
+export type RecordCorrectiveRow = {
+  taskRecordId: string;
+  note: string | null;
+  answerId: string | null;
+  label: string | null;
 };
 
 /** Output names both branches share, so the union can be ordered by them. */
@@ -95,7 +138,25 @@ const COLUMN = {
   entryDate: "row_entry_date",
   entryTime: "row_entry_time",
   title: "row_title",
+  targetName: "row_target_name",
+  targetAreaName: "row_target_area_name",
+  roomKey: "row_room_key",
+  lineKey: "row_line_key",
 } as const;
+
+/** Only a check without a measurement folds: a reading is what the reader came for. */
+const recordRoomKey = sql<string | null>`case when ${taskRecords.targetAreaId} is not null and ${taskRecords.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskRecords.entryDate}, ${taskRecords.entryTime}, coalesce(${taskRecords.taskTemplateId}, ${taskRecords.formVersionId}), ${taskRecords.targetAreaId}) end`;
+
+/** The same key as a record of the same check, so a room holds its recorded and missed rows together. */
+const occurrenceRoomKey = sql<string | null>`case when ${taskOccurrences.targetAreaId} is not null and ${taskOccurrences.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskOccurrences.occurrenceDate}, ${taskOccurrences.scheduledTime}, ${taskOccurrences.taskTemplateId}, ${taskOccurrences.targetAreaId}) end`;
+
+/** A line is what the list shows as one row: a room, or a row on its own. */
+const recordLineKey = sql<string>`coalesce(${recordRoomKey}, ${taskRecords.id}::text)`;
+const occurrenceLineKey = sql<string>`coalesce(${occurrenceRoomKey}, ${taskOccurrences.id}::text)`;
+
+function lineKeyOf(row: { roomKey: string | null; rowId: string }): string {
+  return row.roomKey ?? row.rowId;
+}
 
 /** Rows that are records: every record in range is audit evidence, whether or not it fulfils an occurrence. */
 function recordScopeCondition(scope: RecordsScope): SQL {
@@ -171,24 +232,131 @@ function occurrenceResultFilter(results: RecordResult[]): BranchFilter {
   return results.includes(RECORD_RESULT.NOT_EVALUATED) ? undefined : null;
 }
 
-function combineFilters(
-  scope: SQL,
-  filters: RecordsFilters,
-  stateFilter: (states: RecordDisplayState[]) => BranchFilter,
-  resultFilter: (results: RecordResult[]) => BranchFilter,
-): SQL | null {
-  const conditions: SQL[] = [scope];
+/** `dueAt` comes from the left-joined occurrence, so every records query must join it. */
+function recordTimingFilter(timings: RecordsTimingFilter[]): BranchFilter {
+  return timings.includes(RECORD_TIMING.LATE)
+    ? and(
+        isNull(taskRecords.voidedAt),
+        isNotNull(taskOccurrences.dueAt),
+        gt(taskRecords.recordedAt, taskOccurrences.dueAt),
+      )!
+    : null;
+}
 
-  if (filters.category && filters.category.length > 0) {
+/** An unrecorded occurrence has no submission to be late. */
+function occurrenceTimingFilter(): BranchFilter {
+  return null;
+}
+
+const RECORD_OUTCOME_RESULT: Partial<Record<RecordOutcome, RecordResult>> = {
+  [RECORD_OUTCOME.PASSED]: RECORD_RESULT.PASS,
+  [RECORD_OUTCOME.ATTENTION]: RECORD_RESULT.FAIL,
+  [RECORD_OUTCOME.RECORDED]: RECORD_RESULT.NOT_EVALUATED,
+};
+
+/** A voided record's result no longer counts, so only live records pass, fail or stand recorded. */
+function recordOutcomeFilter(outcomes: RecordOutcome[]): BranchFilter {
+  const conditions = outcomes.flatMap((outcome) => {
+    if (outcome === RECORD_OUTCOME.VOIDED) {
+      return [isNotNull(taskRecords.voidedAt)];
+    }
+    const result = RECORD_OUTCOME_RESULT[outcome];
+    return result === undefined
+      ? []
+      : [and(isNull(taskRecords.voidedAt), eq(taskRecords.result, result))!];
+  });
+  return conditions.length === 0 ? null : or(...conditions)!;
+}
+
+function occurrenceOutcomeFilter(outcomes: RecordOutcome[]): BranchFilter {
+  const conditions = outcomes.flatMap((outcome) => {
+    if (outcome === RECORD_OUTCOME.MISSED) {
+      return [isNotNull(taskOccurrences.dueAt)];
+    }
+    if (outcome === RECORD_OUTCOME.OPEN) {
+      return [isNull(taskOccurrences.dueAt)];
+    }
+    return [];
+  });
+  return conditions.length === 0 ? null : or(...conditions)!;
+}
+
+/** Wildcards in the term must match literally, or a search for "100%" would match everything. */
+function searchFilter(
+  term: string,
+  columns: readonly AnyPgColumn[],
+): SQL {
+  const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  return or(
+    ...columns.map((column) => sql`${column} ilike ${pattern} escape '\\'`),
+  )!;
+}
+
+/** The null guard matters: `not (… and target = y)` is NULL, not true, for a row with no item. */
+function excludeFilter(
+  targetColumn: AnyPgColumn,
+  pairs: RecordsExcludedItem[],
+): SQL {
+  return or(
+    isNull(targetColumn),
+    not(
+      or(
+        ...pairs.map((pair) =>
+          and(eq(forms.id, pair.formId), eq(targetColumn, pair.targetId)),
+        ),
+      )!,
+    ),
+  )!;
+}
+
+/** What a filter reads on one side of the union. */
+type Branch = {
+  scope: SQL;
+  stateFilter: (states: RecordDisplayState[]) => BranchFilter;
+  resultFilter: (results: RecordResult[]) => BranchFilter;
+  timingFilter: (timings: RecordsTimingFilter[]) => BranchFilter;
+  outcomeFilter: (outcomes: RecordOutcome[]) => BranchFilter;
+  /** The check's and the item's names as snapshotted on this side. */
+  searchColumns: readonly AnyPgColumn[];
+  targetColumn: AnyPgColumn;
+  /** Null rules the branch out under a person filter: an unrecorded occurrence has nobody who recorded it. */
+  recordedByColumn: AnyPgColumn | null;
+};
+
+function hasValues<T>(values: T[] | undefined): values is T[] {
+  return values !== undefined && values.length > 0;
+}
+
+function combineFilters(branch: Branch, filters: RecordsFilters): SQL | null {
+  const conditions: SQL[] = [branch.scope];
+
+  if (hasValues(filters.category)) {
     conditions.push(inArray(forms.category, filters.category));
   }
+  if (hasValues(filters.form)) {
+    conditions.push(inArray(forms.id, filters.form));
+  }
+  if (hasValues(filters.target)) {
+    conditions.push(inArray(branch.targetColumn, filters.target));
+  }
+  if (hasValues(filters.exclude)) {
+    conditions.push(excludeFilter(branch.targetColumn, filters.exclude));
+  }
+  if (filters.search !== undefined && filters.search !== "") {
+    conditions.push(searchFilter(filters.search, branch.searchColumns));
+  }
 
-  const narrowed = [
-    filters.state && filters.state.length > 0
-      ? stateFilter(filters.state)
+  const narrowed: BranchFilter[] = [
+    hasValues(filters.state) ? branch.stateFilter(filters.state) : undefined,
+    hasValues(filters.result) ? branch.resultFilter(filters.result) : undefined,
+    hasValues(filters.timing) ? branch.timingFilter(filters.timing) : undefined,
+    hasValues(filters.outcome)
+      ? branch.outcomeFilter(filters.outcome)
       : undefined,
-    filters.result && filters.result.length > 0
-      ? resultFilter(filters.result)
+    hasValues(filters.recordedBy)
+      ? branch.recordedByColumn === null
+        ? null
+        : inArray(branch.recordedByColumn, filters.recordedBy)
       : undefined,
   ];
 
@@ -205,10 +373,21 @@ function recordBranchCondition(params: {
   filters: RecordsFilters;
 }): SQL | null {
   return combineFilters(
-    recordScopeCondition(params.scope),
+    {
+      scope: recordScopeCondition(params.scope),
+      stateFilter: recordStateFilter,
+      resultFilter: recordResultFilter,
+      timingFilter: recordTimingFilter,
+      outcomeFilter: recordOutcomeFilter,
+      searchColumns: [
+        taskRecords.title,
+        taskRecords.targetName,
+        taskRecords.targetAreaName,
+      ],
+      targetColumn: taskRecords.targetId,
+      recordedByColumn: taskRecords.recordedByUserId,
+    },
     params.filters,
-    recordStateFilter,
-    recordResultFilter,
   );
 }
 
@@ -217,10 +396,21 @@ function occurrenceBranchCondition(params: {
   filters: RecordsFilters;
 }): SQL | null {
   return combineFilters(
-    occurrenceScopeCondition(params.scope),
+    {
+      scope: occurrenceScopeCondition(params.scope),
+      stateFilter: occurrenceStateFilter,
+      resultFilter: occurrenceResultFilter,
+      timingFilter: occurrenceTimingFilter,
+      outcomeFilter: occurrenceOutcomeFilter,
+      searchColumns: [
+        taskOccurrences.title,
+        taskOccurrences.targetName,
+        taskOccurrences.targetAreaName,
+      ],
+      targetColumn: taskOccurrences.targetId,
+      recordedByColumn: null,
+    },
     params.filters,
-    occurrenceStateFilter,
-    occurrenceResultFilter,
   );
 }
 
@@ -228,26 +418,54 @@ function column(name: string): SQL {
   return sql.identifier(name) as unknown as SQL;
 }
 
-/** Every ordering ends in the row id, or limit/offset paging can repeat and drop rows. */
-function orderByTerms(sortBy: RecordsSortField, sortOrder: SortOrder): SQL[] {
+/** Room then item keeps a check's rows adjacent; the caller ends the ordering in a unique key. */
+function sortTerms(
+  sortBy: RecordsSortField,
+  sortOrder: SortOrder,
+): [string, SQL][] {
   const direction = sortOrder === "desc" ? sql`desc` : sql`asc`;
   const asc = sql`asc`;
 
-  const terms: [string, SQL][] =
-    sortBy === "title"
-      ? [
-          [COLUMN.title, direction],
-          [COLUMN.entryDate, asc],
-          [COLUMN.entryTime, asc],
-          [COLUMN.rowId, asc],
-        ]
-      : [
-          [COLUMN.entryDate, direction],
-          [COLUMN.entryTime, direction],
-          [COLUMN.rowId, asc],
-        ];
+  const withinCheck: [string, SQL][] = [
+    [COLUMN.targetAreaName, asc],
+    [COLUMN.targetName, asc],
+  ];
+  return sortBy === "title"
+    ? [
+        [COLUMN.title, direction],
+        [COLUMN.entryDate, asc],
+        [COLUMN.entryTime, asc],
+        ...withinCheck,
+      ]
+    : [
+        [COLUMN.entryDate, direction],
+        [COLUMN.entryTime, direction],
+        [COLUMN.title, asc],
+        ...withinCheck,
+      ];
+}
 
-  return terms.map(([name, dir]) => sql`${column(name)} ${dir}`);
+/** Every ordering ends in the row id, or limit/offset paging can repeat and drop rows. */
+function orderByTerms(sortBy: RecordsSortField, sortOrder: SortOrder): SQL[] {
+  return [
+    ...sortTerms(sortBy, sortOrder).map(
+      ([name, dir]) => sql`${column(name)} ${dir}`,
+    ),
+    sql`${column(COLUMN.rowId)} asc`,
+  ];
+}
+
+/** A line sorts by its first row, so lines of one row each keep the row order exactly. */
+function lineOrderByTerms(
+  sortBy: RecordsSortField,
+  sortOrder: SortOrder,
+): SQL[] {
+  return [
+    ...sortTerms(sortBy, sortOrder).map(
+      ([name, dir]) => sql`min(${column(name)}) ${dir}`,
+    ),
+    sql`${column(COLUMN.lineKey)} asc`,
+  ];
 }
 
 function nullableTimestamp(column: AnyPgColumn): SQL<Date | null> {
@@ -269,8 +487,16 @@ function selectRecords(db: DbClient, where: SQL) {
       formVersionId: taskRecords.formVersionId,
       category: forms.category,
       targetId: taskRecords.targetId,
-      targetName: taskRecords.targetName,
+      targetName: sql<string | null>`${taskRecords.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetKind: targets.kind,
+      targetAreaId: taskRecords.targetAreaId,
+      targetAreaName: sql<string | null>`${taskRecords.targetAreaName}`.as(
+        COLUMN.targetAreaName,
+      ),
       resolvedLimits: taskRecords.resolvedLimits,
+      roomKey: recordRoomKey.as(COLUMN.roomKey),
       recordId: sql<string | null>`${taskRecords.id}`,
       recordCreatedAt: nullableTimestamp(taskRecords.createdAt),
       recordedAt: nullableTimestamp(taskRecords.recordedAt),
@@ -288,13 +514,13 @@ function selectRecords(db: DbClient, where: SQL) {
       values: sql`${taskRecords.values}`.mapWith(
         taskRecords.values,
       ) as SQL<RecordValues | null>,
-      correctiveAction: taskRecords.correctiveAction,
     })
     .from(taskRecords)
     .innerJoin(locations, eq(locations.id, taskRecords.locationId))
     .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
     .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
     .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .leftJoin(targets, eq(targets.id, taskRecords.targetId))
     .leftJoin(createdByUser, eq(createdByUser.id, taskRecords.createdByUserId))
     .leftJoin(
       recordedByUser,
@@ -323,8 +549,16 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       formVersionId: taskOccurrences.formVersionId,
       category: forms.category,
       targetId: taskOccurrences.targetId,
-      targetName: taskOccurrences.targetName,
+      targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetKind: targets.kind,
+      targetAreaId: taskOccurrences.targetAreaId,
+      targetAreaName: sql<
+        string | null
+      >`${taskOccurrences.targetAreaName}`.as(COLUMN.targetAreaName),
       resolvedLimits: taskOccurrences.resolvedLimits,
+      roomKey: occurrenceRoomKey.as(COLUMN.roomKey),
       recordId: sql<string | null>`null::uuid`,
       recordCreatedAt: sql<Date | null>`null::timestamptz`,
       recordedAt: sql<Date | null>`null::timestamptz`,
@@ -340,7 +574,58 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       voidedByLastName: sql<string | null>`null::text`,
       recordResult: sql<string | null>`null::text`,
       values: sql<RecordValues | null>`null::jsonb`,
-      correctiveAction: sql<string | null>`null::text`,
+    })
+    .from(taskOccurrences)
+    .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
+    .innerJoin(
+      formVersions,
+      eq(formVersions.id, taskOccurrences.formVersionId),
+    )
+    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
+    .where(where);
+}
+
+/** What a line is keyed and sorted by, without the columns only a fetched row needs. */
+function selectRecordLines(db: DbClient, where: SQL) {
+  return db
+    .select({
+      lineKey: recordLineKey.as(COLUMN.lineKey),
+      entryDate: sql<string>`${taskRecords.entryDate}`.as(COLUMN.entryDate),
+      entryTime: sql<string>`${taskRecords.entryTime}`.as(COLUMN.entryTime),
+      title: sql<string>`${taskRecords.title}`.as(COLUMN.title),
+      targetName: sql<string | null>`${taskRecords.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetAreaName: sql<string | null>`${taskRecords.targetAreaName}`.as(
+        COLUMN.targetAreaName,
+      ),
+    })
+    .from(taskRecords)
+    .innerJoin(locations, eq(locations.id, taskRecords.locationId))
+    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
+    .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
+    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .where(where);
+}
+
+function selectUnrecordedOccurrenceLines(db: DbClient, where: SQL) {
+  return db
+    .select({
+      lineKey: occurrenceLineKey.as(COLUMN.lineKey),
+      entryDate: sql<string>`${taskOccurrences.occurrenceDate}`.as(
+        COLUMN.entryDate,
+      ),
+      entryTime: sql<string>`${taskOccurrences.scheduledTime}`.as(
+        COLUMN.entryTime,
+      ),
+      title: sql<string>`${taskOccurrences.title}`.as(COLUMN.title),
+      targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
+        COLUMN.targetName,
+      ),
+      targetAreaName: sql<
+        string | null
+      >`${taskOccurrences.targetAreaName}`.as(COLUMN.targetAreaName),
     })
     .from(taskOccurrences)
     .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
@@ -352,11 +637,64 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
     .where(where);
 }
 
+type BranchConditions = { record: SQL | null; occurrence: SQL | null };
+
+function branchConditions(
+  params: RecordsScope & { filters: RecordsFilters },
+): BranchConditions {
+  return {
+    record: recordBranchCondition({ scope: params, ...params }),
+    occurrence: occurrenceBranchCondition({ scope: params, ...params }),
+  };
+}
+
+/** A room can hold rows of both branches, so lines are told apart over the union, never per branch. */
+function linesSubquery(db: DbClient, where: BranchConditions) {
+  if (where.record && where.occurrence) {
+    return unionAll(
+      selectRecordLines(db, where.record),
+      selectUnrecordedOccurrenceLines(db, where.occurrence),
+    ).as("lines");
+  }
+  if (where.record) return selectRecordLines(db, where.record).as("lines");
+  if (where.occurrence) {
+    return selectUnrecordedOccurrenceLines(db, where.occurrence).as("lines");
+  }
+  return null;
+}
+
+async function findRowsOfLines(
+  db: DbClient,
+  where: BranchConditions,
+  lineKeys: string[],
+  order: SQL[],
+): Promise<RecordRow[]> {
+  const record = where.record
+    ? and(where.record, inArray(recordLineKey, lineKeys))!
+    : null;
+  const occurrence = where.occurrence
+    ? and(where.occurrence, inArray(occurrenceLineKey, lineKeys))!
+    : null;
+
+  if (record && occurrence) {
+    return unionAll(
+      selectRecords(db, record),
+      selectUnrecordedOccurrences(db, occurrence),
+    ).orderBy(...order);
+  }
+  if (record) return selectRecords(db, record).orderBy(...order);
+  if (occurrence) {
+    return selectUnrecordedOccurrences(db, occurrence).orderBy(...order);
+  }
+  return [];
+}
+
 async function countRecords(db: DbClient, where: SQL): Promise<number> {
   const [row] = await db
     .select({ total: sql<number>`count(*)`.mapWith(Number) })
     .from(taskRecords)
     .innerJoin(locations, eq(locations.id, taskRecords.locationId))
+    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
     .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
     .innerJoin(forms, eq(forms.id, formVersions.formId))
     .where(where);
@@ -382,7 +720,112 @@ async function countUnrecordedOccurrences(
   return row?.total ?? 0;
 }
 
+/** One form × item group; the item columns are null for rows with no item. */
+export type RecordsJournalCountRow = {
+  formId: string;
+  formName: string;
+  targetId: string | null;
+  targetName: string | null;
+  targetKind: string | null;
+  areaName: string | null;
+  total: number;
+};
+
+/** The item's current name, not the row snapshot: the dialog names the item as it is today. */
+const journalCountColumns = {
+  formId: forms.id,
+  formName: forms.name,
+  targetId: targets.id,
+  targetName: targets.name,
+  targetKind: targets.kind,
+  areaName: parentTargets.name,
+  total: sql<number>`count(*)`.mapWith(Number),
+};
+
+const journalCountGroupBy = [
+  forms.id,
+  forms.name,
+  targets.id,
+  targets.name,
+  targets.kind,
+  parentTargets.name,
+];
+
+async function countRecordsByFormAndTarget(
+  db: DbClient,
+  where: SQL,
+): Promise<RecordsJournalCountRow[]> {
+  return db
+    .select(journalCountColumns)
+    .from(taskRecords)
+    .innerJoin(locations, eq(locations.id, taskRecords.locationId))
+    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
+    .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
+    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .leftJoin(targets, eq(targets.id, taskRecords.targetId))
+    .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
+    .where(where)
+    .groupBy(...journalCountGroupBy);
+}
+
+async function countUnrecordedOccurrencesByFormAndTarget(
+  db: DbClient,
+  where: SQL,
+): Promise<RecordsJournalCountRow[]> {
+  return db
+    .select(journalCountColumns)
+    .from(taskOccurrences)
+    .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
+    .innerJoin(
+      formVersions,
+      eq(formVersions.id, taskOccurrences.formVersionId),
+    )
+    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
+    .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
+    .where(where)
+    .groupBy(...journalCountGroupBy);
+}
+
+export type RecordsFilterOptionRow = {
+  id: string;
+  name: string;
+  archivedAt: Date | null;
+};
+
+export type RecordsPersonRow = {
+  id: string;
+  firstName: string;
+  lastName: string;
+};
+
 export const recordsRepository = {
+  /** Loaded per page, not in the list query: its union sorts every row in range before paging. */
+  async findCorrectivesByRecordIds(
+    db: DbClient,
+    recordIds: string[],
+  ): Promise<RecordCorrectiveRow[]> {
+    if (recordIds.length === 0) return [];
+
+    return db
+      .select({
+        taskRecordId: taskRecordDeviations.taskRecordId,
+        note: taskRecordDeviations.note,
+        answerId: taskRecordDeviationAnswers.answerId,
+        label: taskRecordDeviationAnswers.label,
+      })
+      .from(taskRecordDeviations)
+      .leftJoin(
+        taskRecordDeviationAnswers,
+        eq(taskRecordDeviationAnswers.deviationId, taskRecordDeviations.id),
+      )
+      .where(inArray(taskRecordDeviations.taskRecordId, recordIds))
+      .orderBy(
+        taskRecordDeviations.taskRecordId,
+        taskRecordDeviationAnswers.position,
+      );
+  },
+
   async findPage(
     db: DbClient,
     params: RecordsPageParams,
@@ -422,6 +865,55 @@ export const recordsRepository = {
     return [];
   },
 
+  /** Pages by line and returns every row of the page's lines, so a room is never cut by a page edge. */
+  async findLinePage(
+    db: DbClient,
+    params: RecordsPageParams,
+  ): Promise<RecordRow[]> {
+    const where = branchConditions(params);
+    const lines = linesSubquery(db, where);
+    if (!lines) return [];
+
+    const page = await db
+      .select({ lineKey: sql<string>`${column(COLUMN.lineKey)}` })
+      .from(lines)
+      .groupBy(column(COLUMN.lineKey))
+      .orderBy(...lineOrderByTerms(params.sortBy, params.sortOrder))
+      .limit(params.limit)
+      .offset(params.offset);
+    if (page.length === 0) return [];
+
+    const position = new Map(page.map((line, index) => [line.lineKey, index]));
+    const rows = await findRowsOfLines(
+      db,
+      where,
+      [...position.keys()],
+      orderByTerms(params.sortBy, params.sortOrder),
+    );
+
+    return rows.sort(
+      (a, b) => position.get(lineKeyOf(a))! - position.get(lineKeyOf(b))!,
+    );
+  },
+
+  async countLines(
+    db: DbClient,
+    params: RecordsScope & { filters: RecordsFilters },
+  ): Promise<number> {
+    const lines = linesSubquery(db, branchConditions(params));
+    if (!lines) return 0;
+
+    const [row] = await db
+      .select({
+        total: sql<number>`count(distinct ${column(COLUMN.lineKey)})`.mapWith(
+          Number,
+        ),
+      })
+      .from(lines);
+
+    return row?.total ?? 0;
+  },
+
   async countPage(
     db: DbClient,
     params: RecordsScope & { filters: RecordsFilters },
@@ -439,9 +931,105 @@ export const recordsRepository = {
 
     return records + occurrences;
   },
+
+  /** One entry per form × item under the same predicates as the page; the service merges the two branches. */
+  async countByFormAndTarget(
+    db: DbClient,
+    params: RecordsScope & { filters: RecordsFilters },
+  ): Promise<RecordsJournalCountRow[]> {
+    const recordWhere = recordBranchCondition({ scope: params, ...params });
+    const occurrenceWhere = occurrenceBranchCondition({
+      scope: params,
+      ...params,
+    });
+
+    const [records, occurrences] = await Promise.all([
+      recordWhere ? countRecordsByFormAndTarget(db, recordWhere) : [],
+      occurrenceWhere
+        ? countUnrecordedOccurrencesByFormAndTarget(db, occurrenceWhere)
+        : [],
+    ]);
+
+    return [...records, ...occurrences];
+  },
+
+  /** Forms with a record or an occurrence at the location, archived ones included: old rows still point at them. */
+  async findFormsUsedAtLocation(
+    db: DbClient,
+    params: { locationId: string; organizationId: string },
+  ): Promise<RecordsFilterOptionRow[]> {
+    const usedFormIds = union(
+      db
+        .select({ formId: formVersions.formId })
+        .from(taskRecords)
+        .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
+        .where(eq(taskRecords.locationId, params.locationId)),
+      db
+        .select({ formId: formVersions.formId })
+        .from(taskOccurrences)
+        .innerJoin(
+          formVersions,
+          eq(formVersions.id, taskOccurrences.formVersionId),
+        )
+        .where(eq(taskOccurrences.locationId, params.locationId)),
+    );
+
+    return db
+      .select({ id: forms.id, name: forms.name, archivedAt: forms.archivedAt })
+      .from(forms)
+      .where(
+        and(
+          eq(forms.organizationId, params.organizationId),
+          inArray(forms.id, usedFormIds),
+        ),
+      )
+      .orderBy(forms.name, forms.id);
+  },
+
+  /** Every item of the location, archived ones included, each under the label its rows show. */
+  async findTargetsOfLocation(
+    db: DbClient,
+    locationId: string,
+  ): Promise<RecordsFilterOptionRow[]> {
+    const rows = await db
+      .select({
+        targetId: targets.id,
+        archivedAt: targets.archivedAt,
+        ...targetLabelColumns,
+      })
+      .from(targets)
+      .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
+      .where(eq(targets.locationId, locationId));
+
+    return rows
+      .map(withTargetLabel)
+      .map((row) => ({
+        id: row.targetId,
+        name: row.targetLabel,
+        archivedAt: row.archivedAt,
+      }));
+  },
+
+  /** Everyone who has recorded a check here, members who have since left included. */
+  async findRecordersAtLocation(
+    db: DbClient,
+    locationId: string,
+  ): Promise<RecordsPersonRow[]> {
+    return db
+      .selectDistinct({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(taskRecords)
+      .innerJoin(users, eq(users.id, taskRecords.recordedByUserId))
+      .where(eq(taskRecords.locationId, locationId))
+      .orderBy(users.firstName, users.lastName, users.id);
+  },
 };
 
 export const recordsQueryInternals = {
+  lineOrderByTerms,
   occurrenceBranchCondition,
   orderByTerms,
   recordBranchCondition,

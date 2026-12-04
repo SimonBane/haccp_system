@@ -3,6 +3,7 @@ import type {
   EvaluatedAnswers,
   FormDefinition,
   OnDemandRecordInput,
+  RecordCorrective,
   ResolvedLimits,
   TaskRecordInput,
   TaskRecordResponse,
@@ -34,9 +35,7 @@ import {
 import {
   toDeviationRows,
   toReadingRows,
-  toRecordCorrective,
   toTaskRecordResponse,
-  type JudgedDeviation,
 } from "./task-record.mapper.js";
 import { taskRecordRepository } from "./task-record.repository.js";
 
@@ -46,9 +45,8 @@ type ActorScope = {
 };
 
 type JudgedAnswers = EvaluatedAnswers & {
-  correctiveAction: string | null;
   /** Null unless the record fails. */
-  deviation: JudgedDeviation | null;
+  deviation: RecordCorrective | null;
 };
 
 const CORRECTIVE_ISSUE_MESSAGE: Record<CorrectiveIssue, string> = {
@@ -91,12 +89,12 @@ function judgeAnswers(
   );
 
   if (evaluated.result !== "fail") {
-    return { ...evaluated, correctiveAction: null, deviation: null };
+    return { ...evaluated, deviation: null };
   }
 
   const corrective = resolveCorrective(context.definition, {
     answerIds: input.correctiveAnswerIds ?? [],
-    note: input.correctiveAction ?? "",
+    note: input.correctiveNote ?? "",
   });
 
   if (corrective.issue) {
@@ -105,12 +103,7 @@ function judgeAnswers(
 
   return {
     ...evaluated,
-    correctiveAction: corrective.text,
-    deviation: {
-      failedFieldIds: evaluated.failedFieldIds,
-      answers: corrective.answers,
-      note: corrective.note,
-    },
+    deviation: { answers: corrective.answers, note: corrective.note },
   };
 }
 
@@ -118,7 +111,8 @@ async function insertWithReadings(
   db: Db,
   values: NewTaskRecord,
   recordedAt: Date,
-  deviation: JudgedDeviation | null,
+  definition: FormDefinition,
+  deviation: RecordCorrective | null,
 ): Promise<TaskRecordResponse> {
   return db.transaction(async (tx) => {
     const record = await taskRecordRepository.insertRecord(tx, values);
@@ -135,6 +129,7 @@ async function insertWithReadings(
         locationId: record.locationId,
         targetId: record.targetId,
         recordedAt,
+        definition,
         values: record.values,
       }),
     );
@@ -142,10 +137,10 @@ async function insertWithReadings(
     await taskRecordRepository.replaceDeviation(
       tx,
       record.id,
-      deviation ? toDeviationRows(record, deviation) : null,
+      deviation ? toDeviationRows(record.id, deviation) : null,
     );
 
-    return toTaskRecordResponse(record, toRecordCorrective(deviation));
+    return toTaskRecordResponse(record, deviation);
   });
 }
 
@@ -174,23 +169,26 @@ export const taskRecordService = {
         db,
         {
           locationId: occurrence.locationId,
+          organizationId: occurrence.organizationId,
           taskTemplateId: occurrence.taskTemplateId,
           occurrenceId: occurrence.id,
           title: occurrence.title,
           formVersionId: occurrence.formVersionId,
           targetId: occurrence.targetId,
           targetName: occurrence.targetName,
+          targetAreaId: occurrence.targetAreaId,
+          targetAreaName: occurrence.targetAreaName,
           resolvedLimits: occurrence.resolvedLimits,
           entryDate: occurrence.occurrenceDate,
           entryTime: occurrence.scheduledTime,
           values: judged.values,
           result: judged.result,
-          correctiveAction: judged.correctiveAction,
           createdByUserId: scope.actorUserId,
           recordedAt: now,
           recordedByUserId: scope.actorUserId,
         },
         now,
+        occurrence.definition,
         judged.deviation,
       );
     } catch (error) {
@@ -266,23 +264,26 @@ export const taskRecordService = {
         db,
         {
           locationId: scope.locationId,
+          organizationId: scope.organizationId,
           taskTemplateId: null,
           occurrenceId: null,
           title: form.name,
           formVersionId: latestVersion.id,
           targetId: item?.targetId ?? null,
           targetName: item?.targetName ?? null,
+          targetAreaId: item?.targetAreaId ?? null,
+          targetAreaName: item?.targetAreaName ?? null,
           resolvedLimits,
           entryDate: input.entryDate,
           entryTime: input.entryTime,
           values: judged.values,
           result: judged.result,
-          correctiveAction: judged.correctiveAction,
           createdByUserId: scope.actorUserId,
           recordedAt: now,
           recordedByUserId: scope.actorUserId,
         },
         now,
+        latestVersion.definition,
         judged.deviation,
       );
     } catch (error) {
@@ -324,7 +325,6 @@ export const taskRecordService = {
         {
           values: judged.values,
           result: judged.result,
-          correctiveAction: judged.correctiveAction,
           recordedAt: now,
           recordedByUserId: scope.actorUserId,
         },
@@ -342,6 +342,7 @@ export const taskRecordService = {
           locationId: updated.locationId,
           targetId: updated.targetId,
           recordedAt: now,
+          definition: found.definition,
           values: judged.values,
         }),
       );
@@ -349,13 +350,10 @@ export const taskRecordService = {
       await taskRecordRepository.replaceDeviation(
         tx,
         updated.id,
-        judged.deviation ? toDeviationRows(updated, judged.deviation) : null,
+        judged.deviation ? toDeviationRows(updated.id, judged.deviation) : null,
       );
 
-      return toTaskRecordResponse(
-        updated,
-        toRecordCorrective(judged.deviation),
-      );
+      return toTaskRecordResponse(updated, judged.deviation);
     });
   },
 

@@ -24,7 +24,8 @@ export const locations = pgTable(
       .notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
-      .notNull(),
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     // No standalone organization_id index: it is a left prefix of the unique below.
@@ -34,7 +35,7 @@ export const locations = pgTable(
     ),
     uniqueIndex("locations_organization_id_name_unique").on(
       table.organizationId,
-      table.name,
+      sql`lower(${table.name})`,
     ),
     uniqueIndex("locations_organization_id_is_default_unique")
       .on(table.organizationId)

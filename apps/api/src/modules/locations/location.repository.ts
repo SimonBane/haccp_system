@@ -41,7 +41,7 @@ export const locationRepository = {
   ) {
     const [updated] = await db
       .update(locations)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(updates)
       .where(
         and(
           eq(locations.id, locationId),
@@ -56,7 +56,7 @@ export const locationRepository = {
   async clearDefaultForOrganization(db: Db, organizationId: string) {
     await db
       .update(locations)
-      .set({ isDefault: false, updatedAt: new Date() })
+      .set({ isDefault: false })
       .where(eq(locations.organizationId, organizationId));
   },
 

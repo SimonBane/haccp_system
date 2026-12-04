@@ -7,6 +7,7 @@ export const pageWidthVariants = cva("mx-auto w-full px-4 sm:px-6", {
     width: {
       narrow: "max-w-3xl",
       content: "max-w-7xl",
+      wide: "max-w-[96rem]",
       full: "max-w-none",
     },
   },

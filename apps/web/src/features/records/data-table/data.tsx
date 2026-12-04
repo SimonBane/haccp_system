@@ -1,79 +1,151 @@
 "use client";
 
 import { GRID_PAGE_SIZE_OPTIONS, type RecordItem } from "@haccp/shared";
-import { useCallback, useMemo, type ReactNode } from "react";
-import { DataTable } from "@/components/ui/data-table/data-table";
+import type { Row } from "@tanstack/react-table";
+import { useTranslations } from "next-intl";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  DataTable,
+  type DataTableRowGroup,
+} from "@/components/ui/data-table/data-table";
 import type { DataTableFilterDefinition } from "@/components/ui/data-table/data-table-filter";
 import type { DataTableServerConfig } from "@/components/ui/data-table/server-grid/types";
+import type { RecordFormat } from "@/features/records/hooks/use-record-format";
 import {
-  getRecordsColumns,
-  type RecordsColumnCopy,
-  type SummarizeRecord,
-} from "@/features/records/data-table/columns";
-import { RecordsMobileCard } from "@/features/records/data-table/mobile-card";
-import type { RecordsLabels } from "@/features/records/lib/labels";
+  expandRooms,
+  foldRecordsByRoom,
+  toggleRoom,
+  type RecordsListRow,
+  type RecordsRoom,
+} from "@/features/records/lib/record-rooms";
+import { groupRecordsByDay } from "@/features/records/lib/record-view";
+import { getRecordsColumns } from "./columns";
 
 type RecordsDataProps = {
   items: RecordItem[];
   server: DataTableServerConfig;
   filters: DataTableFilterDefinition[];
-  labels: RecordsLabels;
-  copy: RecordsColumnCopy;
-  summarize: SummarizeRecord;
-  /** Shown when the location has no scheduled work at all in range. */
-  emptyMessage: string;
-  /** Shown when active filters hide every row of an otherwise non-empty page. */
-  noResultsMessage: string;
-  onViewDetails: (item: RecordItem) => void;
-  toolbarStart?: ReactNode;
-  toolbar?: ReactNode;
+  format: RecordFormat;
+  selectedId: string | null;
+  onOpen: (item: RecordItem) => void;
+  toolbar: ReactNode;
 };
 
 export function RecordsData({
   items,
   server,
   filters,
-  labels,
-  copy,
-  summarize,
-  emptyMessage,
-  noResultsMessage,
-  onViewDetails,
-  toolbarStart,
+  format,
+  selectedId,
+  onOpen,
   toolbar,
 }: RecordsDataProps) {
-  const columns = useMemo(
-    () => getRecordsColumns({ copy, labels, summarize, onViewDetails }),
-    [copy, labels, summarize, onViewDetails],
+  const t = useTranslations("RecordsPage");
+  const [openRooms, setOpenRooms] = useState<ReadonlySet<string>>(new Set());
+
+  const rows = useMemo(
+    () => expandRooms(foldRecordsByRoom(items), openRooms),
+    [items, openRooms],
   );
 
-  const renderMobileRow = useCallback(
-    (row: Parameters<typeof RecordsMobileCard>[0]["row"]) => (
-      <RecordsMobileCard row={row} labels={labels} summarize={summarize} />
-    ),
-    [labels, summarize],
+  const onToggleRoom = useCallback(
+    (room: RecordsRoom) => setOpenRooms((open) => toggleRoom(open, room.key)),
+    [],
+  );
+
+  const columns = useMemo(
+    () =>
+      getRecordsColumns({
+        format,
+        onOpen,
+        onToggleRoom,
+        copy: {
+          time: t("columns.time"),
+          check: t("columns.check"),
+          answers: t("columns.answers"),
+          recordedBy: t("columns.recordedBy"),
+          result: t("columns.result"),
+          details: t("columns.details"),
+          noReading: t("noReading"),
+          notRecorded: t("notRecorded"),
+          wholeRoom: t("room.wholeRoom"),
+          viewRecord: (name, time) => t("viewRecord", { name, time }),
+          checks: (count) => t("day.checks", { count }),
+          done: (done, total) => t("checklist", { done, total }),
+          people: (count) => t("room.people", { count }),
+          more: (count) => t("room.more", { count }),
+          outcome: (outcome) => t(`outcome.${outcome}`),
+          showRoom: (name, time) => t("room.show", { name, time }),
+          hideRoom: (name, time) => t("room.hide", { name, time }),
+        },
+      }),
+    [format, onOpen, onToggleRoom, t],
+  );
+
+  const groups = useMemo(() => {
+    const summaries = new Map<string, DataTableRowGroup>();
+    for (const day of groupRecordsByDay(items)) {
+      summaries.set(day.date, {
+        key: day.date,
+        label: format.longDay(day.date),
+        meta: [
+          t("day.checks", { count: day.items.length }),
+          ...(day.attention > 0
+            ? [t("day.attention", { count: day.attention })]
+            : []),
+        ].join(" · "),
+      });
+    }
+    return summaries;
+  }, [format, items, t]);
+
+  const getRowGroup = useCallback(
+    (row: Row<RecordsListRow>) =>
+      groups.get(
+        row.original.kind === "room"
+          ? row.original.room.entryDate
+          : row.original.item.entryDate,
+      ) ?? null,
+    [groups],
   );
 
   return (
     <DataTable
       columns={columns}
-      data={items}
+      data={rows}
       server={server}
       filters={filters}
-      toolbarStart={toolbarStart}
       toolbar={toolbar}
+      enableSearch
+      searchPlaceholder={t("searchPlaceholder")}
       pageSizeOptions={GRID_PAGE_SIZE_OPTIONS}
       enablePagination
-      enableSearch={false}
       enableRowSelection={false}
       enableColumnVisibility={false}
-      getRowId={(row) => row.id}
-      mobileVariant="card"
-      emptyMessage={emptyMessage}
-      noResultsMessage={noResultsMessage}
-      onRowClick={(row) => onViewDetails(row.original)}
-      renderMobileRow={renderMobileRow}
-      getRowLabel={(row) => row.original.title}
+      truncateCellValue={false}
+      getRowId={(row) => (row.kind === "room" ? row.room.key : row.item.id)}
+      getRowGroup={getRowGroup}
+      isNestedRow={(row) =>
+        row.original.kind === "record" && row.original.room !== null
+      }
+      getRowClassName={(row) => {
+        if (row.original.kind === "room") return undefined;
+        if (row.original.item.id === selectedId) return "bg-muted";
+        return row.original.room ? "bg-muted/30" : undefined;
+      }}
+      emptyMessage={t("empty.rangeTitle")}
+      emptyDescription={t("empty.rangeDescription")}
+      noResultsMessage={t("empty.filteredTitle")}
+      onRowClick={(row) =>
+        row.original.kind === "room"
+          ? onToggleRoom(row.original.room)
+          : onOpen(row.original.item)
+      }
+      getRowLabel={(row) =>
+        row.original.kind === "room"
+          ? row.original.room.area.name
+          : format.heading(row.original.item).primary
+      }
     />
   );
 }

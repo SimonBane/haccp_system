@@ -172,6 +172,7 @@ describe("Task occurrence materialization — daily job", () => {
       .insert(taskTemplates)
       .values({
         locationId: world.locations.main.id,
+        organizationId: world.organizationId,
         formId: world.forms.cleaning.id,
         weekdays: [weekday],
         scheduledTimes: [pastTimeToday()],
@@ -403,7 +404,7 @@ describe("Task occurrence materialization — configuration writes", () => {
     });
   });
 
-  it("lets one task check a room, its components and equipment, labelling components with the room", async () => {
+  it("lets one task check a room, its components and equipment, labelling components with the room and snapshotting each item's room", async () => {
     const actor = asAdmin(world);
     const targetsPath = `/locations/${world.locations.main.id}/targets`;
     const post = async (path: string, body: unknown) => {
@@ -428,6 +429,11 @@ describe("Task occurrence materialization — configuration writes", () => {
       kind: "component",
       parentId: bar.id,
     });
+    const slicer = await post(targetsPath, {
+      name: "Slicer",
+      kind: "equipment",
+      parentId: kitchen.id,
+    });
     const form = await post("/forms", {
       name: "Surface cleaning",
       category: "cleaning",
@@ -444,24 +450,33 @@ describe("Task occurrence materialization — configuration writes", () => {
           { targetId: kitchen.id },
           { targetId: kitchenWalls.id },
           { targetId: barWalls.id },
+          { targetId: slicer.id },
           { targetId: world.targets.fridge.id },
         ],
       },
     );
 
     const futureDate = addCalendarDays(todayLocal(), 2);
-    const labels = async () =>
-      (await findOccurrencesByTemplate(template.id))
-        .filter((row) => row.occurrenceDate === futureDate)
-        .map((row) => row.targetName)
-        .sort();
+    const upcoming = async () =>
+      (await findOccurrencesByTemplate(template.id)).filter(
+        (row) => row.occurrenceDate === futureDate,
+      );
+    const snapshots = async () =>
+      (await upcoming())
+        .map((row) => [row.targetAreaName, row.targetName])
+        .sort((x, y) => `${x}`.localeCompare(`${y}`));
 
-    expect(await labels()).toEqual([
-      "Bar › Walls",
-      world.targets.fridge.name,
-      "Kitchen 2",
-      "Kitchen 2 › Walls",
+    expect(await snapshots()).toEqual([
+      [null, world.targets.fridge.name],
+      ["Bar", "Walls"],
+      ["Kitchen 2", "Kitchen 2"],
+      ["Kitchen 2", "Slicer"],
+      ["Kitchen 2", "Walls"],
     ]);
+    expect(
+      (await upcoming()).find((row) => row.targetName === "Slicer")
+        ?.targetAreaId,
+    ).toBe(kitchen.id);
 
     const renamed = await apiRequest(`${targetsPath}/${kitchen.id}`, {
       method: "PATCH",
@@ -470,11 +485,12 @@ describe("Task occurrence materialization — configuration writes", () => {
     });
     expect(renamed.status).toBe(200);
 
-    expect(await labels()).toEqual([
-      "Bar › Walls",
-      world.targets.fridge.name,
-      "Main kitchen",
-      "Main kitchen › Walls",
+    expect(await snapshots()).toEqual([
+      [null, world.targets.fridge.name],
+      ["Bar", "Walls"],
+      ["Main kitchen", "Main kitchen"],
+      ["Main kitchen", "Slicer"],
+      ["Main kitchen", "Walls"],
     ]);
   });
 

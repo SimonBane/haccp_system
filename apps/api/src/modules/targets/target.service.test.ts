@@ -313,6 +313,24 @@ describe("targetService.update", () => {
     ).toHaveBeenCalledWith(db, LOCATION_ID, ["t1", "t3"]);
   });
 
+  it("renaming an area also rebuilds occurrences of tasks that check equipment standing in it", async () => {
+    targetRepository.updateActive.mockResolvedValue({ id: COLD_ROOM_ID });
+    targetRepository.findActiveById.mockResolvedValue(
+      targetRow(COLD_ROOM_ID, "Cold store", "area"),
+    );
+
+    await targetService.update(db, LOCATION_ID, COLD_ROOM_ID, {
+      name: "Cold store",
+      kind: "area",
+      parentId: KITCHEN_ID,
+      limits: {},
+    });
+
+    expect(
+      targetRepository.findActiveTemplateIdsByTargets,
+    ).toHaveBeenCalledWith(db, [COLD_ROOM_ID, FRIDGE_ID]);
+  });
+
   it("leaves component tasks alone when the area keeps its name", async () => {
     targetRepository.updateActive.mockResolvedValue({ id: KITCHEN_ID });
     targetRepository.findActiveById.mockResolvedValue(

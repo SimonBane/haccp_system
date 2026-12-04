@@ -8,6 +8,7 @@ import {
   parentTargets,
   targetLabelColumns,
   withTargetLabel,
+  type TargetLabelColumns,
 } from "./target-label.js";
 
 export type TargetRow = typeof targets.$inferSelect;
@@ -47,10 +48,10 @@ export type TargetItemRow = {
   targetId: string;
   targetName: string;
   limits: ItemLimits;
-};
+} & TargetLabelColumns;
 
 export const targetRepository = {
-  /** Every active item at the location, components labelled with their area. */
+  /** Every active item at the location, in label order. */
   async findActiveItemsByLocation(
     db: DbClient,
     locationId: string,
@@ -69,7 +70,7 @@ export const targetRepository = {
 
     return rows
       .map(withTargetLabel)
-      .sort((a, b) => a.targetName.localeCompare(b.targetName));
+      .sort((a, b) => a.targetLabel.localeCompare(b.targetLabel));
   },
 
   async findActiveItem(
@@ -202,10 +203,9 @@ export const targetRepository = {
   },
 
   async archive(db: DbClient, locationId: string, targetId: string) {
-    const now = new Date();
     const [archived] = await db
       .update(targets)
-      .set({ archivedAt: now, updatedAt: now })
+      .set({ archivedAt: new Date() })
       .where(
         and(
           eq(targets.id, targetId),

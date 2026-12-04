@@ -25,6 +25,8 @@ interface DataTablePaginationProps<TData> {
   pageSizeOptions?: readonly number[];
   showSelectionCount?: boolean;
   canNavigateForward?: boolean;
+  /** Overrides the rendered count when some rows are nested under others and are not paged. */
+  pageRowsCount?: number;
 }
 
 export function DataTablePagination<TData>({
@@ -32,11 +34,13 @@ export function DataTablePagination<TData>({
   pageSizeOptions = GRID_PAGE_SIZE_OPTIONS,
   showSelectionCount = false,
   canNavigateForward = true,
+  pageRowsCount,
 }: DataTablePaginationProps<TData>) {
   const t = useTranslations("DataTable.pagination");
   const isMobile = useIsMobile();
   const totalRowsCount = table.getRowCount();
-  const currentPageRowsCount = table.getRowModel().rows.length;
+  const currentPageRowsCount =
+    pageRowsCount ?? table.getRowModel().rows.length;
   const pageSize = table.getState().pagination.pageSize;
   const selectedRowsCount = table.getFilteredSelectedRowModel().rows.length;
   // Selecting rows swaps the count in place rather than adding a second phrase —

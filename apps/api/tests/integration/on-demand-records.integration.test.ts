@@ -184,7 +184,7 @@ describe("on-demand records", () => {
 
       const response = await logEntry(org.forms.fridgeCheck.id, {
         values: { [FRIDGE_FIELD_ID]: 6 },
-        correctiveAction: "Moved to the walk-in",
+        correctiveNote: "Moved to the walk-in",
         ...entry,
       });
 

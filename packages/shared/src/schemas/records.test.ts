@@ -9,7 +9,9 @@ import {
   isRecordEligible,
   RECORDS_DEFAULT_RANGE_DAYS,
   RECORDS_DEFAULT_SORT,
+  RECORDS_ID_FILTER_MAX,
   RECORDS_PRINT_MAX_ROWS,
+  RECORDS_REPORT_LAYOUT,
   RECORDS_REPORT_STATUS,
   RECORDS_RESULT_FILTER_VALUES,
   RECORDS_SORT_FIELDS,
@@ -21,6 +23,8 @@ import {
   recordsReportQuerySchema,
   recordsReportResponseSchema,
   recordsReportSearchParamsSchema,
+  recordsJournalsResponseSchema,
+  serializeRecordsExclude,
   validateRecordsDateRange,
 } from "./records.js";
 
@@ -34,6 +38,7 @@ const TARGET_ID = "33333333-3333-4333-8333-333333333333";
 const FORM_VERSION_ID = "77777777-7777-4777-8777-777777777777";
 const RECORD_ID = "44444444-4444-4444-8444-444444444444";
 const USER_ID = "55555555-5555-4555-8555-555555555555";
+const AREA_ID = "66666666-6666-4666-8666-666666666666";
 
 function parse(query: Record<string, string>) {
   return recordsListQuerySchema.safeParse({
@@ -58,7 +63,10 @@ function item(overrides: Record<string, unknown> = {}) {
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
+    targetKind: "equipment",
+    area: null,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
+    roomKey: null,
     displayState: "submitted",
     recordState: "submitted",
     timing: "on_time",
@@ -81,7 +89,7 @@ function item(overrides: Record<string, unknown> = {}) {
           fails: false,
         },
       },
-      correctiveAction: null,
+      corrective: null,
     },
     ...overrides,
   };
@@ -207,8 +215,8 @@ describe("recordsListQuerySchema grid fields", () => {
     );
   });
 
-  it("rejects search and any unknown parameter", () => {
-    expect(parse({ search: "fridge" }).success).toBe(false);
+  it("accepts search but rejects any unknown parameter", () => {
+    expect(parse({ search: "fridge" }).success).toBe(true);
     expect(parse({ q: "fridge" }).success).toBe(false);
     expect(parse({ locationId: OCCURRENCE_ID }).success).toBe(false);
   });
@@ -238,6 +246,36 @@ describe("recordsListQuerySchema filters", () => {
       state: ["voided"],
       result: ["fail"],
     });
+  });
+
+  it.each(["form", "target", "recordedBy"])(
+    "parses %s as a deduplicated, sorted id list",
+    (key) => {
+      expect(
+        parse({ [key]: `${USER_ID}, ${TARGET_ID},${USER_ID}` }).data?.[
+          key as "form"
+        ],
+      ).toEqual([TARGET_ID, USER_ID].sort());
+      expect(parse({ [key]: "" }).data?.[key as "form"]).toBeUndefined();
+    },
+  );
+
+  it.each(["form", "target", "recordedBy"])(
+    "rejects a %s value that is not a uuid",
+    (key) => {
+      expect(parse({ [key]: "fridge-1" }).success).toBe(false);
+    },
+  );
+
+  it("caps an id filter at the menu's size", () => {
+    const ids = Array.from(
+      { length: RECORDS_ID_FILTER_MAX + 1 },
+      (_, index) =>
+        `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    );
+
+    expect(parse({ target: ids.slice(0, -1).join(",") }).success).toBe(true);
+    expect(parse({ target: ids.join(",") }).success).toBe(false);
   });
 });
 
@@ -364,6 +402,46 @@ describe("recordItemSchema", () => {
     ).toBeNull();
   });
 
+  it("carries a component's own name, its kind and the room it was checked in", () => {
+    const area = { id: AREA_ID, name: "Cutting room" };
+    const parsed = recordItemSchema.parse(
+      item({ targetName: "Walls", targetKind: "component", area }),
+    );
+    expect(parsed).toMatchObject({ targetName: "Walls", targetKind: "component", area });
+  });
+
+  it("carries what was done about a failure answer by answer, never as one string", () => {
+    const corrective = {
+      answers: [{ id: "a_moved", label: "Moved product" }],
+      note: "Door was open",
+    };
+    const base = item();
+    const parsed = recordItemSchema.parse({
+      ...base,
+      record: { ...base.record, corrective },
+    });
+    expect(parsed.record?.corrective).toEqual(corrective);
+
+    expect(
+      recordItemSchema.safeParse({
+        ...base,
+        record: { ...base.record, corrective: undefined },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a row that does not say what kind of item it checks", () => {
+    expect(
+      recordItemSchema.safeParse(item({ targetKind: undefined })).success,
+    ).toBe(false);
+  });
+
+  it("rejects a row that does not say whether it has a room", () => {
+    expect(
+      recordItemSchema.safeParse(item({ area: undefined })).success,
+    ).toBe(false);
+  });
+
   it("accepts a row with no target and no measurement limits", () => {
     expect(
       recordItemSchema.safeParse(
@@ -417,6 +495,17 @@ describe("recordItemSchema", () => {
 
     expect(parsed.kind).toBe("on_demand");
     expect(parsed.occurrenceId).toBeNull();
+  });
+
+  it("carries a room key, or null for a row on its own", () => {
+    expect(recordItemSchema.parse(item()).roomKey).toBeNull();
+    expect(
+      recordItemSchema.parse({ ...item(), roomKey: "2026-08-23|08:00|t|a" })
+        .roomKey,
+    ).toBe("2026-08-23|08:00|t|a");
+    expect(
+      recordItemSchema.safeParse({ ...item(), roomKey: undefined }).success,
+    ).toBe(false);
   });
 
   it("has no last-edit or void-reason metadata M0 does not store", () => {
@@ -629,6 +718,9 @@ describe("recordsReportQuerySchema", () => {
       category: undefined,
       state: undefined,
       result: undefined,
+      form: undefined,
+      target: undefined,
+      recordedBy: undefined,
     });
   });
 
@@ -706,6 +798,51 @@ describe("recordsReportSearchParamsSchema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("defaults the layout to the chronological list and accepts the others", () => {
+    const base = {
+      dateFrom: DATE_FROM,
+      dateTo: DATE_TO,
+      locationId: LOCATION_ID,
+    };
+
+    expect(recordsReportSearchParamsSchema.parse(base).layout).toBe(
+      RECORDS_REPORT_LAYOUT.LIST,
+    );
+    for (const layout of Object.values(RECORDS_REPORT_LAYOUT)) {
+      expect(
+        recordsReportSearchParamsSchema.parse({ ...base, layout }).layout,
+      ).toBe(layout);
+    }
+    expect(
+      recordsReportSearchParamsSchema.safeParse({ ...base, layout: "matrix" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("takes an optional deviations section for the journal pack", () => {
+    const base = {
+      dateFrom: DATE_FROM,
+      dateTo: DATE_TO,
+      locationId: LOCATION_ID,
+    };
+
+    expect(recordsReportSearchParamsSchema.parse(base).deviations).toBeUndefined();
+    expect(
+      recordsReportSearchParamsSchema.parse({ ...base, deviations: "include" })
+        .deviations,
+    ).toBe("include");
+    expect(
+      recordsReportSearchParamsSchema.safeParse({ ...base, deviations: "yes" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("is the only schema that takes a layout: the API never sees one", () => {
+    expect(
+      parseReport({ layout: RECORDS_REPORT_LAYOUT.JOURNALS }).success,
+    ).toBe(false);
+  });
 });
 
 describe("recordsReportResponseSchema", () => {
@@ -756,5 +893,101 @@ describe("recordsReportResponseSchema", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe("print scope filters", () => {
+  const FORM_A = "66666666-6666-4666-8666-666666666666";
+  const OTHER_TARGET = "88888888-8888-4888-8888-888888888888";
+
+  it("accepts late as the only timing filter", () => {
+    expect(parse({ timing: "late" }).success).toBe(true);
+    expect(parse({ timing: "on_time" }).success).toBe(false);
+  });
+
+  it("parses excluded items into sorted, de-duplicated pairs", () => {
+    const parsed = recordsReportQuerySchema.parse({
+      dateFrom: DATE_FROM,
+      dateTo: DATE_TO,
+      exclude: `${FORM_A}:${OTHER_TARGET},${FORM_A}:${TARGET_ID},${FORM_A}:${OTHER_TARGET}`,
+    });
+
+    expect(parsed.exclude).toEqual([
+      { formId: FORM_A, targetId: TARGET_ID },
+      { formId: FORM_A, targetId: OTHER_TARGET },
+    ]);
+  });
+
+  it("round-trips through the serializer", () => {
+    const pairs = [
+      { formId: FORM_A, targetId: OTHER_TARGET },
+      { formId: FORM_A, targetId: TARGET_ID },
+    ];
+    const parsed = recordsReportQuerySchema.parse({
+      dateFrom: DATE_FROM,
+      dateTo: DATE_TO,
+      exclude: serializeRecordsExclude(pairs),
+    });
+
+    expect(serializeRecordsExclude(parsed.exclude!)).toBe(
+      serializeRecordsExclude(pairs),
+    );
+  });
+
+  it("rejects a malformed pair and too many pairs", () => {
+    const base = { dateFrom: DATE_FROM, dateTo: DATE_TO };
+    expect(
+      recordsReportQuerySchema.safeParse({ ...base, exclude: FORM_A }).success,
+    ).toBe(false);
+    expect(
+      recordsReportQuerySchema.safeParse({
+        ...base,
+        exclude: `${FORM_A}:not-a-uuid`,
+      }).success,
+    ).toBe(false);
+    const tooMany = Array.from(
+      { length: RECORDS_ID_FILTER_MAX + 1 },
+      (_, index) =>
+        `${FORM_A}:${String(index).padStart(8, "0")}-0000-4000-8000-000000000000`,
+    ).join(",");
+    expect(
+      recordsReportQuerySchema.safeParse({ ...base, exclude: tooMany }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a search and the outcome filter on the list", () => {
+    const parsed = recordsListQuerySchema.parse({
+      dateFrom: DATE_FROM,
+      dateTo: DATE_TO,
+      search: " fridge ",
+      outcome: "missed,attention",
+    });
+    expect(parsed.search).toBe("fridge");
+    expect(parsed.outcome).toEqual(["attention", "missed"]);
+    expect(parse({ outcome: "late" }).success).toBe(false);
+  });
+
+  it("lists a journal's items, empty for a whole-location check", () => {
+    expect(
+      recordsJournalsResponseSchema.safeParse({
+        items: [
+          {
+            formId: FORM_A,
+            name: "Fridge temperature",
+            total: 3,
+            targets: [
+              {
+                targetId: TARGET_ID,
+                name: "Walls",
+                kind: "component",
+                areaName: "Cutting room",
+                total: 3,
+              },
+            ],
+          },
+          { formId: OTHER_TARGET, name: "Opening", total: 1, targets: [] },
+        ],
+      }).success,
+    ).toBe(true);
   });
 });

@@ -38,6 +38,7 @@ const USER_ID = "00000000-0000-4000-8000-0000000000d1";
 const VERSION_ID = "00000000-0000-4000-8000-0000000000e1";
 const TARGET_ID = "00000000-0000-4000-8000-0000000000f1";
 const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000a2";
+const AREA_ID = "00000000-0000-4000-8000-0000000000a3";
 const TZ = "Europe/Sofia";
 // 15:00 in Sofia (UTC+3).
 const NOW = new Date("2026-08-19T12:00:00Z");
@@ -109,7 +110,6 @@ function makeRecordRow(overrides: Record<string, unknown> = {}) {
     entryTime: "08:00",
     values: {},
     result: "pass",
-    correctiveAction: null,
     createdAt: NOW,
     createdByUserId: USER_ID,
     recordedAt: NOW,
@@ -183,7 +183,7 @@ describe("create", () => {
 
     const result = await taskRecordService.create(fakeDb(), SCOPE, {
       values: { temperature: 3 },
-      correctiveAction: "ignored on a pass",
+      correctiveNote: "ignored on a pass",
     });
 
     expect(taskRecordRepository.insertRecord).toHaveBeenCalledWith(
@@ -192,7 +192,6 @@ describe("create", () => {
         occurrenceId: OCCURRENCE_ID,
         formVersionId: VERSION_ID,
         result: "pass",
-        correctiveAction: null,
         createdByUserId: USER_ID,
         recordedByUserId: USER_ID,
         recordedAt: NOW,
@@ -206,6 +205,10 @@ describe("create", () => {
       max: 5,
       fails: false,
     });
+    expect(result.corrective).toBeNull();
+    expect(taskRecordRepository.insertRecord.mock.calls[0]![1]).not.toHaveProperty(
+      "correctiveAction",
+    );
   });
 
   it("writes the reading row for the occurrence's target and location", async () => {
@@ -240,11 +243,14 @@ describe("create", () => {
 
     const result = await taskRecordService.create(fakeDb(), SCOPE, {
       values: { temperature: 3 },
-      correctiveAction: "Moved fish to the walk-in",
+      correctiveNote: "Moved fish to the walk-in",
     });
 
     expect(result.result).toBe("fail");
-    expect(result.correctiveAction).toBe("Moved fish to the walk-in");
+    expect(result.corrective).toEqual({
+      answers: [],
+      note: "Moved fish to the walk-in",
+    });
   });
 
   it("requires a corrective action for a failing check", async () => {
@@ -271,7 +277,10 @@ describe("create", () => {
       taskRecordService.create(fakeDb(), SCOPE, {
         values: { temperature: 12 },
       }),
-    ).resolves.toMatchObject({ result: "fail", correctiveAction: null });
+    ).resolves.toMatchObject({
+      result: "fail",
+      corrective: { answers: [], note: null },
+    });
   });
 
   it("saves a failed check without one when the form turns it off", async () => {
@@ -283,7 +292,10 @@ describe("create", () => {
       taskRecordService.create(fakeDb(), SCOPE, {
         values: { temperature: 12 },
       }),
-    ).resolves.toMatchObject({ result: "fail", correctiveAction: null });
+    ).resolves.toMatchObject({
+      result: "fail",
+      corrective: { answers: [], note: null },
+    });
   });
 
   it("refuses a corrective action on a form that turns it off, before writing", async () => {
@@ -294,7 +306,7 @@ describe("create", () => {
     await expect(
       taskRecordService.create(fakeDb(), SCOPE, {
         values: { temperature: 12 },
-        correctiveAction: "Moved stock",
+        correctiveNote: "Moved stock",
       }),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(taskRecordRepository.insertRecord).not.toHaveBeenCalled();
@@ -333,6 +345,25 @@ describe("create", () => {
       "tx",
       RECORD_ID,
       [],
+    );
+  });
+
+
+  it("copies the occurrence's room onto the record", async () => {
+    taskRecordRepository.findOccurrenceForRecording.mockResolvedValue(
+      makeOccurrence({ targetAreaId: AREA_ID, targetAreaName: "Cold store" }),
+    );
+
+    await taskRecordService.create(fakeDb(), SCOPE, {
+      values: { temperature: 3 },
+    });
+
+    expect(taskRecordRepository.insertRecord).toHaveBeenCalledWith(
+      "tx",
+      expect.objectContaining({
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold store",
+      }),
     );
   });
 
@@ -406,32 +437,21 @@ describe("deviations", () => {
     const result = await taskRecordService.create(fakeDb(), SCOPE, {
       values: { temperature: 12 },
       correctiveAnswerIds: ["a_manager", "a_moved"],
-      correctiveAction: " Door was open ",
+      correctiveNote: " Door was open ",
     });
 
-    expect(result.correctiveAction).toBe(
-      "Moved product, Notified manager, Door was open",
-    );
     expect(result.corrective).toEqual({
-      answerIds: ["a_moved", "a_manager"],
+      answers: [
+        { id: "a_moved", label: "Moved product" },
+        { id: "a_manager", label: "Notified manager" },
+      ],
       note: "Door was open",
     });
     expect(taskRecordRepository.replaceDeviation).toHaveBeenCalledWith(
       "tx",
       RECORD_ID,
       {
-        row: {
-          taskRecordId: RECORD_ID,
-          locationId: LOCATION_ID,
-          taskTemplateId: TEMPLATE_ID,
-          formVersionId: VERSION_ID,
-          targetId: TARGET_ID,
-          entryDate: "2026-08-19",
-          failedFieldIds: ["temperature"],
-          note: "Door was open",
-          recordedAt: NOW,
-          recordedByUserId: USER_ID,
-        },
+        row: { taskRecordId: RECORD_ID, note: "Door was open" },
         answers: [
           { answerId: "a_moved", label: "Moved product", position: 0 },
           { answerId: "a_manager", label: "Notified manager", position: 1 },
@@ -486,7 +506,7 @@ describe("deviations", () => {
     [
       "a note when the form takes none",
       { allowNote: false },
-      { correctiveAnswerIds: ["a_moved"], correctiveAction: "Door was open" },
+      { correctiveAnswerIds: ["a_moved"], correctiveNote: "Door was open" },
     ],
     ["nothing when an answer is required", {}, {}],
   ])("rejects %s", async (_name, corrective, input) => {
@@ -549,7 +569,7 @@ describe("update", () => {
 
     const result = await taskRecordService.update(fakeDb(), WRITE_SCOPE, {
       values: { temperature: 9 },
-      correctiveAction: "Called the engineer",
+      correctiveNote: "Called the engineer",
     });
 
     expect(taskRecordRepository.updateRecordAnswers).toHaveBeenCalledWith(
@@ -557,7 +577,6 @@ describe("update", () => {
       RECORD_ID,
       expect.objectContaining({
         result: "fail",
-        correctiveAction: "Called the engineer",
         recordedAt: NOW,
         recordedByUserId: USER_ID,
       }),
@@ -685,7 +704,29 @@ describe("createOnDemand", () => {
     targetRepository.findActiveItem.mockResolvedValue({
       targetId: TARGET_ID,
       targetName: "Blast chiller",
+      targetAreaId: null,
+      targetAreaName: null,
     });
+  });
+
+  it("snapshots the room the item stands in", async () => {
+    formRepository.findActiveWithLatestVersion.mockResolvedValue(makeForm());
+    targetRepository.findActiveItem.mockResolvedValue({
+      targetId: TARGET_ID,
+      targetName: "Blast chiller",
+      targetAreaId: AREA_ID,
+      targetAreaName: "Cold store",
+    });
+
+    await taskRecordService.createOnDemand(fakeDb(), ON_DEMAND_SCOPE, input());
+
+    expect(taskRecordRepository.insertRecord).toHaveBeenCalledWith(
+      "tx",
+      expect.objectContaining({
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold store",
+      }),
+    );
   });
 
   it("stores a record with no task or occurrence, judged by the form's own limits", async () => {

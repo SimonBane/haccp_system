@@ -187,7 +187,7 @@ export const employeeRepository = {
   ) {
     const [updated] = await db
       .update(organizationMemberships)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(updates)
       .where(eq(organizationMemberships.id, membershipId))
       .returning();
 
@@ -202,7 +202,7 @@ export const employeeRepository = {
   ) {
     const [updated] = await db
       .update(organizationMemberships)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(updates)
       .where(
         and(
           eq(organizationMemberships.id, membershipId),
@@ -224,7 +224,7 @@ export const employeeRepository = {
   ) {
     const [updated] = await db
       .update(organizationMemberships)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(updates)
       .where(
         and(
           eq(organizationMemberships.id, membershipId),
@@ -241,7 +241,7 @@ export const employeeRepository = {
   async softDeleteById(db: DbClient, membershipId: string) {
     const [updated] = await db
       .update(organizationMemberships)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .set({ deletedAt: new Date() })
       .where(eq(organizationMemberships.id, membershipId))
       .returning();
 
@@ -255,7 +255,7 @@ export const employeeRepository = {
   ) {
     const [updated] = await db
       .update(organizationMemberships)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .set({ deletedAt: new Date() })
       .where(
         and(
           eq(organizationMemberships.id, membershipId),

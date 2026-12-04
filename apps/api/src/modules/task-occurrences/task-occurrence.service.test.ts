@@ -43,6 +43,8 @@ const ORG_ID = "00000000-0000-4000-8000-0000000000o1";
 const VERSION_ID = "00000000-0000-4000-8000-0000000000v1";
 const TARGET_A = "00000000-0000-4000-8000-0000000000a1";
 const TARGET_B = "00000000-0000-4000-8000-0000000000a2";
+const AREA_ID = "00000000-0000-4000-8000-0000000000r1";
+const NO_AREA = { targetAreaId: null, targetAreaName: null };
 
 const CLEANING: FormDefinition = {
   fields: [
@@ -83,6 +85,7 @@ function makeSource(
   return {
     id: TEMPLATE_ID,
     locationId: LOCATION_ID,
+    organizationId: ORG_ID,
     title: "Wipe counters",
     weekdays: ALL_WEEKDAYS,
     scheduledTimes: ["08:00"],
@@ -113,6 +116,8 @@ function makeExistingRow(
     formVersionId: VERSION_ID,
     targetId: null,
     targetName: null,
+    targetAreaId: null,
+    targetAreaName: null,
     resolvedLimits: {},
     createdAt: new Date("2020-01-01T00:00:00Z"),
     ...overrides,
@@ -653,10 +658,11 @@ describe("reconcileTemplateIds — targets and forms", () => {
       title: "Fridge round",
       definition: FRIDGE,
       targets: [
-        { targetId: TARGET_A, targetName: "Dairy fridge", limits: {} },
+        { targetId: TARGET_A, targetName: "Dairy fridge", ...NO_AREA, limits: {} },
         {
           targetId: TARGET_B,
           targetName: "Fish fridge",
+          ...NO_AREA,
           limits: { temperature: { min: 0, max: 2 } },
         },
       ],
@@ -754,6 +760,7 @@ describe("reconcileTemplateIds — targets and forms", () => {
           {
             targetId: TARGET_A,
             targetName: "Dairy fridge",
+            ...NO_AREA,
             limits: {},
           },
         ],
@@ -789,6 +796,7 @@ describe("reconcileTemplateIds — targets and forms", () => {
           {
             targetId: TARGET_A,
             targetName: "Dairy fridge",
+            ...NO_AREA,
             limits: { temperature: { min: 1, max: 4 } },
           },
         ],
@@ -840,6 +848,7 @@ describe("reconcileTemplateIds — targets and forms", () => {
           {
             targetId: TARGET_A,
             targetName: "Dairy fridge",
+            ...NO_AREA,
             limits: {},
           },
         ],
@@ -863,6 +872,115 @@ describe("reconcileTemplateIds — targets and forms", () => {
     expect(taskOccurrenceRepository.deleteByIds).toHaveBeenCalledWith(db, [
       "00000000-0000-4000-8000-0000000000x2",
     ]);
+  });
+});
+
+describe("reconcileTemplateIds — rooms", () => {
+  const roomSource = (areaName: string) =>
+    makeSource({
+      title: "Fridge round",
+      definition: FRIDGE,
+      weekdays: ["wednesday"],
+      targets: [
+        {
+          targetId: TARGET_A,
+          targetName: "Dairy fridge",
+          targetAreaId: AREA_ID,
+          targetAreaName: areaName,
+          limits: {},
+        },
+      ],
+    });
+
+  it("snapshots the room each target stands in", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    taskTemplateRepository.findActiveSourcesByIds.mockResolvedValue([
+      roomSource("Cold store"),
+    ]);
+
+    await taskOccurrenceService.reconcileTemplateIds(db, {
+      templateIds: [TEMPLATE_ID],
+      timeZone: TZ,
+    });
+
+    const inserted = taskOccurrenceRepository.insertMany.mock
+      .calls[0]![1] as { targetAreaId: string; targetAreaName: string }[];
+    expect(inserted.length).toBeGreaterThan(0);
+    for (const row of inserted) {
+      expect(row).toMatchObject({
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold store",
+      });
+    }
+  });
+
+  it("leaves an untargeted occurrence without a room", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    taskTemplateRepository.findActiveSourcesByIds.mockResolvedValue([
+      makeSource(),
+    ]);
+
+    await taskOccurrenceService.reconcileTemplateIds(db, {
+      templateIds: [TEMPLATE_ID],
+      timeZone: TZ,
+    });
+
+    const inserted = taskOccurrenceRepository.insertMany.mock
+      .calls[0]![1] as { targetAreaId: unknown; targetAreaName: unknown }[];
+    expect(inserted[0]).toMatchObject({
+      targetAreaId: null,
+      targetAreaName: null,
+    });
+  });
+
+  it("replaces an unrecorded occurrence whose room was renamed", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    taskTemplateRepository.findActiveSourcesByIds.mockResolvedValue([
+      roomSource("Cold room"),
+    ]);
+    taskOccurrenceRepository.findByTemplateIds.mockResolvedValue([
+      makeExistingRow({
+        title: "Fridge round",
+        targetId: TARGET_A,
+        targetName: "Dairy fridge",
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold store",
+        resolvedLimits: { temperature: { min: 0, max: 5 } },
+      }),
+    ]);
+
+    const summary = await taskOccurrenceService.reconcileTemplateIds(db, {
+      templateIds: [TEMPLATE_ID],
+      timeZone: TZ,
+    });
+
+    expect(summary.replaced).toBe(1);
+  });
+
+  it("replaces an unrecorded occurrence whose target moved to another room", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    taskTemplateRepository.findActiveSourcesByIds.mockResolvedValue([
+      roomSource("Cold store"),
+    ]);
+    taskOccurrenceRepository.findByTemplateIds.mockResolvedValue([
+      makeExistingRow({
+        title: "Fridge round",
+        targetId: TARGET_A,
+        targetName: "Dairy fridge",
+        resolvedLimits: { temperature: { min: 0, max: 5 } },
+      }),
+    ]);
+
+    const summary = await taskOccurrenceService.reconcileTemplateIds(db, {
+      templateIds: [TEMPLATE_ID],
+      timeZone: TZ,
+    });
+
+    expect(summary.replaced).toBe(1);
   });
 });
 

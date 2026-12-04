@@ -156,7 +156,7 @@ describe("buildTodayTaskItemFromOccurrence", () => {
             fails: false,
           },
         },
-        correctiveAction: null,
+        corrective: null,
       },
     });
 
@@ -166,6 +166,27 @@ describe("buildTodayTaskItemFromOccurrence", () => {
     expect(item.completedBy).toBeNull();
     expect(item.result).toBeNull();
     expect(item.values).toBeNull();
+  });
+
+  it("carries what was done about a failure for an active record only", () => {
+    const corrective = {
+      answers: [{ id: "a_moved", label: "Moved product" }],
+      note: null,
+    };
+    const answers = { result: "fail" as const, values: {}, corrective };
+    const recordedAt = new Date("2026-01-15T06:55:00Z");
+    const build = (voidedAt: Date | null) =>
+      buildTodayTaskItemFromOccurrence({
+        ...BASE,
+        now: new Date("2026-01-15T08:00:00Z"),
+        record: { recordedAt, voidedAt },
+        recordedBy: null,
+        answers,
+      });
+
+    expect(build(null).corrective).toEqual(corrective);
+    expect(build(recordedAt).corrective).toBeNull();
+    expect(build(null)).not.toHaveProperty("correctiveAction");
   });
 
   it("carries the answers for an active record", () => {
@@ -187,7 +208,7 @@ describe("buildTodayTaskItemFromOccurrence", () => {
             fails: false,
           },
         },
-        correctiveAction: null,
+        corrective: null,
       },
     });
 
@@ -277,7 +298,7 @@ describe("buildTodayEntryItem", () => {
         firstName: "Ann",
         lastName: "Lee",
       },
-      answers: { result: "pass", values: {}, correctiveAction: null },
+      answers: { result: "pass", values: {}, corrective: null },
     });
 
     expect(todayTaskItemSchema.parse(item)).toMatchObject({

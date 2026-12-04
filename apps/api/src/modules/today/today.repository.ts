@@ -1,4 +1,8 @@
-import type { RecordValues, ResolvedLimits } from "@haccp/shared";
+import type {
+  CorrectiveAnswer,
+  RecordValues,
+  ResolvedLimits,
+} from "@haccp/shared";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../../core/db/client.js";
 import { targets } from "../../core/db/schema/targets.js";
@@ -23,14 +27,17 @@ type TargetLabelRow = {
 type DeviationRow = {
   deviationId: string | null;
   correctiveNote: string | null;
-  correctiveAnswerIds: string[] | null;
+  correctiveAnswers: CorrectiveAnswer[] | null;
 };
 
 const deviationColumns = {
   deviationId: taskRecordDeviations.id,
   correctiveNote: taskRecordDeviations.note,
-  correctiveAnswerIds: sql<string[] | null>`(
-    select array_agg(${taskRecordDeviationAnswers.answerId} order by ${taskRecordDeviationAnswers.position})
+  correctiveAnswers: sql<CorrectiveAnswer[] | null>`(
+    select jsonb_agg(
+      jsonb_build_object('id', ${taskRecordDeviationAnswers.answerId}, 'label', ${taskRecordDeviationAnswers.label})
+      order by ${taskRecordDeviationAnswers.position}
+    )
     from ${taskRecordDeviationAnswers}
     where ${taskRecordDeviationAnswers.deviationId} = ${taskRecordDeviations.id}
   )`,
@@ -55,7 +62,6 @@ export type OccurrenceWithRecordRow = TargetLabelRow & {
   voidedAt: Date | null;
   result: string | null;
   values: RecordValues | null;
-  correctiveAction: string | null;
 } & DeviationRow;
 
 export type OnDemandEntryRow = TargetLabelRow & {
@@ -73,7 +79,6 @@ export type OnDemandEntryRow = TargetLabelRow & {
   recordedByLastName: string | null;
   result: string;
   values: RecordValues;
-  correctiveAction: string | null;
 } & DeviationRow;
 
 export const todayRepository = {
@@ -107,7 +112,6 @@ export const todayRepository = {
         voidedAt: taskRecords.voidedAt,
         result: taskRecords.result,
         values: taskRecords.values,
-        correctiveAction: taskRecords.correctiveAction,
         ...deviationColumns,
       })
       .from(taskOccurrences)
@@ -154,7 +158,6 @@ export const todayRepository = {
         recordedByLastName: users.lastName,
         result: taskRecords.result,
         values: taskRecords.values,
-        correctiveAction: taskRecords.correctiveAction,
         ...deviationColumns,
       })
       .from(taskRecords)

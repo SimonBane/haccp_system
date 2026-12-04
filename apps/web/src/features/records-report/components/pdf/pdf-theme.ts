@@ -1,0 +1,23 @@
+/** White rows; pale green only on column headers and area rows; red only for failures. */
+export const PDF_COLORS = {
+  fg: "#0a0a0a",
+  muted: "#6b6b6b",
+  border: "#d6e1da",
+  borderSoft: "#e9efeb",
+  rule: "#b1c3b8",
+  head: "#e0f7e9",
+  headFg: "#104f32",
+  primary: "#14764a",
+  sub: "#f1faf5",
+  subFg: "#104f32",
+  red: "#c10007",
+  redDark: "#8f0005",
+  redTint: "#fbdcdc",
+  amber: "#8a5a00",
+  amberTint: "#f5e2c0",
+  greyTint: "#ececec",
+  green: "#0d8a4f",
+  actionBorder: "#e3a9a9",
+  noteBorder: "#c9cdca",
+  white: "#ffffff",
+} as const;

@@ -1,5 +1,6 @@
 import type { ResolvedLimits } from "@haccp/shared";
 import {
+  check,
   date,
   foreignKey,
   index,
@@ -14,25 +15,25 @@ import { formVersions } from "./form-versions.js";
 import { locations } from "./locations.js";
 import { targets } from "./targets.js";
 import { taskTemplates } from "./task-templates.js";
+import { isTimeOfDay } from "./time-of-day.js";
 
 export const taskOccurrences = pgTable(
   "task_occurrences",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    locationId: uuid("location_id")
-      .notNull()
-      .references(() => locations.id, { onDelete: "restrict" }),
+    locationId: uuid("location_id").notNull(),
+    organizationId: uuid("organization_id").notNull(),
     taskTemplateId: uuid("task_template_id").notNull(),
     occurrenceDate: date("occurrence_date").notNull(),
     scheduledTime: text("scheduled_time").notNull(),
     availableAt: timestamp("available_at", { withTimezone: true }).notNull(),
     dueAt: timestamp("due_at", { withTimezone: true }),
     title: text("title").notNull(),
-    formVersionId: uuid("form_version_id")
-      .notNull()
-      .references(() => formVersions.id, { onDelete: "restrict" }),
+    formVersionId: uuid("form_version_id").notNull(),
     targetId: uuid("target_id"),
     targetName: text("target_name"),
+    targetAreaId: uuid("target_area_id"),
+    targetAreaName: text("target_area_name"),
     resolvedLimits: jsonb("resolved_limits")
       .$type<ResolvedLimits>()
       .notNull()
@@ -62,6 +63,16 @@ export const taskOccurrences = pgTable(
       table.id,
     ),
     foreignKey({
+      name: "task_occurrences_location_organization_fk",
+      columns: [table.locationId, table.organizationId],
+      foreignColumns: [locations.id, locations.organizationId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "task_occurrences_form_version_organization_fk",
+      columns: [table.formVersionId, table.organizationId],
+      foreignColumns: [formVersions.id, formVersions.organizationId],
+    }).onDelete("restrict"),
+    foreignKey({
       columns: [table.taskTemplateId, table.locationId],
       foreignColumns: [taskTemplates.id, taskTemplates.locationId],
     }).onDelete("restrict"),
@@ -70,6 +81,15 @@ export const taskOccurrences = pgTable(
       columns: [table.targetId, table.locationId],
       foreignColumns: [targets.id, targets.locationId],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "task_occurrences_target_area_location_fk",
+      columns: [table.targetAreaId, table.locationId],
+      foreignColumns: [targets.id, targets.locationId],
+    }).onDelete("restrict"),
+    check(
+      "task_occurrences_scheduled_time_valid",
+      isTimeOfDay(table.scheduledTime),
+    ),
   ],
 ).enableRLS();
 

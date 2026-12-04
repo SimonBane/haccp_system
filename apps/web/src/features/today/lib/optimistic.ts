@@ -52,17 +52,9 @@ function optimisticUser(currentUserId: string): TodayTaskItem["completedBy"] {
   return { id: currentUserId, firstName: "", lastName: "" };
 }
 
-type Judged = Pick<
-  TodayTaskItem,
-  "result" | "values" | "correctiveAction" | "corrective"
->;
+type Judged = Pick<TodayTaskItem, "result" | "values" | "corrective">;
 
-const UNJUDGED: Judged = {
-  result: null,
-  values: null,
-  correctiveAction: null,
-  corrective: null,
-};
+const UNJUDGED: Judged = { result: null, values: null, corrective: null };
 
 /** The server's own judgement, run locally; answers it would reject are left for it to report. */
 function judge(
@@ -83,17 +75,13 @@ function judge(
 
   const corrective = resolveCorrective(definition, {
     answerIds: input.correctiveAnswerIds ?? [],
-    note: input.correctiveAction ?? "",
+    note: input.correctiveNote ?? "",
   });
 
   return {
     result: evaluated.result,
     values: evaluated.values,
-    correctiveAction: corrective.text,
-    corrective: {
-      answerIds: corrective.answers.map((answer) => answer.id),
-      note: corrective.note,
-    },
+    corrective: { answers: corrective.answers, note: corrective.note },
   };
 }
 

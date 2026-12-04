@@ -1,33 +1,29 @@
-import type {
-  CorrectiveInput,
-  TaskRecordInput,
-  TodayTaskItem,
+import {
+  CORRECTIVE_ACTION_MAX_LENGTH,
+  type CorrectiveInput,
+  type TaskRecordInput,
+  type TodayTaskItem,
 } from "@haccp/shared";
 
-/** Headroom for the answers' labels inside the API's 1000-character field. */
-export const NOTES_MAX_LENGTH = 900;
+export const NOTES_MAX_LENGTH = CORRECTIVE_ACTION_MAX_LENGTH;
 
-/** A record saved before forms had their own answers only has the text, which returns as the note. */
 export function savedCorrective(
-  task: Pick<TodayTaskItem, "corrective" | "correctiveAction">,
+  task: Pick<TodayTaskItem, "corrective">,
 ): CorrectiveInput | null {
-  if (task.corrective) {
-    return {
-      answerIds: task.corrective.answerIds,
-      note: task.corrective.note ?? "",
-    };
-  }
-  return task.correctiveAction === null
-    ? null
-    : { answerIds: [], note: task.correctiveAction };
+  return task.corrective
+    ? {
+        answerIds: task.corrective.answers.map((answer) => answer.id),
+        note: task.corrective.note ?? "",
+      }
+    : null;
 }
 
 export function correctiveFields(
   corrective: CorrectiveInput | undefined,
-): Pick<TaskRecordInput, "correctiveAction" | "correctiveAnswerIds"> {
+): Pick<TaskRecordInput, "correctiveNote" | "correctiveAnswerIds"> {
   if (!corrective) return {};
   return {
-    correctiveAction: corrective.note.trim() || undefined,
+    correctiveNote: corrective.note.trim() || undefined,
     correctiveAnswerIds:
       corrective.answerIds.length > 0 ? [...corrective.answerIds] : undefined,
   };

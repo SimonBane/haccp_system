@@ -4,9 +4,16 @@ import {
   RECORDS_DEFAULT_SORT,
   RECORDS_PRINT_MAX_ROWS,
   RECORDS_REPORT_STATUS,
+  RECORD_RESULT,
   isValidTimeZone,
   validateRecordsDateRange,
   zonedDateString,
+  type RecordCorrective,
+  type RecordItem,
+  type RecordsFilterOptionsResponse,
+  type RecordsJournalsResponse,
+  type RecordsJournalSummary,
+  type RecordsJournalTarget,
   type RecordsListQuery,
   type RecordsListResponse,
   type RecordsReportQuery,
@@ -21,10 +28,12 @@ import {
 } from "../../core/errors/app-errors.js";
 import { toFormVersionSummaryMap } from "../forms/form.mapper.js";
 import { formRepository } from "../forms/form.repository.js";
-import { toRecordItem } from "./records.mapper.js";
+import { toCorrectivesByRecord, toRecordItem } from "./records.mapper.js";
 import {
   recordsRepository,
   type RecordRow,
+  type RecordsFilterOptionRow,
+  type RecordsJournalCountRow,
   type RecordsFilters,
   type RecordsScope,
 } from "./records.repository.js";
@@ -39,6 +48,21 @@ export type NormalizedRecordsQuery = {
   filters: RecordsFilters;
 };
 
+/** `exclude` is left out: only the report itself drops items, the journals dialog lists them all. */
+function toRecordsFilters(
+  query: RecordsListQuery | RecordsReportQuery,
+): RecordsFilters {
+  return {
+    category: query.category,
+    state: query.state,
+    result: query.result,
+    timing: query.timing,
+    form: query.form,
+    target: query.target,
+    recordedBy: query.recordedBy,
+  };
+}
+
 export function normalizeRecordsQuery(
   query: RecordsListQuery,
 ): NormalizedRecordsQuery {
@@ -50,9 +74,9 @@ export function normalizeRecordsQuery(
     sortBy: query.sortBy ?? RECORDS_DEFAULT_SORT.sortBy,
     sortOrder: query.sortOrder ?? RECORDS_DEFAULT_SORT.sortOrder,
     filters: {
-      category: query.category,
-      state: query.state,
-      result: query.result,
+      ...toRecordsFilters(query),
+      search: query.search,
+      outcome: query.outcome,
     },
   };
 }
@@ -79,11 +103,7 @@ export function normalizeRecordsReportQuery(
     sortBy: RECORDS_DEFAULT_SORT.sortBy,
     sortOrder: RECORDS_DEFAULT_SORT.sortOrder,
     offset: 0,
-    filters: {
-      category: query.category,
-      state: query.state,
-      result: query.result,
-    },
+    filters: { ...toRecordsFilters(query), exclude: query.exclude },
   };
 }
 
@@ -143,12 +163,107 @@ function assertCompleteReport(rows: RecordRow[], total: number): void {
   }
 }
 
+/** Only a failing record has a deviation, so the lookup is skipped for a page without one. */
+async function toRecordItems(
+  db: DbClient,
+  rows: RecordRow[],
+): Promise<RecordItem[]> {
+  const failingIds = rows.flatMap((row) =>
+    row.recordId !== null && row.recordResult === RECORD_RESULT.FAIL
+      ? [row.recordId]
+      : [],
+  );
+  const correctives =
+    failingIds.length === 0
+      ? new Map<string, RecordCorrective>()
+      : toCorrectivesByRecord(
+          await recordsRepository.findCorrectivesByRecordIds(db, failingIds),
+        );
+
+  return rows.map((row) =>
+    toRecordItem(
+      row,
+      row.recordId === null ? null : (correctives.get(row.recordId) ?? null),
+    ),
+  );
+}
+
 async function formVersionsFor(db: DbClient, rows: RecordRow[]) {
   return toFormVersionSummaryMap(
     await formRepository.findVersionSummariesByIds(db, [
       ...new Set(rows.map((row) => row.formVersionId)),
     ]),
   );
+}
+
+function compareJournalTargets(
+  a: RecordsJournalTarget,
+  b: RecordsJournalTarget,
+): number {
+  // An area sorts with its own components, ahead of them.
+  return (
+    (a.areaName ?? a.name).localeCompare(b.areaName ?? b.name) ||
+    Number(a.areaName !== null) - Number(b.areaName !== null) ||
+    a.name.localeCompare(b.name) ||
+    a.targetId.localeCompare(b.targetId)
+  );
+}
+
+/** Both branches can count the same form and item; summed here so each is offered once. */
+export function mergeJournalCounts(
+  counts: readonly RecordsJournalCountRow[],
+): RecordsJournalSummary[] {
+  const byForm = new Map<
+    string,
+    {
+      formId: string;
+      name: string;
+      total: number;
+      targets: Map<string, RecordsJournalTarget>;
+    }
+  >();
+
+  for (const count of counts) {
+    if (count.total <= 0) continue;
+
+    let form = byForm.get(count.formId);
+    if (!form) {
+      form = {
+        formId: count.formId,
+        name: count.formName,
+        total: 0,
+        targets: new Map(),
+      };
+      byForm.set(count.formId, form);
+    }
+    form.total += count.total;
+
+    if (count.targetId === null) continue;
+    const target = form.targets.get(count.targetId);
+    if (target) {
+      target.total += count.total;
+    } else {
+      form.targets.set(count.targetId, {
+        targetId: count.targetId,
+        name: count.targetName ?? "",
+        kind: count.targetKind as RecordsJournalTarget["kind"],
+        areaName: count.areaName,
+        total: count.total,
+      });
+    }
+  }
+
+  return [...byForm.values()]
+    .map((form) => ({
+      formId: form.formId,
+      name: form.name,
+      total: form.total,
+      targets: [...form.targets.values()].sort(compareJournalTargets),
+    }))
+    .sort(
+      (a, b) =>
+        a.name.localeCompare(b.name) || a.formId.localeCompare(b.formId),
+    );
 }
 
 export const recordsService = {
@@ -160,7 +275,7 @@ export const recordsService = {
     const scope = resolveScope(params, normalized);
 
     const [rows, total] = await Promise.all([
-      recordsRepository.findPage(db, {
+      recordsRepository.findLinePage(db, {
         ...scope,
         filters: normalized.filters,
         sortBy: normalized.sortBy,
@@ -168,16 +283,58 @@ export const recordsService = {
         limit: normalized.pageSize,
         offset: (normalized.page - 1) * normalized.pageSize,
       }),
-      recordsRepository.countPage(db, {
+      recordsRepository.countLines(db, {
         ...scope,
         filters: normalized.filters,
       }),
     ]);
 
+    const [items, formVersions] = await Promise.all([
+      toRecordItems(db, rows),
+      formVersionsFor(db, rows),
+    ]);
+
+    return { items, total, formVersions };
+  },
+
+  /** The checks the print dialog offers for a period, under the same filters as the grid. */
+  async listJournals(
+    db: Db,
+    params: RecordsRequestParams & { query: RecordsReportQuery },
+  ): Promise<RecordsJournalsResponse> {
+    const scope = resolveScope(params, params.query);
+    const counts = await recordsRepository.countByFormAndTarget(db, {
+      ...scope,
+      filters: toRecordsFilters(params.query),
+    });
+
+    return { items: mergeJournalCounts(counts) };
+  },
+
+  async getFilterOptions(
+    db: Db,
+    params: { locationId: string; organizationId: string },
+  ): Promise<RecordsFilterOptionsResponse> {
+    const [formRows, targetRows, people] = await Promise.all([
+      recordsRepository.findFormsUsedAtLocation(db, params),
+      recordsRepository.findTargetsOfLocation(db, params.locationId),
+      recordsRepository.findRecordersAtLocation(db, params.locationId),
+    ]);
+
+    const toOption = (row: RecordsFilterOptionRow) => ({
+      id: row.id,
+      name: row.name,
+      archived: row.archivedAt !== null,
+    });
+
     return {
-      items: rows.map(toRecordItem),
-      total,
-      formVersions: await formVersionsFor(db, rows),
+      forms: formRows.map(toOption),
+      targets: targetRows
+        .map(toOption)
+        .sort(
+          (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+        ),
+      people,
     };
   },
 
@@ -226,7 +383,7 @@ export const recordsService = {
           status: RECORDS_REPORT_STATUS.OK,
           generatedAt,
           total,
-          items: rows.map(toRecordItem),
+          items: await toRecordItems(tx, rows),
           formVersions: await formVersionsFor(tx, rows),
         };
       },

@@ -5,7 +5,13 @@ import {
   type TargetInput,
   type TargetResponse,
 } from "@haccp/shared";
-import { PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { SearchInput } from "@/components/ui/search-input";
 import { Spinner } from "@/components/ui/spinner";
-import { ScopeFilter } from "@/features/targets/components/scope-filter";
 import { SelectionActions } from "@/features/targets/components/selection-actions";
 import type { TargetActions } from "@/features/targets/components/target-actions-menu";
 import { TargetList } from "@/features/targets/components/target-list";
@@ -27,10 +32,11 @@ import { useTargetsMutations } from "@/features/targets/hooks/use-targets-mutati
 import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import { planContentsCopy } from "@/features/targets/lib/duplicate-contents";
 import {
+  anyAreaOpen,
   buildTargetRows,
+  expandableAreaIds,
   moveDestinations,
   planDeletion,
-  type TargetScope,
 } from "@/features/targets/lib/target-tree";
 import {
   TargetsForm,
@@ -60,7 +66,6 @@ export function TargetsManager({
   } = useTargetsQuery({ initialData: initialItems, initialLocationId });
   const { create, duplicate, update, remove } = useTargetsMutations();
 
-  const [scope, setScope] = useState<TargetScope>("all");
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -95,22 +100,20 @@ export function TargetsManager({
     }
     return counts;
   }, [items]);
-  const areaCount = items.filter(
-    (item) => item.kind === TARGET_KIND.AREA,
-  ).length;
-  const hasAreas = areaCount > 0;
-
-  // Without rooms there is nothing to filter by.
-  const activeScope: TargetScope = hasAreas ? scope : "all";
-
   const isOpen = useCallback(
     (areaId: string) => !collapsed.has(areaId),
     [collapsed],
   );
   const rows = useMemo(
-    () => buildTargetRows(items, { scope: activeScope, query, isOpen }),
-    [items, activeScope, query, isOpen],
+    () => buildTargetRows(items, { query, isOpen }),
+    [items, query, isOpen],
   );
+  const expandable = useMemo(() => expandableAreaIds(items), [items]);
+  const someAreaOpen = anyAreaOpen(rows, expandable, isOpen);
+  // Search already opens every match, so there is nothing to fold.
+  const showExpandToggle = expandable.size > 0 && !query.trim();
+  const toggleAllAreas = () =>
+    setCollapsed(someAreaOpen ? new Set(expandable) : new Set());
 
   const selectedIds = useMemo(
     () => new Set([...selected].filter((id) => itemsById.has(id))),
@@ -127,11 +130,6 @@ export function TargetsManager({
   );
   const deletableCount = deletion.waves.flat().length;
   const mobileSelecting = isMobile && selectedIds.size > 0;
-
-  const changeScope = (next: TargetScope) => {
-    setScope(next);
-    setSelected(new Set());
-  };
 
   const setAreaOpen = useCallback((areaId: string, open: boolean) => {
     setCollapsed((current) => {
@@ -401,8 +399,26 @@ export function TargetsManager({
               aria-label={t("searchPlaceholder")}
               className="h-(--control-h) w-full bg-card sm:w-[250px]"
             />
-            {hasAreas ? (
-              <ScopeFilter value={activeScope} onChange={changeScope} />
+            {showExpandToggle ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-9"
+                onClick={toggleAllAreas}
+              >
+                {someAreaOpen ? (
+                  <ChevronsDownUpIcon
+                    data-icon="inline-start"
+                    className="text-muted-foreground"
+                  />
+                ) : (
+                  <ChevronsUpDownIcon
+                    data-icon="inline-start"
+                    className="text-muted-foreground"
+                  />
+                )}
+                {t(someAreaOpen ? "collapseAll" : "expandAll")}
+              </Button>
             ) : null}
             {isMobile ? null : (
               <div className="ms-auto flex min-w-0 items-center gap-2">
@@ -432,9 +448,7 @@ export function TargetsManager({
                   ? rows.filter((row) => row.type === "item")
                   : rows
               }
-              itemsById={itemsById}
               childCounts={childCounts}
-              flat={activeScope === "equipment"}
               isMobile={isMobile}
               showCheckboxes={!isMobile || mobileSelecting}
               selected={selectedIds}

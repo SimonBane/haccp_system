@@ -7,6 +7,7 @@ import {
   correctiveSettings,
   evaluateAnswers,
   requiresCorrectiveAction,
+  correctiveText,
   resolveCorrective,
   resolveLimits,
 } from "./form-answers.js";
@@ -391,7 +392,6 @@ describe("resolveCorrective", () => {
     ).toEqual({
       answers: definition.corrective!.answers,
       note: "Door was open",
-      text: "Moved product, Notified manager, Door was open",
       issue: null,
     });
   });
@@ -400,7 +400,8 @@ describe("resolveCorrective", () => {
     const nothing = { answerIds: [], note: "  " };
 
     expect(resolveCorrective(definition, nothing)).toMatchObject({
-      text: null,
+      answers: [],
+      note: null,
       issue: "required",
     });
     expect(
@@ -413,7 +414,8 @@ describe("resolveCorrective", () => {
     const off: FormDefinition = { ...definition, correctiveAction: "off" };
 
     expect(resolveCorrective(off, { answerIds: [], note: " " })).toMatchObject({
-      text: null,
+      answers: [],
+      note: null,
       issue: null,
     });
     expect(
@@ -456,11 +458,30 @@ describe("resolveCorrective", () => {
 
     expect(
       resolveCorrective(legacy, { answerIds: [], note: "Moved stock" }),
-    ).toMatchObject({ text: "Moved stock", issue: null });
+    ).toMatchObject({ answers: [], note: "Moved stock", issue: null });
     expect(correctiveSettings(legacy)).toEqual({
       answers: [],
       multiple: true,
       allowNote: true,
     });
+  });
+});
+
+describe("correctiveText", () => {
+  const answers = [
+    { id: "a_moved", label: "Moved product" },
+    { id: "a_manager", label: "Notified manager" },
+  ];
+
+  it("reads the answers in order, then the note, as one line", () => {
+    expect(correctiveText({ answers, note: "Door was open" })).toBe(
+      "Moved product, Notified manager, Door was open",
+    );
+    expect(correctiveText({ answers: [], note: "Moved stock" })).toBe("Moved stock");
+  });
+
+  it("is null when nothing was recorded about the failure", () => {
+    expect(correctiveText({ answers: [], note: null })).toBeNull();
+    expect(correctiveText(null)).toBeNull();
   });
 });
