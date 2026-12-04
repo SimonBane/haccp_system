@@ -455,8 +455,8 @@ export const employeeService = {
       );
     }
 
-    // No-op if clerkUserId is null (draft/pre-invitation employees have none yet).
-    await membershipCache.invalidate(clerkOrgId, detail.user.clerkUserId);
+    // The membership may now point at a different (re-pointed) user.
+    await membershipCache.invalidate(clerkOrgId, next.user.clerkUserId);
 
     return buildEmployeeResponseFromDetail(detail, tenantLocations, {
       membership,

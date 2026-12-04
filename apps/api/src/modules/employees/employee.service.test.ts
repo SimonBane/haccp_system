@@ -11,6 +11,11 @@ const employeeRepository = vi.hoisted(() => ({
   findDetailById: vi.fn(),
   updateByIdAndOrganization: vi.fn(),
   replaceLocationAssignments: vi.fn(),
+  existsByOrganizationAndUser: vi.fn(),
+}));
+const userRepository = vi.hoisted(() => ({
+  findByEmail: vi.fn(),
+  deleteById: vi.fn(),
 }));
 const membershipCache = vi.hoisted(() => ({ invalidate: vi.fn() }));
 const changeActiveEmployeeRole = vi.hoisted(() => vi.fn());
@@ -21,6 +26,7 @@ const userService = vi.hoisted(() => ({
 const issueMembershipInvitation = vi.hoisted(() => vi.fn());
 
 vi.mock("./employee.repository.js", () => ({ employeeRepository }));
+vi.mock("../users/user.repository.js", () => ({ userRepository }));
 vi.mock("./membership-cache.js", () => ({ membershipCache }));
 vi.mock("./employee.role.js", () => ({ changeActiveEmployeeRole }));
 vi.mock("../users/user.service.js", () => ({ userService }));
@@ -498,6 +504,42 @@ describe("employeeService.updateProfile position", () => {
 
     expect(result.position).toBeNull();
     expect(userService.updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe("employeeService.updateProfile re-point", () => {
+  it("invalidates the cache of the user the membership now points at", async () => {
+    const existing = userRow({
+      id: ACTOR_USER_ID,
+      clerkUserId: "user_existing",
+      email: "ivan@shop.bg",
+    });
+    employeeRepository.findDetailById.mockResolvedValue(
+      detail({
+        membership: { status: MEMBERSHIP_STATUS.DRAFT },
+        user: { email: null, clerkUserId: null },
+      }),
+    );
+    userRepository.findByEmail.mockResolvedValue(existing);
+    employeeRepository.existsByOrganizationAndUser.mockResolvedValue(false);
+
+    await employeeService.updateProfile(
+      db,
+      ORGANIZATION_ID,
+      CLERK_ORG_ID,
+      ACTOR_USER_ID,
+      "en",
+      "00000000-0000-4000-8000-0000000000u9",
+      MEMBERSHIP_ID,
+      { email: "ivan@shop.bg" },
+      tenantLocations,
+    );
+
+    expect(userRepository.deleteById).toHaveBeenCalled();
+    expect(membershipCache.invalidate).toHaveBeenCalledWith(
+      CLERK_ORG_ID,
+      "user_existing",
+    );
   });
 });
 
