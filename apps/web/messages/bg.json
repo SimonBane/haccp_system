@@ -987,7 +987,7 @@
       "journals": "Дневници",
       "selectAll": "Избери всички",
       "clear": "Изчисти",
-      "allItems": "Цялото оборудване и зони",
+      "allItems": "Всичко",
       "itemsSelected": "Избрани {selected} от {total}",
       "scopeAll": "{count, plural, one {# елемент} other {Всички # елемента}}",
       "scopePartial": "{selected} от {total, plural, one {# елемент} other {# елемента}}",
