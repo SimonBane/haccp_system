@@ -1495,7 +1495,7 @@
   },
   "EmployeesPage": {
     "title": "Employees",
-    "description": "Manage organization members, invitations, and location access.",
+    "description": "Keep your staff list and choose who can use the app.",
     "emptyTitle": "No employees yet",
     "searchPlaceholder": "Search employees",
     "add": "Add employee",
@@ -1531,7 +1531,7 @@
     "revokeInvitation": "Revoke invitation",
     "openMenu": "Open menu",
     "status": {
-      "draft": "Draft",
+      "draft": "None",
       "invited": "Invited",
       "active": "Active"
     },
@@ -1541,13 +1541,13 @@
     },
     "columns": {
       "employee": "Employee",
-      "status": "Status",
+      "status": "App access",
       "role": "Role",
       "locations": "Locations"
     },
     "deleteDialog": {
       "title": "Delete employee",
-      "confirm": "Delete {email}? This cannot be undone.",
+      "confirm": "Delete {name}? This cannot be undone.",
       "fallback": "This will permanently delete the employee record.",
       "cancel": "Cancel",
       "confirmAction": "Delete"

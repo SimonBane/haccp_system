@@ -1,6 +1,13 @@
 import type { EmployeeResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { resolveEmployeeUpdatePlan, sameLocationIds } from "./utils";
+import {
+  displayName,
+  employeeSubtitle,
+  hasAppAccess,
+  initials,
+  resolveEmployeeUpdatePlan,
+  sameLocationIds,
+} from "./utils";
 
 const LOCATION_A = "00000000-0000-4000-8000-00000000loc1";
 const LOCATION_B = "00000000-0000-4000-8000-00000000loc2";
@@ -11,6 +18,7 @@ function employee(overrides: Partial<EmployeeResponse> = {}): EmployeeResponse {
     email: "emil@example.test",
     firstName: "Emil",
     lastName: "Employee",
+    position: null,
     role: "org:employee",
     status: "active",
     locationIds: [LOCATION_A],
@@ -33,9 +41,9 @@ function employee(overrides: Partial<EmployeeResponse> = {}): EmployeeResponse {
 
 describe("sameLocationIds", () => {
   it("is true for the same set regardless of order", () => {
-    expect(sameLocationIds([LOCATION_A, LOCATION_B], [LOCATION_B, LOCATION_A])).toBe(
-      true,
-    );
+    expect(
+      sameLocationIds([LOCATION_A, LOCATION_B], [LOCATION_B, LOCATION_A]),
+    ).toBe(true);
   });
 
   it("is false when lengths differ", () => {
@@ -118,5 +126,30 @@ describe("resolveEmployeeUpdatePlan", () => {
     });
 
     expect(plan).toBeNull();
+  });
+});
+
+describe("employee presentation helpers", () => {
+  it("subtitles with position and email, whichever exist", () => {
+    expect(
+      employeeSubtitle(employee({ position: "Месар", email: "i@shop.bg" })),
+    ).toBe("Месар · i@shop.bg");
+    expect(employeeSubtitle(employee({ position: null, email: null }))).toBe(
+      "",
+    );
+  });
+
+  it("names someone with no name or email as empty, and gives '?' initials", () => {
+    const nobody = employee({ firstName: "", lastName: "", email: null });
+    expect(displayName(nobody)).toBe("");
+    expect(initials(nobody)).toBe("?");
+  });
+
+  it("treats only draft as no app access", () => {
+    expect(
+      (["draft", "invited", "active"] as const).map((status) =>
+        hasAppAccess(employee({ status })),
+      ),
+    ).toEqual([false, true, true]);
   });
 });

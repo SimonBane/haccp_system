@@ -9,7 +9,13 @@ import { useTranslations } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { displayName, initials, statusVariant } from "./utils";
+import {
+  displayName,
+  employeeSubtitle,
+  hasAppAccess,
+  initials,
+  statusVariant,
+} from "./utils";
 
 export function EmployeeAvatar({
   employee,
@@ -57,7 +63,7 @@ export function EmployeeIdentity({
             size === "md" ? "text-sm" : "text-xs",
           )}
         >
-          {employee.email}
+          {employeeSubtitle(employee)}
         </div>
       </div>
     </div>
@@ -84,6 +90,10 @@ export function EmployeeRoleBadge({
   employee: EmployeeResponse;
 }) {
   const t = useTranslations("EmployeesPage");
+
+  if (!hasAppAccess(employee)) {
+    return <span className="text-sm text-muted-foreground">—</span>;
+  }
 
   return (
     <Badge variant="outline">

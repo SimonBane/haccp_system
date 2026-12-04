@@ -16,7 +16,15 @@ export type EmployeeInviteMetadataValues = {
 
 export function displayName(employee: EmployeeResponse): string {
   const parts = [employee.firstName, employee.lastName].filter(Boolean);
-  return parts.length > 0 ? parts.join(" ") : employee.email;
+  return parts.length > 0 ? parts.join(" ") : (employee.email ?? "");
+}
+
+export function employeeSubtitle(employee: EmployeeResponse): string {
+  return [employee.position, employee.email].filter(Boolean).join(" · ");
+}
+
+export function hasAppAccess(employee: EmployeeResponse): boolean {
+  return employee.status !== "draft";
 }
 
 export function initials(employee: EmployeeResponse): string {
@@ -53,7 +61,7 @@ export function hasInviteMetadataChanges(
   employee: EmployeeResponse,
   values: EmployeeInviteMetadataValues,
 ): boolean {
-  if (normalizeEmail(values.email) !== normalizeEmail(employee.email)) {
+  if (normalizeEmail(values.email) !== normalizeEmail(employee.email ?? "")) {
     return true;
   }
 
@@ -115,15 +123,18 @@ export function resolveEmployeeUpdatePlan(
   employee: EmployeeResponse,
   values: { email: string; firstName: string; lastName: string; role: string },
 ): EmployeeUpdatePlan {
-  const roleChanged = normalizeOrgRole(values.role) !== normalizeOrgRole(employee.role);
+  const roleChanged =
+    normalizeOrgRole(values.role) !== normalizeOrgRole(employee.role);
 
   if (employee.status === "active") {
-    return roleChanged ? { kind: "role", role: normalizeOrgRole(values.role) } : null;
+    return roleChanged
+      ? { kind: "role", role: normalizeOrgRole(values.role) }
+      : null;
   }
 
   const changed =
     roleChanged ||
-    normalizeEmail(values.email) !== normalizeEmail(employee.email) ||
+    normalizeEmail(values.email) !== normalizeEmail(employee.email ?? "") ||
     normalizeName(values.firstName) !== normalizeName(employee.firstName) ||
     normalizeName(values.lastName) !== normalizeName(employee.lastName);
 

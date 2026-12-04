@@ -20,6 +20,7 @@ import {
 import { useEmployeesMutations } from "@/features/employees/hooks/use-employees-mutations";
 import { useEmployeesQuery } from "@/features/employees/hooks/use-employees-query";
 import {
+  displayName,
   resolveEmployeeLocationIds,
   resolveEmployeeUpdatePlan,
   sameLocationIds,
@@ -249,7 +250,7 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
         title={t("deleteDialog.title")}
         description={
           deleteTarget
-            ? t("deleteDialog.confirm", { email: deleteTarget.email })
+            ? t("deleteDialog.confirm", { name: displayName(deleteTarget) })
             : t("deleteDialog.fallback")
         }
         cancelLabel={t("deleteDialog.cancel")}
