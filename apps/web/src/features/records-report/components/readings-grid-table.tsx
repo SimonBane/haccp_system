@@ -6,25 +6,15 @@ import type {
   GridCell,
   ReadingsGrid,
 } from "../lib/journal-document";
-import {
-  FailValue,
-  JournalTableFrame,
-  JournalTag,
-  UnansweredTag,
-  journalTable,
-} from "./journal-table";
+import { FailValue, JournalTableFrame, journalTable } from "./journal-table";
 
 function CellValue({ cell }: { cell: GridCell | null }) {
   const t = useTranslations("RecordsReportPage");
-  if (!cell) return null;
-  if (cell.text === "") {
-    return cell.missed || cell.open ? (
-      <UnansweredTag status={cell.missed ? "missed" : "open"} />
-    ) : null;
-  }
+  // A time nobody recorded stays blank, the way a paper journal leaves it.
+  if (!cell || cell.text === "") return null;
 
   return (
-    <span className="inline-flex flex-col items-end">
+    <span className="inline-flex flex-col items-end whitespace-nowrap">
       {cell.voided ? (
         <span className="text-muted-foreground line-through">{cell.text}</span>
       ) : cell.fails ? (
@@ -39,7 +29,8 @@ function CellValue({ cell }: { cell: GridCell | null }) {
   );
 }
 
-function Actions({
+/** What was done about a failure, under its row as in the PDF. */
+function RowNotes({
   actions,
   voidedTimes,
 }: {
@@ -47,30 +38,38 @@ function Actions({
   voidedTimes: string[];
 }) {
   const t = useTranslations("RecordsReportPage");
-  // The time only tells actions apart when a day had more than one deviation.
-  const timed = actions.length > 1;
 
   return (
     <div className="flex flex-col gap-1">
       {actions.map((action) => (
-        <p key={action.time} className="[overflow-wrap:anywhere]">
-          {timed ? (
-            <span className="font-medium tabular-nums">{`${action.time} `}</span>
-          ) : null}
+        <p
+          key={action.time}
+          className={cn(
+            journalTable.note,
+            "rounded-sm border border-l-2 border-destructive/25 border-l-destructive bg-white px-2 py-1 [overflow-wrap:anywhere]",
+          )}
+        >
+          <span className="font-semibold text-destructive">
+            {`${t("fields.correctiveAction")} (${action.time}): `}
+          </span>
           {action.text ?? (
-            <span className="font-medium text-destructive">
+            <span className="font-semibold text-destructive">
               {t("deviations.noAction")}
             </span>
           )}
         </p>
       ))}
-      {voidedTimes.length === 0 ? null : (
-        <div className="flex flex-wrap gap-1">
-          {voidedTimes.map((time) => (
-            <JournalTag key={time}>{t("journal.voidedAt", { time })}</JournalTag>
-          ))}
-        </div>
-      )}
+      {voidedTimes.map((time) => (
+        <p
+          key={time}
+          className={cn(
+            journalTable.note,
+            "rounded-sm border border-l-2 border-l-muted-foreground/40 bg-white px-2 py-1 text-muted-foreground",
+          )}
+        >
+          {t("journal.voidedAt", { time })}
+        </p>
+      ))}
     </div>
   );
 }
@@ -108,58 +107,78 @@ export function ReadingsGridTable({
             <th
               key={time}
               scope="col"
-              className={cn(journalTable.head, "w-16 text-right")}
+              className={cn(journalTable.head, "w-24 text-right")}
             >
               {time}
             </th>
           ))}
           <th scope="col" className={journalTable.head}>
-            {t("fields.correctiveAction")}
-          </th>
-          <th scope="col" className={cn(journalTable.head, "w-36")}>
             {t("columns.by")}
           </th>
         </tr>
       </thead>
-      <tbody>
-        {block.rows.map((row, index) => (
-          <tr
+      {block.rows.map((row, index) => {
+        const noted =
+          row.correctiveActions.length > 0 || row.voidedTimes.length > 0;
+        return (
+          <tbody
             key={row.date}
-            data-report-entry
+            data-report-record
             className={cn(
-              "last:[&>td]:border-b-0",
+              "last:[&>tr:last-child>td]:border-b-0",
               index % 2 === 1 && journalTable.shaded,
             )}
           >
-            <td className={cn(journalTable.cell, "font-semibold whitespace-nowrap")}>
-              {row.date}
-            </td>
-            {row.cells.map((cell, cellIndex) => (
+            <tr data-report-entry>
               <td
-                key={grid.times[cellIndex]}
-                className={cn(journalTable.cell, "text-right")}
+                className={cn(
+                  journalTable.cell,
+                  "font-semibold whitespace-nowrap",
+                  noted && "border-b-0",
+                )}
               >
-                <CellValue cell={cell} />
+                {row.date}
               </td>
-            ))}
-            <td className={cn(journalTable.cell, journalTable.note)}>
-              <Actions
-                actions={row.correctiveActions}
-                voidedTimes={row.voidedTimes}
-              />
-            </td>
-            <td
-              className={cn(
-                journalTable.cell,
-                journalTable.by,
-                "[overflow-wrap:anywhere]",
-              )}
-            >
-              {row.recordedBy.join(", ")}
-            </td>
-          </tr>
-        ))}
-      </tbody>
+              {row.cells.map((cell, cellIndex) => (
+                <td
+                  key={grid.times[cellIndex]}
+                  className={cn(
+                    journalTable.cell,
+                    "text-right",
+                    noted && "border-b-0",
+                  )}
+                >
+                  <CellValue cell={cell} />
+                </td>
+              ))}
+              <td
+                className={cn(
+                  journalTable.cell,
+                  journalTable.by,
+                  "[overflow-wrap:anywhere]",
+                  noted && "border-b-0",
+                )}
+              >
+                {row.recordedBy.join(", ")}
+              </td>
+            </tr>
+            {noted ? (
+              <tr>
+                <td className={cn(journalTable.cell, "pt-0")} />
+                <td
+                  colSpan={grid.times.length + 1}
+                  className={cn(journalTable.cell, "pt-0 pb-2.5")}
+                >
+                  <RowNotes
+                    actions={row.correctiveActions}
+                    voidedTimes={row.voidedTimes}
+                  />
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        );
+      })}
     </JournalTableFrame>
   );
 }
