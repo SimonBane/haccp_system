@@ -44,6 +44,7 @@ export function EmployeeIdentity({
   size?: "sm" | "md";
 }) {
   const name = displayName(employee);
+  const subtitle = employeeSubtitle(employee);
 
   return (
     <div className="flex items-center gap-3">
@@ -57,14 +58,16 @@ export function EmployeeIdentity({
         >
           {name}
         </div>
-        <div
-          className={cn(
-            "truncate text-muted-foreground",
-            size === "md" ? "text-sm" : "text-xs",
-          )}
-        >
-          {employeeSubtitle(employee)}
-        </div>
+        {subtitle ? (
+          <div
+            className={cn(
+              "truncate text-muted-foreground",
+              size === "md" ? "text-sm" : "text-xs",
+            )}
+          >
+            {subtitle}
+          </div>
+        ) : null}
       </div>
     </div>
   );
