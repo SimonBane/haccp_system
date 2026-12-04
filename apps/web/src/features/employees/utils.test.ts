@@ -7,6 +7,7 @@ import {
   hasAppAccess,
   initials,
   resolveEmployeeSavePlan,
+  resolveEmployeeSaveSteps,
   sameLocationIds,
 } from "./utils";
 
@@ -201,6 +202,47 @@ describe("resolveEmployeeSavePlan", () => {
         values({ ...sameAs(e), giveAccess: true, position: "Месар" }),
       ).profile,
     ).toEqual({ position: "Месар" });
+  });
+});
+
+describe("resolveEmployeeSaveSteps", () => {
+  it("runs profile, role, invite, then locations", () => {
+    expect(
+      resolveEmployeeSaveSteps(
+        {
+          profile: { position: "Месар" },
+          role: ORG_ROLE.ADMIN,
+          invite: { email: "i@shop.bg", role: ORG_ROLE.ADMIN },
+        },
+        true,
+      ),
+    ).toEqual(["profile", "role", "invite", "locations"]);
+  });
+
+  it("saves locations after the invite when a draft becomes an admin", () => {
+    const draft = employee({ status: "draft", email: null });
+    const plan = resolveEmployeeSavePlan(draft, {
+      firstName: draft.firstName,
+      lastName: draft.lastName,
+      position: "",
+      locationIds: [],
+      giveAccess: true,
+      email: "i@shop.bg",
+      role: ORG_ROLE.ADMIN,
+    });
+    expect(resolveEmployeeSaveSteps(plan, true)).toEqual([
+      "invite",
+      "locations",
+    ]);
+  });
+
+  it("plans nothing when nothing changed", () => {
+    expect(
+      resolveEmployeeSaveSteps(
+        { profile: null, role: null, invite: null },
+        false,
+      ),
+    ).toEqual([]);
   });
 });
 

@@ -170,3 +170,18 @@ export function resolveEmployeeSavePlan(
 function hasKeys(input: object): boolean {
   return Object.keys(input).length > 0;
 }
+
+export type EmployeeSaveStep = "profile" | "role" | "invite" | "locations";
+
+// Invite precedes locations: it changes a draft's stored role, which the locations endpoint validates against.
+export function resolveEmployeeSaveSteps(
+  plan: EmployeeSavePlan,
+  locationsChanged: boolean,
+): EmployeeSaveStep[] {
+  const steps: EmployeeSaveStep[] = [];
+  if (plan.profile) steps.push("profile");
+  if (plan.role) steps.push("role");
+  if (plan.invite) steps.push("invite");
+  if (locationsChanged) steps.push("locations");
+  return steps;
+}

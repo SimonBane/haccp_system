@@ -23,6 +23,7 @@ import {
   displayName,
   resolveEmployeeLocationIds,
   resolveEmployeeSavePlan,
+  resolveEmployeeSaveSteps,
   sameLocationIds,
 } from "@/features/employees/utils";
 import { useTenant } from "@/features/tenant/tenant-provider";
@@ -132,41 +133,34 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
             editingEmployee.locationIds,
           );
 
-          if (
-            !plan.profile &&
-            !plan.role &&
-            !plan.invite &&
-            !locationsChanged
-          ) {
+          const steps = resolveEmployeeSaveSteps(plan, locationsChanged);
+
+          if (steps.length === 0) {
             return true;
           }
 
-          if (plan.profile) {
-            await updateProfile.mutateAsync({
-              id: editingEmployee.id,
-              input: plan.profile,
-            });
-          }
-
-          if (plan.role) {
-            await updateRole.mutateAsync({
-              id: editingEmployee.id,
-              input: { role: plan.role },
-            });
-          }
-
-          if (locationsChanged) {
-            await updateLocations.mutateAsync({
-              id: editingEmployee.id,
-              input: { locationIds },
-            });
-          }
-
-          if (plan.invite) {
-            await invite.mutateAsync({
-              id: editingEmployee.id,
-              input: plan.invite,
-            });
+          for (const step of steps) {
+            if (step === "profile" && plan.profile) {
+              await updateProfile.mutateAsync({
+                id: editingEmployee.id,
+                input: plan.profile,
+              });
+            } else if (step === "role" && plan.role) {
+              await updateRole.mutateAsync({
+                id: editingEmployee.id,
+                input: { role: plan.role },
+              });
+            } else if (step === "invite" && plan.invite) {
+              await invite.mutateAsync({
+                id: editingEmployee.id,
+                input: plan.invite,
+              });
+            } else if (step === "locations") {
+              await updateLocations.mutateAsync({
+                id: editingEmployee.id,
+                input: { locationIds },
+              });
+            }
           }
 
           // The API reissues an invitation only when these change.
