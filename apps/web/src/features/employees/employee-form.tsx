@@ -5,16 +5,14 @@ import {
   requiresLocationAssignments,
   type EmployeeResponse,
   type LocationResponse,
-  needsLocationSelection,
 } from "@haccp/shared";
 import { useAuth } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 import { SaveIcon, SendIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useFormState, useWatch } from "react-hook-form";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -44,8 +42,11 @@ import {
 } from "@/components/ui/tooltip";
 import { LocationMultiSelect } from "@/features/employees/location-multi-select";
 import {
+  buildEmployeeFormSchema,
   hasInviteMetadataChanges,
   resolveEmployeeLocationIds,
+  type EmployeeFormInput,
+  type EmployeeFormValues,
 } from "@/features/employees/utils";
 import { useTenant } from "@/features/tenant/tenant-provider";
 
@@ -56,28 +57,6 @@ type EmployeeFormProps = {
   locations: LocationResponse[];
   initialGiveAccess?: boolean;
   onSave: (values: EmployeeFormValues) => Promise<boolean>;
-};
-
-type EmployeeRole = typeof ORG_ROLE.ADMIN | typeof ORG_ROLE.EMPLOYEE;
-
-export type EmployeeFormInput = {
-  firstName: string;
-  lastName: string;
-  position: string;
-  locationIds: string[];
-  giveAccess: boolean;
-  email: string;
-  role: EmployeeRole | "";
-};
-
-export type EmployeeFormValues = {
-  firstName: string;
-  lastName: string;
-  position: string;
-  locationIds: string[];
-  giveAccess: boolean;
-  email: string;
-  role: EmployeeRole;
 };
 
 const EMPLOYEE_FORM_ID = "employee-form";
@@ -107,8 +86,6 @@ export function EmployeeForm({
   const startsWithAccess = hasAccessSwitch
     ? (initialGiveAccess ?? false)
     : true;
-  // Do not autofocus: an active member's email is disabled, so the keyboard would cover a dead field.
-  const emailRef = useRef<HTMLInputElement | null>(null);
   const isEditingSelf =
     Boolean(employee?.user.clerkUserId) &&
     employee?.user.clerkUserId === clerkUserId;
@@ -129,78 +106,7 @@ export function EmployeeForm({
   );
 
   const employeeFormSchema = useMemo(
-    () =>
-      z
-        .object({
-          firstName: z
-            .string()
-            .trim()
-            .min(1, t("validation.firstNameRequired"))
-            .max(100),
-          lastName: z
-            .string()
-            .trim()
-            .min(1, t("validation.lastNameRequired"))
-            .max(100),
-          position: z.string().trim().max(100),
-          locationIds: z.array(z.uuid()),
-          giveAccess: z.boolean(),
-          email: z.string().trim().max(256),
-          role: z.enum(["", ORG_ROLE.ADMIN, ORG_ROLE.EMPLOYEE] as const),
-        })
-        .check((ctx) => {
-          const { giveAccess, email, role } = ctx.value;
-
-          if (giveAccess) {
-            if (email === "") {
-              ctx.issues.push({
-                code: "custom",
-                path: ["email"],
-                message: t("validation.emailRequired"),
-                input: email,
-              });
-            } else if (!z.email().safeParse(email).success) {
-              ctx.issues.push({
-                code: "custom",
-                path: ["email"],
-                message: t("validation.emailInvalid"),
-                input: email,
-              });
-            }
-
-            if (role === "") {
-              ctx.issues.push({
-                code: "custom",
-                path: ["role"],
-                message: t("validation.roleRequired"),
-                input: role,
-              });
-            }
-          }
-
-          // Same predicate as the API; waived for single-location orgs (assignment filled in on submit).
-          if (
-            needsLocationSelection({
-              locationIds: ctx.value.locationIds,
-              role: giveAccess ? role : ORG_ROLE.EMPLOYEE,
-              multipleLocationsEnabled,
-            })
-          ) {
-            ctx.issues.push({
-              code: "custom",
-              path: ["locationIds"],
-              message: t("validation.locationsRequired"),
-              input: ctx.value.locationIds,
-            });
-          }
-        })
-        .transform((value): EmployeeFormValues => ({
-          ...value,
-          role:
-            value.giveAccess && value.role !== ""
-              ? value.role
-              : ORG_ROLE.EMPLOYEE,
-        })),
+    () => buildEmployeeFormSchema(t, multipleLocationsEnabled),
     [multipleLocationsEnabled, t],
   );
 
@@ -532,10 +438,6 @@ export function EmployeeForm({
                       </FieldLabel>
                       <Input
                         {...field}
-                        ref={(node) => {
-                          field.ref(node);
-                          emailRef.current = node;
-                        }}
                         id="employee-email"
                         type="email"
                         inputMode="email"

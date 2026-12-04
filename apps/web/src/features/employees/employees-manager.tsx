@@ -13,14 +13,12 @@ import {
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { EmployeesData } from "@/features/employees/data-table/data";
-import {
-  EmployeeForm,
-  type EmployeeFormValues,
-} from "@/features/employees/employee-form";
+import { EmployeeForm } from "@/features/employees/employee-form";
 import { useEmployeesMutations } from "@/features/employees/hooks/use-employees-mutations";
 import { useEmployeesQuery } from "@/features/employees/hooks/use-employees-query";
 import {
   displayName,
+  type EmployeeFormValues,
   resolveEmployeeLocationIds,
   resolveEmployeeSavePlan,
   resolveEmployeeSaveSteps,

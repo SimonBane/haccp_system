@@ -1,8 +1,9 @@
 import { ORG_ROLE, type EmployeeResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import type { EmployeeFormValues } from "./employee-form";
 import {
+  buildEmployeeFormSchema,
   displayName,
+  type EmployeeFormValues,
   employeeSubtitle,
   hasAppAccess,
   initials,
@@ -268,5 +269,80 @@ describe("employee presentation helpers", () => {
         hasAppAccess(employee({ status })),
       ),
     ).toEqual([false, true, true]);
+  });
+});
+
+describe("buildEmployeeFormSchema", () => {
+  const base = {
+    firstName: "Иван",
+    lastName: "Петров",
+    position: "",
+    locationIds: [] as string[],
+    giveAccess: false,
+    email: "",
+    role: "" as const,
+  };
+
+  const parse = (
+    over: Partial<Record<keyof typeof base, unknown>> = {},
+    multipleLocationsEnabled = true,
+  ) =>
+    buildEmployeeFormSchema((key) => key, multipleLocationsEnabled).safeParse({
+      ...base,
+      ...over,
+    });
+
+  const issues = (result: ReturnType<typeof parse>) =>
+    result.success
+      ? []
+      : result.error.issues.map((issue) => [issue.path[0], issue.message]);
+
+  it("needs no email or role without access, and forces the employee role", () => {
+    const result = parse({
+      role: ORG_ROLE.ADMIN,
+      locationIds: ["7d4f8a52-3c1b-4e2a-9f6d-2b8c1e0a5f31"],
+    });
+
+    expect(result.success && result.data.role).toBe(ORG_ROLE.EMPLOYEE);
+  });
+
+  it("requires an email when access is switched on", () => {
+    expect(issues(parse({ giveAccess: true, role: ORG_ROLE.ADMIN }))).toEqual([
+      ["email", "validation.emailRequired"],
+    ]);
+  });
+
+  it("rejects an invalid email when access is switched on", () => {
+    expect(
+      issues(
+        parse({
+          giveAccess: true,
+          email: "not-an-email",
+          role: ORG_ROLE.ADMIN,
+        }),
+      ),
+    ).toEqual([["email", "validation.emailInvalid"]]);
+  });
+
+  it("requires locations for an employee with access when several locations are enabled", () => {
+    expect(
+      issues(
+        parse({
+          giveAccess: true,
+          email: "i@shop.bg",
+          role: ORG_ROLE.EMPLOYEE,
+        }),
+      ),
+    ).toEqual([["locationIds", "validation.locationsRequired"]]);
+  });
+
+  it("needs no locations for an admin with access", () => {
+    const result = parse({
+      giveAccess: true,
+      email: "i@shop.bg",
+      role: ORG_ROLE.ADMIN,
+    });
+
+    expect(result.success && result.data.role).toBe(ORG_ROLE.ADMIN);
   });
 });

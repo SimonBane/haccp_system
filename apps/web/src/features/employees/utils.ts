@@ -1,6 +1,8 @@
 import {
+  needsLocationSelection,
   normalizeEmail,
   normalizeOrgRole,
+  ORG_ROLE,
   requiresLocationAssignments,
   type EmployeeResponse,
   type InviteEmployeeInput,
@@ -8,7 +10,112 @@ import {
   type UpdateEmployeeProfileInput,
   normalizeName,
 } from "@haccp/shared";
-import type { EmployeeFormValues } from "@/features/employees/employee-form";
+import { z } from "zod";
+
+type EmployeeRole = typeof ORG_ROLE.ADMIN | typeof ORG_ROLE.EMPLOYEE;
+
+export type EmployeeFormInput = {
+  firstName: string;
+  lastName: string;
+  position: string;
+  locationIds: string[];
+  giveAccess: boolean;
+  email: string;
+  role: EmployeeRole | "";
+};
+
+export type EmployeeFormValues = {
+  firstName: string;
+  lastName: string;
+  position: string;
+  locationIds: string[];
+  giveAccess: boolean;
+  email: string;
+  role: EmployeeRole;
+};
+
+export type EmployeeFormMessage =
+  | "validation.firstNameRequired"
+  | "validation.lastNameRequired"
+  | "validation.emailRequired"
+  | "validation.emailInvalid"
+  | "validation.roleRequired"
+  | "validation.locationsRequired";
+
+export function buildEmployeeFormSchema(
+  t: (key: EmployeeFormMessage) => string,
+  multipleLocationsEnabled: boolean,
+) {
+  return z
+    .object({
+      firstName: z
+        .string()
+        .trim()
+        .min(1, t("validation.firstNameRequired"))
+        .max(100),
+      lastName: z
+        .string()
+        .trim()
+        .min(1, t("validation.lastNameRequired"))
+        .max(100),
+      position: z.string().trim().max(100),
+      locationIds: z.array(z.uuid()),
+      giveAccess: z.boolean(),
+      email: z.string().trim().max(256),
+      role: z.enum(["", ORG_ROLE.ADMIN, ORG_ROLE.EMPLOYEE] as const),
+    })
+    .check((ctx) => {
+      const { giveAccess, email, role } = ctx.value;
+
+      if (giveAccess) {
+        if (email === "") {
+          ctx.issues.push({
+            code: "custom",
+            path: ["email"],
+            message: t("validation.emailRequired"),
+            input: email,
+          });
+        } else if (!z.email().safeParse(email).success) {
+          ctx.issues.push({
+            code: "custom",
+            path: ["email"],
+            message: t("validation.emailInvalid"),
+            input: email,
+          });
+        }
+
+        if (role === "") {
+          ctx.issues.push({
+            code: "custom",
+            path: ["role"],
+            message: t("validation.roleRequired"),
+            input: role,
+          });
+        }
+      }
+
+      // Same predicate as the API; waived for single-location orgs (assignment filled in on submit).
+      if (
+        needsLocationSelection({
+          locationIds: ctx.value.locationIds,
+          role: giveAccess ? role : ORG_ROLE.EMPLOYEE,
+          multipleLocationsEnabled,
+        })
+      ) {
+        ctx.issues.push({
+          code: "custom",
+          path: ["locationIds"],
+          message: t("validation.locationsRequired"),
+          input: ctx.value.locationIds,
+        });
+      }
+    })
+    .transform((value): EmployeeFormValues => ({
+      ...value,
+      role:
+        value.giveAccess && value.role !== "" ? value.role : ORG_ROLE.EMPLOYEE,
+    }));
+}
 
 export type EmployeeInviteMetadataValues = {
   email: string;
