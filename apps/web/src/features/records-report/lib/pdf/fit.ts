@@ -129,6 +129,9 @@ export function cellWeight(cell: NonNullable<PdfCell>, column: PdfColumn): PdfFo
   return cell.tone === "done" ? 600 : 400;
 }
 
+/** A norm prints under its column title, so it names itself instead of borrowing the date column. */
+export const labelledNorm = (label: string, norm: string) => `${label} ${norm}`;
+
 const rowsOf = (table: PdfTable): PdfRow[] =>
   table.sections.flatMap((section) =>
     section.items.filter((item): item is PdfRow => item.kind === "row"),
@@ -158,7 +161,9 @@ export function spillOversized(table: PdfTable, size: TypeSize): PdfTable {
   const spillSection = (section: PdfSection): PdfSection => {
     const moved: string[] = section.normNote ? [section.normNote] : [];
     const norms = section.norms?.map((norm, c) => {
-      if (!norm || !tooLong(norm, m.head, 600, NORM_SPILL_LINES)) return norm;
+      if (!norm || !tooLong(labelledNorm(table.normLabel, norm), m.head, 600, NORM_SPILL_LINES)) {
+        return norm;
+      }
       moved.push(`${table.columns[c]!.header}: ${norm}`);
       return null;
     });
@@ -214,8 +219,9 @@ export function fitColumns(table: PdfTable, avail: number, m: Metrics): number[]
       cellMin = Math.max(cellMin, longestToken(cell.text, m.size, weight) + extra, sub);
     }
     for (const section of table.sections) {
-      const norm = section.norms?.[c];
-      if (!norm) continue;
+      const raw = section.norms?.[c];
+      if (!raw) continue;
+      const norm = labelledNorm(table.normLabel, raw);
       cellIdeal = Math.max(cellIdeal, measureText(norm, m.head, 600));
       cellMin = Math.max(cellMin, longestToken(norm, m.head, 600));
     }
@@ -353,7 +359,9 @@ export function layoutTable(
 
   const sections = table.sections.map((section): LaidSection => {
     const normLines = section.norms?.some(Boolean)
-      ? section.norms.map((norm, c) => (norm ? wrapText(norm, inner(c), m.head, 600) : []))
+      ? section.norms.map((norm, c) =>
+          norm ? wrapText(labelledNorm(table.normLabel, norm), inner(c), m.head, 600) : [],
+        )
       : null;
     const normH = normLines
       ? Math.max(...normLines.map((lines) => lines.length)) * m.headLineH + 5

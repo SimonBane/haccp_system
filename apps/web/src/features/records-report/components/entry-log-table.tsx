@@ -95,26 +95,24 @@ export function EntryLogTable({
         </tr>
         {hasNorms ? (
           <tr>
-            <th
-              scope="row"
-              colSpan={2}
-              className={cn(journalTable.norm, "font-medium")}
-            >
-              {t("journal.norm")}
-            </th>
+            <td colSpan={2} className={journalTable.norm} />
             {group.norms.map((norm, index) => (
-              <th
+              <td
                 key={columns[index]!.fieldId}
                 className={cn(
                   journalTable.norm,
                   columns[index]!.numeric && "text-right",
                 )}
               >
-                {norm}
-              </th>
+                {norm === null ? null : (
+                  <>
+                    <span className="font-normal">{t("journal.norm")}</span>{" "}
+                    {norm}
+                  </>
+                )}
+              </td>
             ))}
-            <th className={journalTable.norm} />
-            <th className={journalTable.norm} />
+            <td colSpan={2} className={journalTable.norm} />
           </tr>
         ) : null}
       </thead>

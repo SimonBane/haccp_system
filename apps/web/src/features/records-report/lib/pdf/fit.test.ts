@@ -103,6 +103,24 @@ describe("layoutTable", () => {
     ]);
   });
 
+  it("labels each norm under its own column title, leaving the date column empty", () => {
+    const layout = layoutTable(
+      journalTable(logDocument({ fields: 4, days: 1, rowsPerDay: 1 }), TEST_LABELS),
+      "landscape",
+      8.5,
+    )!;
+    const normLines = layout.sections[0]!.normLines!;
+    expect(normLines[0]).toEqual([]);
+    expect(normLines[5]!.join(" ")).toBe(`${TEST_LABELS.norm} ≤ 4 °C`);
+    normLines.forEach((lines, c) => {
+      for (const line of lines) {
+        expect(measureText(line, layout.m.head, 600)).toBeLessThanOrEqual(
+          layout.widths[c]! - 2 * layout.m.padX,
+        );
+      }
+    });
+  });
+
   it("moves an over-long norm to a note opening the section", () => {
     const table: PdfTable = journalTable(
       logDocument({ fields: 4, days: 1, rowsPerDay: 1 }),

@@ -118,6 +118,45 @@ function Line({
   );
 }
 
+/** The norm's value in the accent colour, its label as quiet as the column title. */
+function NormLine({
+  line,
+  label,
+  size,
+  lineH,
+  right,
+}: {
+  line: string;
+  label: string | null;
+  size: number;
+  lineH: number;
+  right: boolean;
+}) {
+  const labelled = label !== null && line.startsWith(label);
+  return (
+    <Text
+      style={{
+        height: lineH,
+        paddingTop: (lineH - size * TEXT_LINE_HEIGHT) / 2,
+        lineHeight: TEXT_LINE_HEIGHT,
+        fontSize: size,
+        textAlign: right ? "right" : "left",
+        fontWeight: 600,
+        color: C.primary,
+      }}
+    >
+      {labelled ? (
+        <>
+          <Text style={{ fontWeight: 400, color: C.headFg }}>{label}</Text>
+          {line.slice(label.length)}
+        </>
+      ) : (
+        line
+      )}
+    </Text>
+  );
+}
+
 export function Cell({
   cell,
   m,
@@ -388,20 +427,16 @@ export function TableFragment({
           <View style={{ flexDirection: "row", position: "absolute", bottom: 4, left: 0 }}>
             {section.normLines.map((lines, c) => (
               <View key={c} style={{ width: widths[c], paddingHorizontal: m.padX }}>
-                {c === 0 ? (
-                  <Line text={labels.norm} size={m.head} lineH={m.headLineH} style={{ color: C.headFg }} />
-                ) : (
-                  lines.map((line, index) => (
-                    <Line
-                      key={index}
-                      text={line}
-                      size={m.head}
-                      lineH={m.headLineH}
-                      right={right(c)}
-                      style={{ fontWeight: 600, color: C.primary }}
-                    />
-                  ))
-                )}
+                {lines.map((line, index) => (
+                  <NormLine
+                    key={index}
+                    line={line}
+                    label={index === 0 ? labels.norm : null}
+                    size={m.head}
+                    lineH={m.headLineH}
+                    right={right(c)}
+                  />
+                ))}
               </View>
             ))}
           </View>
