@@ -309,7 +309,7 @@ function DesktopPrintDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[40rem] max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[57.5rem]"
+        className="flex h-[48rem] max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[72rem]"
       >
         <div className="flex items-start justify-between gap-4 pt-5 pr-5 pb-4 pl-6">
           <div className="flex flex-col gap-1.5">
