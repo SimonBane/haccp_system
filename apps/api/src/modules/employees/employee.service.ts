@@ -198,6 +198,10 @@ export const employeeService = {
     let membership = draft;
 
     if (input.inviteNow) {
+      if (!user.email) {
+        throw emailRequiredError();
+      }
+
       membership = await issueMembershipInvitation(
         db,
         organizationId,
@@ -206,7 +210,7 @@ export const employeeService = {
           locale: orgLocale,
           clerkOrgId,
           inviterUserId,
-          email: user.email as string,
+          email: user.email,
           role: draft.role,
           firstName: user.firstName,
           lastName: user.lastName,
@@ -538,6 +542,10 @@ export const employeeService = {
       });
     }
 
+    if (!next.user.email) {
+      throw emailRequiredError();
+    }
+
     // A failure here leaves the saved email and role in place; a retry can send again.
     const membership = await issueMembershipInvitation(
       db,
@@ -547,7 +555,7 @@ export const employeeService = {
         locale: orgLocale,
         clerkOrgId,
         inviterUserId,
-        email: next.user.email as string,
+        email: next.user.email,
         role: next.membership.role,
         firstName: next.user.firstName,
         lastName: next.user.lastName,
