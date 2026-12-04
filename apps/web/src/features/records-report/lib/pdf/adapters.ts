@@ -52,11 +52,8 @@ const statusTag = (row: EntryLogRow, labels: JournalPdfLabels): PdfCell => ({
 
 function gridValue(cell: GridCell | null, labels: JournalPdfLabels): PdfCell {
   if (!cell) return null;
-  if (cell.text === "") {
-    if (cell.missed) return { text: labels.status.missed, tone: "missed" };
-    if (cell.open) return { text: labels.status.open, tone: "open" };
-    return null;
-  }
+  // A time nobody recorded stays blank, the way a paper journal leaves it.
+  if (cell.text === "") return null;
   const tone: CellTone | undefined = cell.voided ? "struck" : cell.fails ? "fail" : undefined;
   return {
     text: cell.text,

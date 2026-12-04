@@ -193,9 +193,9 @@ function PlannedPages({ planned, labels }: { planned: PlannedJournal; labels: Jo
   return (
     <>
       {planned.pages.map((blocks, index) => (
-        <Page key={index} size="A4" orientation={orientation} style={pageStyle}>
-          {/* Two points short of the body: react-pdf moves a box that exactly fills a page to the next. */}
-          <View style={{ height: pageBody(orientation).h - 2 }} wrap={false}>
+        // Planned to whole pages already: react-pdf's own split would only lay each page out again.
+        <Page key={index} size="A4" orientation={orientation} style={pageStyle} wrap={false}>
+          <View style={{ height: pageBody(orientation).h }}>
             {blocks.map((block, part) => (
               <Block key={part} block={block} planned={planned} labels={labels} />
             ))}

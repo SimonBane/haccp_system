@@ -10,8 +10,6 @@ import {
   sortScheduledTimes,
   startOfLocalDay,
   targetArea,
-  TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
-  TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
   wallClockToInstant,
   zonedDateString,
   type FormDefinition,
@@ -49,15 +47,17 @@ import {
 import { createRng, generateEntry, pick, randomInt, type Rng } from "./answers.js";
 import {
   SEED_EMAIL_DOMAIN,
+  SEED_CATALOGS,
   SEED_EMAIL_PREFIX,
-  SEED_FORMS,
+  SEED_FORM_NAMES,
   SEED_ON_DEMAND,
   SEED_STAFF,
   SEED_TARGETS,
-  SEED_TEMPLATES,
   seedStaffEmail,
+  type SeedCatalog,
   type SeedForm,
   type SeedTarget,
+  type SeedVariant,
 } from "./catalog.js";
 
 export type SeedOptions = {
@@ -66,6 +66,7 @@ export type SeedOptions = {
   reset: boolean;
   /** Used only when the organization does not exist yet. */
   organizationName: string;
+  variant: SeedVariant;
   now?: Date;
 };
 
@@ -168,7 +169,7 @@ async function resetSeed(
     .where(
       and(
         eq(forms.organizationId, organizationId),
-        inArray(forms.name, SEED_FORMS.map((form) => form.name)),
+        inArray(forms.name, SEED_FORM_NAMES),
       ),
     );
   const formIds = seededForms.map((form) => form.id);
@@ -392,6 +393,7 @@ async function seedTargets(
 
 async function seedForms(
   tx: DbTransaction,
+  catalog: SeedCatalog,
   organizationId: string,
   baseline: { date: string; instant: Date },
   today: string,
@@ -399,7 +401,7 @@ async function seedForms(
 ): Promise<Map<string, SeededForm>> {
   const seeded = new Map<string, SeededForm>();
 
-  for (const form of SEED_FORMS) {
+  for (const form of catalog.forms) {
     const [row] = await tx
       .insert(forms)
       .values({
@@ -591,7 +593,7 @@ export async function seedOrganization(
           and(
             eq(forms.organizationId, organization.id),
             isNull(forms.archivedAt),
-            inArray(forms.name, SEED_FORMS.map((form) => form.name)),
+            inArray(forms.name, SEED_FORM_NAMES),
           ),
         )
         .limit(1);
@@ -617,8 +619,10 @@ export async function seedOrganization(
     const staffNames = staff.map((member) => member.name);
 
     const seededTargets = await seedTargets(tx, location.id, baseline.instant);
+    const catalog = SEED_CATALOGS[options.variant];
     const seededForms = await seedForms(
       tx,
+      catalog,
       organization.id,
       baseline,
       today,
@@ -628,7 +632,7 @@ export async function seedOrganization(
     const templateIds: string[] = [];
     const occurrences: (NewTaskOccurrence & { id: string })[] = [];
 
-    for (const template of SEED_TEMPLATES) {
+    for (const template of catalog.templates) {
       const form = seededForms.get(template.form)!;
       const [templateRow] = await tx
         .insert(taskTemplates)
@@ -638,10 +642,8 @@ export async function seedOrganization(
           formId: form.id,
           weekdays: template.weekdays,
           scheduledTimes: template.times,
-          completionOpensBeforeMinutes:
-            TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
-          completionDueAfterMinutes:
-            TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
+          completionOpensBeforeMinutes: catalog.completionOpensBeforeMinutes,
+          completionDueAfterMinutes: catalog.completionDueAfterMinutes,
           createdAt: baseline.instant,
           updatedAt: baseline.instant,
         })

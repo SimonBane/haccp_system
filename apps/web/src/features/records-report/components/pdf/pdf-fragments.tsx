@@ -27,7 +27,8 @@ const RADIUS = 6;
 const INNER_RADIUS = RADIUS - 0.5;
 
 const TONES: Partial<Record<CellTone, Style>> = {
-  fail: { color: C.red, backgroundColor: C.redTint, borderRadius: 3, paddingHorizontal: 3 },
+  // The chip reaches into the cell padding, so its text lines up with plain values.
+  fail: { color: C.red, backgroundColor: C.redTint, borderRadius: 3, paddingHorizontal: 3, marginHorizontal: -3 },
   struck: { color: C.muted, textDecoration: "line-through" },
   muted: { color: C.muted },
   missed: { color: C.amber, backgroundColor: C.amberTint, borderRadius: 6, paddingHorizontal: 5 },
@@ -115,6 +116,45 @@ function Line({
         {text}
       </Text>
     </View>
+  );
+}
+
+/** The norm's value in the accent colour, its label as quiet as the column title. */
+function NormLine({
+  line,
+  label,
+  size,
+  lineH,
+  right,
+}: {
+  line: string;
+  label: string | null;
+  size: number;
+  lineH: number;
+  right: boolean;
+}) {
+  const labelled = label !== null && line.startsWith(label);
+  return (
+    <Text
+      style={{
+        height: lineH,
+        paddingTop: (lineH - size * TEXT_LINE_HEIGHT) / 2,
+        lineHeight: TEXT_LINE_HEIGHT,
+        fontSize: size,
+        textAlign: right ? "right" : "left",
+        fontWeight: 600,
+        color: C.primary,
+      }}
+    >
+      {labelled ? (
+        <>
+          <Text style={{ fontWeight: 400, color: C.headFg }}>{label}</Text>
+          {line.slice(label.length)}
+        </>
+      ) : (
+        line
+      )}
+    </Text>
   );
 }
 
@@ -388,20 +428,16 @@ export function TableFragment({
           <View style={{ flexDirection: "row", position: "absolute", bottom: 4, left: 0 }}>
             {section.normLines.map((lines, c) => (
               <View key={c} style={{ width: widths[c], paddingHorizontal: m.padX }}>
-                {c === 0 ? (
-                  <Line text={labels.norm} size={m.head} lineH={m.headLineH} style={{ color: C.headFg }} />
-                ) : (
-                  lines.map((line, index) => (
-                    <Line
-                      key={index}
-                      text={line}
-                      size={m.head}
-                      lineH={m.headLineH}
-                      right={right(c)}
-                      style={{ fontWeight: 600, color: C.primary }}
-                    />
-                  ))
-                )}
+                {lines.map((line, index) => (
+                  <NormLine
+                    key={index}
+                    line={line}
+                    label={index === 0 ? labels.norm : null}
+                    size={m.head}
+                    lineH={m.headLineH}
+                    right={right(c)}
+                  />
+                ))}
               </View>
             ))}
           </View>

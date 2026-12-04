@@ -159,7 +159,17 @@ describe("journalTable for a grid", () => {
     });
   });
 
-  it("tags missed and open times, marks late ones and lists actions and voided times", () => {
+  it("leaves a time still open on a past day blank rather than calling it open", () => {
+    const document = gridDocument({ times: 1, days: 1, blocks: 1 });
+    if (document.body.shape !== "grid") throw new Error("not a grid");
+    const row = document.body.grid.blocks[0]!.rows[0]!;
+    row.cells[0] = { ...row.cells[0]!, text: "", open: true };
+    const [mapped] = rowsOf(journalTable(document, TEST_LABELS));
+
+    expect(mapped!.cells[1]).toBeNull();
+  });
+
+  it("leaves unanswered times blank, marks late ones and lists actions and voided times", () => {
     const document = gridDocument({ times: 3, days: 1, blocks: 1 });
     if (document.body.shape !== "grid") throw new Error("not a grid");
     const row = document.body.grid.blocks[0]!.rows[0]!;
@@ -171,7 +181,7 @@ describe("journalTable for a grid", () => {
     const [mapped] = rowsOf(journalTable(document, TEST_LABELS));
 
     expect(mapped!.cells.slice(1, 4)).toEqual([
-      { text: TEST_LABELS.status.missed, tone: "missed" },
+      null,
       { text: "2,4 °C", tone: "fail", sub: TEST_LABELS.lateSuffix },
       null,
     ]);

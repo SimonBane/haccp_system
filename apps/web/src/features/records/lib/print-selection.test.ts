@@ -46,50 +46,52 @@ const [fridge, cleaning, opening] = JOURNALS as [
   RecordsJournalSummary,
 ];
 
+const ALL = setAllJournals(JOURNALS, true);
+
 describe("print selection", () => {
-  it("starts with every journal and item ticked", () => {
+  it("starts with nothing ticked", () => {
     expect(printSummary(JOURNALS, EMPTY_PRINT_SELECTION)).toEqual({
-      journals: 3,
-      entries: 68,
-      allIncluded: true,
+      journals: 0,
+      entries: 0,
+      allIncluded: false,
     });
   });
 
+  it("selects every journal and item at once, and clears them again", () => {
+    expect(printSummary(JOURNALS, ALL)).toEqual({ journals: 3, entries: 68, allIncluded: true });
+    expect(setAllJournals(JOURNALS, false)).toEqual(EMPTY_PRINT_SELECTION);
+  });
+
   it("counts only the ticked items of a journal", () => {
-    const selection = setJournalItems(EMPTY_PRINT_SELECTION, fridge, [T2], false);
+    const selection = setJournalItems(EMPTY_PRINT_SELECTION, fridge, [T1], true);
     const scope = journalScope(fridge, selection);
     expect([scope.included, scope.selectedCount, scope.itemCount, scope.entries]).toEqual([true, 1, 2, 20]);
   });
 
-  it("drops a journal once every item is unticked, and ticks them all again", () => {
-    const off = toggleJournal(EMPTY_PRINT_SELECTION, fridge);
-    expect(journalScope(fridge, off).included).toBe(false);
-    expect(journalScope(fridge, toggleJournal(off, fridge)).selectedCount).toBe(2);
+  it("ticks every item of a journal, and drops it once they are all unticked", () => {
+    const on = toggleJournal(EMPTY_PRINT_SELECTION, fridge);
+    expect(journalScope(fridge, on).selectedCount).toBe(2);
+    expect(journalScope(fridge, toggleJournal(on, fridge)).included).toBe(false);
   });
 
   it("toggles a whole-location journal on its own", () => {
-    const off = toggleJournal(EMPTY_PRINT_SELECTION, opening);
-    expect(journalScope(opening, off).included).toBe(false);
-    expect(journalScope(opening, toggleJournal(off, opening)).included).toBe(true);
-  });
-
-  it("clears and selects every journal at once", () => {
-    expect(printSummary(JOURNALS, setAllJournals(JOURNALS, false)).journals).toBe(0);
-    expect(setAllJournals(JOURNALS, true)).toEqual(EMPTY_PRINT_SELECTION);
+    const on = toggleJournal(EMPTY_PRINT_SELECTION, opening);
+    expect(journalScope(opening, on).included).toBe(true);
+    expect(journalScope(opening, toggleJournal(on, opening)).included).toBe(false);
   });
 });
 
 describe("print scope", () => {
   it("keeps the page's filters when everything prints", () => {
-    expect(printScope({ filters: { target: [T1] }, journals: JOURNALS, selection: EMPTY_PRINT_SELECTION })).toEqual({
+    expect(printScope({ filters: { target: [T1] }, journals: JOURNALS, selection: ALL })).toEqual({
       filters: { target: [T1] },
       exclude: [],
     });
   });
 
   it("narrows to the ticked journals and leaves out unticked items as pairs", () => {
-    let selection = toggleJournal(EMPTY_PRINT_SELECTION, opening);
-    selection = setJournalItems(selection, fridge, [T2], false);
+    let selection = toggleJournal(EMPTY_PRINT_SELECTION, cleaning);
+    selection = setJournalItems(selection, fridge, [T1], true);
     expect(printScope({ filters: {}, journals: JOURNALS, selection })).toEqual({
       filters: { form: [FRIDGE, CLEANING] },
       exclude: [{ formId: FRIDGE, targetId: T2 }],
@@ -97,7 +99,7 @@ describe("print scope", () => {
   });
 
   it("sends no pairs for a journal that is not printed at all", () => {
-    const selection = toggleJournal(EMPTY_PRINT_SELECTION, cleaning);
+    const selection = toggleJournal(EMPTY_PRINT_SELECTION, opening);
     expect(printScope({ filters: {}, journals: JOURNALS, selection }).exclude).toEqual([]);
   });
 });
@@ -131,8 +133,13 @@ describe("journal choices", () => {
 
   it("counts and ticks choices, not single components", () => {
     const [area] = journalChoices(withArea);
-    const off = setJournalItems(EMPTY_PRINT_SELECTION, withArea, area!.targetIds, false);
-    const scope = journalScope(withArea, off);
+    const selection = setJournalItems(
+      setAllJournals([withArea], true),
+      withArea,
+      area!.targetIds,
+      false,
+    );
+    const scope = journalScope(withArea, selection);
     expect([scope.itemCount, scope.selectedCount, scope.isChosen(area!), scope.entries]).toEqual([2, 1, false, 2]);
   });
 });

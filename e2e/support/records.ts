@@ -109,12 +109,13 @@ export function recordsSearch(page: Page) {
 
 export type PrintLayout = "journals" | "list" | "deviations";
 
-/** The print action opens a dialog; its Print control carries the journal pack link. */
+/** The print action opens a dialog with nothing ticked; selecting all gives Print the journal pack link. */
 export async function printLink(page: Page) {
   await page.getByRole("button", { name: "Print report" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Print report" });
   // Print stays disabled, with no link, until the journal list has loaded.
   await expect(dialog.getByRole("checkbox").first()).toBeVisible();
+  await dialog.getByRole("button", { name: "Select all" }).click();
   // Base UI renders the action as an anchor with role="button", not a link.
   return dialog.getByRole("button", { name: "Print", exact: true });
 }

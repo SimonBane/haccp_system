@@ -17,7 +17,7 @@ export const journalTable = {
   table:
     "w-full table-fixed border-collapse text-left text-[12.5px] leading-[18px] tabular-nums",
   head: "bg-success/12 px-3 pt-2 pb-1.5 align-bottom text-xs font-semibold text-(--report-ink)",
-  norm: "bg-success/12 px-3 pb-2 text-xs font-semibold whitespace-nowrap text-(--report-ink)",
+  norm: "bg-success/12 px-3 pb-2 align-top text-xs font-semibold text-(--report-ink)",
   cell: "border-b px-3 py-1.5 align-top",
   shaded: "bg-success/[0.04]",
   note: "text-xs leading-[17px]",

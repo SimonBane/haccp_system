@@ -987,7 +987,7 @@
       "journals": "Journals",
       "selectAll": "Select all",
       "clear": "Clear",
-      "allItems": "All equipment and areas",
+      "allItems": "Everything",
       "itemsSelected": "{selected} of {total} selected",
       "scopeAll": "All {count, plural, one {# item} other {# items}}",
       "scopePartial": "{selected} of {total, plural, one {# item} other {# items}}",
