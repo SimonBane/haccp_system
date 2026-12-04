@@ -1,11 +1,12 @@
-import type { EmployeeResponse } from "@haccp/shared";
+import { ORG_ROLE, type EmployeeResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
+import type { EmployeeFormValues } from "./employee-form";
 import {
   displayName,
   employeeSubtitle,
   hasAppAccess,
   initials,
-  resolveEmployeeUpdatePlan,
+  resolveEmployeeSavePlan,
   sameLocationIds,
 } from "./utils";
 
@@ -55,77 +56,151 @@ describe("sameLocationIds", () => {
   });
 });
 
-describe("resolveEmployeeUpdatePlan", () => {
-  it("plans a role update for an active employee whose role changed", () => {
-    const plan = resolveEmployeeUpdatePlan(employee({ status: "active" }), {
-      email: "emil@example.test",
-      firstName: "Emil",
-      lastName: "Employee",
-      role: "org:admin",
+describe("resolveEmployeeSavePlan", () => {
+  const values = (
+    over: Partial<EmployeeFormValues> = {},
+  ): EmployeeFormValues => ({
+    firstName: "Иван",
+    lastName: "Петров",
+    position: "Месар",
+    locationIds: [],
+    giveAccess: false,
+    email: "",
+    role: ORG_ROLE.EMPLOYEE,
+    ...over,
+  });
+  const sameAs = (e: EmployeeResponse): Partial<EmployeeFormValues> => ({
+    firstName: e.firstName,
+    lastName: e.lastName,
+    email: e.email ?? "",
+    role: e.role as EmployeeFormValues["role"],
+  });
+  const draft = (over: Partial<EmployeeResponse> = {}) =>
+    employee({
+      status: "draft",
+      email: null,
+      firstName: "Иван",
+      lastName: "Петров",
+      position: "Месар",
+      ...over,
     });
 
-    expect(plan).toEqual({ kind: "role", role: "org:admin" });
+  it("plans nothing when nothing changed", () => {
+    expect(resolveEmployeeSavePlan(draft(), values())).toEqual({
+      profile: null,
+      role: null,
+      invite: null,
+    });
   });
 
-  it("plans nothing for an active employee when nothing changed", () => {
-    const plan = resolveEmployeeUpdatePlan(employee({ status: "active" }), {
-      email: "emil@example.test",
-      firstName: "Emil",
-      lastName: "Employee",
-      role: "org:employee",
+  it("sends only the position for an active employee", () => {
+    const e = employee({ status: "active", position: null });
+    expect(resolveEmployeeSavePlan(e, values(sameAs(e)))).toEqual({
+      profile: { position: "Месар" },
+      role: null,
+      invite: null,
     });
-
-    expect(plan).toBeNull();
   });
 
-  it("ignores a changed email/name for an active employee — only role is plannable", () => {
-    const plan = resolveEmployeeUpdatePlan(employee({ status: "active" }), {
-      email: "new@example.test",
-      firstName: "New",
-      lastName: "Name",
-      role: "org:employee",
-    });
-
-    expect(plan).toBeNull();
+  it("never puts email, name or role in the profile of an active employee", () => {
+    const e = employee({ status: "active", position: "Месар" });
+    const plan = resolveEmployeeSavePlan(
+      e,
+      values({
+        firstName: "Нов",
+        lastName: "Нова",
+        email: "new@example.test",
+        role: ORG_ROLE.ADMIN,
+      }),
+    );
+    expect(plan.profile).toBeNull();
+    expect(plan.role).toBe(ORG_ROLE.ADMIN);
   });
 
-  it("plans a profile update for a draft employee whose name changed", () => {
-    const plan = resolveEmployeeUpdatePlan(employee({ status: "draft" }), {
-      email: "emil@example.test",
-      firstName: "Nova",
-      lastName: "Employee",
-      role: "org:employee",
-    });
+  it("sends a role change for an active employee through the role endpoint", () => {
+    const e = employee({ status: "active", position: "Месар" });
+    expect(
+      resolveEmployeeSavePlan(e, values({ ...sameAs(e), role: ORG_ROLE.ADMIN }))
+        .role,
+    ).toBe(ORG_ROLE.ADMIN);
+  });
 
+  it("gives a draft access with the email and role in the invite, not the profile", () => {
+    expect(
+      resolveEmployeeSavePlan(
+        draft(),
+        values({ giveAccess: true, email: "i@shop.bg", role: ORG_ROLE.ADMIN }),
+      ),
+    ).toEqual({
+      profile: null,
+      role: null,
+      invite: { email: "i@shop.bg", role: ORG_ROLE.ADMIN },
+    });
+  });
+
+  it("never sends email or role for a draft with access off", () => {
+    const plan = resolveEmployeeSavePlan(
+      draft(),
+      values({
+        firstName: "Нов",
+        email: "i@shop.bg",
+        role: ORG_ROLE.ADMIN,
+      }),
+    );
     expect(plan).toEqual({
-      kind: "profile",
-      email: "emil@example.test",
-      firstName: "Nova",
-      lastName: "Employee",
-      role: "org:employee",
+      profile: { firstName: "Нов" },
+      role: null,
+      invite: null,
     });
   });
 
-  it("plans a profile update for an invited employee whose role changed", () => {
-    const plan = resolveEmployeeUpdatePlan(employee({ status: "invited" }), {
-      email: "emil@example.test",
-      firstName: "Emil",
-      lastName: "Employee",
-      role: "org:admin",
-    });
-
-    expect(plan?.kind).toBe("profile");
+  it("clears a position with null", () => {
+    expect(
+      resolveEmployeeSavePlan(draft(), values({ position: "  " })).profile,
+    ).toEqual({ position: null });
   });
 
-  it("plans nothing for a draft/invited employee when nothing changed", () => {
-    const plan = resolveEmployeeUpdatePlan(employee({ status: "draft" }), {
-      email: "emil@example.test",
-      firstName: "Emil",
-      lastName: "Employee",
-      role: "org:employee",
-    });
+  it("treats a blank position on someone without one as unchanged", () => {
+    const e = draft({ position: null });
+    expect(resolveEmployeeSavePlan(e, values({ position: " " })).profile).toBe(
+      null,
+    );
+  });
 
-    expect(plan).toBeNull();
+  it("keeps email and role in the profile for an invited employee", () => {
+    const e = employee({
+      status: "invited",
+      email: "old@shop.bg",
+      firstName: "Иван",
+      lastName: "Петров",
+      position: "Месар",
+    });
+    const plan = resolveEmployeeSavePlan(
+      e,
+      values({ giveAccess: true, email: "new@shop.bg", role: ORG_ROLE.ADMIN }),
+    );
+    expect(plan.profile).toEqual({
+      email: "new@shop.bg",
+      role: ORG_ROLE.ADMIN,
+    });
+    expect(plan.role).toBeNull();
+    expect(plan.invite).toBeNull();
+  });
+
+  it("plans only the position for an invited employee when just that changed", () => {
+    const e = employee({
+      status: "invited",
+      email: "old@shop.bg",
+      firstName: "Иван",
+      lastName: "Петров",
+      position: null,
+    });
+    expect(
+      resolveEmployeeSavePlan(
+        e,
+        values({ ...sameAs(e), giveAccess: true, position: "Месар" }),
+      ).profile,
+    ).toEqual({ position: "Месар" });
   });
 });
 

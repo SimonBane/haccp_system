@@ -22,7 +22,7 @@ import { useEmployeesQuery } from "@/features/employees/hooks/use-employees-quer
 import {
   displayName,
   resolveEmployeeLocationIds,
-  resolveEmployeeUpdatePlan,
+  resolveEmployeeSavePlan,
   sameLocationIds,
 } from "@/features/employees/utils";
 import { useTenant } from "@/features/tenant/tenant-provider";
@@ -59,6 +59,7 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] =
     useState<EmployeeResponse | null>(null);
+  const [initialGiveAccess, setInitialGiveAccess] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<EmployeeResponse | null>(
     null,
   );
@@ -66,12 +67,14 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
 
   const openCreateForm = useCallback(() => {
     setEditingEmployee(null);
+    setInitialGiveAccess(false);
     setFormOpen(true);
     setDeleteTarget(null);
   }, []);
 
   const openEditForm = useCallback((employee: EmployeeResponse) => {
     setEditingEmployee(employee);
+    setInitialGiveAccess(false);
     setFormOpen(true);
     setDeleteTarget(null);
   }, []);
@@ -83,8 +86,16 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
 
   const handleInvite = useCallback(
     async (employee: EmployeeResponse) => {
+      if (!employee.email) {
+        setEditingEmployee(employee);
+        setInitialGiveAccess(true);
+        setFormOpen(true);
+        setDeleteTarget(null);
+        return;
+      }
+
       try {
-        await invite.mutateAsync(employee.id);
+        await invite.mutateAsync({ id: employee.id });
         toast.success(t("toast.inviteSuccess"));
       } catch {
         // The mutation cache owns the user-facing error.
@@ -106,10 +117,7 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
   );
 
   const handleSave = useCallback(
-    async (
-      values: EmployeeFormValues,
-      inviteNow: boolean,
-    ): Promise<boolean> => {
+    async (values: EmployeeFormValues): Promise<boolean> => {
       const locationIds = resolveEmployeeLocationIds(values.locationIds, {
         role: values.role,
         multipleLocationsEnabled,
@@ -118,30 +126,32 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
 
       try {
         if (editingEmployee) {
-          const plan = resolveEmployeeUpdatePlan(editingEmployee, values);
+          const plan = resolveEmployeeSavePlan(editingEmployee, values);
           const locationsChanged = !sameLocationIds(
             locationIds,
             editingEmployee.locationIds,
           );
 
-          if (!plan && !locationsChanged) {
+          if (
+            !plan.profile &&
+            !plan.role &&
+            !plan.invite &&
+            !locationsChanged
+          ) {
             return true;
           }
 
-          if (plan?.kind === "role") {
+          if (plan.profile) {
+            await updateProfile.mutateAsync({
+              id: editingEmployee.id,
+              input: plan.profile,
+            });
+          }
+
+          if (plan.role) {
             await updateRole.mutateAsync({
               id: editingEmployee.id,
               input: { role: plan.role },
-            });
-          } else if (plan?.kind === "profile") {
-            await updateProfile.mutateAsync({
-              id: editingEmployee.id,
-              input: {
-                email: plan.email,
-                firstName: plan.firstName,
-                lastName: plan.lastName,
-                role: plan.role,
-              },
             });
           }
 
@@ -152,25 +162,42 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
             });
           }
 
+          if (plan.invite) {
+            await invite.mutateAsync({
+              id: editingEmployee.id,
+              input: plan.invite,
+            });
+          }
+
+          // The API reissues an invitation only when these change.
           const invitedReissue =
-            editingEmployee.status === "invited" && plan?.kind === "profile";
+            editingEmployee.status === "invited" &&
+            plan.profile !== null &&
+            ("email" in plan.profile ||
+              "firstName" in plan.profile ||
+              "lastName" in plan.profile ||
+              "role" in plan.profile);
 
           toast.success(
-            invitedReissue
-              ? t("toast.updateResendSuccess")
-              : t("toast.updateSuccess"),
+            plan.invite
+              ? t("toast.inviteSuccess")
+              : invitedReissue
+                ? t("toast.updateResendSuccess")
+                : t("toast.updateSuccess"),
           );
         } else {
           await create.mutateAsync({
-            email: values.email,
             firstName: values.firstName,
             lastName: values.lastName,
+            position: values.position.trim() || undefined,
             role: values.role,
             locationIds,
-            inviteNow,
+            ...(values.giveAccess
+              ? { email: values.email, inviteNow: true }
+              : {}),
           });
           toast.success(
-            inviteNow
+            values.giveAccess
               ? t("toast.createInviteSuccess")
               : t("toast.createSuccess"),
           );
@@ -185,6 +212,7 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
       create,
       defaultLocationId,
       editingEmployee,
+      invite,
       multipleLocationsEnabled,
       t,
       updateLocations,
@@ -239,6 +267,7 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
         onOpenChange={setFormOpen}
         employee={editingEmployee}
         locations={tenantLocations}
+        initialGiveAccess={initialGiveAccess}
         onSave={handleSave}
       />
 

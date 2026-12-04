@@ -3,9 +3,12 @@ import {
   normalizeOrgRole,
   requiresLocationAssignments,
   type EmployeeResponse,
+  type InviteEmployeeInput,
   type OrgRole,
+  type UpdateEmployeeProfileInput,
   normalizeName,
 } from "@haccp/shared";
+import type { EmployeeFormValues } from "@/features/employees/employee-form";
 
 export type EmployeeInviteMetadataValues = {
   email: string;
@@ -108,45 +111,62 @@ export function sameLocationIds(a: string[], b: string[]): boolean {
   return b.every((id) => set.has(id));
 }
 
-export type EmployeeUpdatePlan =
-  | { kind: "role"; role: OrgRole }
-  | {
-      kind: "profile";
-      email: string;
-      firstName: string;
-      lastName: string;
-      role: OrgRole;
-    }
-  | null;
+export type EmployeeSavePlan = {
+  profile: UpdateEmployeeProfileInput | null;
+  role: OrgRole | null;
+  invite: InviteEmployeeInput | null;
+};
 
-export function resolveEmployeeUpdatePlan(
+export function resolveEmployeeSavePlan(
   employee: EmployeeResponse,
-  values: { email: string; firstName: string; lastName: string; role: string },
-): EmployeeUpdatePlan {
-  const roleChanged =
-    normalizeOrgRole(values.role) !== normalizeOrgRole(employee.role);
+  values: EmployeeFormValues,
+): EmployeeSavePlan {
+  const role = normalizeOrgRole(values.role);
+  const roleChanged = role !== normalizeOrgRole(employee.role);
+  const position = values.position.trim() || null;
+  const profile: UpdateEmployeeProfileInput = {};
 
-  if (employee.status === "active") {
-    return roleChanged
-      ? { kind: "role", role: normalizeOrgRole(values.role) }
-      : null;
+  if (position !== (employee.position ?? null)) {
+    profile.position = position;
   }
 
-  const changed =
-    roleChanged ||
-    normalizeEmail(values.email) !== normalizeEmail(employee.email ?? "") ||
-    normalizeName(values.firstName) !== normalizeName(employee.firstName) ||
-    normalizeName(values.lastName) !== normalizeName(employee.lastName);
+  // The API rejects email, name and role in the profile of an active employee.
+  if (employee.status === "active") {
+    return {
+      profile: hasKeys(profile) ? profile : null,
+      role: roleChanged ? role : null,
+      invite: null,
+    };
+  }
 
-  if (!changed) {
-    return null;
+  if (normalizeName(values.firstName) !== normalizeName(employee.firstName)) {
+    profile.firstName = values.firstName;
+  }
+
+  if (normalizeName(values.lastName) !== normalizeName(employee.lastName)) {
+    profile.lastName = values.lastName;
+  }
+
+  if (employee.status === "invited") {
+    if (normalizeEmail(values.email) !== normalizeEmail(employee.email ?? "")) {
+      profile.email = values.email;
+    }
+
+    if (roleChanged) {
+      profile.role = role;
+    }
   }
 
   return {
-    kind: "profile",
-    email: values.email,
-    firstName: values.firstName,
-    lastName: values.lastName,
-    role: normalizeOrgRole(values.role),
+    profile: hasKeys(profile) ? profile : null,
+    role: null,
+    invite:
+      employee.status === "draft" && values.giveAccess
+        ? { email: values.email, role }
+        : null,
   };
+}
+
+function hasKeys(input: object): boolean {
+  return Object.keys(input).length > 0;
 }
