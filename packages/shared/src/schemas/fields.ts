@@ -7,4 +7,11 @@ export const personNameSchema = z.string().trim().min(1).max(100);
 
 export const optionalPersonNameSchema = z.string().trim().max(100);
 
+export const EMPLOYEE_POSITION_MAX_LENGTH = 100;
+
+export const employeePositionSchema = z
+  .string()
+  .trim()
+  .max(EMPLOYEE_POSITION_MAX_LENGTH);
+
 export const locationIdsSchema = z.array(z.uuid());

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  employeePositionSchema,
   locationIdsSchema,
   optionalPersonNameSchema,
   personNameSchema,
@@ -63,7 +64,8 @@ export function safeNormalizeOrgRole(role: string | null | undefined): OrgRole {
 
 export const employeeResponseSchema = z.object({
   id: z.uuid(),
-  email: z.string(),
+  email: z.string().nullable(),
+  position: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
   role: orgRoleSchema,
@@ -86,14 +88,28 @@ export type EmployeeListResponse = z.infer<typeof employeeListResponseSchema>;
 
 export const createEmployeeSchema = z
   .object({
-    email: trimmedEmailSchema,
+    email: trimmedEmailSchema.optional(),
+    position: employeePositionSchema.optional(),
     firstName: personNameSchema,
     lastName: personNameSchema,
-    role: orgRoleSchema,
+    role: orgRoleSchema.default(ORG_ROLE.EMPLOYEE),
     locationIds: employeeLocationIdsSchema,
     inviteNow: z.boolean().optional(),
   })
   .check((ctx) => {
+    if (
+      ctx.value.email === undefined &&
+      (ctx.value.inviteNow === true || ctx.value.role === ORG_ROLE.ADMIN)
+    ) {
+      ctx.issues.push({
+        code: "custom",
+        path: ["email"],
+        params: { rule: "emailRequiredForAccess" },
+        message: "An email is required to give app access.",
+        input: ctx.value.email,
+      });
+    }
+
     if (needsLocationSelection(ctx.value)) {
       ctx.issues.push({
         code: "custom",
@@ -125,15 +141,22 @@ export type UpdateEmployeeLocationsInput = z.infer<
 export const updateEmployeeProfileSchema = z
   .object({
     email: trimmedEmailSchema.optional(),
+    position: employeePositionSchema.nullable().optional(),
     firstName: optionalPersonNameSchema.optional(),
     lastName: optionalPersonNameSchema.optional(),
     role: orgRoleSchema.optional(),
   })
-  .refine(
-    (data) => Object.values(data).some((value) => value !== undefined),
-    { error: "At least one field must be provided" },
-  );
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    error: "At least one field must be provided",
+  });
 
 export type UpdateEmployeeProfileInput = z.infer<
   typeof updateEmployeeProfileSchema
 >;
+
+export const inviteEmployeeSchema = z.object({
+  email: trimmedEmailSchema.optional(),
+  role: orgRoleSchema.optional(),
+});
+
+export type InviteEmployeeInput = z.infer<typeof inviteEmployeeSchema>;

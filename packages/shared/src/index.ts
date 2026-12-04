@@ -2,6 +2,8 @@ export { isSentryEnabled } from "./sentry.js";
 export { normalizeEmail } from "./normalize-email.js";
 export { normalizeName } from "./normalize-name.js";
 export {
+  EMPLOYEE_POSITION_MAX_LENGTH,
+  employeePositionSchema,
   locationIdsSchema,
   optionalPersonNameSchema,
   personNameSchema,
@@ -84,6 +86,7 @@ export {
   updateEmployeeRoleSchema,
   updateEmployeeLocationsSchema,
   updateEmployeeProfileSchema,
+  inviteEmployeeSchema,
   type MembershipStatus,
   type OrgRole,
   type EmployeeResponse,
@@ -92,6 +95,7 @@ export {
   type UpdateEmployeeRoleInput,
   type UpdateEmployeeLocationsInput,
   type UpdateEmployeeProfileInput,
+  type InviteEmployeeInput,
 } from "./schemas/employee.js";
 export { healthResponseSchema, type HealthResponse } from "./schemas/health.js";
 export {
