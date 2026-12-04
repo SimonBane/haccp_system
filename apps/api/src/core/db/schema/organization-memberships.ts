@@ -33,6 +33,7 @@ export const organizationMemberships = pgTable(
       .references(() => users.id, { onDelete: "restrict" }),
     role: text("role").notNull(),
     status: text("status").notNull(),
+    position: text("position"),
     clerkInvitationId: text("clerk_invitation_id"),
     invitedAt: timestamp("invited_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -65,6 +66,11 @@ export const organizationMemberships = pgTable(
     check(
       "organization_memberships_status_valid",
       sql`${table.status} IN ('draft', 'invited', 'active')`,
+    ),
+    // Same limit as EMPLOYEE_POSITION_MAX_LENGTH in @haccp/shared.
+    check(
+      "organization_memberships_position_length",
+      sql`${table.position} IS NULL OR char_length(${table.position}) BETWEEN 1 AND 100`,
     ),
   ],
 ).enableRLS();

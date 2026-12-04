@@ -16,6 +16,7 @@ import {
   users,
 } from "../../src/core/db/schema/index.js";
 import {
+  EMPLOYEE_POSITION_MAX_LENGTH,
   FORM_NAME_MAX_LENGTH,
   ORG_ROLE,
   TARGET_NAME_MAX_LENGTH,
@@ -460,6 +461,38 @@ describe("database constraints", () => {
     expect(await codeFor(setMembership({ status: "pending" }))).toBe(
       PG_ERROR.CHECK_VIOLATION,
     );
+  });
+
+  it("lets two users have no email", async () => {
+    const mint = () =>
+      db.insert(users).values({
+        firstName: "Staff",
+        lastName: `NoEmail-${crypto.randomUUID()}`,
+        email: null,
+      });
+
+    expect(await codeFor(mint())).toBeNull();
+    expect(await codeFor(mint())).toBeNull();
+  });
+
+  it("limits a membership position to 1..100 characters", async () => {
+    const setPosition = (position: string | null) =>
+      db
+        .update(organizationMemberships)
+        .set({ position })
+        .where(
+          eq(organizationMemberships.id, world.alpha.employee.membershipId),
+        );
+
+    expect(await codeFor(setPosition("Месар"))).toBeNull();
+    expect(await codeFor(setPosition(null))).toBeNull();
+    expect(await codeFor(setPosition(""))).toBe(PG_ERROR.CHECK_VIOLATION);
+    expect(
+      await codeFor(setPosition("x".repeat(EMPLOYEE_POSITION_MAX_LENGTH))),
+    ).toBeNull();
+    expect(
+      await codeFor(setPosition("x".repeat(EMPLOYEE_POSITION_MAX_LENGTH + 1))),
+    ).toBe(PG_ERROR.CHECK_VIOLATION);
   });
 
   it("refuses a reading filed under another location than its record", async () => {

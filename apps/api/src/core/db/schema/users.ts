@@ -15,7 +15,7 @@ export const users = pgTable(
     clerkUserId: text("clerk_user_id"),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
-    email: text("email").notNull(),
+    email: text("email"),
     imageUrl: text("image_url").notNull().default(""),
     hasImage: boolean("has_image").notNull().default(false),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
