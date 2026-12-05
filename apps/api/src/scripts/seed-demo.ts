@@ -3,7 +3,8 @@ import { closeDb, db } from "../core/db/client.js";
 import { closeRedis, getRedis } from "../core/redis/client.js";
 import { env } from "../env.js";
 import { tenantCache } from "../modules/tenant/tenant-cache.js";
-import { SEED_VARIANT, type SeedVariant } from "./seed/catalog.js";
+import { SEED_VARIANT } from "./seed/catalog.js";
+import { parseSeedDays, parseSeedVariant } from "./seed/options.js";
 import { SeedError, seedOrganization } from "./seed/seed.js";
 
 const USAGE = `Seeds Bulgarian demo data (items, forms, tasks and their history) into one organization.
@@ -16,8 +17,6 @@ const USAGE = `Seeds Bulgarian demo data (items, forms, tasks and their history)
   --name    Organization name, used only when the organization is created.
   --variant standard (default) or no-windows: every task can be done any time that day and is
             never overdue, and the cold rooms use a temperature-only form.`;
-
-const VARIANTS = new Set<string>(Object.values(SEED_VARIANT));
 
 function parseOptions() {
   const { values } = parseArgs({
@@ -33,17 +32,17 @@ function parseOptions() {
     },
   });
 
-  const days = Number(values.days);
+  const days = parseSeedDays(values.days);
+  const variant = parseSeedVariant(values.variant);
   if (values.help || !values.org?.startsWith("org_")) return null;
-  if (!Number.isInteger(days) || days < 1 || days > 365) return null;
-  if (!VARIANTS.has(values.variant)) return null;
+  if (days === null || variant === null) return null;
 
   return {
     clerkOrgId: values.org,
     days,
     reset: values.reset,
     organizationName: values.name,
-    variant: values.variant as SeedVariant,
+    variant,
   };
 }
 
