@@ -131,8 +131,9 @@ const updateProfileRouteDef = createRoute({
 
 // Some clients send `Content-Type: application/json` with an empty body, which the validator rejects.
 employeeRoutes.use("/:id/invite", async (c, next) => {
-  if (c.req.method === "POST" && (await c.req.raw.clone().text()) === "") {
+  if (c.req.method === "POST" && (await c.req.text()) === "") {
     c.req.raw = new Request(c.req.raw, { body: "{}" });
+    c.req.bodyCache = {};
   }
 
   await next();
