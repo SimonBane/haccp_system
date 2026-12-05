@@ -89,6 +89,7 @@ export type SeedSummary = {
 };
 
 export class SeedError extends Error {}
+export class AlreadySeededError extends SeedError {}
 
 const CHUNK_SIZE = 500;
 const MISSED_CHECK_RATE = 0.03;
@@ -598,7 +599,7 @@ export async function seedOrganization(
         )
         .limit(1);
       if (alreadySeeded) {
-        throw new SeedError(
+        throw new AlreadySeededError(
           "This organization already has seed data; rerun with --reset to replace it",
         );
       }
