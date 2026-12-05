@@ -20,6 +20,8 @@
     "db:check": "drizzle-kit generate",
     "db:seed": "tsx --env-file=.env --env-file=.env.local src/scripts/seed-demo.ts",
     "db:seed:supabase": "tsx --env-file=.env --env-file=.env.supabase src/scripts/seed-demo.ts",
+    "db:restore": "tsx --env-file=.env --env-file=.env.local src/scripts/restore-tenants.ts",
+    "db:restore:supabase": "tsx --env-file=.env --env-file=.env.supabase src/scripts/restore-tenants.ts",
     "db:studio": "node --env-file=.env --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs studio"
   },
   "dependencies": {

@@ -31,6 +31,8 @@ export type ClerkTarget =
   | "verifyToken"
   | "users.getUser"
   | "organizations.getOrganization"
+  | "organizations.getOrganizationList"
+  | "organizations.getOrganizationMembershipList"
   | "organizations.updateOrganizationMembership"
   | "*";
 
@@ -92,6 +94,8 @@ function never(): Promise<never> {
 const modes = new Map<ClerkTarget, ClerkFailureMode>();
 const users = new Map<string, FakeClerkUser>();
 const organizations = new Map<string, FakeClerkOrganization>();
+/** clerkOrgId → clerkUserId → role, in insertion order. */
+const memberships = new Map<string, Map<string, string>>();
 const calls = new Map<ClerkTarget, number>();
 /** When set, overrides the role returned by updateOrganizationMembership — proves callers read Clerk's response rather than assuming success mirrors the request. */
 let nextMembershipRole: string | null = null;
@@ -183,6 +187,43 @@ const getOrganization = vi.fn(
   },
 );
 
+function page<T>(items: T[], { limit = 10, offset = 0 }: PageParams) {
+  return { data: items.slice(offset, offset + limit), totalCount: items.length };
+}
+
+type PageParams = { limit?: number; offset?: number };
+
+const getOrganizationList = vi.fn(async (params: PageParams = {}) => {
+  record("organizations.getOrganizationList");
+
+  const failure = injectedFailure("organizations.getOrganizationList");
+  if (failure) {
+    return failure;
+  }
+
+  return page([...organizations.values()], params);
+});
+
+const getOrganizationMembershipList = vi.fn(
+  async ({
+    organizationId,
+    userId,
+    ...params
+  }: PageParams & { organizationId: string; userId?: string[] }) => {
+    record("organizations.getOrganizationMembershipList");
+
+    const failure = injectedFailure("organizations.getOrganizationMembershipList");
+    if (failure) {
+      return failure;
+    }
+
+    const members = [...(memberships.get(organizationId) ?? new Map<string, string>())]
+      .filter(([memberId]) => !userId || userId.includes(memberId))
+      .map(([memberId, role]) => ({ role, publicUserData: { userId: memberId } }));
+    return page(members, params);
+  },
+);
+
 const updateOrganizationMembership = vi.fn(
   async ({ role }: { organizationId: string; userId: string; role: string }) => {
     record("organizations.updateOrganizationMembership");
@@ -207,10 +248,8 @@ const client = {
     updateOrganization: vi.fn(async () => null),
     updateOrganizationLogo: vi.fn(async () => null),
     deleteOrganizationLogo: vi.fn(async () => null),
-    getOrganizationMembershipList: vi.fn(async () => ({
-      data: [],
-      totalCount: 0,
-    })),
+    getOrganizationList,
+    getOrganizationMembershipList,
     createOrganizationInvitation: vi.fn(async () => ({ id: "inv_test" })),
     revokeOrganizationInvitation: vi.fn(async () => ({ id: "inv_test" })),
     deleteOrganizationMembership: vi.fn(async () => null),
@@ -227,11 +266,14 @@ export const clerkFake = {
     modes.clear();
     users.clear();
     organizations.clear();
+    memberships.clear();
     calls.clear();
     nextMembershipRole = null;
     verifyToken.mockClear();
     getUser.mockClear();
     getOrganization.mockClear();
+    getOrganizationList.mockClear();
+    getOrganizationMembershipList.mockClear();
     updateOrganizationMembership.mockClear();
   },
 
@@ -273,6 +315,13 @@ export const clerkFake = {
       hasImage: false,
       ...overrides,
     });
+  },
+
+  /** Lists the user among the organization's members; register both with setUser/setOrganization. */
+  setMembership(clerkOrgId: string, clerkUserId: string, role: string): void {
+    const members = memberships.get(clerkOrgId) ?? new Map<string, string>();
+    members.set(clerkUserId, role);
+    memberships.set(clerkOrgId, members);
   },
 
   /** Proves caching, not just correctness. */

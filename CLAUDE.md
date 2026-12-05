@@ -34,6 +34,7 @@ code, not after the failure.
 | Local Postgres 16 + Redis 7 | `pnpm docker:up` (creds `haccp/haccp/haccp`) |
 | Migrations | `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:studio` |
 | Bulgarian demo data | `pnpm --filter @haccp/api db:seed --org <org_…> [--days 60] [--reset]` |
+| After a DB reset | `pnpm --filter @haccp/api db:restore[:supabase] [--seed]` — every Clerk org + member back via JIT provisioning, then seeded |
 | Format | `pnpm format` (Prettier defaults, no config file) |
 | Scope any turbo task | `pnpm turbo build --filter=@haccp/web...` |
 
