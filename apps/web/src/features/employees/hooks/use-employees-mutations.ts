@@ -3,11 +3,13 @@
 import {
   createEmployeeSchema,
   employeeResponseSchema,
+  inviteEmployeeSchema,
   updateEmployeeLocationsSchema,
   updateEmployeeProfileSchema,
   updateEmployeeRoleSchema,
   type CreateEmployeeInput,
   type EmployeeResponse,
+  type InviteEmployeeInput,
   type UpdateEmployeeLocationsInput,
   type UpdateEmployeeProfileInput,
   type UpdateEmployeeRoleInput,
@@ -111,9 +113,24 @@ export function useEmployeesMutations() {
   });
 
   const invite = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({
+      id,
+      input,
+    }: {
+      id: string;
+      input?: InviteEmployeeInput;
+    }) => {
+      if (!input) {
+        return fetchJson(`/employees/${id}/invite`, employeeResponseSchema, {
+          method: "POST",
+        });
+      }
+
+      const payload = inviteEmployeeSchema.parse(input);
       return fetchJson(`/employees/${id}/invite`, employeeResponseSchema, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
     },
     onSuccess: invalidateEmployees,

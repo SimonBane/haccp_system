@@ -4,6 +4,7 @@ import {
   createEmployeeSchema,
   employeeListResponseSchema,
   employeeResponseSchema,
+  inviteEmployeeSchema,
   updateEmployeeLocationsSchema,
   updateEmployeeProfileSchema,
   updateEmployeeRoleSchema,
@@ -128,6 +129,16 @@ const updateProfileRouteDef = createRoute({
   },
 });
 
+// Some clients send `Content-Type: application/json` with an empty body, which the validator rejects.
+employeeRoutes.use("/:id/invite", async (c, next) => {
+  if (c.req.method === "POST" && (await c.req.text()) === "") {
+    c.req.raw = new Request(c.req.raw, { body: "{}" });
+    c.req.bodyCache = {};
+  }
+
+  await next();
+});
+
 const inviteRoute = createRoute({
   method: "post",
   path: "/{id}/invite",
@@ -135,6 +146,14 @@ const inviteRoute = createRoute({
   security: bearerSecurity,
   request: {
     params: uuidParamSchema,
+    body: {
+      required: false,
+      content: {
+        "application/json": {
+          schema: inviteEmployeeSchema,
+        },
+      },
+    },
   },
   responses: {
     200: jsonResponse(employeeResponseSchema),
@@ -142,6 +161,7 @@ const inviteRoute = createRoute({
     401: errorResponse("Unauthorized"),
     403: errorResponse("Forbidden"),
     404: errorResponse("Not found"),
+    409: errorResponse("Conflict"),
   },
 });
 
@@ -252,7 +272,8 @@ employeeRoutes.openapi(
 employeeRoutes.openapi(
   updateProfileRouteDef,
   defineRouteHandler(updateProfileRouteDef, async (c) => {
-    const { clerkOrgId, organizationId, userId, userDbId } = requireOrgContext(c);
+    const { clerkOrgId, organizationId, userId, userDbId } =
+      requireOrgContext(c);
     const tenant = getTenant(c);
     const { id } = c.req.valid("param");
     const input = c.req.valid("json");
@@ -274,16 +295,20 @@ employeeRoutes.openapi(
 employeeRoutes.openapi(
   inviteRoute,
   defineRouteHandler(inviteRoute, async (c) => {
-    const { clerkOrgId, organizationId, userId } = requireOrgContext(c);
+    const { clerkOrgId, organizationId, userId, userDbId } =
+      requireOrgContext(c);
     const tenant = getTenant(c);
     const { id } = c.req.valid("param");
+    const input = c.req.valid("json") ?? {};
     const updated = await employeeService.invite(
       getDb(c),
       organizationId,
       clerkOrgId,
       userId,
       tenant.organization.locale,
+      userDbId,
       id,
+      input,
       tenant.locations,
     );
     return c.json(updated, 200);

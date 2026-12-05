@@ -17,6 +17,7 @@ type ApiErrorMessageKey =
   | "codes.formInUse"
   | "codes.formAppliesToInUse"
   | "codes.employeeEmailExists"
+  | "codes.employeeEmailRequired"
   | "codes.locationNameExists"
   | "codes.multipleLocationsDisabled"
   | "codes.defaultLocationDeleteForbidden"
@@ -43,6 +44,7 @@ const actionableCodeKeys: Record<string, ApiErrorMessageKey> = {
   [API_ERROR_CODE.FORM_IN_USE]: "codes.formInUse",
   [API_ERROR_CODE.FORM_APPLIES_TO_IN_USE]: "codes.formAppliesToInUse",
   [API_ERROR_CODE.EMPLOYEE_EMAIL_EXISTS]: "codes.employeeEmailExists",
+  [API_ERROR_CODE.EMPLOYEE_EMAIL_REQUIRED]: "codes.employeeEmailRequired",
   [API_ERROR_CODE.LOCATION_NAME_EXISTS]: "codes.locationNameExists",
   [API_ERROR_CODE.MULTIPLE_LOCATIONS_DISABLED]:
     "codes.multipleLocationsDisabled",

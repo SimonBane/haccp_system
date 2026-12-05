@@ -7,9 +7,7 @@ export const userRepository = {
     const [row] = await db
       .select()
       .from(users)
-      .where(
-        and(eq(users.clerkUserId, clerkUserId), isNull(users.deletedAt)),
-      )
+      .where(and(eq(users.clerkUserId, clerkUserId), isNull(users.deletedAt)))
       .limit(1);
 
     return row ?? null;
@@ -24,8 +22,6 @@ export const userRepository = {
 
     return row ?? null;
   },
-
-
 
   async insert(db: DbClient, data: typeof users.$inferInsert) {
     const [created] = await db.insert(users).values(data).returning();
@@ -44,6 +40,10 @@ export const userRepository = {
       .returning();
 
     return updated ?? null;
+  },
+
+  async deleteById(db: DbClient, userId: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, userId));
   },
 
   async softDeleteByClerkUserId(db: Db, clerkUserId: string) {

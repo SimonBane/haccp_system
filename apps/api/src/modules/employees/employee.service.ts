@@ -3,6 +3,7 @@ import type {
   CreateEmployeeInput,
   EmployeeListResponse,
   EmployeeResponse,
+  InviteEmployeeInput,
   LocationResponse,
   UpdateEmployeeLocationsInput,
   UpdateEmployeeProfileInput,
@@ -31,11 +32,13 @@ import {
   revokeClerkInvitation,
   syncClerkMembershipRemoval,
 } from "./employee.clerk.js";
+import { assignEmployeeEmail } from "./employee.access.js";
 import { changeActiveEmployeeRole } from "./employee.role.js";
 import type { EmployeeDetail } from "./employee.mapper.js";
 import {
   buildEmployeeResponseFromDetail,
   mapLocationResponses,
+  normalizePosition,
   toEmployeeResponse,
 } from "./employee.mapper.js";
 import { issueMembershipInvitation } from "./employee.invitations.js";
@@ -45,6 +48,12 @@ import {
 } from "./employee.locations.js";
 import { membershipCache } from "./membership-cache.js";
 import { employeeRepository } from "./employee.repository.js";
+
+function emailRequiredError(): ValidationError {
+  return new ValidationError("An email is required to invite an employee", {
+    code: API_ERROR_CODE.EMPLOYEE_EMAIL_REQUIRED,
+  });
+}
 
 async function requireEmployeeDetail(
   db: Db,
@@ -100,7 +109,7 @@ async function createDraftEmployee(
   try {
     return await db.transaction(async (tx) => {
       const user = await userService.ensureDraftUser(tx, {
-        email: normalizeEmail(input.email),
+        email: input.email,
         firstName: input.firstName,
         lastName: input.lastName,
       });
@@ -114,6 +123,7 @@ async function createDraftEmployee(
         userId: user.id,
         role,
         status: MEMBERSHIP_STATUS.DRAFT,
+        position: normalizePosition(input.position),
       });
 
       if (!membership) {
@@ -175,14 +185,28 @@ export const employeeService = {
   ): Promise<EmployeeResponse> {
     assertLocationIdsBelongToTenant(input.locationIds, tenantLocations);
 
+    if (input.inviteNow && !input.email) {
+      throw emailRequiredError();
+    }
+
     const {
       membership: draft,
       user,
       locationIds,
     } = await createDraftEmployee(db, organizationId, input, tenantLocations);
 
-    const membership = input.inviteNow
-      ? await issueMembershipInvitation(db, organizationId, draft.id, {
+    let membership = draft;
+
+    if (input.inviteNow) {
+      if (!user.email) {
+        throw emailRequiredError();
+      }
+
+      membership = await issueMembershipInvitation(
+        db,
+        organizationId,
+        draft.id,
+        {
           locale: orgLocale,
           clerkOrgId,
           inviterUserId,
@@ -190,8 +214,9 @@ export const employeeService = {
           role: draft.role,
           firstName: user.firstName,
           lastName: user.lastName,
-        })
-      : draft;
+        },
+      );
+    }
 
     await membershipCache.invalidate(clerkOrgId, user.clerkUserId);
 
@@ -305,7 +330,13 @@ export const employeeService = {
       membershipId,
     );
 
-    if (detail.membership.status === MEMBERSHIP_STATUS.ACTIVE) {
+    if (
+      detail.membership.status === MEMBERSHIP_STATUS.ACTIVE &&
+      (input.email !== undefined ||
+        input.firstName !== undefined ||
+        input.lastName !== undefined ||
+        input.role !== undefined)
+    ) {
       throw new ValidationError(
         "Only draft or invited employees can be updated through this endpoint",
       );
@@ -321,9 +352,14 @@ export const employeeService = {
       input.lastName !== undefined ? normalizeName(input.lastName) : undefined;
     const role =
       input.role !== undefined ? normalizeOrgRole(input.role) : undefined;
+    const position =
+      input.position !== undefined
+        ? normalizePosition(input.position)
+        : undefined;
 
     const emailChanged =
-      email !== undefined && email !== normalizeEmail(detail.user.email);
+      email !== undefined &&
+      email !== (detail.user.email ? normalizeEmail(detail.user.email) : null);
     const firstNameChanged =
       firstName !== undefined &&
       firstName !== normalizeName(detail.user.firstName);
@@ -332,12 +368,15 @@ export const employeeService = {
       lastName !== normalizeName(detail.user.lastName);
     const roleChanged =
       role !== undefined && role !== normalizeOrgRole(detail.membership.role);
+    const positionChanged =
+      position !== undefined && position !== detail.membership.position;
 
     if (
       !emailChanged &&
       !firstNameChanged &&
       !lastNameChanged &&
-      !roleChanged
+      !roleChanged &&
+      !positionChanged
     ) {
       return buildEmployeeResponseFromDetail(detail, tenantLocations);
     }
@@ -350,29 +389,38 @@ export const employeeService = {
 
     try {
       next = await db.transaction(async (tx) => {
-        const user =
-          emailChanged || firstNameChanged || lastNameChanged
-            ? await userService.updateProfile(tx, detail.user.id, {
-                email,
-                firstName,
-                lastName,
-              })
+        let current = detail;
+
+        if (firstNameChanged || lastNameChanged) {
+          const user = await userService.updateProfile(tx, detail.user.id, {
+            firstName,
+            lastName,
+          });
+          current = { ...current, user: user ?? current.user };
+        }
+
+        if (emailChanged) {
+          current = await assignEmployeeEmail(tx, {
+            organizationId,
+            detail: current,
+            email,
+          });
+        }
+
+        const membership =
+          roleChanged || positionChanged
+            ? await employeeRepository.updateByIdAndOrganization(
+                tx,
+                organizationId,
+                membershipId,
+                {
+                  ...(roleChanged ? { role } : {}),
+                  ...(positionChanged ? { position } : {}),
+                },
+              )
             : null;
 
-        const membership = roleChanged
-          ? await employeeRepository.updateByIdAndOrganization(
-              tx,
-              organizationId,
-              membershipId,
-              { role },
-            )
-          : null;
-
-        return {
-          user: user ?? detail.user,
-          membership: membership ?? detail.membership,
-          locationIds: detail.locationIds,
-        };
+        return { ...current, membership: membership ?? current.membership };
       });
     } catch (error) {
       mapDbMutationError(error, {
@@ -387,8 +435,13 @@ export const employeeService = {
 
     if (
       detail.membership.status === MEMBERSHIP_STATUS.INVITED &&
-      detail.membership.clerkInvitationId
+      detail.membership.clerkInvitationId &&
+      (emailChanged || firstNameChanged || lastNameChanged || roleChanged)
     ) {
+      if (!next.user.email) {
+        throw emailRequiredError();
+      }
+
       membership = await issueMembershipInvitation(
         db,
         organizationId,
@@ -406,8 +459,8 @@ export const employeeService = {
       );
     }
 
-    // No-op if clerkUserId is null (draft/pre-invitation employees have none yet).
-    await membershipCache.invalidate(clerkOrgId, detail.user.clerkUserId);
+    // The membership may now point at a different (re-pointed) user.
+    await membershipCache.invalidate(clerkOrgId, next.user.clerkUserId);
 
     return buildEmployeeResponseFromDetail(detail, tenantLocations, {
       membership,
@@ -422,7 +475,9 @@ export const employeeService = {
     clerkOrgId: string,
     inviterUserId: string,
     orgLocale: AppLocale,
+    actorUserDbId: string,
     membershipId: string,
+    input: InviteEmployeeInput,
     tenantLocations: LocationResponse[],
   ): Promise<EmployeeResponse> {
     const detail = await requireEmployeeDetail(
@@ -435,6 +490,63 @@ export const employeeService = {
       throw new ValidationError("Only draft employees can be invited");
     }
 
+    const email =
+      input.email !== undefined ? normalizeEmail(input.email) : undefined;
+    const role =
+      input.role !== undefined ? normalizeOrgRole(input.role) : undefined;
+    const emailChanged =
+      email !== undefined &&
+      email !== (detail.user.email ? normalizeEmail(detail.user.email) : null);
+    const roleChanged =
+      role !== undefined && role !== normalizeOrgRole(detail.membership.role);
+
+    if (roleChanged && detail.membership.userId === actorUserDbId) {
+      throw new ForbiddenError("You cannot change your own role");
+    }
+
+    let next: EmployeeDetail;
+
+    try {
+      next = await db.transaction(async (tx) => {
+        let current = detail;
+
+        if (emailChanged) {
+          current = await assignEmployeeEmail(tx, {
+            organizationId,
+            detail: current,
+            email,
+          });
+        }
+
+        const membership = roleChanged
+          ? await employeeRepository.updateByIdAndOrganization(
+              tx,
+              organizationId,
+              membershipId,
+              { role },
+            )
+          : null;
+
+        if (!current.user.email) {
+          throw emailRequiredError();
+        }
+
+        return { ...current, membership: membership ?? current.membership };
+      });
+    } catch (error) {
+      mapDbMutationError(error, {
+        unique: () =>
+          new ConflictError("An employee with this email already exists", {
+            code: API_ERROR_CODE.EMPLOYEE_EMAIL_EXISTS,
+          }),
+      });
+    }
+
+    if (!next.user.email) {
+      throw emailRequiredError();
+    }
+
+    // A failure here leaves the saved email and role in place; a retry can send again.
     const membership = await issueMembershipInvitation(
       db,
       organizationId,
@@ -443,14 +555,16 @@ export const employeeService = {
         locale: orgLocale,
         clerkOrgId,
         inviterUserId,
-        email: detail.user.email,
-        role: detail.membership.role,
-        firstName: detail.user.firstName,
-        lastName: detail.user.lastName,
+        email: next.user.email,
+        role: next.membership.role,
+        firstName: next.user.firstName,
+        lastName: next.user.lastName,
       },
     );
 
-    return buildEmployeeResponseFromDetail(detail, tenantLocations, {
+    await membershipCache.invalidate(clerkOrgId, next.user.clerkUserId);
+
+    return buildEmployeeResponseFromDetail(next, tenantLocations, {
       membership,
     });
   },

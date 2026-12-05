@@ -42,10 +42,11 @@ export const userService = {
   // Transaction-only. The caller translates 23505 with its own message.
   async ensureDraftUser(
     db: DbClient,
-    input: { email: string; firstName?: string; lastName?: string },
+    input: { email?: string | null; firstName?: string; lastName?: string },
   ) {
-    const email = normalizeEmail(input.email);
-    const existing = await userRepository.findByEmail(db, email);
+    // Without an email there is nothing to match on, so each person is their own row.
+    const email = input.email ? normalizeEmail(input.email) : null;
+    const existing = email ? await userRepository.findByEmail(db, email) : null;
     if (existing) {
       return existing;
     }

@@ -9,7 +9,13 @@ import { useTranslations } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { displayName, initials, statusVariant } from "./utils";
+import {
+  displayName,
+  employeeSubtitle,
+  hasAppAccess,
+  initials,
+  statusVariant,
+} from "./utils";
 
 export function EmployeeAvatar({
   employee,
@@ -38,6 +44,7 @@ export function EmployeeIdentity({
   size?: "sm" | "md";
 }) {
   const name = displayName(employee);
+  const subtitle = employeeSubtitle(employee);
 
   return (
     <div className="flex items-center gap-3">
@@ -51,14 +58,16 @@ export function EmployeeIdentity({
         >
           {name}
         </div>
-        <div
-          className={cn(
-            "truncate text-muted-foreground",
-            size === "md" ? "text-sm" : "text-xs",
-          )}
-        >
-          {employee.email}
-        </div>
+        {subtitle ? (
+          <div
+            className={cn(
+              "truncate text-muted-foreground",
+              size === "md" ? "text-sm" : "text-xs",
+            )}
+          >
+            {subtitle}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -84,6 +93,10 @@ export function EmployeeRoleBadge({
   employee: EmployeeResponse;
 }) {
   const t = useTranslations("EmployeesPage");
+
+  if (!hasAppAccess(employee)) {
+    return <span className="text-sm text-muted-foreground">—</span>;
+  }
 
   return (
     <Badge variant="outline">

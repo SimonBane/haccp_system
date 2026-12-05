@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { Db, DbClient } from "../../core/db/client.js";
 import { organizationMemberLocations } from "../../core/db/schema/organization-member-locations.js";
 import { organizationMemberships } from "../../core/db/schema/organization-memberships.js";
@@ -167,6 +167,68 @@ export const employeeRepository = {
     return row ?? null;
   },
 
+  // Counts removed memberships too: the unique (organization, user) index does.
+  async existsByOrganizationAndUser(
+    db: DbClient,
+    organizationId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const [row] = await db
+      .select({ id: organizationMemberships.id })
+      .from(organizationMemberships)
+      .where(
+        and(
+          eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.userId, userId),
+        ),
+      )
+      .limit(1);
+
+    return row !== undefined;
+  },
+
+  // Any organisation, removed memberships included: they all keep the user row alive.
+  async existsOtherMembershipForUser(
+    db: DbClient,
+    userId: string,
+    membershipId: string,
+  ): Promise<boolean> {
+    const [row] = await db
+      .select({ id: organizationMemberships.id })
+      .from(organizationMemberships)
+      .where(
+        and(
+          eq(organizationMemberships.userId, userId),
+          ne(organizationMemberships.id, membershipId),
+        ),
+      )
+      .limit(1);
+
+    return row !== undefined;
+  },
+
+  async repointUserByIdAndOrganization(
+    db: DbClient,
+    organizationId: string,
+    membershipId: string,
+    fromUserId: string,
+    toUserId: string,
+  ) {
+    const [updated] = await db
+      .update(organizationMemberships)
+      .set({ userId: toUserId })
+      .where(
+        and(
+          eq(organizationMemberships.id, membershipId),
+          eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.userId, fromUserId),
+          isNull(organizationMemberships.deletedAt),
+        ),
+      )
+      .returning();
+
+    return updated ?? null;
+  },
 
   async insert(
     db: DbClient,

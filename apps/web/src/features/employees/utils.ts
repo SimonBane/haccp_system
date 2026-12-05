@@ -1,11 +1,121 @@
 import {
+  needsLocationSelection,
   normalizeEmail,
   normalizeOrgRole,
+  ORG_ROLE,
   requiresLocationAssignments,
   type EmployeeResponse,
+  type InviteEmployeeInput,
   type OrgRole,
+  type UpdateEmployeeProfileInput,
   normalizeName,
 } from "@haccp/shared";
+import { z } from "zod";
+
+type EmployeeRole = typeof ORG_ROLE.ADMIN | typeof ORG_ROLE.EMPLOYEE;
+
+export type EmployeeFormInput = {
+  firstName: string;
+  lastName: string;
+  position: string;
+  locationIds: string[];
+  giveAccess: boolean;
+  email: string;
+  role: EmployeeRole | "";
+};
+
+export type EmployeeFormValues = {
+  firstName: string;
+  lastName: string;
+  position: string;
+  locationIds: string[];
+  giveAccess: boolean;
+  email: string;
+  role: EmployeeRole;
+};
+
+export type EmployeeFormMessage =
+  | "validation.firstNameRequired"
+  | "validation.lastNameRequired"
+  | "validation.emailRequired"
+  | "validation.emailInvalid"
+  | "validation.roleRequired"
+  | "validation.locationsRequired";
+
+export function buildEmployeeFormSchema(
+  t: (key: EmployeeFormMessage) => string,
+  multipleLocationsEnabled: boolean,
+) {
+  return z
+    .object({
+      firstName: z
+        .string()
+        .trim()
+        .min(1, t("validation.firstNameRequired"))
+        .max(100),
+      lastName: z
+        .string()
+        .trim()
+        .min(1, t("validation.lastNameRequired"))
+        .max(100),
+      position: z.string().trim().max(100),
+      locationIds: z.array(z.uuid()),
+      giveAccess: z.boolean(),
+      email: z.string().trim().max(256),
+      role: z.enum(["", ORG_ROLE.ADMIN, ORG_ROLE.EMPLOYEE] as const),
+    })
+    .check((ctx) => {
+      const { giveAccess, email, role } = ctx.value;
+
+      if (giveAccess) {
+        if (email === "") {
+          ctx.issues.push({
+            code: "custom",
+            path: ["email"],
+            message: t("validation.emailRequired"),
+            input: email,
+          });
+        } else if (!z.email().safeParse(email).success) {
+          ctx.issues.push({
+            code: "custom",
+            path: ["email"],
+            message: t("validation.emailInvalid"),
+            input: email,
+          });
+        }
+
+        if (role === "") {
+          ctx.issues.push({
+            code: "custom",
+            path: ["role"],
+            message: t("validation.roleRequired"),
+            input: role,
+          });
+        }
+      }
+
+      // Same predicate as the API; waived for single-location orgs (assignment filled in on submit).
+      if (
+        needsLocationSelection({
+          locationIds: ctx.value.locationIds,
+          role: giveAccess ? role : ORG_ROLE.EMPLOYEE,
+          multipleLocationsEnabled,
+        })
+      ) {
+        ctx.issues.push({
+          code: "custom",
+          path: ["locationIds"],
+          message: t("validation.locationsRequired"),
+          input: ctx.value.locationIds,
+        });
+      }
+    })
+    .transform((value): EmployeeFormValues => ({
+      ...value,
+      role:
+        value.giveAccess && value.role !== "" ? value.role : ORG_ROLE.EMPLOYEE,
+    }));
+}
 
 export type EmployeeInviteMetadataValues = {
   email: string;
@@ -16,7 +126,15 @@ export type EmployeeInviteMetadataValues = {
 
 export function displayName(employee: EmployeeResponse): string {
   const parts = [employee.firstName, employee.lastName].filter(Boolean);
-  return parts.length > 0 ? parts.join(" ") : employee.email;
+  return parts.length > 0 ? parts.join(" ") : (employee.email ?? "");
+}
+
+export function employeeSubtitle(employee: EmployeeResponse): string {
+  return [employee.position, employee.email].filter(Boolean).join(" · ");
+}
+
+export function hasAppAccess(employee: EmployeeResponse): boolean {
+  return employee.status !== "draft";
 }
 
 export function initials(employee: EmployeeResponse): string {
@@ -53,7 +171,7 @@ export function hasInviteMetadataChanges(
   employee: EmployeeResponse,
   values: EmployeeInviteMetadataValues,
 ): boolean {
-  if (normalizeEmail(values.email) !== normalizeEmail(employee.email)) {
+  if (normalizeEmail(values.email) !== normalizeEmail(employee.email ?? "")) {
     return true;
   }
 
@@ -100,42 +218,77 @@ export function sameLocationIds(a: string[], b: string[]): boolean {
   return b.every((id) => set.has(id));
 }
 
-export type EmployeeUpdatePlan =
-  | { kind: "role"; role: OrgRole }
-  | {
-      kind: "profile";
-      email: string;
-      firstName: string;
-      lastName: string;
-      role: OrgRole;
-    }
-  | null;
+export type EmployeeSavePlan = {
+  profile: UpdateEmployeeProfileInput | null;
+  role: OrgRole | null;
+  invite: InviteEmployeeInput | null;
+};
 
-export function resolveEmployeeUpdatePlan(
+export function resolveEmployeeSavePlan(
   employee: EmployeeResponse,
-  values: { email: string; firstName: string; lastName: string; role: string },
-): EmployeeUpdatePlan {
-  const roleChanged = normalizeOrgRole(values.role) !== normalizeOrgRole(employee.role);
+  values: EmployeeFormValues,
+): EmployeeSavePlan {
+  const role = normalizeOrgRole(values.role);
+  const roleChanged = role !== normalizeOrgRole(employee.role);
+  const position = values.position.trim() || null;
+  const profile: UpdateEmployeeProfileInput = {};
 
-  if (employee.status === "active") {
-    return roleChanged ? { kind: "role", role: normalizeOrgRole(values.role) } : null;
+  if (position !== (employee.position ?? null)) {
+    profile.position = position;
   }
 
-  const changed =
-    roleChanged ||
-    normalizeEmail(values.email) !== normalizeEmail(employee.email) ||
-    normalizeName(values.firstName) !== normalizeName(employee.firstName) ||
-    normalizeName(values.lastName) !== normalizeName(employee.lastName);
+  // The API rejects email, name and role in the profile of an active employee.
+  if (employee.status === "active") {
+    return {
+      profile: hasKeys(profile) ? profile : null,
+      role: roleChanged ? role : null,
+      invite: null,
+    };
+  }
 
-  if (!changed) {
-    return null;
+  if (normalizeName(values.firstName) !== normalizeName(employee.firstName)) {
+    profile.firstName = values.firstName;
+  }
+
+  if (normalizeName(values.lastName) !== normalizeName(employee.lastName)) {
+    profile.lastName = values.lastName;
+  }
+
+  if (employee.status === "invited") {
+    if (normalizeEmail(values.email) !== normalizeEmail(employee.email ?? "")) {
+      profile.email = values.email;
+    }
+
+    if (roleChanged) {
+      profile.role = role;
+    }
   }
 
   return {
-    kind: "profile",
-    email: values.email,
-    firstName: values.firstName,
-    lastName: values.lastName,
-    role: normalizeOrgRole(values.role),
+    profile: hasKeys(profile) ? profile : null,
+    role: null,
+    invite:
+      employee.status === "draft" && values.giveAccess
+        ? { email: values.email, role }
+        : null,
   };
+}
+
+function hasKeys(input: object): boolean {
+  return Object.keys(input).length > 0;
+}
+
+export type EmployeeSaveStep = "profile" | "role" | "invite" | "locations";
+
+// Invite precedes locations: it changes a draft's stored role, which the locations endpoint validates against.
+export function resolveEmployeeSaveSteps(
+  plan: EmployeeSavePlan,
+  locationsChanged: boolean,
+): EmployeeSaveStep[] {
+  const steps: EmployeeSaveStep[] = [];
+  if (plan.profile) steps.push("profile");
+  if (plan.role) steps.push("role");
+  if (plan.invite) steps.push("invite");
+  if (locationsChanged) steps.push("locations");
+  return steps;
 }

@@ -8,7 +8,11 @@ import {
   EmployeeAvatar,
   EmployeeStatusBadge,
 } from "@/features/employees/presentation";
-import { displayName } from "@/features/employees/utils";
+import {
+  displayName,
+  employeeSubtitle,
+  hasAppAccess,
+} from "@/features/employees/utils";
 
 type EmployeesTranslations = ReturnType<
   typeof useTranslations<"EmployeesPage">
@@ -28,7 +32,9 @@ export function EmployeesMobileCard({ row, t }: EmployeesMobileRowProps) {
     <MobileListRow
       leading={<EmployeeAvatar employee={employee} size="md" />}
       title={displayName(employee)}
-      subtitle={`${employee.email} · ${role}`}
+      subtitle={[employeeSubtitle(employee), hasAppAccess(employee) ? role : ""]
+        .filter(Boolean)
+        .join(" · ")}
       trailing={<EmployeeStatusBadge employee={employee} />}
     />
   );

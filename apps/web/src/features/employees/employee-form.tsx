@@ -5,16 +5,14 @@ import {
   requiresLocationAssignments,
   type EmployeeResponse,
   type LocationResponse,
-  needsLocationSelection,
 } from "@haccp/shared";
 import { useAuth } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 import { SaveIcon, SendIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useFormState, useWatch } from "react-hook-form";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -22,6 +20,7 @@ import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import {
   REQUIRED_LABEL_CLASS,
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -35,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -42,8 +42,11 @@ import {
 } from "@/components/ui/tooltip";
 import { LocationMultiSelect } from "@/features/employees/location-multi-select";
 import {
+  buildEmployeeFormSchema,
   hasInviteMetadataChanges,
   resolveEmployeeLocationIds,
+  type EmployeeFormInput,
+  type EmployeeFormValues,
 } from "@/features/employees/utils";
 import { useTenant } from "@/features/tenant/tenant-provider";
 
@@ -52,26 +55,8 @@ type EmployeeFormProps = {
   onOpenChange: (open: boolean) => void;
   employee?: EmployeeResponse | null;
   locations: LocationResponse[];
-  onSave: (values: EmployeeFormValues, inviteNow: boolean) => Promise<boolean>;
-};
-
-type EmployeeRole = typeof ORG_ROLE.ADMIN | typeof ORG_ROLE.EMPLOYEE;
-type SubmitAction = "save" | "invite";
-
-export type EmployeeFormInput = {
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: EmployeeRole | "";
-  locationIds: string[];
-};
-
-export type EmployeeFormValues = {
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: EmployeeRole;
-  locationIds: string[];
+  initialGiveAccess?: boolean;
+  onSave: (values: EmployeeFormValues) => Promise<boolean>;
 };
 
 const EMPLOYEE_FORM_ID = "employee-form";
@@ -81,6 +66,7 @@ export function EmployeeForm({
   onOpenChange,
   employee,
   locations,
+  initialGiveAccess,
   onSave,
 }: EmployeeFormProps) {
   const t = useTranslations("EmployeesPage");
@@ -95,13 +81,16 @@ export function EmployeeForm({
   }, [tenantLocations, locationId]);
   const isEditing = Boolean(employee);
   const isActive = employee?.status === "active";
-  // Do not autofocus: an active member's email is disabled, so the keyboard would cover a dead field.
-  const emailRef = useRef<HTMLInputElement | null>(null);
+  // Only new and draft staff choose; invited and active ones already have access.
+  const hasAccessSwitch = !employee || employee.status === "draft";
+  const startsWithAccess = hasAccessSwitch
+    ? (initialGiveAccess ?? false)
+    : true;
   const isEditingSelf =
     Boolean(employee?.user.clerkUserId) &&
     employee?.user.clerkUserId === clerkUserId;
   const isRoleLocked = isEditingSelf;
-  const [pendingAction, setPendingAction] = useState<SubmitAction | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [resendConfirmOpen, setResendConfirmOpen] = useState(false);
   const [pendingValues, setPendingValues] = useState<EmployeeFormValues | null>(
     null,
@@ -117,44 +106,7 @@ export function EmployeeForm({
   );
 
   const employeeFormSchema = useMemo(
-    () =>
-      z
-        .object({
-          email: z
-            .string()
-            .trim()
-            .max(256)
-            .pipe(z.email({ error: t("validation.emailInvalid") })),
-          firstName: z
-            .string()
-            .trim()
-            .min(1, t("validation.firstNameRequired"))
-            .max(100),
-          lastName: z
-            .string()
-            .trim()
-            .min(1, t("validation.lastNameRequired"))
-            .max(100),
-          role: z
-            .enum(["", ORG_ROLE.ADMIN, ORG_ROLE.EMPLOYEE] as const)
-            .refine((value): value is EmployeeRole => value !== "", {
-              error: t("validation.roleRequired"),
-            }),
-          locationIds: z.array(z.uuid()),
-        })
-        .check((ctx) => {
-          // Same predicate as the API; waived for single-location orgs (assignment filled in on submit).
-          if (
-            needsLocationSelection({ ...ctx.value, multipleLocationsEnabled })
-          ) {
-            ctx.issues.push({
-              code: "custom",
-              path: ["locationIds"],
-              message: t("validation.locationsRequired"),
-              input: ctx.value.locationIds,
-            });
-          }
-        }),
+    () => buildEmployeeFormSchema(t, multipleLocationsEnabled),
     [multipleLocationsEnabled, t],
   );
 
@@ -170,38 +122,36 @@ export function EmployeeForm({
 
   const zodErrorMap = useZodErrorMap();
 
-  const form = useForm<EmployeeFormInput, unknown, EmployeeFormValues>({
-    resolver: zodResolver(employeeFormSchema, { error: zodErrorMap }),
-    defaultValues: {
-      email: employee?.email ?? "",
+  const initialValues = useCallback(
+    (): EmployeeFormInput => ({
       firstName: employee?.firstName ?? "",
       lastName: employee?.lastName ?? "",
-      role: employee?.role ?? "",
+      position: employee?.position ?? "",
       locationIds: resolveLocationIds(
         employee?.role ?? "",
         employee?.locationIds,
       ),
-    },
+      giveAccess: startsWithAccess,
+      email: employee?.email ?? "",
+      role: employee?.role ?? "",
+    }),
+    [employee, resolveLocationIds, startsWithAccess],
+  );
+
+  const form = useForm<EmployeeFormInput, unknown, EmployeeFormValues>({
+    resolver: zodResolver(employeeFormSchema, { error: zodErrorMap }),
+    defaultValues: initialValues(),
   });
 
   useEffect(() => {
     if (open) {
-      form.reset({
-        email: employee?.email ?? "",
-        firstName: employee?.firstName ?? "",
-        lastName: employee?.lastName ?? "",
-        role: employee?.role ?? "",
-        locationIds: resolveLocationIds(
-          employee?.role ?? "",
-          employee?.locationIds,
-        ),
-      });
+      form.reset(initialValues());
     }
-  }, [open, employee, form, resolveLocationIds]);
+  }, [open, form, initialValues]);
 
   const handleDialogOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
-      setPendingAction(null);
+      setIsSaving(false);
       setResendConfirmOpen(false);
       setPendingValues(null);
       setIsResending(false);
@@ -210,36 +160,18 @@ export function EmployeeForm({
   };
 
   const { isDirty } = useFormState({ control: form.control });
-  const hasChanges = !isEditing || !employee || isDirty;
-
+  const giveAccess = useWatch({ control: form.control, name: "giveAccess" });
   const selectedRole = useWatch({ control: form.control, name: "role" });
+  // A draft opened to give access has nothing dirty yet but still has an invite to send.
+  const hasChanges = !employee || isDirty || (hasAccessSwitch && giveAccess);
+  const effectiveRole = giveAccess ? selectedRole : ORG_ROLE.EMPLOYEE;
   const showLocationPicker =
-    multipleLocationsEnabled && requiresLocationAssignments(selectedRole);
+    multipleLocationsEnabled && requiresLocationAssignments(effectiveRole);
+  const showAccessFields = !hasAccessSwitch || giveAccess;
+  const invitesOnSave = hasAccessSwitch && giveAccess;
 
-  const submit = async (inviteNow: boolean) => {
-    const action: SubmitAction = inviteNow ? "invite" : "save";
-    setPendingAction(action);
-
-    try {
-      await form.handleSubmit(async (values) => {
-        const completed = await onSave(
-          {
-            ...values,
-            locationIds: resolveLocationIds(values.role, values.locationIds),
-          },
-          inviteNow,
-        );
-        if (completed) {
-          onOpenChange(false);
-        }
-      })();
-    } finally {
-      setPendingAction(null);
-    }
-  };
-
-  const submitEdit = async () => {
-    setPendingAction("save");
+  const submit = async () => {
+    setIsSaving(true);
 
     try {
       await form.handleSubmit(async (values) => {
@@ -257,13 +189,13 @@ export function EmployeeForm({
           return;
         }
 
-        const completed = await onSave(resolved, false);
+        const completed = await onSave(resolved);
         if (completed) {
           onOpenChange(false);
         }
       })();
     } finally {
-      setPendingAction(null);
+      setIsSaving(false);
     }
   };
 
@@ -275,7 +207,7 @@ export function EmployeeForm({
     setIsResending(true);
 
     try {
-      const completed = await onSave(pendingValues, false);
+      const completed = await onSave(pendingValues);
       if (completed) {
         setResendConfirmOpen(false);
         setPendingValues(null);
@@ -306,43 +238,19 @@ export function EmployeeForm({
 
   const formFooter = (
     <DialogFooter>
-      {!isEditing ? (
-        <div className="flex w-full flex-row gap-2 sm:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            className="flex-1 sm:flex-none"
-            isLoading={pendingAction === "save"}
-            disabled={pendingAction !== null && pendingAction !== "save"}
-            onClick={() => void submit(false)}
-          >
-            <SaveIcon data-icon="inline-start" />
-            {t("save")}
-          </Button>
-          <Button
-            type="button"
-            className="flex-1 sm:flex-none"
-            isLoading={pendingAction === "invite"}
-            disabled={pendingAction !== null && pendingAction !== "invite"}
-            onClick={() => void submit(true)}
-          >
-            <SendIcon data-icon="inline-start" />
-            {t("saveAndInvite")}
-          </Button>
-        </div>
-      ) : (
-        <Button
-          type="button"
-          isLoading={pendingAction === "save"}
-          disabled={
-            !hasChanges || (pendingAction !== null && pendingAction !== "save")
-          }
-          onClick={() => void submitEdit()}
-        >
+      <Button
+        type="button"
+        isLoading={isSaving}
+        disabled={!hasChanges}
+        onClick={() => void submit()}
+      >
+        {invitesOnSave ? (
+          <SendIcon data-icon="inline-start" />
+        ) : (
           <SaveIcon data-icon="inline-start" />
-          {t("save")}
-        </Button>
-      )}
+        )}
+        {invitesOnSave ? t("saveAndInvite") : t("save")}
+      </Button>
     </DialogFooter>
   );
 
@@ -369,38 +277,6 @@ export function EmployeeForm({
       >
         <form id={EMPLOYEE_FORM_ID} className="space-y-6">
           <FieldGroup>
-            <Controller
-              control={form.control}
-              name="email"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel
-                    htmlFor="employee-email"
-                    className={REQUIRED_LABEL_CLASS}
-                  >
-                    {t("emailLabel")}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    ref={(node) => {
-                      field.ref(node);
-                      emailRef.current = node;
-                    }}
-                    id="employee-email"
-                    type="email"
-                    inputMode="email"
-                    enterKeyHint="next"
-                    autoComplete="off"
-                    disabled={isActive}
-                    placeholder={t("emailPlaceholder")}
-                  />
-                  {fieldState.error ? (
-                    <FieldError errors={[fieldState.error]} />
-                  ) : null}
-                </Field>
-              )}
-            />
-
             <div className="grid gap-4 sm:grid-cols-2">
               <Controller
                 control={form.control}
@@ -455,62 +331,23 @@ export function EmployeeForm({
 
             <Controller
               control={form.control}
-              name="role"
-              render={({ field, fieldState }) => {
-                const roleSelect = (
-                  <Select
-                    name={field.name}
-                    items={roleItems}
-                    value={field.value || null}
-                    onValueChange={(value) =>
-                      field.onChange(value as EmployeeFormInput["role"])
-                    }
-                    onOpenChange={(nextOpen) => {
-                      if (!nextOpen) {
-                        field.onBlur();
-                      }
-                    }}
-                    disabled={isRoleLocked}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder={t("rolePlaceholder")} />
-                    </SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
-                      <SelectItem value={ORG_ROLE.EMPLOYEE}>
-                        {t("roles.member")}
-                      </SelectItem>
-                      <SelectItem value={ORG_ROLE.ADMIN}>
-                        {t("roles.admin")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                );
-
-                return (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel className={REQUIRED_LABEL_CLASS}>
-                      {t("roleLabel")}
-                    </FieldLabel>
-                    {isRoleLocked ? (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <span className="block w-full">{roleSelect}</span>
-                          }
-                        />
-                        <TooltipContent side="bottom">
-                          {t("roleLockedSelf")}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      roleSelect
-                    )}
-                    {fieldState.error ? (
-                      <FieldError errors={[fieldState.error]} />
-                    ) : null}
-                  </Field>
-                );
-              }}
+              name="position"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="employee-position">
+                    {t("positionLabel")}
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="employee-position"
+                    autoComplete="off"
+                    placeholder={t("positionPlaceholder")}
+                  />
+                  {fieldState.error ? (
+                    <FieldError errors={[fieldState.error]} />
+                  ) : null}
+                </Field>
+              )}
             />
 
             {showLocationPicker ? (
@@ -550,6 +387,134 @@ export function EmployeeForm({
                   </Field>
                 )}
               />
+            ) : null}
+
+            {hasAccessSwitch ? (
+              <Controller
+                control={form.control}
+                name="giveAccess"
+                render={({ field }) => (
+                  <Field
+                    className="items-center has-[>[data-slot=field-content]]:items-center"
+                    orientation="horizontal"
+                  >
+                    <FieldContent>
+                      <FieldLabel htmlFor="employee-give-access">
+                        {t("accessLabel")}
+                      </FieldLabel>
+                      <FieldDescription>
+                        {t("accessDescription")}
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      id="employee-give-access"
+                      aria-label={t("accessLabel")}
+                      checked={field.value}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        if (!checked) {
+                          form.clearErrors(["email", "role"]);
+                        }
+                      }}
+                      size="lg"
+                    />
+                  </Field>
+                )}
+              />
+            ) : null}
+
+            {showAccessFields ? (
+              <>
+                <Controller
+                  control={form.control}
+                  name="email"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel
+                        htmlFor="employee-email"
+                        className={REQUIRED_LABEL_CLASS}
+                      >
+                        {t("emailLabel")}
+                      </FieldLabel>
+                      <Input
+                        {...field}
+                        id="employee-email"
+                        type="email"
+                        inputMode="email"
+                        enterKeyHint="next"
+                        autoComplete="off"
+                        disabled={isActive}
+                        placeholder={t("emailPlaceholder")}
+                      />
+                      {fieldState.error ? (
+                        <FieldError errors={[fieldState.error]} />
+                      ) : null}
+                    </Field>
+                  )}
+                />
+
+                <Controller
+                  control={form.control}
+                  name="role"
+                  render={({ field, fieldState }) => {
+                    const roleSelect = (
+                      <Select
+                        name={field.name}
+                        items={roleItems}
+                        value={field.value || null}
+                        onValueChange={(value) =>
+                          field.onChange(value as EmployeeFormInput["role"])
+                        }
+                        onOpenChange={(nextOpen) => {
+                          if (!nextOpen) {
+                            field.onBlur();
+                          }
+                        }}
+                        disabled={isRoleLocked}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder={t("rolePlaceholder")} />
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                          <SelectItem value={ORG_ROLE.EMPLOYEE}>
+                            {t("roles.member")}
+                          </SelectItem>
+                          <SelectItem value={ORG_ROLE.ADMIN}>
+                            {t("roles.admin")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    );
+
+                    return (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel className={REQUIRED_LABEL_CLASS}>
+                          {t("roleLabel")}
+                        </FieldLabel>
+                        {isRoleLocked ? (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <span className="block w-full">
+                                  {roleSelect}
+                                </span>
+                              }
+                            />
+                            <TooltipContent side="bottom">
+                              {t("roleLockedSelf")}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          roleSelect
+                        )}
+                        {fieldState.error ? (
+                          <FieldError errors={[fieldState.error]} />
+                        ) : null}
+                      </Field>
+                    );
+                  }}
+                />
+              </>
             ) : null}
           </FieldGroup>
         </form>

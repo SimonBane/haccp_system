@@ -13,7 +13,7 @@ export const userResponseSchema = z.object({
   clerkUserId: z.string().nullable(),
   firstName: z.string(),
   lastName: z.string(),
-  email: z.string(),
+  email: z.string().nullable(),
   imageUrl: z.string(),
   hasImage: z.boolean(),
 });

@@ -1,5 +1,5 @@
 import type { EmployeeResponse } from "@haccp/shared";
-import { PencilIcon, SendIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { PencilIcon, KeyRoundIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { createElement } from "react";
 import type { useTranslations } from "next-intl";
 import type { RowAction } from "@/components/ui/data-table/row-action";
@@ -32,9 +32,9 @@ export function getEmployeeRowActions({
       onSelect: () => onEdit(employee),
     },
     {
-      id: "invite",
-      label: t("sendInvitation"),
-      icon: createElement(SendIcon),
+      id: "giveAccess",
+      label: t("giveAccess"),
+      icon: createElement(KeyRoundIcon),
       hidden: employee.status !== "draft",
       onSelect: () => onInvite(employee),
     },

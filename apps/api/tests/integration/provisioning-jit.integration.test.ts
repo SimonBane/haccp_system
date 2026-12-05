@@ -243,4 +243,62 @@ describe("just-in-time provisioning", () => {
       expect(user!.firstName).toBe("Ada");
     });
   });
+
+  describe("staff without an email", () => {
+    it("does not attach a new sign-in to staff who have no email", async () => {
+      const org = await seedOrganization(db, { slug: "noemailjit" });
+
+      const [draftUser] = await db
+        .insert(users)
+        .values({
+          clerkUserId: null,
+          firstName: "Иван",
+          lastName: "Петров",
+          email: null,
+        })
+        .returning();
+      const [draft] = await db
+        .insert(organizationMemberships)
+        .values({
+          organizationId: org.organizationId,
+          userId: draftUser!.id,
+          role: "org:employee",
+          status: "draft",
+        })
+        .returning();
+
+      const clerkUserId = `user_fresh_${suffix()}`;
+      clerkFake.setUser(clerkUserId, {
+        firstName: "Nia",
+        lastName: "Newcomer",
+      });
+
+      const response = await apiRequest("/tenant/current", {
+        actor: {
+          clerkUserId,
+          clerkOrgId: org.clerkOrgId,
+          orgRole: "org:employee",
+        },
+      });
+      expect(response.status).toBe(200);
+
+      const [after] = await db
+        .select()
+        .from(organizationMemberships)
+        .where(eq(organizationMemberships.id, draft!.id));
+      expect(after).toMatchObject({ userId: draftUser!.id, status: "draft" });
+
+      const [fresh] = await db
+        .select()
+        .from(users)
+        .where(eq(users.clerkUserId, clerkUserId));
+      expect(fresh!.id).not.toBe(draftUser!.id);
+
+      const own = await db
+        .select()
+        .from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, fresh!.id));
+      expect(own).toHaveLength(1);
+    });
+  });
 });
