@@ -2,6 +2,7 @@ export function locationScopedPath(
   locationId: string,
   resource:
     | "targets"
+    | "checks"
     | "records"
     | "task-templates"
     | "today"

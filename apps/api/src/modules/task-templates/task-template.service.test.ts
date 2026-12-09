@@ -1,4 +1,8 @@
-import type { CreateTaskTemplateInput, FormDefinition } from "@haccp/shared";
+import {
+  API_ERROR_CODE,
+  type CreateTaskTemplateInput,
+  type FormDefinition,
+} from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   NotFoundError,
@@ -10,6 +14,7 @@ const taskTemplateRepository = vi.hoisted(() => ({
   findActiveWithFormById: vi.fn(),
   findTargetsByTemplateIds: vi.fn(),
   findActiveFormForLocation: vi.fn(),
+  lockActiveFormOnDemand: vi.fn(),
   findActiveTargetIdsAtLocation: vi.fn(),
   insert: vi.fn(),
   updateActiveByIdAndLocation: vi.fn(),
@@ -99,6 +104,9 @@ beforeEach(() => {
   taskTemplateRepository.findActiveTargetIdsAtLocation.mockResolvedValue(
     new Set([TARGET_ID]),
   );
+  taskTemplateRepository.lockActiveFormOnDemand.mockResolvedValue({
+    onDemand: false,
+  });
   taskTemplateRepository.insert.mockResolvedValue(templateRow);
   taskTemplateRepository.updateActiveByIdAndLocation.mockResolvedValue(
     templateRow,
@@ -115,6 +123,45 @@ beforeEach(() => {
       targetLabel: "Fish fridge",
     },
   ]);
+});
+
+describe("schedules of a check logged when needed", () => {
+  it("refuses to create one, without inserting", async () => {
+    taskTemplateRepository.lockActiveFormOnDemand.mockResolvedValue({
+      onDemand: true,
+    });
+
+    await expect(
+      taskTemplateService.create(db, LOCATION_ID, input()),
+    ).rejects.toMatchObject({ code: API_ERROR_CODE.FORM_ON_DEMAND });
+    expect(taskTemplateRepository.lockActiveFormOnDemand).toHaveBeenCalledWith(
+      db,
+      FORM_ID,
+    );
+    expect(taskTemplateRepository.insert).not.toHaveBeenCalled();
+  });
+
+  it("refuses to update one, without writing", async () => {
+    taskTemplateRepository.lockActiveFormOnDemand.mockResolvedValue({
+      onDemand: true,
+    });
+
+    await expect(
+      taskTemplateService.update(db, LOCATION_ID, TEMPLATE_ID, input()),
+    ).rejects.toMatchObject({ code: API_ERROR_CODE.FORM_ON_DEMAND });
+    expect(
+      taskTemplateRepository.updateActiveByIdAndLocation,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("is not found when the form was archived meanwhile", async () => {
+    taskTemplateRepository.lockActiveFormOnDemand.mockResolvedValue(null);
+
+    await expect(
+      taskTemplateService.create(db, LOCATION_ID, input()),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(taskTemplateRepository.insert).not.toHaveBeenCalled();
+  });
 });
 
 describe("taskTemplateService.create", () => {

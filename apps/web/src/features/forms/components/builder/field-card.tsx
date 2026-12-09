@@ -1,15 +1,7 @@
 "use client";
 
 import { FIELD_TYPE } from "@haccp/shared";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CalendarIcon,
-  CircleAlertIcon,
-  CopyIcon,
-  GripVerticalIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { CalendarIcon, CircleAlertIcon, GripVerticalIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,13 +16,9 @@ import { useSortableField } from "./builder-dnd";
 type Props = {
   field: BuilderField;
   index: number;
-  count: number;
   selected: boolean;
   issues: FieldIssues | undefined;
   onSelect: () => void;
-  onMove: (delta: -1 | 1) => void;
-  onDuplicate: () => void;
-  onRemove: () => void;
 };
 
 function issueMessageKey(issues: FieldIssues) {
@@ -40,17 +28,7 @@ function issueMessageKey(issues: FieldIssues) {
 }
 
 /** The field as staff will see it, inert; clicking selects it, the grip reorders it. */
-export function FieldCard({
-  field,
-  index,
-  count,
-  selected,
-  issues,
-  onSelect,
-  onMove,
-  onDuplicate,
-  onRemove,
-}: Props) {
+export function FieldCard({ field, index, selected, issues, onSelect }: Props) {
   const t = useTranslations("FormsPage.builder");
   const tForms = useTranslations("Forms");
   const { nodeRef, handleRef, handleProps, style, isDragging } =
@@ -63,7 +41,7 @@ export function FieldCard({
       ref={nodeRef}
       style={style}
       className={cn(
-        "group/card relative flex flex-col gap-3 rounded-xl bg-card py-5 pr-5 pl-14 shadow-xs ring-1 ring-foreground/10 transition-shadow",
+        "relative flex flex-col gap-3 rounded-xl bg-card py-5 pr-5 pl-14 shadow-xs ring-1 ring-foreground/10 transition-shadow",
         !selected && "hover:ring-foreground/20",
         issues && "ring-destructive",
         selected && "shadow-md ring-2 ring-primary",
@@ -71,6 +49,7 @@ export function FieldCard({
         isDragging && "z-10 shadow-lg",
       )}
       data-testid="form-builder-field"
+      data-field-id={field.id}
     >
       <Button
         type="button"
@@ -92,56 +71,6 @@ export function FieldCard({
       >
         <GripVerticalIcon />
       </Button>
-
-      <div
-        role="toolbar"
-        aria-label={t("fieldActions")}
-        className={cn(
-          "absolute -top-4 right-4 z-[2] flex gap-0.5 rounded-lg bg-popover p-0.5 shadow-md ring-1 ring-foreground/10 transition-opacity",
-          "pointer-events-none opacity-0 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-has-[:focus-visible]/card:pointer-events-auto group-has-[:focus-visible]/card:opacity-100",
-          isDragging && "hidden",
-        )}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("moveUp", { label: title })}
-          disabled={index === 0}
-          onClick={() => onMove(-1)}
-        >
-          <ArrowUpIcon />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("moveDown", { label: title })}
-          disabled={index === count - 1}
-          onClick={() => onMove(1)}
-        >
-          <ArrowDownIcon />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("duplicateField", { label: title })}
-          onClick={onDuplicate}
-        >
-          <CopyIcon />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          aria-label={t("removeField", { label: title })}
-          onClick={onRemove}
-        >
-          <Trash2Icon />
-        </Button>
-      </div>
 
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">

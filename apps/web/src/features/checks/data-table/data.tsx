@@ -1,55 +1,58 @@
 "use client";
 
-import type { FormCategory, FormListItem } from "@haccp/shared";
+import type { FormCategory } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableAddButton } from "@/components/ui/data-table/data-table-add-button";
-import { getColumns } from "@/features/forms/data-table/columns";
-import { FormsMobileCard } from "@/features/forms/data-table/mobile-card";
-import { getFormRowActions } from "@/features/forms/data-table/row-actions";
+import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
+import type { CheckRow } from "../lib/check-rows";
+import { getColumns } from "./columns";
+import { ChecksMobileCard } from "./mobile-card";
+import { getCheckRowActions } from "./row-actions";
 
-type FormsDataProps = {
-  items: FormListItem[];
+type ChecksDataProps = {
+  rows: CheckRow[];
   categoryLabels: Record<FormCategory, string>;
   onAdd: () => void;
-  onEdit: (form: FormListItem) => void;
-  onDuplicate: (form: FormListItem) => void;
-  onDelete: (form: FormListItem) => void;
+  onEdit: (row: CheckRow) => void;
+  onDuplicate: (row: CheckRow) => void;
+  onDelete: (row: CheckRow) => void;
 };
 
-export function FormsData({
-  items,
+export function ChecksData({
+  rows,
   categoryLabels,
   onAdd,
   onEdit,
   onDuplicate,
   onDelete,
-}: FormsDataProps) {
-  const t = useTranslations("FormsPage");
+}: ChecksDataProps) {
+  const t = useTranslations("ChecksPage");
   const tTable = useTranslations("DataTable");
+  const labels = useScheduleLabels();
 
   const getRowActions = useMemo(
-    () => getFormRowActions({ t, onEdit, onDuplicate, onDelete }),
+    () => getCheckRowActions({ t, onEdit, onDuplicate, onDelete }),
     [t, onEdit, onDuplicate, onDelete],
   );
 
   const columns = useMemo(
-    () => getColumns({ t, categoryLabels, getRowActions }),
-    [t, categoryLabels, getRowActions],
+    () => getColumns({ t, labels, categoryLabels, getRowActions }),
+    [t, labels, categoryLabels, getRowActions],
   );
 
   const renderMobileRow = useCallback(
-    (row: Parameters<typeof FormsMobileCard>[0]["row"]) => (
-      <FormsMobileCard row={row} t={t} categoryLabels={categoryLabels} />
+    (row: Parameters<typeof ChecksMobileCard>[0]["row"]) => (
+      <ChecksMobileCard row={row} labels={labels} categoryLabels={categoryLabels} />
     ),
-    [t, categoryLabels],
+    [labels, categoryLabels],
   );
 
   return (
     <DataTable
       columns={columns}
-      data={items}
+      data={rows}
       enableSearch
       searchColumn="name"
       searchPlaceholder={t("searchPlaceholder")}
@@ -60,12 +63,12 @@ export function FormsData({
       enablePagination
       pageSize={10}
       enableColumnVisibility
-      getRowId={(row) => row.id}
+      getRowId={(row) => row.form.id}
       toolbar={<DataTableAddButton onClick={onAdd} label={t("add")} />}
       onRowClick={(row) => onEdit(row.original)}
       renderMobileRow={renderMobileRow}
       getRowActions={(row) => getRowActions(row.original)}
-      getRowLabel={(row) => row.original.name}
+      getRowLabel={(row) => row.original.form.name}
     />
   );
 }

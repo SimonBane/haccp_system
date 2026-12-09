@@ -29,14 +29,24 @@ export class AppError extends Error {
 
 export class NotFoundError extends AppError {
   constructor(message = "Resource not found", options?: AppErrorOptions) {
-    super(options?.code ?? API_ERROR_CODE.NOT_FOUND, 404, message);
+    super(
+      options?.code ?? API_ERROR_CODE.NOT_FOUND,
+      404,
+      message,
+      options?.details,
+    );
     this.name = "NotFoundError";
   }
 }
 
 export class ValidationError extends AppError {
   constructor(message = "Validation failed", options?: AppErrorOptions) {
-    super(options?.code ?? API_ERROR_CODE.VALIDATION, 400, message);
+    super(
+      options?.code ?? API_ERROR_CODE.VALIDATION,
+      400,
+      message,
+      options?.details,
+    );
     this.name = "ValidationError";
   }
 }

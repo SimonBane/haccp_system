@@ -157,14 +157,14 @@ describe("errorHandler", () => {
   it("serializes details a conflict supplies, for the client to act on", async () => {
     const app = testApp();
     app.get("/conflict", () => {
-      throw new ConflictError("This form is still in use", {
-        code: API_ERROR_CODE.FORM_IN_USE,
-        details: { templateIds: [] },
+      throw new ConflictError("A measurement keeps what it measures", {
+        code: API_ERROR_CODE.FORM_FIELD_PARAMETER_CHANGED,
+        details: { fieldIds: [] },
       });
     });
 
     const body = await errorBody(await app.request("/conflict"));
-    expect(body.error).toBe(API_ERROR_CODE.FORM_IN_USE);
-    expect(body.details).toEqual({ templateIds: [] });
+    expect(body.error).toBe(API_ERROR_CODE.FORM_FIELD_PARAMETER_CHANGED);
+    expect(body.details).toEqual({ fieldIds: [] });
   });
 });

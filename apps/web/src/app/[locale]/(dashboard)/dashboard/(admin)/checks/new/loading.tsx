@@ -1,7 +1,7 @@
 import { PageContainer } from "@/components/layout/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function NewFormLoading() {
+export default function NewCheckLoading() {
   return (
     <PageContainer width="full" className="md:pt-0">
       <Skeleton className="h-12 w-full" />

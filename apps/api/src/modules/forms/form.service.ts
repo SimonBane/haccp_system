@@ -1,18 +1,13 @@
-import {
-  API_ERROR_CODE,
-  changedParameterFieldIds,
-  checkTemplateTargets,
-  type CreateFormInput,
-  type CreateFormVersionInput,
-  type FormAppliesTo,
-  type FormListResponse,
-  type FormResponse,
-  type UpdateFormInput,
+import type {
+  CreateFormInput,
+  CreateFormVersionInput,
+  FormListResponse,
+  FormResponse,
+  UpdateFormInput,
 } from "@haccp/shared";
 import type { Db, DbClient } from "../../core/db/client.js";
 import {
   AppError,
-  ConflictError,
   InternalError,
   NotFoundError,
 } from "../../core/errors/app-errors.js";
@@ -20,46 +15,14 @@ import { mapDbMutationError } from "../../lib/db-errors.js";
 import { taskOccurrenceService } from "../task-occurrences/task-occurrence.service.js";
 import { toFormListItem, toFormResponse } from "./form.mapper.js";
 import {
+  assertTemplatesFitAppliesTo,
+  nameExists,
+  publishIfChanged,
+} from "./form.rules.js";
+import {
   formRepository,
   type FormWithLatestVersion,
 } from "./form.repository.js";
-
-function nameExists(): ConflictError {
-  return new ConflictError("A form with this name already exists", {
-    code: API_ERROR_CODE.FORM_NAME_EXISTS,
-  });
-}
-
-/** jsonb hands keys back in its own order, so equality is checked on a key-sorted encoding. */
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_key, inner: unknown) =>
-    inner !== null && typeof inner === "object" && !Array.isArray(inner)
-      ? Object.fromEntries(
-          Object.entries(inner as Record<string, unknown>).sort(([a], [b]) =>
-            a < b ? -1 : a > b ? 1 : 0,
-          ),
-        )
-      : inner,
-  );
-}
-
-/** Templates already using the form must still fit after what it applies to changes. */
-async function assertTemplatesFitAppliesTo(
-  db: DbClient,
-  formId: string,
-  appliesTo: FormAppliesTo,
-): Promise<void> {
-  const rows = await formRepository.findTemplateTargetCountsByForm(db, formId);
-
-  for (const { targetCount } of rows) {
-    if (checkTemplateTargets(appliesTo, targetCount) !== null) {
-      throw new ConflictError(
-        "Tasks using this form check items that would no longer fit; change those tasks first",
-        { code: API_ERROR_CODE.FORM_APPLIES_TO_IN_USE },
-      );
-    }
-  }
-}
 
 async function loadResponse(
   db: DbClient,
@@ -166,6 +129,12 @@ export const formService = {
           throw new NotFoundError("Form not found");
         }
 
+        // A check is either scheduled or logged when needed, so going on-demand retires its schedules.
+        const retiredTemplateIds =
+          input.onDemand === true && !current.form.onDemand
+            ? await formRepository.archiveActiveTemplatesByForm(tx, formId)
+            : [];
+
         if (current.form.appliesTo !== input.appliesTo) {
           await assertTemplatesFitAppliesTo(tx, formId, input.appliesTo);
         }
@@ -176,6 +145,13 @@ export const formService = {
           appliesTo: input.appliesTo,
           onDemand: input.onDemand ?? current.form.onDemand,
         });
+
+        if (retiredTemplateIds.length > 0) {
+          await taskOccurrenceService.reconcileTemplateIds(tx, {
+            templateIds: retiredTemplateIds,
+            timeZone,
+          });
+        }
 
         // Tasks are named after their form, so upcoming checks take the new name.
         if (current.form.name !== input.name) {
@@ -218,33 +194,10 @@ export const formService = {
       }
 
       if (
-        canonicalJson(current.latestVersion.definition) ===
-        canonicalJson(input.definition)
+        !(await publishIfChanged(tx, organizationId, current, input.definition))
       ) {
         return toFormResponse(current);
       }
-
-      const switchedFieldIds = changedParameterFieldIds(
-        current.latestVersion.definition,
-        input.definition,
-      );
-      if (switchedFieldIds.length > 0) {
-        throw new ConflictError(
-          "A published measurement keeps what it measures; add a new field instead",
-          {
-            code: API_ERROR_CODE.FORM_FIELD_PARAMETER_CHANGED,
-            details: { fieldIds: switchedFieldIds },
-          },
-        );
-      }
-
-      const version = await formRepository.insertVersion(tx, {
-        formId,
-        organizationId,
-        version: current.latestVersion.version + 1,
-        definition: input.definition,
-      });
-      if (!version) throw new InternalError("Failed to create form version");
 
       await formRepository.updateActive(tx, organizationId, formId, {
         updatedAt: new Date(),
@@ -263,22 +216,31 @@ export const formService = {
     });
   },
 
-  async delete(db: Db, organizationId: string, formId: string): Promise<void> {
-    const outcome = await formRepository.archiveIfUnused(
-      db,
-      organizationId,
-      formId,
-    );
-
-    if (outcome === "not_found") {
-      throw new NotFoundError("Form not found");
-    }
-
-    if (outcome === "in_use") {
-      throw new ConflictError(
-        "Task templates still use this form; change or archive them first",
-        { code: API_ERROR_CODE.FORM_IN_USE },
+  /** Archives the form with its schedules; past records keep pointing at it. */
+  async delete(
+    db: Db,
+    organizationId: string,
+    timeZone: string,
+    formId: string,
+  ): Promise<void> {
+    await db.transaction(async (tx) => {
+      const archived = await formRepository.archiveActive(
+        tx,
+        organizationId,
+        formId,
       );
-    }
+
+      if (!archived) {
+        throw new NotFoundError("Form not found");
+      }
+
+      await taskOccurrenceService.reconcileTemplateIds(tx, {
+        templateIds: await formRepository.archiveActiveTemplatesByForm(
+          tx,
+          formId,
+        ),
+        timeZone,
+      });
+    });
   },
 };

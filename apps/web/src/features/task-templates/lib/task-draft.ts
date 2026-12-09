@@ -4,7 +4,7 @@ import {
   sortScheduledTimes,
   sortWeekdays,
   type FormAppliesTo,
-  type TaskTemplateResponse,
+  type ScheduleFieldsInput,
   type TaskTemplateWeekday,
 } from "@haccp/shared";
 import {
@@ -12,10 +12,9 @@ import {
   NO_WINDOW,
   windowOf,
 } from "./completion-window";
-import { buildDefaultTargets, type TargetSelection } from "./form-helpers";
+import type { TargetSelection } from "./form-helpers";
 
 export type TaskDraft = {
-  formId: string | null;
   targets: TargetSelection[];
   weekdays: TaskTemplateWeekday[];
   times: string[];
@@ -24,10 +23,8 @@ export type TaskDraft = {
   dueAfter: number | null;
 };
 
-
 export function emptyDraft(): TaskDraft {
   return {
-    formId: null,
     targets: [],
     weekdays: [...TASK_TEMPLATE_ALL_WEEKDAYS],
     times: [],
@@ -37,15 +34,14 @@ export function emptyDraft(): TaskDraft {
   };
 }
 
-/** Loads a saved task, or the source of a duplicate. */
-export function draftFromTask(task: TaskTemplateResponse): TaskDraft {
-  const window = windowOf(task);
+/** Opens a schedule, saved or still in the check's draft, for editing. */
+export function draftFromSchedule(schedule: ScheduleFieldsInput): TaskDraft {
+  const window = windowOf(schedule);
 
   return {
-    formId: task.formId,
-    targets: buildDefaultTargets(task, null),
-    weekdays: sortWeekdays(task.weekdays),
-    times: sortScheduledTimes([...task.scheduledTimes]),
+    targets: schedule.targets.map(({ targetId }) => ({ targetId })),
+    weekdays: sortWeekdays(schedule.weekdays),
+    times: sortScheduledTimes([...schedule.scheduledTimes]),
     windowOn: window !== null,
     opensBefore: window?.opensBefore ?? DEFAULT_WINDOW.opensBefore,
     dueAfter: window ? window.dueAfter : DEFAULT_WINDOW.dueAfter,
@@ -76,13 +72,26 @@ export function draftWindowFields(draft: TaskDraft): {
     : { ...NO_WINDOW };
 }
 
-export type MissingStep = "form" | "targets" | "days" | "times";
+/** A whole-location check keeps no items, whatever was picked before it changed. */
+export function scheduleFieldsOf(
+  draft: TaskDraft,
+  appliesTo: FormAppliesTo | null,
+): ScheduleFieldsInput {
+  return {
+    weekdays: sortWeekdays(draft.weekdays),
+    scheduledTimes: draftTimes(draft),
+    targets: appliesTo === FORM_APPLIES_TO.LOCATION ? [] : draft.targets,
+    ...draftWindowFields(draft),
+  };
+}
 
-export type BuilderSection = "form" | "targets" | "when" | "window";
+export type MissingStep = "targets" | "days" | "times";
 
-const ALL_SECTIONS: BuilderSection[] = ["form", "targets", "when", "window"];
+export type BuilderSection = "targets" | "when" | "window";
 
-/** The builder's steps for a form; one that checks nothing specific skips "targets". */
+const ALL_SECTIONS: BuilderSection[] = ["targets", "when", "window"];
+
+/** The schedule's steps; a form that checks nothing specific skips "targets". */
 export function builderSections(appliesTo: FormAppliesTo | null): BuilderSection[] {
   return appliesTo === FORM_APPLIES_TO.LOCATION
     ? ALL_SECTIONS.filter((section) => section !== "targets")
@@ -90,7 +99,6 @@ export function builderSections(appliesTo: FormAppliesTo | null): BuilderSection
 }
 
 export const SECTION_OF: Record<MissingStep, BuilderSection> = {
-  form: "form",
   targets: "targets",
   days: "when",
   times: "when",
@@ -103,7 +111,6 @@ export function missingSteps(
   eligibleTargetIds: ReadonlySet<string>,
 ): MissingStep[] {
   const missing: MissingStep[] = [];
-  if (!draft.formId || !appliesTo) missing.push("form");
   if (
     appliesTo &&
     builderSections(appliesTo).includes("targets") &&

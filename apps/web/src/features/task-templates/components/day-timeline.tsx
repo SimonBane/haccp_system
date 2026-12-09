@@ -32,7 +32,7 @@ export function HourRuler({ hours }: { hours: readonly number[] }) {
   );
 }
 
-/** A 24 h strip: a dot per check, a shaded bar per window, or a grey band when there is no window. */
+/** A 24 h strip: a dot per check, plus a shaded bar per window when the task has one. */
 export function DayStrip({
   times,
   window,
@@ -61,9 +61,6 @@ export function DayStrip({
           style={{ left: percent(hour) }}
         />
       ))}
-      {!window && times.length > 0 ? (
-        <span className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-sm bg-muted-foreground/25" />
-      ) : null}
       {bars.map((bar, index) => (
         <span
           key={index}
@@ -83,15 +80,7 @@ export function DayStrip({
   );
 }
 
-export function TimelineLegend({
-  check,
-  window,
-  anyTime,
-}: {
-  check: string;
-  window: string;
-  anyTime: string;
-}) {
+export function TimelineLegend({ check, window }: { check: string; window: string }) {
   return (
     <div className="flex flex-wrap gap-5 text-xs text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
@@ -101,10 +90,6 @@ export function TimelineLegend({
       <span className="inline-flex items-center gap-1.5">
         <span className="h-2.5 w-5 rounded-sm bg-primary/25" aria-hidden />
         {window}
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-5 rounded-sm bg-muted-foreground/25" aria-hidden />
-        {anyTime}
       </span>
     </div>
   );
