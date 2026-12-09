@@ -1,15 +1,20 @@
 "use client";
 
 import type { FieldType } from "@haccp/shared";
-import { CircleAlertIcon, GripVerticalIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, PlusIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { FIELD_TYPE_ICONS } from "../../lib/category-icon";
 import type { FailRule } from "../../lib/form-builder";
 import { formatMeasurementNumber } from "../../lib/measurement";
-import { usePaletteDrag } from "./builder-dnd";
 
 // Measurement leads: it is what most HACCP checks record.
 const FIELD_TYPE_ORDER = [
@@ -20,13 +25,13 @@ const FIELD_TYPE_ORDER = [
   "date",
 ] as const satisfies readonly FieldType[];
 
-type PaletteProps = {
+type TypePickerProps = {
   canAdd: boolean;
   onAdd: (type: FieldType) => void;
 };
 
 const TYPE_ROW_CLASS =
-  "group/type h-auto w-full justify-start px-2 py-2 text-left font-normal [&>span]:w-full [&>span]:gap-3";
+  "h-auto w-full justify-start px-2 py-2 text-left font-normal [&>span]:w-full [&>span]:gap-3";
 
 function TypeRowContent({
   type,
@@ -55,7 +60,7 @@ function TypeRowContent({
 }
 
 /** One button per field type, each with its hint, so picking a type needs no prior knowledge. */
-export function FieldTypeList({ canAdd, onAdd }: PaletteProps) {
+export function FieldTypeList({ canAdd, onAdd }: TypePickerProps) {
   return (
     <ul className="flex flex-col gap-1">
       {FIELD_TYPE_ORDER.map((type) => (
@@ -80,121 +85,51 @@ export function FieldTypeList({ canAdd, onAdd }: PaletteProps) {
   );
 }
 
-function PaletteRow({
-  type,
+/** The one way to add a field on desktop: a menu of types that always appends at the end. */
+export function AddFieldMenu({
   canAdd,
-  onAdd,
-}: { type: FieldType } & PaletteProps) {
-  const { nodeRef, onPointerDown, isDragging, justDropped } = usePaletteDrag(
-    type,
-    "palette",
-    !canAdd,
-  );
-  return (
-    <li>
-      <Button
-        ref={nodeRef}
-        type="button"
-        variant="ghost"
-        disabled={!canAdd}
-        className={cn(
-          TYPE_ROW_CLASS,
-          "cursor-grab touch-none border-border bg-card px-2.5 shadow-xs hover:bg-muted/60",
-          isDragging && "opacity-50",
-        )}
-        onPointerDown={onPointerDown}
-        onClick={() => {
-          if (!justDropped()) onAdd(type);
-        }}
-      >
-        <TypeRowContent
-          type={type}
-          trailing={
-            <GripVerticalIcon
-              className="text-muted-foreground opacity-0 group-hover/type:opacity-100 group-focus-visible/type:opacity-100"
-              aria-hidden
-            />
-          }
-        />
-      </Button>
-    </li>
-  );
-}
-
-/** Desktop palette: click adds below the selected field, or drag a type onto the form. */
-export function FieldPalette({ canAdd, onAdd }: PaletteProps) {
-  const t = useTranslations("FormsPage.builder");
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-0.5 px-2">
-        <h2 className="text-sm font-medium">{t("addFieldTitle")}</h2>
-        <p className="text-xs text-muted-foreground">{t("addFieldHint")}</p>
-      </div>
-      {/* Padding keeps a pressed card's 1px nudge from scrolling the panel. */}
-      <ul className="flex flex-col gap-2 p-1">
-        {FIELD_TYPE_ORDER.map((type) => (
-          <PaletteRow key={type} type={type} canAdd={canAdd} onAdd={onAdd} />
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function AddRowButton({
-  type,
-  canAdd,
-  onAdd,
-}: { type: FieldType } & PaletteProps) {
-  const tForms = useTranslations("Forms");
-  const { nodeRef, onPointerDown, isDragging, justDropped } = usePaletteDrag(
-    type,
-    "end",
-    !canAdd,
-  );
-  const Icon = FIELD_TYPE_ICONS[type];
-  return (
-    <Button
-      ref={nodeRef}
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={!canAdd}
-      className={cn("cursor-grab touch-none", isDragging && "opacity-50")}
-      onPointerDown={onPointerDown}
-      onClick={() => {
-        if (!justDropped()) onAdd(type);
-      }}
-    >
-      <Icon data-icon="inline-start" />
-      {tForms(`fieldTypes.${type}`)}
-    </Button>
-  );
-}
-
-/** Below the last field: these always append at the end, whatever is selected. */
-export function AddFieldRow({
-  canAdd,
-  onAdd,
   count,
-}: PaletteProps & { count: number }) {
+  onAdd,
+}: TypePickerProps & { count: number }) {
   const t = useTranslations("FormsPage.builder");
   const empty = count === 0;
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-foreground/25 bg-background/60 p-4",
-        empty && "py-8",
+        "flex flex-col items-center gap-3",
+        empty &&
+          "rounded-xl border border-dashed border-foreground/25 bg-background/60 px-4 py-8",
       )}
     >
-      <span className="text-sm text-muted-foreground">
-        {empty ? t("emptyCanvas") : t("addFieldEnd")}
-      </span>
-      <div className="flex flex-wrap gap-1.5">
-        {FIELD_TYPE_ORDER.map((type) => (
-          <AddRowButton key={type} type={type} canAdd={canAdd} onAdd={onAdd} />
-        ))}
-      </div>
+      {empty ? (
+        <p className="text-sm text-muted-foreground">{t("emptyCanvas")}</p>
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={!canAdd}
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              className={cn(!empty && "w-full border-dashed bg-background/60")}
+            />
+          }
+        >
+          <PlusIcon data-icon="inline-start" />
+          {t("addField")}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" className="w-80 p-1.5">
+          {FIELD_TYPE_ORDER.map((type) => (
+            <DropdownMenuItem
+              key={type}
+              className="items-start gap-3 px-2 py-2"
+              onClick={() => onAdd(type)}
+            >
+              <TypeRowContent type={type} trailing={null} />
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

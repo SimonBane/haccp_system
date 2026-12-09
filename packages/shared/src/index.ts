@@ -297,6 +297,7 @@ export {
   completionOpensBeforeMinutesSchema,
   composeScheduledTime,
   createTaskTemplateSchema,
+  scheduleFieldsSchema,
   deriveTimeSlotFromTime,
   formatScheduledTimes,
   normalizeScheduledTimeInput,
@@ -313,6 +314,7 @@ export {
   taskTemplateWeekdaySchema,
   updateTaskTemplateSchema,
   type CreateTaskTemplateInput,
+  type ScheduleFieldsInput,
   type TaskTemplateFieldsInput,
   type TaskTemplateListResponse,
   type TaskTemplateMinute,
@@ -323,6 +325,20 @@ export {
   type TaskTemplateWeekday,
   type UpdateTaskTemplateInput,
 } from "./schemas/task-template.js";
+export {
+  CHECK_MAX_SCHEDULES,
+  checkBaseOf,
+  checkBaseSchema,
+  checkResponseSchema,
+  checkScheduleInputSchema,
+  createCheckSchema,
+  updateCheckSchema,
+  type CheckBase,
+  type CheckResponse,
+  type CheckScheduleInput,
+  type CreateCheckInput,
+  type UpdateCheckInput,
+} from "./schemas/check.js";
 
 export {
   occurrenceStatusSchema,

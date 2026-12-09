@@ -164,8 +164,8 @@ export type TaskTemplateTargetInput = z.infer<
   typeof taskTemplateTargetInputSchema
 >;
 
-const taskTemplateFieldsSchema = z.object({
-  formId: z.uuid(),
+/** When and on what a schedule runs; the form it belongs to is set apart. */
+export const scheduleFieldsSchema = z.object({
   weekdays: z
     .array(taskTemplateWeekdaySchema)
     .min(1, { error: "Select at least one weekday" })
@@ -212,6 +212,12 @@ const taskTemplateFieldsSchema = z.object({
   completionDueAfterMinutes: completionDueAfterMinutesSchema.default(
     TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
   ),
+});
+
+export type ScheduleFieldsInput = z.infer<typeof scheduleFieldsSchema>;
+
+const taskTemplateFieldsSchema = scheduleFieldsSchema.extend({
+  formId: z.uuid(),
 });
 
 export const createTaskTemplateSchema = taskTemplateFieldsSchema;

@@ -33,7 +33,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { FORM_CATEGORY_ICONS } from "../../lib/category-icon";
 import type { BuilderIssues, BuilderState } from "../../lib/form-builder";
-import { SwitchCard } from "./switch-card";
 
 const APPLIES_TO_ICONS: Record<FormAppliesTo, LucideIcon> = {
   [FORM_APPLIES_TO.PER_ITEM]: LayersIcon,
@@ -50,7 +49,7 @@ type Props = {
   onPatch: (patch: Partial<BuilderState>) => void;
 };
 
-/** The form's own details: name, category, what it is filled in for, and whether staff can log it any time. */
+/** The check's own details: name, category and what it is filled in for; when it is done lives on its Schedule tab. */
 export function FormSettingsFields({
   idPrefix,
   state,
@@ -191,14 +190,6 @@ export function FormSettingsFields({
           <FieldError errors={[{ message: t("errors.appliesTo") }]} />
         ) : null}
       </FieldSet>
-
-      <SwitchCard
-        id={`${idPrefix}-on-demand`}
-        label={t("onDemandLabel")}
-        description={t("onDemandHint")}
-        checked={state.onDemand}
-        onCheckedChange={(onDemand) => onPatch({ onDemand })}
-      />
     </div>
   );
 }

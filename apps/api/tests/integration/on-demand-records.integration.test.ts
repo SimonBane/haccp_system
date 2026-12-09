@@ -157,11 +157,6 @@ describe("on-demand records", () => {
 
     it("drops an archived form", async () => {
       await setOnDemand(org.forms.cleaning.id, true);
-      // Archiving refuses a form a task still uses, so retire the seeded one first.
-      await apiRequest(
-        `/locations/${org.locations.main.id}/task-templates/${org.templates.cleaning.id}`,
-        { method: "DELETE", actor: asAdmin(org) },
-      );
       const archived = await apiRequest(`/forms/${org.forms.cleaning.id}`, {
         method: "DELETE",
         actor: asAdmin(org),

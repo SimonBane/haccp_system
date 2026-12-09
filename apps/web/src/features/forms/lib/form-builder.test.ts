@@ -2,18 +2,19 @@ import { formDefinitionSchema, getStarterForms } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   addCorrectiveAnswer,
+  BUILDER_LIMITS,
   chooseCategory,
   correctiveNoteShown,
   createBuilderField,
   duplicateField,
   failRules,
   insertField,
-  insertFieldAt,
   emptyBuilderState,
   hasBuilderIssues,
   mintElementId,
   moveField,
   moveFieldTo,
+  restoreField,
   sameBuilderState,
   sameDefinition,
   seedCorrectiveAnswers,
@@ -273,40 +274,48 @@ describe("insertField", () => {
   });
 });
 
-describe("insertFieldAt", () => {
+describe("restoreField", () => {
   const first = checkboxField("First");
   const second = checkboxField("Second");
-  const added = checkboxField("Added");
+  const deleted = checkboxField("Deleted");
   const labels = (list: readonly { label: string }[]) =>
     list.map((f) => f.label);
 
-  it("places a dropped field type at the drop position", () => {
-    expect(labels(insertFieldAt([first, second], 0, added))).toEqual([
-      "Added",
+  it("puts a deleted field back where it was", () => {
+    expect(labels(restoreField([first, second], deleted, 0))).toEqual([
+      "Deleted",
       "First",
       "Second",
     ]);
-    expect(labels(insertFieldAt([first, second], 1, added))).toEqual([
+    expect(labels(restoreField([first, second], deleted, 1))).toEqual([
       "First",
-      "Added",
+      "Deleted",
       "Second",
     ]);
-    expect(labels(insertFieldAt([first, second], 2, added))).toEqual([
+    expect(labels(restoreField([first, second], deleted, 2))).toEqual([
       "First",
       "Second",
-      "Added",
+      "Deleted",
     ]);
   });
 
-  it("clamps a position outside the list", () => {
-    expect(labels(insertFieldAt([first], 5, added))).toEqual([
+  it("appends when the list has shrunk past its old position", () => {
+    expect(labels(restoreField([first], deleted, 5))).toEqual([
       "First",
-      "Added",
+      "Deleted",
     ]);
-    expect(labels(insertFieldAt([first], -2, added))).toEqual([
-      "Added",
-      "First",
-    ]);
+  });
+
+  it("leaves the list alone when the field is already back", () => {
+    const fields = [first, deleted];
+    expect(restoreField(fields, deleted, 0)).toBe(fields);
+  });
+
+  it("leaves the list alone once the form is full again", () => {
+    const full = Array.from({ length: BUILDER_LIMITS.maxFields }, (_, i) =>
+      checkboxField(`Field ${i}`),
+    );
+    expect(restoreField(full, deleted, 0)).toBe(full);
   });
 });
 

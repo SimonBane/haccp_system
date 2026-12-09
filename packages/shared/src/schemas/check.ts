@@ -1,0 +1,87 @@
+import { z } from "zod";
+import { createFormSchema, formResponseSchema } from "./form.js";
+import {
+  scheduleFieldsSchema,
+  taskTemplateResponseSchema,
+} from "./task-template.js";
+
+/** A check's schedules at one location; more than this is a sign of a mistake, not a plan. */
+export const CHECK_MAX_SCHEDULES = 50;
+
+/** A schedule in a check's draft: with `id` it changes that schedule, without it adds one. */
+export const checkScheduleInputSchema = scheduleFieldsSchema.extend({
+  id: z.uuid().optional(),
+});
+
+export type CheckScheduleInput = z.infer<typeof checkScheduleInputSchema>;
+
+const schedulesSchema = z
+  .array(checkScheduleInputSchema)
+  .max(CHECK_MAX_SCHEDULES)
+  .default([])
+  .superRefine((value, ctx) => {
+    const ids = value.flatMap((schedule) => (schedule.id ? [schedule.id] : []));
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({ code: "custom", message: "Schedules must be unique" });
+    }
+  });
+
+function noScheduleWhenOnDemand(
+  value: { onDemand: boolean; schedules: unknown[] },
+  ctx: z.RefinementCtx,
+) {
+  if (value.onDemand && value.schedules.length > 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["schedules"],
+      message: "A check logged when needed has no schedule",
+    });
+  }
+}
+
+export const createCheckSchema = createFormSchema
+  .extend({
+    /** The location's schedules after saving: any it has that are left out stop. */
+    schedules: schedulesSchema,
+  })
+  .superRefine(noScheduleWhenOnDemand);
+
+export type CreateCheckInput = z.infer<typeof createCheckSchema>;
+
+export const checkBaseSchema = z.object({
+  updatedAt: z.iso.datetime(),
+  schedules: z.array(
+    z.object({ id: z.uuid(), updatedAt: z.iso.datetime() }),
+  ),
+});
+
+export type CheckBase = z.infer<typeof checkBaseSchema>;
+
+export const updateCheckSchema = createFormSchema
+  .extend({
+    schedules: schedulesSchema,
+    /** The check as the draft was opened; a save over someone else's change is refused. */
+    base: checkBaseSchema,
+  })
+  .superRefine(noScheduleWhenOnDemand);
+
+export type UpdateCheckInput = z.infer<typeof updateCheckSchema>;
+
+export const checkResponseSchema = z.object({
+  form: formResponseSchema,
+  /** The check's schedules at the location it was saved for. */
+  schedules: z.array(taskTemplateResponseSchema),
+});
+
+export type CheckResponse = z.infer<typeof checkResponseSchema>;
+
+/** The draft's starting point, so a save can tell whether someone else changed the check meanwhile. */
+export function checkBaseOf(
+  form: { updatedAt: string },
+  schedules: { id: string; updatedAt: string }[],
+): CheckBase {
+  return {
+    updatedAt: form.updatedAt,
+    schedules: schedules.map(({ id, updatedAt }) => ({ id, updatedAt })),
+  };
+}

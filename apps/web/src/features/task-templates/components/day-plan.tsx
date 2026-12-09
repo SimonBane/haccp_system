@@ -16,7 +16,7 @@ import {
   HourRuler,
   TimelineLegend,
 } from "@/features/task-templates/components/day-timeline";
-import { checksPerDay } from "@/features/task-templates/data-table/columns";
+import { checksPerDay } from "@/features/task-templates/lib/task-summary";
 import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
 import { windowOf } from "@/features/task-templates/lib/completion-window";
 
@@ -34,6 +34,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
 
   const tasks = items.filter((task) => task.weekdays.includes(day));
   const checks = tasks.reduce((sum, task) => sum + checksPerDay(task, appliesToOf(task)), 0);
+  const hasWindow = tasks.some((task) => windowOf(task) !== null);
 
   return (
     <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-xs ring-1 ring-foreground/10">
@@ -108,11 +109,9 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
         </div>
       </div>
 
-      <TimelineLegend
-        check={t("plan.legendCheck")}
-        window={t("plan.legendWindow")}
-        anyTime={t("plan.legendAnyTime")}
-      />
+      {hasWindow ? (
+        <TimelineLegend check={t("plan.legendCheck")} window={t("plan.legendWindow")} />
+      ) : null}
     </section>
   );
 }

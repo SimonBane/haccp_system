@@ -4,6 +4,7 @@ import { requireAuth, requireOrgAdmin } from "../core/middleware/auth.js";
 import { locationParamMiddleware } from "../core/middleware/location-context.js";
 import { requestContextMiddleware } from "../core/middleware/request-context.js";
 import { dbMiddleware } from "../core/middleware/db.js";
+import { checkRoutes } from "../modules/checks/check.routes.js";
 import { employeeRoutes } from "../modules/employees/employee.routes.js";
 import { formRoutes } from "../modules/forms/form.routes.js";
 import { healthRoutes } from "../modules/health/health.routes.js";
@@ -84,6 +85,7 @@ mountLocationScoped(
   taskTemplateRoutes,
   true,
 );
+mountLocationScoped("/locations/:locationId/checks", checkRoutes, true);
 mountLocationScoped("/locations/:locationId/records", recordsRoutes, true);
 mountLocationScoped("/locations/:locationId/today", todayRoutes, false);
 mountLocationScoped(

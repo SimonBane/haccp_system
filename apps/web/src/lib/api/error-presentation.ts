@@ -14,8 +14,9 @@ type ApiErrorMessageKey =
   | "codes.targetKindInUse"
   | "codes.targetParentNotArea"
   | "codes.formNameExists"
-  | "codes.formInUse"
+  | "codes.formOnDemand"
   | "codes.formAppliesToInUse"
+  | "codes.checkChanged"
   | "codes.employeeEmailExists"
   | "codes.employeeEmailRequired"
   | "codes.locationNameExists"
@@ -41,8 +42,9 @@ const actionableCodeKeys: Record<string, ApiErrorMessageKey> = {
   [API_ERROR_CODE.TARGET_KIND_IN_USE]: "codes.targetKindInUse",
   [API_ERROR_CODE.TARGET_PARENT_NOT_AREA]: "codes.targetParentNotArea",
   [API_ERROR_CODE.FORM_NAME_EXISTS]: "codes.formNameExists",
-  [API_ERROR_CODE.FORM_IN_USE]: "codes.formInUse",
+  [API_ERROR_CODE.FORM_ON_DEMAND]: "codes.formOnDemand",
   [API_ERROR_CODE.FORM_APPLIES_TO_IN_USE]: "codes.formAppliesToInUse",
+  [API_ERROR_CODE.CHECK_CHANGED]: "codes.checkChanged",
   [API_ERROR_CODE.EMPLOYEE_EMAIL_EXISTS]: "codes.employeeEmailExists",
   [API_ERROR_CODE.EMPLOYEE_EMAIL_REQUIRED]: "codes.employeeEmailRequired",
   [API_ERROR_CODE.LOCATION_NAME_EXISTS]: "codes.locationNameExists",

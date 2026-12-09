@@ -1,6 +1,6 @@
 "use client";
 
-import type { StarterForm } from "@haccp/shared";
+import type { StarterForm, TargetResponse } from "@haccp/shared";
 import { useLocale } from "next-intl";
 import { useMemo, useState } from "react";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
@@ -18,10 +18,16 @@ import { TemplateStep } from "./template-step";
 type Props = {
   /** A form to copy, which skips choosing a starting point. */
   duplicateOf: StarterForm | null;
+  initialTargets?: TargetResponse[];
+  initialLocationId?: string;
 };
 
 /** Pick a starting point, then build: name, category and fields are all set in the builder. */
-export function FormCreateView({ duplicateOf }: Props) {
+export function FormCreateView({
+  duplicateOf,
+  initialTargets,
+  initialLocationId,
+}: Props) {
   const locale = useLocale();
   const separator = useMemo(() => decimalSeparator(locale), [locale]);
   const seed = useCorrectiveSeed();
@@ -39,6 +45,8 @@ export function FormCreateView({ duplicateOf }: Props) {
           // A copy was opened from the forms list, so that is where it goes back to.
           onBack: duplicateOf ? undefined : () => setInitial(null),
         }}
+        initialTargets={initialTargets}
+        initialLocationId={initialLocationId}
       />
     );
   }

@@ -52,9 +52,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     () => ({
       today: t("nav.today"),
       organization: t("nav.organization"),
-      tasks: t("nav.tasks"),
+      checks: t("nav.checks"),
       targets: t("nav.targets"),
-      forms: t("nav.forms"),
       locations: t("nav.locations"),
       employees: t("nav.employees"),
       records: t("nav.records"),

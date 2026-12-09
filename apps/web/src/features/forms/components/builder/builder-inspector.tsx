@@ -1,6 +1,12 @@
 "use client";
 
-import { CopyIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CopyIcon,
+  PencilIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +35,7 @@ type Props = {
   issues: FieldIssues | undefined;
   onChange: (next: BuilderField) => void;
   parameterLocked: boolean;
+  onMove: (delta: -1 | 1) => void;
   onDuplicate: () => void;
   onRemove: () => void;
   formDetails: ReactNode;
@@ -39,10 +46,12 @@ function Heading({
   icon,
   title,
   description,
+  action,
 }: {
   icon: ReactNode;
   title: string;
   description: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-2.5">
@@ -55,6 +64,7 @@ function Heading({
           {description}
         </span>
       </div>
+      {action ? <div className="ml-auto flex gap-1">{action}</div> : null}
     </div>
   );
 }
@@ -68,6 +78,7 @@ export function BuilderInspector({
   issues,
   onChange,
   parameterLocked,
+  onMove,
   onDuplicate,
   onRemove,
   formDetails,
@@ -111,12 +122,37 @@ export function BuilderInspector({
   }
 
   const Icon = FIELD_TYPE_ICONS[field.type];
+  const label = field.label.trim() || t("untitled");
   return (
     <div className="flex flex-col gap-5 p-5">
       <Heading
         icon={<Icon aria-hidden />}
         title={tForms(`fieldTypes.${field.type}`)}
         description={t("fieldPosition", { index: index + 1, count })}
+        action={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label={t("moveUp", { label })}
+              disabled={index === 0}
+              onClick={() => onMove(-1)}
+            >
+              <ArrowUpIcon />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label={t("moveDown", { label })}
+              disabled={index === count - 1}
+              onClick={() => onMove(1)}
+            >
+              <ArrowDownIcon />
+            </Button>
+          </>
+        }
       />
       <FieldSettings
         idPrefix={idPrefix}

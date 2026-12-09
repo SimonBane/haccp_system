@@ -3,9 +3,14 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
 import { FormCreateView } from "@/features/forms/components/create/form-create-view";
 import { type Locale } from "@/i18n/routing";
-import { getForm } from "@/lib/api-client";
+import {
+  getForm,
+  getTenantContext,
+  listTargets,
+  resolveActiveLocationId,
+} from "@/lib/api-client";
 
-export default async function NewFormPage({
+export default async function NewCheckPage({
   params,
   searchParams,
 }: {
@@ -16,7 +21,12 @@ export default async function NewFormPage({
   setRequestLocale(locale as Locale);
 
   const { from } = await searchParams;
-  const original = typeof from === "string" ? await getForm(from) : null;
+  const tenant = await getTenantContext();
+  const locationId = await resolveActiveLocationId(tenant);
+  const [original, targets] = await Promise.all([
+    typeof from === "string" ? getForm(from) : null,
+    listTargets(locationId),
+  ]);
   const t = await getTranslations("FormsPage");
 
   const duplicateOf: StarterForm | null = original
@@ -32,7 +42,11 @@ export default async function NewFormPage({
 
   return (
     <PageContainer width="full" className="md:pt-0">
-      <FormCreateView duplicateOf={duplicateOf} />
+      <FormCreateView
+        duplicateOf={duplicateOf}
+        initialTargets={targets.items}
+        initialLocationId={locationId}
+      />
     </PageContainer>
   );
 }

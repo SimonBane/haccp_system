@@ -2,20 +2,24 @@
 
 import {
   API_ERROR_CODE,
-  FORM_APPLIES_TO,
   getMeasurementFields,
   targetDisplayName,
-  sortWeekdays,
-  type FormListItem,
+  type FormAppliesTo,
+  type FormCategory,
+  type FormDefinition,
+  type ScheduleFieldsInput,
   type TargetInput,
   type TargetResponse,
-  type TaskTemplateFieldsInput,
-  type TaskTemplateResponse,
 } from "@haccp/shared";
-import { ArrowLeftIcon, PlusIcon, SaveIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import {
   MobileHeaderActions,
   MobileHeaderTitle,
@@ -23,10 +27,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ResponsiveFormSheet } from "@/components/ui/responsive-form-sheet";
 import { Switch } from "@/components/ui/switch";
-import { useFormsQuery } from "@/features/forms/hooks/use-forms-query";
 import { useTargetsMutations } from "@/features/targets/hooks/use-targets-mutations";
 import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import {
@@ -34,10 +41,6 @@ import {
   MobileBuilderSection,
 } from "@/features/task-templates/components/builder/builder-section";
 import { BuilderPreview } from "@/features/task-templates/components/builder/builder-preview";
-import {
-  FormPicker,
-  MobileFormPicker,
-} from "@/features/task-templates/components/builder/form-picker";
 import {
   DayStrip,
   HOUR_MARKS,
@@ -51,115 +54,114 @@ import {
 import { WhenFields } from "@/features/task-templates/components/builder/when-fields";
 import { WindowFields } from "@/features/task-templates/components/builder/window-fields";
 import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
-import { useTaskTemplatesMutations } from "@/features/task-templates/hooks/use-task-templates-mutations";
-import {
-  applyTargetSelection,
-  hasTaskChanges,
-} from "@/features/task-templates/lib/form-helpers";
+import { applyTargetSelection } from "@/features/task-templates/lib/form-helpers";
 import {
   SECTION_OF,
   builderSections,
-  draftFromTask,
   draftTimes,
   draftWindow,
-  draftWindowFields,
-  emptyDraft,
   missingSteps,
+  scheduleFieldsOf,
   type BuilderSection as Section,
   type TaskDraft,
 } from "@/features/task-templates/lib/task-draft";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Link, useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 
 const ID = "task-builder";
-const TASKS_PATH = "/dashboard/task-templates";
 
-export type TaskBuilderMode =
-  | { kind: "create"; duplicateOf: TaskTemplateResponse | null }
-  | { kind: "edit"; task: TaskTemplateResponse };
-
-type TaskBuilderProps = {
-  mode: TaskBuilderMode;
-  initialForms: FormListItem[];
-  initialTargets: TargetResponse[];
-  initialLocationId: string;
+/** The check as drafted: a schedule is planned against it before it is saved. */
+export type ScheduleCheck = {
+  name: string;
+  category: FormCategory | "";
+  appliesTo: FormAppliesTo | null;
+  definition: FormDefinition;
 };
 
-function initialDraft(mode: TaskBuilderMode): TaskDraft {
-  if (mode.kind === "edit") return draftFromTask(mode.task);
-  if (mode.duplicateOf) {
-    return draftFromTask(mode.duplicateOf);
-  }
-  return emptyDraft();
-}
+type TaskBuilderProps = {
+  kind: "new" | "edit" | "duplicate";
+  initial: TaskDraft;
+  check: ScheduleCheck;
+  initialTargets?: TargetResponse[];
+  initialLocationId?: string;
+  /** Puts the schedule in the check's draft; nothing is saved until the check is. */
+  onApply: (schedule: ScheduleFieldsInput) => void;
+  onClose: () => void;
+};
 
+/** Plans one schedule of a check: what it checks, on which days and times, and its window. */
 export function TaskBuilder({
-  mode,
-  initialForms,
+  kind,
+  initial,
+  check,
   initialTargets,
   initialLocationId,
+  onApply,
+  onClose,
 }: TaskBuilderProps) {
   const t = useTranslations("TasksPage");
   const tb = useTranslations("TasksPage.builder");
-  const router = useRouter();
   const isMobile = useIsMobile();
   const showApiError = useApiErrorToast();
   const labels = useScheduleLabels();
   const { location } = useLocation();
 
-  const { data: forms = [] } = useFormsQuery({ initialData: initialForms });
   const { data: queriedTargets = [] } = useTargetsQuery({
     initialData: initialTargets,
     initialLocationId,
   });
   const targetMutations = useTargetsMutations();
-  const { create, update } = useTaskTemplatesMutations();
 
-  const [saved] = useState(() => initialDraft(mode));
-  const [draft, setDraft] = useState(saved);
+  const [draft, setDraft] = useState(initial);
   const [showErrors, setShowErrors] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [openSection, setOpenSection] = useState<Section | null>(
-    mode.kind === "edit" ? null : "form",
+  const [openSection, setOpenSection] = useState<Section | null>(() =>
+    kind === "edit" ? null : (builderSections(check.appliesTo)[0] ?? null),
   );
   const [sheetOpen, setSheetOpen] = useState(false);
   const [created, setCreated] = useState<TargetResponse[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const targets = useMemo(() => {
     const known = new Set(queriedTargets.map((target) => target.id));
-    return [...queriedTargets, ...created.filter((target) => !known.has(target.id))];
+    return [
+      ...queriedTargets,
+      ...created.filter((target) => !known.has(target.id)),
+    ];
   }, [queriedTargets, created]);
   const names = useMemo(() => {
     const byId = new Map(targets.map((target) => [target.id, target]));
     return new Map(
       targets.map((target) => [
         target.id,
-        targetDisplayName(target, target.parentId ? byId.get(target.parentId)?.name : null),
+        targetDisplayName(
+          target,
+          target.parentId ? byId.get(target.parentId)?.name : null,
+        ),
       ]),
     );
   }, [targets]);
 
-  const form = forms.find((candidate) => candidate.id === draft.formId) ?? null;
-  const appliesTo = form?.appliesTo ?? null;
+  const appliesTo = check.appliesTo;
   const sections = builderSections(appliesTo);
   const hasTargetsStep = sections.includes("targets");
-  const isLocationForm = Boolean(form) && !hasTargetsStep;
+  const isLocationForm = !hasTargetsStep;
   const stepOf = (section: Section) => sections.indexOf(section) + 1;
   const eligibleIds = new Set(targets.map((target) => target.id));
-  const selections = draft.targets.filter((selection) => eligibleIds.has(selection.targetId));
+  const selections = draft.targets.filter((selection) =>
+    eligibleIds.has(selection.targetId),
+  );
   const selectedIds = selections.map((selection) => selection.targetId);
-  const measurementFields = form ? getMeasurementFields(form.latestVersion.definition) : [];
+  const measurementFields = getMeasurementFields(check.definition);
   const times = draftTimes(draft);
   const itemCount = isLocationForm ? 1 : selections.length;
   const checksPerDay = times.length * itemCount;
   const missing = missingSteps(draft, appliesTo, eligibleIds);
-  const isMissing = (step: (typeof missing)[number]) => showErrors && missing.includes(step);
-  const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const isMissing = (step: (typeof missing)[number]) =>
+    showErrors && missing.includes(step);
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const itemsText = isLocationForm
     ? t("wholeLocation")
     : appliesTo
@@ -170,11 +172,12 @@ export function TaskBuilder({
     : selectedIds.map((id) => names.get(id) ?? "");
 
   const done = {
-    form: !missing.includes("form"),
-    targets: Boolean(form) && !missing.includes("targets"),
+    targets: !missing.includes("targets"),
     when: !missing.includes("days") && !missing.includes("times"),
   };
-  const doneCount = [done.form, hasTargetsStep && done.targets, done.when].filter(Boolean).length;
+  const doneCount = [hasTargetsStep && done.targets, done.when].filter(
+    Boolean,
+  ).length;
 
   useEffect(() => {
     if (!isDirty) return;
@@ -185,14 +188,6 @@ export function TaskBuilder({
 
   function patch(next: Partial<TaskDraft>) {
     setDraft((current) => ({ ...current, ...next }));
-  }
-
-  function pickForm(next: FormListItem) {
-    setDraft((current) => ({
-      ...current,
-      formId: next.id,
-      targets: next.appliesTo === FORM_APPLIES_TO.LOCATION ? [] : current.targets,
-    }));
   }
 
   function setSelected(ids: string[]) {
@@ -209,7 +204,10 @@ export function TaskBuilder({
       }));
       return { kind: "created", target };
     } catch (error) {
-      if (error instanceof ApiRequestError && error.code === API_ERROR_CODE.TARGET_NAME_EXISTS) {
+      if (
+        error instanceof ApiRequestError &&
+        error.code === API_ERROR_CODE.TARGET_NAME_EXISTS
+      ) {
         return { kind: "taken" };
       }
       showApiError(error);
@@ -219,100 +217,25 @@ export function TaskBuilder({
 
   function leave() {
     if (isDirty) setDiscardOpen(true);
-    else router.push(TASKS_PATH);
+    else onClose();
   }
 
-  async function save() {
-    if (missing.length > 0 || !form) {
+  function apply() {
+    if (missing.length > 0) {
       setShowErrors(true);
       const first = missing[0];
       if (first) setOpenSection(SECTION_OF[first]);
       return;
     }
-    const payload: TaskTemplateFieldsInput = {
-      formId: form.id,
-      weekdays: sortWeekdays(draft.weekdays),
-      scheduledTimes: times,
-      targets: isLocationForm
-        ? []
-        : selections.map(({ targetId }) => ({ targetId })),
-      ...draftWindowFields(draft),
-    };
-
-    if (mode.kind === "edit" && !hasTaskChanges(payload, mode.task)) {
-      router.push(TASKS_PATH);
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const result =
-        mode.kind === "edit"
-          ? await update.mutateAsync({ id: mode.task.id, input: payload })
-          : await create.mutateAsync(payload);
-      toast.success(
-        mode.kind === "edit"
-          ? t("toast.updateSuccess")
-          : mode.duplicateOf
-            ? t("toast.duplicateSuccess")
-            : t("toast.createSuccess"),
-      );
-      setDraft(saved);
-      router.push(`${TASKS_PATH}?saved=${result.id}`);
-    } catch (error) {
-      setIsSaving(false);
-      showApiError(error);
-    }
+    onApply(scheduleFieldsOf({ ...draft, targets: selections }, appliesTo));
   }
 
   const pageTitle =
-    mode.kind === "edit"
+    kind === "edit"
       ? tb("editTitle")
-      : mode.duplicateOf
+      : kind === "duplicate"
         ? tb("duplicateTitle")
         : tb("newTitle");
-  const formPicker = (
-    <>
-      <div className="flex max-w-md flex-col gap-2">
-        <span id={`${ID}-form-field`} className="text-sm leading-none font-medium">
-          {tb("form.label")}
-        </span>
-        {isMobile ? (
-          <MobileFormPicker
-            id={`${ID}-form`}
-            labelId={`${ID}-form-field`}
-            forms={forms}
-            value={draft.formId}
-            onChange={pickForm}
-            invalid={isMissing("form")}
-          />
-        ) : (
-          <FormPicker
-            id={`${ID}-form`}
-            labelId={`${ID}-form-field`}
-            forms={forms}
-            value={draft.formId}
-            onChange={pickForm}
-            invalid={isMissing("form")}
-          />
-        )}
-      </div>
-      {forms.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {tb("form.noForms")}{" "}
-          <Link href="/dashboard/forms/new" className="underline">
-            {tb("form.createForm")}
-          </Link>
-        </p>
-      ) : null}
-      {isMissing("form") ? (
-        <p role="alert" className="text-sm text-destructive">
-          {tb("form.required")}
-        </p>
-      ) : null}
-    </>
-  );
-
   const selectedList =
     appliesTo && !isLocationForm ? (
       <SelectedTargets
@@ -320,16 +243,19 @@ export function TaskBuilder({
         targets={targets}
         selections={selections}
         fields={measurementFields}
-        onRemove={(id) => setSelected(selectedIds.filter((value) => value !== id))}
+        onRemove={(id) =>
+          setSelected(selectedIds.filter((value) => value !== id))
+        }
         layout={isMobile ? "mobile" : "desktop"}
       />
     ) : null;
 
-  const targetsRequired = isMissing("targets") && appliesTo && !isLocationForm ? (
-    <p role="alert" className="text-sm text-destructive">
-      {tb("targets.required")}
-    </p>
-  ) : null;
+  const targetsRequired =
+    isMissing("targets") && appliesTo && !isLocationForm ? (
+      <p role="alert" className="text-sm text-destructive">
+        {tb("targets.required")}
+      </p>
+    ) : null;
 
   const picker =
     appliesTo && !isLocationForm ? (
@@ -347,7 +273,10 @@ export function TaskBuilder({
         onSetMany={(ids, select) =>
           setSelected(
             select
-              ? [...selectedIds, ...ids.filter((id) => !selectedIds.includes(id))]
+              ? [
+                  ...selectedIds,
+                  ...ids.filter((id) => !selectedIds.includes(id)),
+                ]
               : selectedIds.filter((id) => !ids.includes(id)),
           )
         }
@@ -376,8 +305,7 @@ export function TaskBuilder({
       confirmIcon={<Trash2Icon data-icon="inline-start" />}
       onConfirm={() => {
         setDiscardOpen(false);
-        setDraft(saved);
-        router.push(TASKS_PATH);
+        onClose();
       }}
     />
   );
@@ -390,7 +318,12 @@ export function TaskBuilder({
     const sectionInvalid = (section: Section) =>
       showErrors && missing.some((step) => SECTION_OF[step] === section);
     const continueButton = (section: Section) => (
-      <Button type="button" variant="secondary" className="h-11 w-full" onClick={() => next(section)}>
+      <Button
+        type="button"
+        variant="secondary"
+        className="h-11 w-full"
+        onClick={() => next(section)}
+      >
         {tb("continue")}
       </Button>
     );
@@ -402,28 +335,16 @@ export function TaskBuilder({
           <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
             {tb("progress", { done: doneCount, total: sections.length - 1 })}
           </span>
-          <Button type="button" variant="ghost" size="icon-lg" aria-label={tb("close")} onClick={leave}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label={tb("close")}
+            onClick={leave}
+          >
             <XIcon className="size-5" />
           </Button>
         </MobileHeaderActions>
-
-        <MobileBuilderSection
-          id={`${ID}-form`}
-          step={1}
-          done={done.form}
-          doneLabel={tb("stepDone")}
-          title={tb("form.mobileTitle")}
-          summary={form ? form.name : tb("preview.notChosen")}
-          summaryInvalid={sectionInvalid("form")}
-          open={openSection === "form"}
-          onToggle={() => toggle("form")}
-        >
-          <p id={`${ID}-form-label`} className="text-sm text-muted-foreground">
-            {tb("form.mobileDescription")}
-          </p>
-          {formPicker}
-          {continueButton("form")}
-        </MobileBuilderSection>
 
         {hasTargetsStep ? (
           <MobileBuilderSection
@@ -433,29 +354,28 @@ export function TaskBuilder({
             doneLabel={tb("stepDone")}
             title={tb("targets.mobileTitle")}
             summary={
-              !form
-                ? tb("preview.chooseFormFirst")
-                : selections.length
-                  ? `${itemsText} · ${targetNames.slice(0, 2).join(", ")}${targetNames.length > 2 ? ` +${targetNames.length - 2}` : ""}`
-                  : tb("preview.notChosen")
+              selections.length
+                ? `${itemsText} · ${targetNames.slice(0, 2).join(", ")}${targetNames.length > 2 ? ` +${targetNames.length - 2}` : ""}`
+                : tb("preview.notChosen")
             }
             summaryInvalid={sectionInvalid("targets")}
             open={openSection === "targets"}
             onToggle={() => toggle("targets")}
           >
-            {!form ? (
-              <p className="text-sm text-muted-foreground">{tb("targets.descriptionNone")}</p>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">{tb("targets.descriptionPick")}</p>
-                {selectedList}
-                <Button type="button" variant="outline" className="h-11 w-full" onClick={() => setSheetOpen(true)}>
-                  <PlusIcon data-icon="inline-start" />
-                  {tb("targets.add")}
-                </Button>
-                {targetsRequired}
-              </>
-            )}
+            <p className="text-sm text-muted-foreground">
+              {tb("targets.descriptionPick")}
+            </p>
+            {selectedList}
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full"
+              onClick={() => setSheetOpen(true)}
+            >
+              <PlusIcon data-icon="inline-start" />
+              {tb("targets.add")}
+            </Button>
+            {targetsRequired}
             {continueButton("targets")}
           </MobileBuilderSection>
         ) : null}
@@ -494,27 +414,51 @@ export function TaskBuilder({
           doneLabel={tb("stepDone")}
           title={tb("window.title")}
           titleExtra={<Badge variant="outline">{tb("window.optional")}</Badge>}
-          summary={draft.windowOn ? labels.window(draftWindow(draft)) : tb("window.summaryOff")}
+          summary={
+            draft.windowOn
+              ? labels.window(draftWindow(draft))
+              : tb("window.summaryOff")
+          }
           summaryInvalid={false}
           open={openSection === "window"}
           onToggle={() => toggle("window")}
         >
           <div className="flex items-center gap-3 rounded-xl border px-3.5 py-3">
-            <label htmlFor={`${ID}-window`} className="flex flex-1 cursor-pointer flex-col gap-0.5">
-              <span className="text-sm font-medium">{tb("window.mobileSwitch")}</span>
+            <label
+              htmlFor={`${ID}-window`}
+              className="flex flex-1 cursor-pointer flex-col gap-0.5"
+            >
+              <span className="text-sm font-medium">
+                {tb("window.mobileSwitch")}
+              </span>
               <span className="text-[13px] text-muted-foreground">
-                {draft.windowOn ? tb("window.mobileOn") : tb("window.mobileOff")}
+                {draft.windowOn
+                  ? tb("window.mobileOn")
+                  : tb("window.mobileOff")}
               </span>
             </label>
             {windowSwitch}
           </div>
-          <WindowFields idPrefix={ID} draft={draft} times={times} onChange={patch} layout="mobile" />
-          {draft.windowOn ? <MobileGlance times={times} window={draftWindow(draft)} /> : null}
+          <WindowFields
+            idPrefix={ID}
+            draft={draft}
+            times={times}
+            onChange={patch}
+            layout="mobile"
+          />
+          {draft.windowOn ? (
+            <MobileGlance times={times} window={draftWindow(draft)} />
+          ) : null}
         </MobileBuilderSection>
 
         {showErrors && missing.length > 0 ? (
-          <div role="alert" className="flex flex-col gap-1 rounded-xl bg-destructive/10 px-3.5 py-3 text-destructive">
-            <span className="text-sm font-semibold">{tb("preview.stillNeeded")}</span>
+          <div
+            role="alert"
+            className="flex flex-col gap-1 rounded-xl bg-destructive/10 px-3.5 py-3 text-destructive"
+          >
+            <span className="text-sm font-semibold">
+              {tb("preview.stillNeeded")}
+            </span>
             {missing.map((step) => (
               <span key={step} className="text-[13px]">
                 {tb(`preview.missing.${step}`)}
@@ -530,14 +474,19 @@ export function TaskBuilder({
             </span>
             <span className="truncate text-xs text-muted-foreground">
               {checksPerDay
-                ? tb("preview.perDayDetail", { times: times.length, items: itemsText })
-                : form
-                  ? tb(hasTargetsStep ? "preview.mobilePick" : "preview.mobilePickWhen")
-                  : tb("preview.mobileStart")}
+                ? tb("preview.perDayDetail", {
+                    times: times.length,
+                    items: itemsText,
+                  })
+                : tb(
+                    hasTargetsStep
+                      ? "preview.mobilePick"
+                      : "preview.mobilePickWhen",
+                  )}
             </span>
           </div>
-          <Button type="button" className="h-11" isLoading={isSaving} onClick={() => void save()}>
-            <SaveIcon data-icon="inline-start" />
+          <Button type="button" className="h-11" onClick={apply}>
+            <CheckIcon data-icon="inline-start" />
             {tb("save")}
           </Button>
         </div>
@@ -548,7 +497,11 @@ export function TaskBuilder({
           title={tb("targets.title")}
           closeLabel={tb("create.close")}
           footer={
-            <Button type="button" className="h-11 w-full" onClick={() => setSheetOpen(false)}>
+            <Button
+              type="button"
+              className="h-11 w-full"
+              onClick={() => setSheetOpen(false)}
+            >
               {selections.length
                 ? tb("targets.doneCount", { items: itemsText })
                 : tb("targets.done")}
@@ -567,22 +520,33 @@ export function TaskBuilder({
     <div className="flex flex-col gap-6">
       <header className="sticky top-0 z-20 -mx-4 -mt-4 flex flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:-mt-6">
         <div className="flex min-w-0 items-center gap-3">
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={tb("back")} onClick={leave}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={tb("back")}
+            onClick={leave}
+          >
             <ArrowLeftIcon />
           </Button>
           <div className="flex min-w-0 flex-col">
             <span className="text-xs text-muted-foreground">
-              {tb("breadcrumb", { location: location.name })}
+              {tb("breadcrumb", {
+                check: check.name.trim() || tb("untitledCheck"),
+                location: location.name,
+              })}
             </span>
-            <h1 className="truncate text-xl font-semibold tracking-tight">{pageTitle}</h1>
+            <h1 className="truncate text-xl font-semibold tracking-tight">
+              {pageTitle}
+            </h1>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" onClick={leave}>
             {tb("cancel")}
           </Button>
-          <Button type="button" isLoading={isSaving} onClick={() => void save()}>
-            <SaveIcon data-icon="inline-start" />
+          <Button type="button" onClick={apply}>
+            <CheckIcon data-icon="inline-start" />
             {tb("save")}
           </Button>
         </div>
@@ -590,17 +554,6 @@ export function TaskBuilder({
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-7 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-5">
-          <BuilderSection
-            id={`${ID}-form-label`}
-            step={1}
-            done={done.form}
-            doneLabel={tb("stepDone")}
-            title={tb("form.title")}
-            description={tb("form.description")}
-          >
-            {formPicker}
-          </BuilderSection>
-
           {hasTargetsStep ? (
             <BuilderSection
               id={`${ID}-targets-label`}
@@ -608,34 +561,33 @@ export function TaskBuilder({
               done={done.targets}
               doneLabel={tb("stepDone")}
               title={tb("targets.title")}
-              description={form ? tb("targets.descriptionPick") : tb("targets.descriptionNone")}
+              description={tb("targets.descriptionPick")}
             >
-              {!form ? (
-                <div className="rounded-lg border border-dashed px-4 py-4 text-sm text-muted-foreground">
-                  {tb("targets.chooseFormFirst")}
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[13px] font-medium">
+                    {selections.length
+                      ? tb("targets.selected", { items: itemsText })
+                      : tb("targets.nothingSelected")}
+                  </span>
+                  <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+                    <PopoverTrigger
+                      render={<Button type="button" variant="outline" />}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      {tb("targets.add")}
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      className="w-100 max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0"
+                    >
+                      {picker}
+                    </PopoverContent>
+                  </Popover>
                 </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-[13px] font-medium">
-                      {selections.length
-                        ? tb("targets.selected", { items: itemsText })
-                        : tb("targets.nothingSelected")}
-                    </span>
-                    <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-                      <PopoverTrigger render={<Button type="button" variant="outline" />}>
-                        <PlusIcon data-icon="inline-start" />
-                        {tb("targets.add")}
-                      </PopoverTrigger>
-                      <PopoverContent align="end" className="w-100 max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0">
-                        {picker}
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  {selectedList}
-                  {targetsRequired}
-                </div>
-              )}
+                {selectedList}
+                {targetsRequired}
+              </div>
             </BuilderSection>
           ) : null}
 
@@ -663,17 +615,25 @@ export function TaskBuilder({
             done={false}
             doneLabel={tb("stepDone")}
             title={tb("window.title")}
-            titleExtra={<Badge variant="outline">{tb("window.optional")}</Badge>}
+            titleExtra={
+              <Badge variant="outline">{tb("window.optional")}</Badge>
+            }
             description={draft.windowOn ? tb("window.on") : tb("window.off")}
             action={windowSwitch}
           >
-            <WindowFields idPrefix={ID} draft={draft} times={times} onChange={patch} layout="desktop" />
+            <WindowFields
+              idPrefix={ID}
+              draft={draft}
+              times={times}
+              onChange={patch}
+              layout="desktop"
+            />
           </BuilderSection>
         </div>
 
         <BuilderPreview
           draft={draft}
-          form={form}
+          check={check}
           times={times}
           targetNames={targetNames}
           itemsText={itemsText}
@@ -699,14 +659,20 @@ function MobileGlance({
   const tp = useTranslations("TasksPage.builder.preview");
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-semibold text-muted-foreground">{tw("glance")}</span>
+      <span className="text-xs font-semibold text-muted-foreground">
+        {tw("glance")}
+      </span>
       <DayStrip
         times={times}
         window={window}
         gridHours={HOUR_MARKS.compact}
         label={
           times.length
-            ? tp("glanceLabel", { count: times.length, from: times[0]!, until: times.at(-1)! })
+            ? tp("glanceLabel", {
+                count: times.length,
+                from: times[0]!,
+                until: times.at(-1)!,
+              })
             : tp("glanceEmptyLabel")
         }
       />

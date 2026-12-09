@@ -118,14 +118,13 @@ const deleteRouteDef = createRoute({
   path: "/{formId}",
   tags: [TAG],
   security: bearerSecurity,
-  description: "Archives the form; refused while active task templates use it.",
+  description: "Archives the form and retires its task templates.",
   request: { params: formIdParamSchema },
   responses: {
     204: { description: "Archived" },
     401: errorResponse("Unauthorized"),
     403: errorResponse("Forbidden"),
     404: errorResponse("Not found"),
-    409: errorResponse("Conflict"),
   },
 });
 
@@ -196,7 +195,12 @@ formRoutes.openapi(
   defineRouteHandler(deleteRouteDef, async (c) => {
     const { organizationId } = requireOrgContext(c);
     const { formId } = c.req.valid("param");
-    await formService.delete(getDb(c), organizationId, formId);
+    await formService.delete(
+      getDb(c),
+      organizationId,
+      getCurrentOrganization(c).timezone,
+      formId,
+    );
     return c.body(null, 204);
   }),
 );
