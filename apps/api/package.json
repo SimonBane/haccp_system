@@ -27,7 +27,7 @@
   "dependencies": {
     "@clerk/backend": "^3.11.2",
     "@haccp/shared": "workspace:*",
-    "@hono/node-server": "^1.14.4",
+    "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.5.1",
     "@sentry/hono": "^10.69.0",
     "@sentry/node": "^10.69.0",
