@@ -23,7 +23,9 @@ const locationIdsAgg = sql<string[]>`coalesce(
   array_agg(${organizationMemberLocations.locationId})
   filter (where ${organizationMemberLocations.locationId} is not null),
   array[]::uuid[]
-)`.mapWith((value) => (Array.isArray(value) ? value : []));
+)`.mapWith((value: unknown) =>
+  Array.isArray(value) ? (value as string[]) : [],
+);
 
 export type MembershipContextRow = {
   membership: OrganizationMembership;

@@ -87,7 +87,7 @@ function reading(entryDate: string, value: number): RecordItem {
       corrective:
         value > 7 ? { answers: [], note: "Стоката е преместена" } : null,
     },
-  } as RecordItem;
+  };
 }
 
 const CLEANING_VERSION = "00000000-0000-4000-8000-000000000011";
@@ -142,7 +142,7 @@ function cleaned(
       },
       corrective: null,
     },
-  } as RecordItem;
+  };
 }
 
 const CONTEXT = "Месарница · 01.11.2026 - 30.11.2026";
@@ -208,10 +208,10 @@ describe("renderJournalPdf", () => {
       const [planned] = planJournalPdf(input);
       const { pages, boxes } = await render(input);
 
-      expect(pages).toBe(planned!.pages.length);
+      expect(pages).toBe(planned.pages.length);
       expect(boxes).toHaveLength(pages);
       for (const box of boxes) {
-        expect(box.w > box.h).toBe(planned!.layout.orientation === "landscape");
+        expect(box.w > box.h).toBe(planned.layout.orientation === "landscape");
       }
     },
     60_000,
@@ -308,7 +308,7 @@ describe("renderJournalPdf", () => {
       }),
     ]);
     const [planned] = planJournalPdf(input);
-    expect((await render(input)).pages).toBe(planned!.pages.length);
+    expect((await render(input)).pages).toBe(planned.pages.length);
   }, 60_000);
 
   it("prints a page saying so when the period has no records", async () => {

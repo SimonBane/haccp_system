@@ -184,12 +184,12 @@ describe("Task occurrence materialization — daily job", () => {
     expect(response.status).toBe(200);
 
     const occurrence = await findOccurrence(
-      longLivedTemplate!.id,
+      longLivedTemplate.id,
       todayLocal(),
       pastTimeToday(),
     );
     expect(occurrence).not.toBeNull();
-    expect(occurrence!.dueAt!.getTime()).toBeLessThan(Date.now());
+    expect(occurrence.dueAt!.getTime()).toBeLessThan(Date.now());
   });
 
   it("reaches only locations belonging to each organization", async () => {
@@ -316,7 +316,7 @@ describe("Task occurrence materialization — configuration writes", () => {
     expect(before.length).toBeGreaterThan(1);
 
     // Force one occurrence to already be due, independent of real wall-clock time.
-    const protectedRow = before[0]!;
+    const protectedRow = before[0];
     await db
       .update(taskOccurrences)
       .set({ dueAt: new Date(Date.now() - 60 * 60 * 1000) })
@@ -351,7 +351,7 @@ describe("Task occurrence materialization — configuration writes", () => {
 
     // A record is what locks values in now — an already-open but unrecorded occurrence
     // would otherwise get corrected to the new target name and limits.
-    await recordOccurrence(world, protectedRow!);
+    await recordOccurrence(world, protectedRow);
 
     const renamed = await apiRequest(
       `/locations/${world.locations.main.id}/targets/${world.targets.fridge.id}`,
@@ -385,9 +385,9 @@ describe("Task occurrence materialization — configuration writes", () => {
       todayLocal(),
       "08:00",
     );
-    expect(protectedAfter!.id).toBe(protectedRow!.id);
-    expect(protectedAfter!.targetName).toBe("Fridge 1");
-    expect(protectedAfter!.resolvedLimits).toEqual({
+    expect(protectedAfter.id).toBe(protectedRow.id);
+    expect(protectedAfter.targetName).toBe("Fridge 1");
+    expect(protectedAfter.resolvedLimits).toEqual({
       [FRIDGE_FIELD_ID]: { min: 0, max: 5 },
     });
 
@@ -397,9 +397,9 @@ describe("Task occurrence materialization — configuration writes", () => {
       "08:00",
     );
     expect(futureAfter).not.toBeNull();
-    expect(futureAfter!.id).not.toBe(futureRowBefore!.id);
-    expect(futureAfter!.targetName).toBe("Fridge 1 (relabeled)");
-    expect(futureAfter!.resolvedLimits).toEqual({
+    expect(futureAfter.id).not.toBe(futureRowBefore.id);
+    expect(futureAfter.targetName).toBe("Fridge 1 (relabeled)");
+    expect(futureAfter.resolvedLimits).toEqual({
       [FRIDGE_FIELD_ID]: { min: -2, max: 6 },
     });
   });
@@ -475,7 +475,7 @@ describe("Task occurrence materialization — configuration writes", () => {
     const snapshots = async () =>
       (await upcoming())
         .map((row) => [row.targetAreaName, row.targetName])
-        .sort((x, y) => `${x}`.localeCompare(`${y}`));
+        .sort((x, y) => x.join(",").localeCompare(y.join(",")));
 
     expect(await snapshots()).toEqual([
       [null, world.targets.fridge.name],
@@ -598,7 +598,7 @@ describe("Task occurrence materialization — configuration writes", () => {
       todayLocal(),
       "09:00",
     );
-    await recordOccurrence(world, protectedRow!);
+    await recordOccurrence(world, protectedRow);
 
     const response = await apiRequest(
       `/forms/${world.forms.cleaning.id}/versions`,
@@ -632,14 +632,14 @@ describe("Task occurrence materialization — configuration writes", () => {
       todayLocal(),
       "09:00",
     );
-    expect(protectedAfter!.formVersionId).toBe(world.forms.cleaning.versionId);
+    expect(protectedAfter.formVersionId).toBe(world.forms.cleaning.versionId);
 
     const futureAfter = await findOccurrence(
       world.templates.cleaning.id,
       addCalendarDays(todayLocal(), 2),
       "09:00",
     );
-    expect(futureAfter!.formVersionId).toBe(published.latestVersion.id);
+    expect(futureAfter.formVersionId).toBe(published.latestVersion.id);
   });
 
   it("an organization timezone change replaces only future unrecorded occurrences", async () => {
@@ -661,7 +661,7 @@ describe("Task occurrence materialization — configuration writes", () => {
 
     // A record is what locks values in now — an already-open but unrecorded occurrence
     // would otherwise get recomputed under the new timezone.
-    await recordOccurrence(world, protectedRow!);
+    await recordOccurrence(world, protectedRow);
 
     const response = await apiRequest("/organizations/current", {
       method: "PATCH",
@@ -675,9 +675,9 @@ describe("Task occurrence materialization — configuration writes", () => {
       todayLocal(),
       "09:00",
     );
-    expect(protectedAfter!.id).toBe(protectedRow!.id);
-    expect(protectedAfter!.availableAt.getTime()).toBe(
-      protectedRow!.availableAt.getTime(),
+    expect(protectedAfter.id).toBe(protectedRow.id);
+    expect(protectedAfter.availableAt.getTime()).toBe(
+      protectedRow.availableAt.getTime(),
     );
 
     const futureAfter = await findOccurrence(
@@ -686,9 +686,9 @@ describe("Task occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(futureAfter).not.toBeNull();
-    expect(futureAfter!.id).not.toBe(futureRowBefore!.id);
-    expect(futureAfter!.availableAt.getTime()).not.toBe(
-      futureRowBefore!.availableAt.getTime(),
+    expect(futureAfter.id).not.toBe(futureRowBefore.id);
+    expect(futureAfter.availableAt.getTime()).not.toBe(
+      futureRowBefore.availableAt.getTime(),
     );
   });
 
@@ -721,9 +721,9 @@ describe("Task occurrence materialization — configuration writes", () => {
     expect(occurrence).not.toBeNull();
 
     const scheduledInstant = new Date(
-      occurrence!.dueAt!.getTime() - 60 * 60 * 1000,
+      occurrence.dueAt!.getTime() - 60 * 60 * 1000,
     );
-    expect(occurrence!.availableAt.getTime()).toBe(
+    expect(occurrence.availableAt.getTime()).toBe(
       scheduledInstant.getTime() - 30 * 60 * 1000,
     );
   });
@@ -749,7 +749,7 @@ describe("Task occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(occurrence).not.toBeNull();
-    expect(occurrence!.dueAt).toBeNull();
+    expect(occurrence.dueAt).toBeNull();
   });
 
   it("a completion window change replaces only unrecorded occurrences", async () => {
@@ -770,7 +770,7 @@ describe("Task occurrence materialization — configuration writes", () => {
     expect(futureRowBefore).not.toBeNull();
 
     // A record is what locks values in now, regardless of whether the window already opened.
-    await recordOccurrence(world, protectedRow!);
+    await recordOccurrence(world, protectedRow);
 
     const response = await apiRequest(
       `/locations/${world.locations.main.id}/task-templates/${world.templates.cleaning.id}`,
@@ -790,10 +790,8 @@ describe("Task occurrence materialization — configuration writes", () => {
       todayLocal(),
       "09:00",
     );
-    expect(protectedAfter!.id).toBe(protectedRow!.id);
-    expect(protectedAfter!.dueAt!.getTime()).toBe(
-      protectedRow!.dueAt!.getTime(),
-    );
+    expect(protectedAfter.id).toBe(protectedRow.id);
+    expect(protectedAfter.dueAt!.getTime()).toBe(protectedRow.dueAt!.getTime());
 
     const futureAfter = await findOccurrence(
       world.templates.cleaning.id,
@@ -801,9 +799,9 @@ describe("Task occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(futureAfter).not.toBeNull();
-    expect(futureAfter!.id).not.toBe(futureRowBefore!.id);
-    expect(futureAfter!.availableAt.getTime()).not.toBe(
-      futureRowBefore!.availableAt.getTime(),
+    expect(futureAfter.id).not.toBe(futureRowBefore.id);
+    expect(futureAfter.availableAt.getTime()).not.toBe(
+      futureRowBefore.availableAt.getTime(),
     );
   });
 
@@ -820,7 +818,7 @@ describe("Task occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(beforeRow).not.toBeNull();
-    expect(beforeRow!.availableAt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(beforeRow.availableAt.getTime()).toBeLessThanOrEqual(Date.now());
 
     const response = await apiRequest(
       `/locations/${world.locations.main.id}/task-templates/${world.templates.cleaning.id}`,
@@ -841,9 +839,9 @@ describe("Task occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(afterRow).not.toBeNull();
-    expect(afterRow!.id).not.toBe(beforeRow!.id);
-    expect(afterRow!.availableAt.getTime()).not.toBe(
-      beforeRow!.availableAt.getTime(),
+    expect(afterRow.id).not.toBe(beforeRow.id);
+    expect(afterRow.availableAt.getTime()).not.toBe(
+      beforeRow.availableAt.getTime(),
     );
   });
 
@@ -865,8 +863,8 @@ describe("Task occurrence materialization — configuration writes", () => {
     expect(recordedRow).not.toBeNull();
     expect(voidedRow).not.toBeNull();
 
-    await recordOccurrence(world, recordedRow!);
-    await recordOccurrence(world, voidedRow!, { voided: true });
+    await recordOccurrence(world, recordedRow);
+    await recordOccurrence(world, voidedRow, { voided: true });
 
     // Tasks are named after their form, so renaming the form is what renames a task.
     const response = await apiRequest(`/forms/${world.forms.cleaning.id}`, {
@@ -896,10 +894,10 @@ describe("Task occurrence materialization — configuration writes", () => {
       "09:00",
     );
 
-    expect(recordedAfter!.id).toBe(recordedRow!.id);
-    expect(recordedAfter!.title).toBe(world.templates.cleaning.title);
-    expect(voidedAfter!.id).toBe(voidedRow!.id);
-    expect(voidedAfter!.title).toBe(world.templates.cleaning.title);
-    expect(upcomingAfter!.title).toBe("Deep cleaning");
+    expect(recordedAfter.id).toBe(recordedRow.id);
+    expect(recordedAfter.title).toBe(world.templates.cleaning.title);
+    expect(voidedAfter.id).toBe(voidedRow.id);
+    expect(voidedAfter.title).toBe(world.templates.cleaning.title);
+    expect(upcomingAfter.title).toBe("Deep cleaning");
   });
 });

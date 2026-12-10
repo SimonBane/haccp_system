@@ -4,9 +4,7 @@ import { routing } from "./i18n/routing";
 
 const intlMiddleware = createIntlMiddleware(routing);
 
-export default clerkMiddleware(async (_auth, request) => {
-  return intlMiddleware(request);
-});
+export default clerkMiddleware((_auth, request) => intlMiddleware(request));
 
 export const config = {
   matcher: [

@@ -441,7 +441,7 @@ export function DataTable<TData, TValue>({
                   const isRowClickable = Boolean(onRowClick);
                   const group = getRowGroup?.(row) ?? null;
                   const previousGroup =
-                    index > 0 ? getRowGroup?.(visibleRows[index - 1]!) : null;
+                    index > 0 ? getRowGroup?.(visibleRows[index - 1]) : null;
                   const startsGroup =
                     group !== null && group.key !== previousGroup?.key;
 

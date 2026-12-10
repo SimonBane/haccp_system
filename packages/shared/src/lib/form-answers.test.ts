@@ -20,7 +20,7 @@ const temperature: FormField = {
   parameter: "temperature",
   unit: "celsius",
   limits: { min: 0, max: 5 },
-} as FormField;
+};
 
 const packaging: FormField = {
   id: "packaging",
@@ -116,11 +116,11 @@ describe("resolveLimits", () => {
 });
 
 describe("changedParameterFieldIds", () => {
-  const core = { ...temperature, id: "core" } as FormField;
+  const core = { ...temperature, id: "core" };
 
   it("names a kept field that now measures something else", () => {
     const next = form([
-      { ...temperature, parameter: "humidity", unit: "percent" } as FormField,
+      { ...temperature, parameter: "humidity", unit: "percent" },
       core,
     ]);
 
@@ -131,7 +131,7 @@ describe("changedParameterFieldIds", () => {
 
   it("ignores added, removed and relabelled fields", () => {
     const previous = form([temperature, note]);
-    const next = form([{ ...temperature, label: "Air" } as FormField, core]);
+    const next = form([{ ...temperature, label: "Air" }, core]);
 
     expect(changedParameterFieldIds(previous, next)).toEqual([]);
   });
@@ -209,9 +209,7 @@ describe("buildAnswerSchema", () => {
   });
 
   it("requires a required text answer to be non-blank", () => {
-    const required = buildAnswerSchema(
-      form([{ ...note, required: true } as FormField]),
-    );
+    const required = buildAnswerSchema(form([{ ...note, required: true }]));
     expect(required.safeParse({ note: "   " }).success).toBe(false);
   });
 });
@@ -318,7 +316,7 @@ describe("evaluateAnswers", () => {
 
   it("treats a measurement without limits as unable to fail", () => {
     const definition = form([
-      { ...temperature, limits: { min: null, max: null } } as FormField,
+      { ...temperature, limits: { min: null, max: null } },
     ]);
     expect(
       evaluateAnswers(definition, resolveLimits(definition, null), {

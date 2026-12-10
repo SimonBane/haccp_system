@@ -4,7 +4,6 @@ import {
   FORM_CATEGORY_VALUES,
   getStarterForms,
   type FormCategory,
-  type LibraryLocale,
   type StarterForm,
 } from "@haccp/shared";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
@@ -33,7 +32,7 @@ const CARD_CLASS =
 export function TemplateStep({ onPick }: Props) {
   const t = useTranslations("FormsPage.create");
   const tForms = useTranslations("Forms");
-  const locale = useLocale() as LibraryLocale;
+  const locale = useLocale();
   const starters = useMemo(() => getStarterForms(locale), [locale]);
   const [filter, setFilter] = useState<Filter>("all");
   const visible = starters.filter(

@@ -48,16 +48,16 @@ describe("just-in-time provisioning", () => {
         .where(eq(organizations.clerkOrgId, clerkOrgId));
 
       expect(organization).toBeDefined();
-      expect(organization!.name).toBe("Newly Seen Kitchen");
+      expect(organization.name).toBe("Newly Seen Kitchen");
 
       // buildTenantCacheBlob throws on a location-less org, poisoning later requests.
       const created = await db
         .select()
         .from(locations)
-        .where(eq(locations.organizationId, organization!.id));
+        .where(eq(locations.organizationId, organization.id));
 
       expect(created).toHaveLength(1);
-      expect(created[0]!.isDefault).toBe(true);
+      expect(created[0].isDefault).toBe(true);
 
       const [user] = await db
         .select()
@@ -69,10 +69,10 @@ describe("just-in-time provisioning", () => {
       const [membership] = await db
         .select()
         .from(organizationMemberships)
-        .where(eq(organizationMemberships.userId, user!.id));
+        .where(eq(organizationMemberships.userId, user.id));
 
       expect(membership).toMatchObject({
-        organizationId: organization!.id,
+        organizationId: organization.id,
         role: "org:admin",
         status: "active",
         deletedAt: null,
@@ -135,7 +135,7 @@ describe("just-in-time provisioning", () => {
       const memberships = await db
         .select()
         .from(organizationMemberships)
-        .where(eq(organizationMemberships.userId, user!.id));
+        .where(eq(organizationMemberships.userId, user.id));
 
       expect(memberships).toHaveLength(1);
     });
@@ -209,7 +209,7 @@ describe("just-in-time provisioning", () => {
         .from(organizationMemberships)
         .where(eq(organizationMemberships.id, org.employee.membershipId));
 
-      expect(membership!.role).toBe("org:employee");
+      expect(membership.role).toBe("org:employee");
     });
 
     it("serves a healthy membership without consulting Clerk for the profile", async () => {
@@ -240,7 +240,7 @@ describe("just-in-time provisioning", () => {
         .from(users)
         .where(eq(users.clerkUserId, org.admin.clerkUserId));
 
-      expect(user!.firstName).toBe("Ada");
+      expect(user.firstName).toBe("Ada");
     });
   });
 
@@ -261,7 +261,7 @@ describe("just-in-time provisioning", () => {
         .insert(organizationMemberships)
         .values({
           organizationId: org.organizationId,
-          userId: draftUser!.id,
+          userId: draftUser.id,
           role: "org:employee",
           status: "draft",
         })
@@ -285,19 +285,19 @@ describe("just-in-time provisioning", () => {
       const [after] = await db
         .select()
         .from(organizationMemberships)
-        .where(eq(organizationMemberships.id, draft!.id));
-      expect(after).toMatchObject({ userId: draftUser!.id, status: "draft" });
+        .where(eq(organizationMemberships.id, draft.id));
+      expect(after).toMatchObject({ userId: draftUser.id, status: "draft" });
 
       const [fresh] = await db
         .select()
         .from(users)
         .where(eq(users.clerkUserId, clerkUserId));
-      expect(fresh!.id).not.toBe(draftUser!.id);
+      expect(fresh.id).not.toBe(draftUser.id);
 
       const own = await db
         .select()
         .from(organizationMemberships)
-        .where(eq(organizationMemberships.userId, fresh!.id));
+        .where(eq(organizationMemberships.userId, fresh.id));
       expect(own).toHaveLength(1);
     });
   });

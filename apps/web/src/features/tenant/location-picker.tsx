@@ -78,7 +78,7 @@ export function LocationSwitcherSidebarItem() {
             <DropdownMenuRadioGroup
               value={locationId}
               onValueChange={(value) => {
-                if (value) setLocationId(value);
+                if (typeof value === "string" && value) setLocationId(value);
               }}
             >
               {orderLocations(locations).map((location) => (

@@ -41,7 +41,7 @@ describe("Employee role changes", () => {
       .insert(organizationMemberships)
       .values({
         organizationId: target.organizationId,
-        userId: user!.id,
+        userId: user.id,
         role: ORG_ROLE.ADMIN,
         status: MEMBERSHIP_STATUS.ACTIVE,
       })
@@ -54,7 +54,7 @@ describe("Employee role changes", () => {
       primaryEmailAddressId: `idn_${clerkUserId}`,
     });
 
-    return { clerkUserId, userId: user!.id, membershipId: membership!.id };
+    return { clerkUserId, userId: user.id, membershipId: membership.id };
   }
 
   it("updates Clerk first, then writes the role Clerk confirmed", async () => {
@@ -236,25 +236,22 @@ describe("Employee role changes", () => {
       .insert(organizationMemberships)
       .values({
         organizationId: org.organizationId,
-        userId: user!.id,
+        userId: user.id,
         role: ORG_ROLE.EMPLOYEE,
         status: MEMBERSHIP_STATUS.DRAFT,
       })
       .returning();
 
-    const response = await apiRequest(
-      `/employees/${draftMembership!.id}/role`,
-      {
-        method: "PATCH",
-        actor: asAdmin(org),
-        body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
-      },
-    );
+    const response = await apiRequest(`/employees/${draftMembership.id}/role`, {
+      method: "PATCH",
+      actor: asAdmin(org),
+      body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
+    });
 
     expect(response.status).toBe(400);
 
     const membership = await db.query.organizationMemberships.findFirst({
-      where: (m, { eq }) => eq(m.id, draftMembership!.id),
+      where: (m, { eq }) => eq(m.id, draftMembership.id),
     });
     expect(membership?.role).toBe(ORG_ROLE.EMPLOYEE);
   });

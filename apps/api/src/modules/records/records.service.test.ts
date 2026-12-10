@@ -240,7 +240,7 @@ describe("repository dispatch", () => {
       query({ page: "3", pageSize: "25" }),
     );
 
-    expect(findLinePage.mock.calls[0]![1]).toMatchObject({
+    expect(findLinePage.mock.calls[0][1]).toMatchObject({
       limit: 25,
       offset: 50,
     });
@@ -262,7 +262,7 @@ describe("repository dispatch", () => {
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    expect(findLinePage.mock.calls[0]![1]).toMatchObject({
+    expect(findLinePage.mock.calls[0][1]).toMatchObject({
       limit: 25,
       offset: 0,
     });
@@ -273,10 +273,10 @@ describe("repository dispatch", () => {
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    expect(findLinePage.mock.calls[0]![1]!.now).toEqual(
-      countLines.mock.calls[0]![1]!.now,
+    expect(findLinePage.mock.calls[0][1].now).toEqual(
+      countLines.mock.calls[0][1].now,
     );
-    expect(findLinePage.mock.calls[0]![1]!.now.toISOString()).toBe(
+    expect(findLinePage.mock.calls[0][1].now.toISOString()).toBe(
       "2026-08-23T09:00:00.000Z",
     );
   });
@@ -286,10 +286,7 @@ describe("repository dispatch", () => {
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    for (const call of [
-      findLinePage.mock.calls[0]!,
-      countLines.mock.calls[0]!,
-    ]) {
+    for (const call of [findLinePage.mock.calls[0], countLines.mock.calls[0]]) {
       expect(call[1]).toMatchObject({
         locationId: LOCATION_ID,
         organizationId: ORGANIZATION_ID,
@@ -308,8 +305,8 @@ describe("repository dispatch", () => {
     );
 
     const filters = { category: ["temperature"], state: ["submitted"] };
-    expect(findLinePage.mock.calls[0]![1]!.filters).toMatchObject(filters);
-    expect(countLines.mock.calls[0]![1]!.filters).toMatchObject(filters);
+    expect(findLinePage.mock.calls[0][1].filters).toMatchObject(filters);
+    expect(countLines.mock.calls[0][1].filters).toMatchObject(filters);
   });
 
   it("reads the total from the counting query", async () => {
@@ -526,7 +523,7 @@ describe("getRecordsReport", () => {
 
     await result;
 
-    expect(transaction.mock.calls[0]![1]).toEqual({
+    expect(transaction.mock.calls[0][1]).toEqual({
       isolationLevel: "repeatable read",
       accessMode: "read only",
     });
@@ -541,8 +538,8 @@ describe("getRecordsReport", () => {
     await expect(result).resolves.toMatchObject({
       generatedAt: "2026-08-23T09:00:00.000Z",
     });
-    expect(findPage.mock.calls[0]![1]!.now).toEqual(
-      countPage.mock.calls[0]![1]!.now,
+    expect(findPage.mock.calls[0][1].now).toEqual(
+      countPage.mock.calls[0][1].now,
     );
   });
 
@@ -552,7 +549,7 @@ describe("getRecordsReport", () => {
 
     await result;
 
-    expect(findPage.mock.calls[0]![1]).toMatchObject({
+    expect(findPage.mock.calls[0][1]).toMatchObject({
       sortBy: "entryAt",
       sortOrder: "asc",
       offset: 0,
@@ -760,7 +757,7 @@ describe("mergeJournalCounts", () => {
     ]);
 
     expect(
-      journal!.targets.map((target) => [target.areaName, target.name]),
+      journal.targets.map((target) => [target.areaName, target.name]),
     ).toEqual([
       [null, "Cold room"],
       ["Cold room", "Floor"],
@@ -806,7 +803,7 @@ describe("listJournals", () => {
     expect(result).toEqual({
       items: [{ formId: FORM_A, name: "Fridges", total: 4, targets: [] }],
     });
-    expect(countByFormAndTarget.mock.calls[0]![1]).toMatchObject({
+    expect(countByFormAndTarget.mock.calls[0][1]).toMatchObject({
       locationId: LOCATION_ID,
       organizationId: ORGANIZATION_ID,
       now: new Date("2026-08-23T09:00:00.000Z"),
@@ -828,7 +825,7 @@ describe("listJournals", () => {
       query: reportQuery({ exclude: `${FORM_A}:${TARGET_ID}` }),
     });
 
-    expect(countByFormAndTarget.mock.calls[0]![1]!.filters).not.toHaveProperty(
+    expect(countByFormAndTarget.mock.calls[0][1].filters).not.toHaveProperty(
       "exclude",
     );
   });

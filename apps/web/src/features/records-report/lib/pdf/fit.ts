@@ -153,7 +153,7 @@ export function spillOversized(table: PdfTable, size: TypeSize): PdfTable {
   const spillRow = (row: PdfRow): PdfRow => {
     const spilled: PdfNote[] = [];
     const cells = row.cells.map((cell, c): PdfCell => {
-      const column = table.columns[c]!;
+      const column = table.columns[c];
       if (!cell || column.kind !== "field") return cell;
       if (!tooLong(cell.text, size, cellWeight(cell, column), SPILL_LINES))
         return cell;
@@ -184,7 +184,7 @@ export function spillOversized(table: PdfTable, size: TypeSize): PdfTable {
       ) {
         return norm;
       }
-      moved.push(`${table.columns[c]!.header}: ${norm}`);
+      moved.push(`${table.columns[c].header}: ${norm}`);
       return null;
     });
     return {
@@ -363,7 +363,7 @@ export function layoutHeading(
     measureText("  ", HEADING.norm, 400),
   );
   if (aside)
-    lines[0]!.push({
+    lines[0].push({
       ...aside,
       x: width - measureText(aside.text, aside.size, aside.weight),
     });
@@ -455,7 +455,7 @@ export function layoutTable(
   const widths = fitColumns(table, width, m);
   if (!widths) return null;
 
-  const inner = (c: number) => widths[c]! - 2 * m.padX;
+  const inner = (c: number) => widths[c] - 2 * m.padX;
   const headLines = table.columns.map((column, c) =>
     wrapText(column.header, inner(c), m.head, 600),
   );
@@ -463,7 +463,7 @@ export function layoutTable(
   if (maxHead > MAX_HEAD_LINES) return null;
   const columnHeadH = maxHead * m.headLineH + 9;
 
-  const noteIndent = table.noteIndent ?? widths[0]!;
+  const noteIndent = table.noteIndent ?? widths[0];
   const noteWidth = width - noteIndent - 2 * m.padX;
 
   let count = 0;
@@ -494,7 +494,7 @@ export function layoutTable(
       const indent = item.indent ?? 0;
       const cells = item.cells.map((cell, c): LaidCell | null => {
         if (!cell || cell.text === "") return null;
-        const weight = cellWeight(cell, table.columns[c]!);
+        const weight = cellWeight(cell, table.columns[c]);
         const room =
           inner(c) -
           (cell.tone ? DECORATION[cell.tone] : 0) -

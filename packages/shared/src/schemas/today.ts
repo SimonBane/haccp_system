@@ -149,7 +149,7 @@ function jsDayToWeekday(
     "friday",
     "saturday",
   ];
-  return map[day]!;
+  return map[day];
 }
 
 export function getWeekdayFromDate(

@@ -132,7 +132,7 @@ export async function seedOrganization(
       })
       .returning();
 
-    const organizationId = organization!.id;
+    const organizationId = organization.id;
 
     // Partial unique index: a second isDefault row in one org is a 23505.
     const insertedLocations = await tx
@@ -294,7 +294,7 @@ export async function seedOrganization(
 
     await tx.insert(taskTemplateTargets).values({
       taskTemplateId: temperatureTemplate.id,
-      targetId: fridge!.id,
+      targetId: fridge.id,
       locationId: main.id,
     });
 
@@ -342,7 +342,7 @@ export async function seedOrganization(
         role: ORG_ROLE.EMPLOYEE,
         locationIds: [main.id],
       },
-      targets: { fridge: { id: fridge!.id, name: fridge!.name } },
+      targets: { fridge: { id: fridge.id, name: fridge.name } },
       forms: {
         fridgeCheck: { id: fridgeForm.id, versionId: fridgeVersion.id },
         cleaning: { id: cleaningForm.id, versionId: cleaningVersion.id },
@@ -406,7 +406,7 @@ export async function seedOccurrence(
     })
     .returning({ id: taskOccurrences.id });
 
-  return row!.id;
+  return row.id;
 }
 
 /**

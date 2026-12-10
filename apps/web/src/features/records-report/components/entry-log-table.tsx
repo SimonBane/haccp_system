@@ -100,10 +100,10 @@ export function EntryLogTable({
             <td colSpan={2} className={journalTable.norm} />
             {group.norms.map((norm, index) => (
               <td
-                key={columns[index]!.fieldId}
+                key={columns[index].fieldId}
                 className={cn(
                   journalTable.norm,
-                  columns[index]!.numeric && "text-right",
+                  columns[index].numeric && "text-right",
                 )}
               >
                 {norm === null ? null : (

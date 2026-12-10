@@ -4,7 +4,6 @@ import { useClerk } from "@clerk/nextjs";
 import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { getClerkLocalePath } from "@/lib/clerk-localization";
-import type { Locale } from "@/i18n/routing";
 
 type Props = {
   label: string;
@@ -13,7 +12,7 @@ type Props = {
 
 export function SignOutButton({ label, testId }: Props) {
   const { signOut } = useClerk();
-  const locale = useLocale() as Locale;
+  const locale = useLocale();
 
   return (
     <Button

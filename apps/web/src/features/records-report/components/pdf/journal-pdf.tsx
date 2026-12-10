@@ -46,7 +46,7 @@ export type JournalPdfProps = {
 
 PDF_FONT_SCRIPTS.forEach((script, index) => {
   Font.register({
-    family: PDF_FONT_FAMILY[index]!,
+    family: PDF_FONT_FAMILY[index],
     fonts: PDF_FONT_WEIGHTS.map((fontWeight) => ({
       src: pdfFontFile(script, fontWeight),
       fontWeight,

@@ -147,7 +147,7 @@ export const tenantService = {
         });
 
         const location = await locationRepository.insert(tx, {
-          organizationId: organization!.id,
+          organizationId: organization.id,
           name: DEFAULT_LOCATION_NAME,
           isDefault: true,
         });
@@ -155,8 +155,8 @@ export const tenantService = {
         return { organization, location };
       });
 
-      blob = buildTenantCacheBlob(toOrganizationResponse(organization!), [
-        toLocationResponse(location!),
+      blob = buildTenantCacheBlob(toOrganizationResponse(organization), [
+        toLocationResponse(location),
       ]);
     } catch (error) {
       if (!isUniqueViolation(error)) {

@@ -80,10 +80,10 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  setRequestLocale(locale as Locale);
+  setRequestLocale(locale);
 
   const messages = await getMessages();
-  const resolvedLocale = locale as Locale;
+  const resolvedLocale = locale;
 
   return (
     <AppClerkProvider locale={resolvedLocale}>

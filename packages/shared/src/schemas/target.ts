@@ -112,7 +112,7 @@ const AREA_SEPARATOR = " › ";
 
 /** "Kitchen 2 › Walls": a component's own name says nothing once it leaves its area's list. */
 export function targetDisplayName(
-  target: { name: string; kind: TargetKind | string },
+  target: { name: string; kind: string },
   parentName: string | null | undefined,
 ): string {
   return target.kind === TARGET_KIND.COMPONENT && parentName
@@ -129,7 +129,7 @@ export type TargetArea = z.infer<typeof targetAreaSchema>;
 
 /** The room a check belongs to: the area itself, or the one holding the component or equipment. */
 export function targetArea(
-  target: { id: string; name: string; kind: TargetKind | string },
+  target: { id: string; name: string; kind: string },
   parent: TargetArea | null,
 ): TargetArea | null {
   return target.kind === TARGET_KIND.AREA

@@ -50,9 +50,9 @@ describe("buildTargetTree", () => {
       "corridor",
       "kitchen",
     ]);
-    const kitchen = tree.areas[1]!;
+    const kitchen = tree.areas[1];
     expect(kitchen.equipment.map((item) => item.id)).toEqual(["mincer"]);
-    expect(kitchen.areas[0]!.equipment.map((item) => item.id)).toEqual([
+    expect(kitchen.areas[0].equipment.map((item) => item.id)).toEqual([
       "fridge",
     ]);
     expect(tree.loose.map((item) => item.id)).toEqual(["probe"]);
@@ -128,8 +128,8 @@ describe("filterTargetTree", () => {
     const result = filterTargetTree(tree, "fish");
 
     expect(result.areas.map((node) => node.area.id)).toEqual(["kitchen"]);
-    expect(result.areas[0]!.equipment).toEqual([]);
-    expect(result.areas[0]!.areas[0]!.equipment.map((i) => i.id)).toEqual([
+    expect(result.areas[0].equipment).toEqual([]);
+    expect(result.areas[0].areas[0].equipment.map((i) => i.id)).toEqual([
       "fridge",
     ]);
     expect(result.loose).toEqual([]);
@@ -138,7 +138,7 @@ describe("filterTargetTree", () => {
   it("shows a matching area with all its contents", () => {
     const result = filterTargetTree(tree, "kitch");
 
-    expect(result.areas[0]!.equipment.map((item) => item.id)).toEqual([
+    expect(result.areas[0].equipment.map((item) => item.id)).toEqual([
       "mincer",
     ]);
   });

@@ -77,8 +77,8 @@ export function splitEntry(
       cardCellsH({ ...item, grid: [] }, leadLineH) -
       (item.lead.length === 0 ? CARD_FRAME : 0);
     let taken = 0;
-    while (taken < item.grid.length && item.grid[taken]!.h <= available) {
-      available -= item.grid[taken]!.h;
+    while (taken < item.grid.length && item.grid[taken].h <= available) {
+      available -= item.grid[taken].h;
       taken += 1;
     }
     if (taken < item.grid.length) {
@@ -200,12 +200,12 @@ export function paginate(
 
     /** What must stay together from this item on: an area with its first row, a day's rows. */
     const need = (index: number): number => {
-      const item = items[index]!;
+      const item = items[index];
       let end = index;
       const leads =
         item.kind === "sub" || (item.kind === "row" && item.fullWidth);
       if (leads && items[index + 1]) end = index + 1;
-      const start = items[end]!;
+      const start = items[end];
       if (start.kind === "row" && !start.repeat) {
         let stop = end;
         let h = items

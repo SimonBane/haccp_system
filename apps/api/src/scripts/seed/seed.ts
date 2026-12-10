@@ -160,12 +160,12 @@ async function findOrCreateOrganization(
     .values({ clerkOrgId: options.clerkOrgId, name: options.organizationName })
     .returning();
   await tx.insert(locations).values({
-    organizationId: created!.id,
+    organizationId: created.id,
     name: "Основен обект",
     isDefault: true,
   });
 
-  return { organization: created!, created: true };
+  return { organization: created, created: true };
 }
 
 async function findSeedLocation(tx: DbTransaction, organizationId: string) {
@@ -320,7 +320,7 @@ async function seedStaff(
       SEED_STAFF.map((staff, index) => ({
         firstName: staff.firstName,
         lastName: staff.lastName,
-        email: emails[index]!,
+        email: emails[index],
       })),
     )
     .onConflictDoNothing();
@@ -420,9 +420,9 @@ async function seedTargets(
       .returning({ id: targets.id });
     seeded.set(target.key, {
       ...target,
-      id: row!.id,
+      id: row.id,
       area: targetArea(
-        { id: row!.id, name: target.name, kind: target.kind },
+        { id: row.id, name: target.name, kind: target.kind },
         parent ? { id: parent.id, name: parent.name } : null,
       ),
     });
@@ -468,7 +468,7 @@ async function seedForms(
       const [versionRow] = await tx
         .insert(formVersions)
         .values({
-          formId: row!.id,
+          formId: row.id,
           organizationId,
           version: index + 1,
           definition: version.definition,
@@ -476,13 +476,13 @@ async function seedForms(
         })
         .returning({ id: formVersions.id });
       seededVersions.push({
-        id: versionRow!.id,
+        id: versionRow.id,
         definition: version.definition,
         effectiveFrom,
       });
     }
 
-    seeded.set(form.key, { ...form, id: row!.id, seededVersions });
+    seeded.set(form.key, { ...form, id: row.id, seededVersions });
   }
 
   return seeded;
@@ -492,7 +492,7 @@ function versionOn(form: SeededForm, date: string): SeededVersion {
   const versions = form.seededVersions.filter(
     (version) => version.effectiveFrom <= date,
   );
-  return versions.at(-1) ?? form.seededVersions[0]!;
+  return versions.at(-1) ?? form.seededVersions[0];
 }
 
 function buildRecord(params: {
@@ -554,7 +554,7 @@ function buildRecord(params: {
 
 function minutesOf(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
-  return hours! * 60 + minutes!;
+  return hours * 60 + minutes;
 }
 
 function timeOf(minutes: number): string {
@@ -612,7 +612,7 @@ async function writeRecords(
         await tx
           .insert(taskRecordDeviationAnswers)
           .values(
-            answers.map((answer) => ({ ...answer, deviationId: created!.id })),
+            answers.map((answer) => ({ ...answer, deviationId: created.id })),
           );
       }
     }
@@ -699,14 +699,14 @@ export async function seedOrganization(
           updatedAt: baseline.instant,
         })
         .returning();
-      templateIds.push(templateRow!.id);
+      templateIds.push(templateRow.id);
 
       const templateTargets = template.targets.map((key) =>
         seededTargets.get(key)!,
       );
       await tx.insert(taskTemplateTargets).values(
         templateTargets.map((target) => ({
-          taskTemplateId: templateRow!.id,
+          taskTemplateId: templateRow.id,
           targetId: target.id,
           locationId: location.id,
         })),
@@ -727,19 +727,19 @@ export async function seedOrganization(
               id: randomUUID(),
               locationId: location.id,
               organizationId: organization.id,
-              taskTemplateId: templateRow!.id,
+              taskTemplateId: templateRow.id,
               occurrenceDate: date,
               scheduledTime: time,
               availableAt: computeAvailableAt({
                 scheduledInstant,
                 startOfLocalDay: dayStart,
                 completionOpensBeforeMinutes:
-                  templateRow!.completionOpensBeforeMinutes,
+                  templateRow.completionOpensBeforeMinutes,
               }),
               dueAt: computeDueAt({
                 scheduledInstant,
                 completionDueAfterMinutes:
-                  templateRow!.completionDueAfterMinutes,
+                  templateRow.completionDueAfterMinutes,
               }),
               title: form.name,
               formVersionId: version.id,

@@ -25,7 +25,7 @@ const getCurrentTenantRoute = createRoute({
 
 tenantRoutes.openapi(
   getCurrentTenantRoute,
-  defineRouteHandler(getCurrentTenantRoute, async (c) => {
+  defineRouteHandler(getCurrentTenantRoute, (c) => {
     return c.json(getTenantContext(c), 200);
   }),
 );

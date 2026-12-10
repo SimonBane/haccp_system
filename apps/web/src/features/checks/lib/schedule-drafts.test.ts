@@ -51,7 +51,7 @@ describe("toScheduleInput", () => {
   const [draft] = loadSchedules("loc", [makeSchedule()]).draft;
 
   it("sends a saved schedule with its id and without the draft key", () => {
-    expect(toScheduleInput(draft!, "per_item")).toEqual({
+    expect(toScheduleInput(draft, "per_item")).toEqual({
       id: "00000000-0000-4000-8000-000000000001",
       weekdays: ["monday"],
       scheduledTimes: ["08:00"],
@@ -63,12 +63,12 @@ describe("toScheduleInput", () => {
 
   it("sends a new schedule without an id", () => {
     expect(
-      toScheduleInput({ ...draft!, id: undefined, key: "new" }, "per_item"),
+      toScheduleInput({ ...draft, id: undefined, key: "new" }, "per_item"),
     ).not.toHaveProperty("id");
   });
 
   it("drops the items once the check is for the whole location", () => {
-    expect(toScheduleInput(draft!, "location").targets).toEqual([]);
+    expect(toScheduleInput(draft, "location").targets).toEqual([]);
   });
 });
 
@@ -82,8 +82,8 @@ describe("sameScheduleDrafts", () => {
     expect(sameScheduleDrafts(saved, [...saved])).toBe(true);
     expect(
       sameScheduleDrafts(saved, [
-        { ...saved[0]!, scheduledTimes: ["09:00"] },
-        saved[1]!,
+        { ...saved[0], scheduledTimes: ["09:00"] },
+        saved[1],
       ]),
     ).toBe(false);
     expect(sameScheduleDrafts(saved, saved.slice(1))).toBe(false);
@@ -95,16 +95,14 @@ describe("scheduleHasIssue", () => {
   const [draft] = loadSchedules("loc", [makeSchedule({ targets: [] })]).draft;
 
   it("needs items once the check is per item", () => {
-    expect(scheduleHasIssue(draft!, "per_item")).toBe(true);
-    expect(scheduleHasIssue(draft!, "location")).toBe(false);
+    expect(scheduleHasIssue(draft, "per_item")).toBe(true);
+    expect(scheduleHasIssue(draft, "location")).toBe(false);
   });
 
   it("needs days and times", () => {
-    expect(
-      scheduleHasIssue({ ...draft!, scheduledTimes: [] }, "location"),
-    ).toBe(true);
-    expect(scheduleHasIssue({ ...draft!, weekdays: [] }, "location")).toBe(
+    expect(scheduleHasIssue({ ...draft, scheduledTimes: [] }, "location")).toBe(
       true,
     );
+    expect(scheduleHasIssue({ ...draft, weekdays: [] }, "location")).toBe(true);
   });
 });

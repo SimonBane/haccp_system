@@ -1,5 +1,5 @@
 import { getRequestConfig } from "next-intl/server";
-import { hasLocale } from "next-intl";
+import { hasLocale, type AbstractIntlMessages } from "next-intl";
 import { routing, type Locale } from "./routing";
 
 export default getRequestConfig(async ({ requestLocale }) => {
@@ -11,6 +11,10 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   return {
     locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: (
+      (await import(`../../messages/${locale}.json`)) as {
+        default: AbstractIntlMessages;
+      }
+    ).default,
   };
 });

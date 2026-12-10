@@ -122,11 +122,13 @@ function makeRecordRow(overrides: Record<string, unknown> = {}) {
 
 /** The insert/update echo what the service wrote, as the database would. */
 function echoWrites() {
-  taskRecordRepository.insertRecord.mockImplementation(async (_tx, values) =>
-    makeRecordRow(values),
+  taskRecordRepository.insertRecord.mockImplementation(
+    (_tx: unknown, values: Record<string, unknown>) =>
+      Promise.resolve(makeRecordRow(values)),
   );
   taskRecordRepository.updateRecordAnswers.mockImplementation(
-    async (_tx, _id, values) => makeRecordRow(values),
+    (_tx: unknown, _id: string, values: Record<string, unknown>) =>
+      Promise.resolve(makeRecordRow(values)),
   );
 }
 
@@ -207,7 +209,7 @@ describe("create", () => {
     });
     expect(result.corrective).toBeNull();
     expect(
-      taskRecordRepository.insertRecord.mock.calls[0]![1],
+      taskRecordRepository.insertRecord.mock.calls[0][1],
     ).not.toHaveProperty("correctiveAction");
   });
 
@@ -399,10 +401,12 @@ describe("create", () => {
 
     const error = await taskRecordService
       .create(fakeDb(), SCOPE, { values: { temperature: 3 } })
-      .catch((e) => e);
+      .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ConflictError);
-    expect(error.code).toBe(API_ERROR_CODE.TASK_RECORD_ALREADY_EXISTS);
+    expect(error).toMatchObject({
+      code: API_ERROR_CODE.TASK_RECORD_ALREADY_EXISTS,
+    });
   });
 });
 
@@ -796,10 +800,10 @@ describe("createOnDemand", () => {
         ON_DEMAND_SCOPE,
         input({ formVersionId: "00000000-0000-4000-8000-0000000000e2" }),
       )
-      .catch((e) => e);
+      .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ConflictError);
-    expect(error.code).toBe(API_ERROR_CODE.FORM_VERSION_CHANGED);
+    expect(error).toMatchObject({ code: API_ERROR_CODE.FORM_VERSION_CHANGED });
   });
 
   it("requires an active item at this location for a per-item form", async () => {

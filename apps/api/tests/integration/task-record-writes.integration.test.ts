@@ -96,7 +96,7 @@ describe("Task record writes", () => {
       })
       .returning({ id: taskOccurrences.id });
 
-    return row!.id;
+    return row.id;
   }
 
   function recordPath(locationId: string, occurrenceId: string): string {
@@ -378,8 +378,8 @@ describe("Task record writes", () => {
         .from(taskRecords)
         .where(eq(taskRecords.occurrenceId, occurrenceId));
       expect(rows).toHaveLength(1);
-      expect(rows[0]!.id).toBe(firstBody.id);
-      expect(rows[0]!.recordedByUserId).toBe(org.employee.userId);
+      expect(rows[0].id).toBe(firstBody.id);
+      expect(rows[0].recordedByUserId).toBe(org.employee.userId);
     });
 
     it("rejects an occurrence dated after the organization's current local date", async () => {
@@ -622,7 +622,7 @@ describe("Task record writes", () => {
       const readings = await db
         .select()
         .from(taskRecordReadings)
-        .where(eq(taskRecordReadings.taskRecordId, recordRow!.id));
+        .where(eq(taskRecordReadings.taskRecordId, recordRow.id));
       expect(readings).toHaveLength(1);
     });
 
@@ -704,7 +704,7 @@ describe("Task record writes", () => {
         .returning({ id: taskOccurrences.id });
 
       const response = await apiRequest(
-        recordPath(world.beta.locations.main.id, alphaOccurrence!.id),
+        recordPath(world.beta.locations.main.id, alphaOccurrence.id),
         {
           method: "POST",
           actor: asAdmin(world.beta),

@@ -226,7 +226,7 @@ export function moveField(
 
   const next = [...fields];
   const [moved] = next.splice(index, 1);
-  next.splice(target, 0, moved!);
+  next.splice(target, 0, moved);
   return next;
 }
 
@@ -240,7 +240,7 @@ export function moveFieldTo(
   const next = [...fields];
   if (from === -1) return next;
   const [moved] = next.splice(from, 1);
-  next.splice(Math.max(0, Math.min(toIndex, next.length)), 0, moved!);
+  next.splice(Math.max(0, Math.min(toIndex, next.length)), 0, moved);
   return next;
 }
 

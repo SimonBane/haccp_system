@@ -6,7 +6,7 @@ const redis = vi.hoisted(() => ({
   del: vi.fn(),
 }));
 const withRedis = vi.hoisted(() =>
-  vi.fn(async (fn: (client: typeof redis) => unknown) => fn(redis)),
+  vi.fn((fn: (client: typeof redis) => unknown) => Promise.resolve(fn(redis))),
 );
 
 vi.mock("../../core/redis/client.js", () => ({ withRedis }));
@@ -40,8 +40,8 @@ const blob = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  withRedis.mockImplementation(async (fn: (client: typeof redis) => unknown) =>
-    fn(redis),
+  withRedis.mockImplementation((fn: (client: typeof redis) => unknown) =>
+    Promise.resolve(fn(redis)),
   );
 });
 

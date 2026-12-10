@@ -670,7 +670,7 @@ function MobileGlance({
           times.length
             ? tp("glanceLabel", {
                 count: times.length,
-                from: times[0]!,
+                from: times[0],
                 until: times.at(-1)!,
               })
             : tp("glanceEmptyLabel")

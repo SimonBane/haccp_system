@@ -38,14 +38,14 @@ export async function truncateAll(db: Db): Promise<void> {
 /** SQLSTATE from a driver error, for asserting constraints without matching message text. */
 export function postgresErrorCode(error: unknown): string | null {
   if (typeof error === "object" && error !== null && "code" in error) {
-    const { code } = error as { code: unknown };
+    const { code } = error;
     if (typeof code === "string") {
       return code;
     }
   }
 
   if (typeof error === "object" && error !== null && "cause" in error) {
-    return postgresErrorCode((error as { cause: unknown }).cause);
+    return postgresErrorCode(error.cause);
   }
 
   return null;

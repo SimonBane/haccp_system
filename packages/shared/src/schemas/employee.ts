@@ -25,12 +25,12 @@ export type OrgRole = z.infer<typeof orgRoleSchema>;
 // Admin `[]` means all locations; employees always need at least one.
 const employeeLocationIdsSchema = locationIdsSchema;
 
-export function requiresLocationAssignments(role: OrgRole | string): boolean {
+export function requiresLocationAssignments(role: string): boolean {
   return role !== ORG_ROLE.ADMIN;
 }
 
 export function needsLocationSelection(input: {
-  role: OrgRole | string;
+  role: string;
   locationIds: readonly string[];
   multipleLocationsEnabled?: boolean;
 }): boolean {

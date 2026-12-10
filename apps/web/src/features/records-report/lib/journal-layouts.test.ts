@@ -72,7 +72,7 @@ const FORM_VERSIONS: FormVersionSummaryMap = {
         },
       ],
     },
-  } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">),
+  }),
   [COOKING_V1]: version({
     id: COOKING_V1,
     formId: COOKING_FORM,
@@ -191,8 +191,8 @@ describe("splitIntoJournals", () => {
       "Термична обработка",
       "Хладилници",
     ]);
-    expect(journals[1]!.id).toBe(FRIDGE_FORM);
-    expect(journals[1]!.items).toEqual([first, second]);
+    expect(journals[1].id).toBe(FRIDGE_FORM);
+    expect(journals[1].items).toEqual([first, second]);
   });
 
   it("falls back to the row title when the version is missing", () => {
@@ -219,7 +219,7 @@ describe("splitIntoJournals", () => {
       FORM_VERSIONS,
     );
 
-    expect(summarizeJournal(journal!)).toMatchObject({
+    expect(summarizeJournal(journal)).toMatchObject({
       total: 6,
       done: 3,
       late: 1,
@@ -250,7 +250,7 @@ describe("entryLogColumns", () => {
       },
     } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
 
-    expect(entryLogColumns([old, FORM_VERSIONS[FRIDGE_V2]!])).toEqual([
+    expect(entryLogColumns([old, FORM_VERSIONS[FRIDGE_V2]])).toEqual([
       {
         fieldId: "door",
         label: "Вратата е затворена",
@@ -282,7 +282,7 @@ describe("entryLogColumns", () => {
           },
         ],
       },
-    } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
+    });
 
     expect(entryLogColumns([notes])).toEqual([
       { fieldId: "note", label: "Бележка", numeric: false, multiline: true },
@@ -312,7 +312,7 @@ describe("toEntryLog", () => {
       "door",
       "temperature",
     ]);
-    expect(log.rows[0]!.cells).toEqual([
+    expect(log.rows[0].cells).toEqual([
       { text: "Да", fails: false },
       { text: "7,5 °C", fails: true },
     ]);
@@ -332,7 +332,7 @@ describe("toEntryLog", () => {
       context,
     );
 
-    expect(log.rows[0]!.cells).toEqual([null, { text: "3 °C", fails: false }]);
+    expect(log.rows[0].cells).toEqual([null, { text: "3 °C", fails: false }]);
   });
 
   it("prints a missed check with no answers and no author", () => {
@@ -360,7 +360,7 @@ describe("toEntryLog", () => {
       "Хладилник 1",
       "Хладилник 2",
     ]);
-    expect(log.groups[1]!.rows.map((row) => row.id)).toEqual([
+    expect(log.groups[1].rows.map((row) => row.id)).toEqual([
       first.id,
       third.id,
     ]);
@@ -378,7 +378,7 @@ describe("toEntryLog", () => {
       context,
     );
 
-    expect(log.groups[0]!.targetName).toBe("Цех › Стени");
+    expect(log.groups[0].targetName).toBe("Цех › Стени");
     expect(log.rows[0]).toMatchObject({ itemName: "Стени", areaName: "Цех" });
   });
 
@@ -396,7 +396,7 @@ describe("toEntryLog", () => {
     );
 
     expect(log.groups).toHaveLength(1);
-    expect(log.groups[0]!.targetName).toBe("Хладилник 1");
+    expect(log.groups[0].targetName).toBe("Хладилник 1");
   });
 
   it("prints a form logged for the whole location as one group with no item", () => {
@@ -416,8 +416,8 @@ describe("toEntryLog", () => {
     );
 
     expect(log.groups).toHaveLength(1);
-    expect(log.groups[0]!.targetName).toBeNull();
-    expect(log.rows[0]!.onDemand).toBe(true);
+    expect(log.groups[0].targetName).toBeNull();
+    expect(log.rows[0].onDemand).toBe(true);
   });
 
   it("states each column's norm for the item, from the limits its newest check used", () => {
@@ -434,7 +434,7 @@ describe("toEntryLog", () => {
       { ...context, limits: (limits) => `${limits.min} до ${limits.max}` },
     );
 
-    expect(log.groups[0]!.norms).toEqual([null, "-2 до 2"]);
+    expect(log.groups[0].norms).toEqual([null, "-2 до 2"]);
   });
 
   it("names the passing answers of a choice that can fail as its norm", () => {
@@ -465,7 +465,7 @@ describe("toEntryLog", () => {
       limits: () => null,
     });
 
-    expect(log.groups[0]!.norms).toEqual(["Цяло", null]);
+    expect(log.groups[0].norms).toEqual(["Цяло", null]);
   });
 
   it("gathers an item's checks by day so each date prints once", () => {
@@ -480,7 +480,7 @@ describe("toEntryLog", () => {
     );
 
     expect(
-      log.groups[0]!.days.map((day) => [day.date, day.rows.length]),
+      log.groups[0].days.map((day) => [day.date, day.rows.length]),
     ).toEqual([
       ["02.11.2026", 2],
       ["03.11.2026", 1],
@@ -579,7 +579,7 @@ describe("toDeviationRows", () => {
             },
           ],
         },
-      } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">),
+      }),
     };
 
     const rows = toDeviationRows(
@@ -592,7 +592,7 @@ describe("toDeviationRows", () => {
       { ...context, formVersions: versions },
     );
 
-    expect(rows[0]!.failed).toEqual([
+    expect(rows[0].failed).toEqual([
       { label: "Състояние", text: "Мръсно", limit: null },
     ]);
   });

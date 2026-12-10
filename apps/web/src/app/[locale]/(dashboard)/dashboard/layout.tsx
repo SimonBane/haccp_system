@@ -3,7 +3,6 @@ import { auth } from "@clerk/nextjs/server";
 import { getLocale } from "next-intl/server";
 import { DashboardShellLayout } from "@/components/layout/dashboard-shell-layout";
 import { redirect } from "@/i18n/navigation";
-import { type Locale } from "@/i18n/routing";
 
 export default async function DashboardLayout({
   children,
@@ -15,7 +14,7 @@ export default async function DashboardLayout({
   if (sessionStatus !== "pending" && !orgId) {
     redirect({
       href: "/no-organization",
-      locale: (await getLocale()) as Locale,
+      locale: await getLocale(),
     });
   }
 

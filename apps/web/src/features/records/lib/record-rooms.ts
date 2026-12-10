@@ -65,7 +65,7 @@ function priority(item: RecordItem): number {
 }
 
 export function roomOutcome(room: RecordsRoom): RecordOutcome {
-  return OUTCOME_PRIORITY[Math.min(...room.items.map(priority))]!;
+  return OUTCOME_PRIORITY[Math.min(...room.items.map(priority))];
 }
 
 const DONE: readonly RecordOutcome[] = [

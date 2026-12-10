@@ -71,6 +71,6 @@ describe("buildTimeline", () => {
       opensBefore: 0,
       dueAfter: null,
     });
-    expect(bars[0]?.left + bars[0]!.width).toBeCloseTo(100);
+    expect(bars[0]?.left + bars[0].width).toBeCloseTo(100);
   });
 });

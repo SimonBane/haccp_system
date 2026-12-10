@@ -20,7 +20,7 @@ describe("getStarterForms", () => {
     );
     bg.forEach((starter, index) => {
       expect(starter.definition.fields.map((field) => field.id)).toEqual(
-        en[index]!.definition.fields.map((field) => field.id),
+        en[index].definition.fields.map((field) => field.id),
       );
     });
   });

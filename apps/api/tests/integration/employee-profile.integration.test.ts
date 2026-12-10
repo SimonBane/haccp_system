@@ -42,13 +42,13 @@ describe("Employee profile changes", () => {
       .insert(organizationMemberships)
       .values({
         organizationId: org.organizationId,
-        userId: user!.id,
+        userId: user.id,
         role: ORG_ROLE.EMPLOYEE,
         status: MEMBERSHIP_STATUS.DRAFT,
       })
       .returning();
 
-    return { userId: user!.id, membershipId: membership!.id, email };
+    return { userId: user.id, membershipId: membership.id, email };
   }
 
   async function addInvitedEmployee(label: string) {
@@ -69,7 +69,7 @@ describe("Employee profile changes", () => {
       .insert(organizationMemberships)
       .values({
         organizationId: org.organizationId,
-        userId: user!.id,
+        userId: user.id,
         role: ORG_ROLE.EMPLOYEE,
         status: MEMBERSHIP_STATUS.INVITED,
         clerkInvitationId: "inv_seed",
@@ -77,7 +77,7 @@ describe("Employee profile changes", () => {
       })
       .returning();
 
-    return { userId: user!.id, membershipId: membership!.id, email };
+    return { userId: user.id, membershipId: membership.id, email };
   }
 
   it("rejects a call targeting an active employee", async () => {

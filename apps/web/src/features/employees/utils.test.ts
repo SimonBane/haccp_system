@@ -75,7 +75,7 @@ describe("resolveEmployeeSavePlan", () => {
     firstName: e.firstName,
     lastName: e.lastName,
     email: e.email ?? "",
-    role: e.role as EmployeeFormValues["role"],
+    role: e.role,
   });
   const draft = (over: Partial<EmployeeResponse> = {}) =>
     employee({

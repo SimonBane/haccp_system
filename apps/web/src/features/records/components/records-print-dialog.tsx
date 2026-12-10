@@ -3,7 +3,6 @@
 import {
   RECORDS_ID_FILTER_MAX,
   RECORDS_REPORT_LAYOUT,
-  type AppLocale,
   type RecordsJournalSummary,
 } from "@haccp/shared";
 import {
@@ -76,7 +75,7 @@ export function RecordsPrintDialog({
   today,
   filters,
 }: RecordsPrintDialogProps) {
-  const locale = useLocale() as AppLocale;
+  const locale = useLocale();
   const { locationId } = useLocation();
   const isMobile = useIsMobile();
 
@@ -342,7 +341,7 @@ function DesktopPrintDialog({
             {(items) => {
               const active =
                 items.find((journal) => journal.formId === activeId) ??
-                items[0]!;
+                items[0];
               const activeScope = journalScope(active, selection);
 
               return (

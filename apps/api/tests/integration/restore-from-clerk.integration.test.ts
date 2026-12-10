@@ -103,7 +103,7 @@ describe("restoring organizations and users from Clerk", () => {
       .where(
         eq(
           organizationMemberLocations.membershipId,
-          kitchenMembers[1]!.membershipId,
+          kitchenMembers[1].membershipId,
         ),
       );
     expect(cookAssignments).toHaveLength(1);
@@ -141,7 +141,7 @@ describe("restoring organizations and users from Clerk", () => {
       .select({ id: organizations.id })
       .from(organizations)
       .where(eq(organizations.clerkOrgId, kitchen));
-    expect(body.organization.id).toBe(organization!.id);
+    expect(body.organization.id).toBe(organization.id);
   });
 
   it("skips a member Clerk cannot vouch for and restores the rest", async () => {
@@ -199,7 +199,7 @@ describe("restoring organizations and users from Clerk", () => {
       .selectDistinct({ userId: taskRecords.recordedByUserId })
       .from(taskRecords)
       .where(inArray(taskRecords.organizationId, seededOrgIds));
-    expect(recorders.map((row) => row.userId)).toContain(adminUser!.id);
+    expect(recorders.map((row) => row.userId)).toContain(adminUser.id);
 
     const second = await restoreFromClerk(db, { seed });
     expect(second.map((organization) => organization.seed)).toEqual([

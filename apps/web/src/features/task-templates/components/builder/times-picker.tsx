@@ -164,7 +164,7 @@ function TimesCombobox({
       onValueChange={(next) => {
         // A pick starts the next search from scratch, rather than filtering by the last one.
         setQuery("");
-        const times = Array.isArray(next) ? (next as string[]) : [];
+        const times = Array.isArray(next) ? next : [];
         if (times.length > max) {
           onMaxReached();
           return;

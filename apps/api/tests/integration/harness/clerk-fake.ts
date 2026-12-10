@@ -259,18 +259,22 @@ const updateOrganizationMembership = vi.fn(
 const client = {
   users: {
     getUser,
-    updateUser: vi.fn(async (id: string) => users.get(id) ?? null),
+    updateUser: vi.fn((id: string) => Promise.resolve(users.get(id) ?? null)),
   },
   organizations: {
     getOrganization,
-    updateOrganization: vi.fn(async () => null),
-    updateOrganizationLogo: vi.fn(async () => null),
-    deleteOrganizationLogo: vi.fn(async () => null),
+    updateOrganization: vi.fn(() => Promise.resolve(null)),
+    updateOrganizationLogo: vi.fn(() => Promise.resolve(null)),
+    deleteOrganizationLogo: vi.fn(() => Promise.resolve(null)),
     getOrganizationList,
     getOrganizationMembershipList,
-    createOrganizationInvitation: vi.fn(async () => ({ id: "inv_test" })),
-    revokeOrganizationInvitation: vi.fn(async () => ({ id: "inv_test" })),
-    deleteOrganizationMembership: vi.fn(async () => null),
+    createOrganizationInvitation: vi.fn(() =>
+      Promise.resolve({ id: "inv_test" }),
+    ),
+    revokeOrganizationInvitation: vi.fn(() =>
+      Promise.resolve({ id: "inv_test" }),
+    ),
+    deleteOrganizationMembership: vi.fn(() => Promise.resolve(null)),
     updateOrganizationMembership,
   },
 };

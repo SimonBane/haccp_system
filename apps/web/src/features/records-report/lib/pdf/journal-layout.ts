@@ -105,7 +105,7 @@ export function planJournal(
       return (
         a.pages.length - b.pages.length || (Math.abs(lines) > 0.25 ? lines : 0)
       );
-    })[0]!;
+    })[0];
   }
   const dense = layoutTable(table, "landscape", 7.5);
   return plan(dense ?? layoutCards(table), options);

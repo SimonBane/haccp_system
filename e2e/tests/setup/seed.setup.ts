@@ -83,7 +83,7 @@ setup("seed locations, forms, equipment and templates", async ({ page }) => {
 
   const main =
     tenant.locations.find((location) => location.isDefault) ??
-    tenant.locations[0]!;
+    tenant.locations[0];
 
   const targetsPath = `/locations/${main.id}/targets`;
   const templatePath = `/locations/${main.id}/task-templates`;
@@ -132,7 +132,7 @@ setup("seed locations, forms, equipment and templates", async ({ page }) => {
       formId: forms.fridgeReading,
       weekdays: ALL_WEEKDAYS,
       scheduledTimes: [fridgeTime],
-      targets: [{ targetId: fridges[0]!.id }],
+      targets: [{ targetId: fridges[0].id }],
     },
   );
 

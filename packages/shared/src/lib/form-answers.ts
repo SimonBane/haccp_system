@@ -200,7 +200,7 @@ export function buildAnswerSchema(
     shape[field.id] = fieldAnswerSchema(field);
   }
 
-  return z.strictObject(shape) as unknown as z.ZodType<ParsedAnswers>;
+  return z.strictObject(shape);
 }
 
 export function measurementFails(

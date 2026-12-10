@@ -306,7 +306,7 @@ export function FormBuilder({
     selection.kind === "field"
       ? builder.fields.findIndex((f) => f.id === selection.id)
       : -1;
-  const selected = selectedIndex === -1 ? null : builder.fields[selectedIndex]!;
+  const selected = selectedIndex === -1 ? null : builder.fields[selectedIndex];
   const publishedMeasurementIds = useMemo(
     () =>
       new Set(

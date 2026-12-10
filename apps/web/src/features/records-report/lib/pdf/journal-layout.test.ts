@@ -180,7 +180,7 @@ describe("planJournal", () => {
               const pages = overfull(plan(document, text(title)));
               if (pages.length > 0) {
                 failures.push(
-                  `${fields}f ${labelLength}l ${answer}a ${multiline} ${title}t: p${pages}`,
+                  `${fields}f ${labelLength}l ${answer}a ${multiline} ${title}t: p${pages.join(",")}`,
                 );
               }
             }
@@ -200,7 +200,7 @@ describe("planJournal", () => {
       ]) {
         const pages = overfull(plan(document, text(title)));
         if (pages.length > 0)
-          failures.push(`${document.id} ${title}t: p${pages}`);
+          failures.push(`${document.id} ${title}t: p${pages.join(",")}`);
       }
     }
     expect(failures).toEqual([]);
@@ -213,7 +213,7 @@ describe("planJournal", () => {
       { length: 29 },
       (_, index) => `${text(110)} ${index + 1}`,
     ).join(", ");
-    document.body.log.groups[0]!.norms = [options, options, null];
+    document.body.log.groups[0].norms = [options, options, null];
 
     const planned = plan(document);
     const pieces = planned.pages.flatMap((page) =>

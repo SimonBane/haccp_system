@@ -265,7 +265,7 @@ describe("report URL", () => {
         { formId: FORM_A, targetId: TARGET_A },
       ],
     });
-    const params = new URLSearchParams(url.split("?")[1]!);
+    const params = new URLSearchParams(url.split("?")[1]);
     expect(params.get("exclude")).toBe(
       `${FORM_A}:${TARGET_A},${FORM_B}:${TARGET_A}`,
     );
@@ -362,7 +362,7 @@ describe("report URL", () => {
     });
 
     const parsed = recordsReportSearchParamsSchema.safeParse(
-      Object.fromEntries(new URLSearchParams(url.split("?")[1]!)),
+      Object.fromEntries(new URLSearchParams(url.split("?")[1])),
     );
 
     expect(parsed.success).toBe(true);
@@ -388,7 +388,7 @@ describe("report URL", () => {
     });
 
     const parsed = recordsReportSearchParamsSchema.parse(
-      Object.fromEntries(new URLSearchParams(url.split("?")[1]!)),
+      Object.fromEntries(new URLSearchParams(url.split("?")[1])),
     );
     expect(parsed).toMatchObject({
       form: [FORM_A, FORM_B],

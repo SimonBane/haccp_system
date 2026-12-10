@@ -97,7 +97,7 @@ const deleteRouteDef = createRoute({
 
 locationRoutes.openapi(
   listRoute,
-  defineRouteHandler(listRoute, async (c) => {
+  defineRouteHandler(listRoute, (c) => {
     const tenant = getTenant(c);
     const result = locationService.listFromTenant(tenant.locations);
     return c.json(result, 200);

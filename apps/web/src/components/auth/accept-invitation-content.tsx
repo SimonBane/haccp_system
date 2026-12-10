@@ -3,7 +3,6 @@
 import { SignIn, SignUp, useAuth } from "@clerk/nextjs";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { type Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,7 +13,7 @@ import { FullPageLoader } from "@/components/layout/full-page-loader";
 
 export function AcceptInvitationContent() {
   const t = useTranslations("AcceptInvitationPage");
-  const locale = useLocale() as Locale;
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const { getToken, isLoaded, isSignedIn, orgId } = useAuth();
   const acceptStarted = useRef(false);

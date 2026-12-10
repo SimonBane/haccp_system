@@ -7,5 +7,5 @@ export function pickDefaultLocation(
     throw new Error("No locations available");
   }
 
-  return locations.find((location) => location.isDefault) ?? locations[0]!;
+  return locations.find((location) => location.isDefault) ?? locations[0];
 }
