@@ -21,9 +21,7 @@ export function defineIntegrationConfig(overrides = {}) {
         include: INTEGRATION_INCLUDE,
         exclude: [...defaultExclude, "**/dist/**"],
         pool: "forks",
-        // Vitest 4 flattened poolOptions to the top level.
         maxWorkers: 1,
-        minWorkers: 1,
         fileParallelism: false,
         hookTimeout: 60_000,
         testTimeout: 20_000,
