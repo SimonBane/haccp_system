@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { PdfFontWeight } from "./fonts";
-import { MEASURE_CACHE_LIMIT, breakPieces, measureCacheSize, measureText, wrapText } from "./measure";
+import {
+  MEASURE_CACHE_LIMIT,
+  breakPieces,
+  measureCacheSize,
+  measureText,
+  wrapText,
+} from "./measure";
 
 describe("measureText", () => {
   it("is wider in bold than regular", () => {
@@ -49,9 +55,9 @@ describe("wrapText", () => {
       400,
     );
     expect(lines.length).toBeGreaterThan(1);
-    expect(lines.every((line) => !line.startsWith(" ") && !line.endsWith(" "))).toBe(
-      true,
-    );
+    expect(
+      lines.every((line) => !line.startsWith(" ") && !line.endsWith(" ")),
+    ).toBe(true);
     expect(fits(lines, 80)).toBe(true);
   });
 
@@ -81,7 +87,10 @@ describe("wrapText", () => {
   });
 
   it("moves a word that does not fit after the indent to the next line", () => {
-    expect(wrapText("Изпълнена днес", 100, 8.5, 400, 90)).toEqual(["", "Изпълнена днес"]);
+    expect(wrapText("Изпълнена днес", 100, 8.5, 400, 90)).toEqual([
+      "",
+      "Изпълнена днес",
+    ]);
   });
 
   it("returns one empty line for empty text", () => {
@@ -90,7 +99,8 @@ describe("wrapText", () => {
 
   // Measures past the whole cache limit: CI runners need longer than Vitest's 5s default.
   it("keeps its cache bounded on a long-lived server", () => {
-    for (let index = 0; index <= MEASURE_CACHE_LIMIT + 50; index += 1) measureText(`L${index}`, 8.5, 400);
+    for (let index = 0; index <= MEASURE_CACHE_LIMIT + 50; index += 1)
+      measureText(`L${index}`, 8.5, 400);
     expect(measureCacheSize()).toBeLessThanOrEqual(MEASURE_CACHE_LIMIT);
   }, 30_000);
 });

@@ -21,7 +21,11 @@ export function HourRuler({ hours }: { hours: readonly number[] }) {
           key={hour}
           className={cn(
             "absolute top-0 text-[11px] leading-4 whitespace-nowrap text-muted-foreground tabular-nums",
-            index === 0 ? "" : index === hours.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
+            index === 0
+              ? ""
+              : index === hours.length - 1
+                ? "-translate-x-full"
+                : "-translate-x-1/2",
           )}
           style={{ left: percent(hour) }}
         >
@@ -80,7 +84,13 @@ export function DayStrip({
   );
 }
 
-export function TimelineLegend({ check, window }: { check: string; window: string }) {
+export function TimelineLegend({
+  check,
+  window,
+}: {
+  check: string;
+  window: string;
+}) {
   return (
     <div className="flex flex-wrap gap-5 text-xs text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">

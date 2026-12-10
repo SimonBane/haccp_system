@@ -180,10 +180,7 @@ describe("taskTemplateService.create", () => {
         db,
         LOCATION_ID,
         input({
-          targets: [
-            { targetId: TARGET_ID },
-            { targetId: OTHER_TARGET_ID },
-          ],
+          targets: [{ targetId: TARGET_ID }, { targetId: OTHER_TARGET_ID }],
         }),
       ),
     ).rejects.toBeInstanceOf(NotFoundError);
@@ -271,10 +268,7 @@ describe("taskTemplateService.create", () => {
       db,
       LOCATION_ID,
       input({
-        targets: [
-          { targetId: TARGET_ID },
-          { targetId: OTHER_TARGET_ID },
-        ],
+        targets: [{ targetId: TARGET_ID }, { targetId: OTHER_TARGET_ID }],
       }),
     );
 

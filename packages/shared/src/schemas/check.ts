@@ -50,9 +50,7 @@ export type CreateCheckInput = z.infer<typeof createCheckSchema>;
 
 export const checkBaseSchema = z.object({
   updatedAt: z.iso.datetime(),
-  schedules: z.array(
-    z.object({ id: z.uuid(), updatedAt: z.iso.datetime() }),
-  ),
+  schedules: z.array(z.object({ id: z.uuid(), updatedAt: z.iso.datetime() })),
 });
 
 export type CheckBase = z.infer<typeof checkBaseSchema>;

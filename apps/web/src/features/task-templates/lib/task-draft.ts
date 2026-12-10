@@ -7,11 +7,7 @@ import {
   type ScheduleFieldsInput,
   type TaskTemplateWeekday,
 } from "@haccp/shared";
-import {
-  DEFAULT_WINDOW,
-  NO_WINDOW,
-  windowOf,
-} from "./completion-window";
+import { DEFAULT_WINDOW, NO_WINDOW, windowOf } from "./completion-window";
 import type { TargetSelection } from "./form-helpers";
 
 export type TaskDraft = {
@@ -92,7 +88,9 @@ export type BuilderSection = "targets" | "when" | "window";
 const ALL_SECTIONS: BuilderSection[] = ["targets", "when", "window"];
 
 /** The schedule's steps; a form that checks nothing specific skips "targets". */
-export function builderSections(appliesTo: FormAppliesTo | null): BuilderSection[] {
+export function builderSections(
+  appliesTo: FormAppliesTo | null,
+): BuilderSection[] {
   return appliesTo === FORM_APPLIES_TO.LOCATION
     ? ALL_SECTIONS.filter((section) => section !== "targets")
     : ALL_SECTIONS;
@@ -114,7 +112,9 @@ export function missingSteps(
   if (
     appliesTo &&
     builderSections(appliesTo).includes("targets") &&
-    !draft.targets.some((selection) => eligibleTargetIds.has(selection.targetId))
+    !draft.targets.some((selection) =>
+      eligibleTargetIds.has(selection.targetId),
+    )
   ) {
     missing.push("targets");
   }

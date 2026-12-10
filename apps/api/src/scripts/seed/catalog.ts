@@ -83,7 +83,11 @@ const PRODUCTS = [
   "Свинска шунка",
 ];
 
-function area(key: string, name: string, extra: Partial<SeedTarget> = {}): SeedTarget {
+function area(
+  key: string,
+  name: string,
+  extra: Partial<SeedTarget> = {},
+): SeedTarget {
   return { key, kind: TARGET_KIND.AREA, name, ...extra };
 }
 
@@ -124,7 +128,13 @@ export const SEED_TARGETS: SeedTarget[] = [
     limits: { temperature: { min: 0, max: 7 } },
     typicalTemperature: [2, 5.5],
   }),
-  ...components("finished", [FLOOR, WALLS, CEILING, DOOR, ["shelves", "Стелажи"]]),
+  ...components("finished", [
+    FLOOR,
+    WALLS,
+    CEILING,
+    DOOR,
+    ["shelves", "Стелажи"],
+  ]),
   area("defrost", "Помещение за дефростиране и измиване"),
   ...components("defrost", [FLOOR, WALLS, CEILING, DOOR, ["sinks", "Мивки"]]),
   area("mincing", "Помещение за смилане, омесване и пълнене", {
@@ -138,7 +148,12 @@ export const SEED_TARGETS: SeedTarget[] = [
   }),
   ...components("packing", [FLOOR, WALLS, CEILING, DOOR]),
   area("lockers", "Съблекалня"),
-  ...components("lockers", [FLOOR, WALLS, ["shower", "Душ"], ["toilet", "Тоалетна"]]),
+  ...components("lockers", [
+    FLOOR,
+    WALLS,
+    ["shower", "Душ"],
+    ["toilet", "Тоалетна"],
+  ]),
   equipment("mincer", "Волф (месомелачка)", { parent: "mincing" }),
   equipment("mixer", "Бъркачка", { parent: "mincing" }),
   equipment("filler", "Пълначка", { parent: "mincing" }),
@@ -509,8 +524,10 @@ export const SEED_CATALOGS: Record<SeedVariant, SeedCatalog> = {
   [SEED_VARIANT.STANDARD]: {
     forms: SEED_FORMS,
     templates: SEED_TEMPLATES,
-    completionOpensBeforeMinutes: TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
-    completionDueAfterMinutes: TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
+    completionOpensBeforeMinutes:
+      TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+    completionDueAfterMinutes:
+      TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
   },
   // Opening at the start of the day and never overdue is the app's "no window".
   [SEED_VARIANT.NO_WINDOWS]: {
@@ -520,7 +537,9 @@ export const SEED_CATALOGS: Record<SeedVariant, SeedCatalog> = {
         template.form === "storage"
           ? {
               ...template,
-              targets: template.targets.filter((key) => !COLD_ROOMS.includes(key)),
+              targets: template.targets.filter(
+                (key) => !COLD_ROOMS.includes(key),
+              ),
             }
           : template,
       ),
@@ -531,7 +550,8 @@ export const SEED_CATALOGS: Record<SeedVariant, SeedCatalog> = {
         targets: COLD_ROOMS,
       },
     ],
-    completionOpensBeforeMinutes: TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+    completionOpensBeforeMinutes:
+      TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
     completionDueAfterMinutes: null,
   },
 };

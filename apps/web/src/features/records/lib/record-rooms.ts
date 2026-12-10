@@ -16,8 +16,7 @@ export type RecordsRoom = {
 };
 
 export type RecordsRow =
-  | { kind: "record"; item: RecordItem }
-  | { kind: "room"; room: RecordsRoom };
+  { kind: "record"; item: RecordItem } | { kind: "room"; room: RecordsRoom };
 
 /** The API decides what folds and pages by it, so a page always holds a room's every row. */
 export function foldRecordsByRoom(items: readonly RecordItem[]): RecordsRow[] {
@@ -123,9 +122,11 @@ export function expandRooms(
     return [
       { kind: "room", room: row.room, expanded },
       ...(expanded
-        ? row.room.items.map(
-            (item): RecordsListRow => ({ kind: "record", item, room: row.room }),
-          )
+        ? row.room.items.map((item): RecordsListRow => ({
+            kind: "record",
+            item,
+            room: row.room,
+          }))
         : []),
     ];
   });

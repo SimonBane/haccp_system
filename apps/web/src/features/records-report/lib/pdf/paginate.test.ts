@@ -2,21 +2,47 @@ import { describe, expect, it } from "vitest";
 import type { JournalDocument } from "../journal-document";
 import { journalTable } from "./adapters";
 import { layoutCards } from "./cards";
-import { layoutTable, type LaidCard, type LaidRow, type TableLayout } from "./fit";
+import {
+  layoutTable,
+  type LaidCard,
+  type LaidRow,
+  type TableLayout,
+} from "./fit";
 import { checklistDocument, logDocument, TEST_LABELS } from "./fixtures";
-import { FRAME, SECTION_GAP, SIGN_OFF_H, pageBody, type Orientation } from "./geometry";
-import { paginate, showsLead, type PageBlock, type PaginateOptions } from "./paginate";
+import {
+  FRAME,
+  SECTION_GAP,
+  SIGN_OFF_H,
+  pageBody,
+  type Orientation,
+} from "./geometry";
+import {
+  paginate,
+  showsLead,
+  type PageBlock,
+  type PaginateOptions,
+} from "./paginate";
 
 const OPTIONS: PaginateOptions = { titleH: 60, runningH: 20, signOff: true };
 
-function table(document: JournalDocument, orientation: Orientation = "portrait"): TableLayout {
-  const layout = layoutTable(journalTable(document, TEST_LABELS), orientation, 8.5);
+function table(
+  document: JournalDocument,
+  orientation: Orientation = "portrait",
+): TableLayout {
+  const layout = layoutTable(
+    journalTable(document, TEST_LABELS),
+    orientation,
+    8.5,
+  );
   if (!layout) throw new Error("layout did not fit");
   return layout;
 }
 
 const fragments = (page: PageBlock[]) =>
-  page.filter((block): block is Extract<PageBlock, { type: "fragment" }> => block.type === "fragment");
+  page.filter(
+    (block): block is Extract<PageBlock, { type: "fragment" }> =>
+      block.type === "fragment",
+  );
 
 /** What the renderer draws: frames included, gaps only where the plan puts them. */
 function height(page: PageBlock[], options: PaginateOptions): number {
@@ -47,9 +73,20 @@ const rows = (pages: PageBlock[][]) =>
 describe("paginate", () => {
   it("never puts more on a page than the page holds", () => {
     for (const [layout, orientation] of [
-      [table(logDocument({ fields: 6, days: 30, rowsPerDay: 3 }), "landscape"), "landscape"],
       [
-        table(checklistDocument({ questions: 4, dates: 10, areas: 2, itemsPerArea: 4 }), "landscape"),
+        table(logDocument({ fields: 6, days: 30, rowsPerDay: 3 }), "landscape"),
+        "landscape",
+      ],
+      [
+        table(
+          checklistDocument({
+            questions: 4,
+            dates: 10,
+            areas: 2,
+            itemsPerArea: 4,
+          }),
+          "landscape",
+        ),
         "landscape",
       ],
     ] as const) {
@@ -62,7 +99,9 @@ describe("paginate", () => {
   });
 
   it("never splits a row", () => {
-    const layout = table(logDocument({ fields: 4, days: 30, rowsPerDay: 3, failEvery: 4 }));
+    const layout = table(
+      logDocument({ fields: 4, days: 30, rowsPerDay: 3, failEvery: 4 }),
+    );
     const placed = rows(paginate(layout, OPTIONS));
     const all = layout.sections.flatMap((section) => section.items);
     expect(placed).toHaveLength(all.length);
@@ -71,9 +110,13 @@ describe("paginate", () => {
   });
 
   it("starts pages with the title, then a continuation line", () => {
-    const pages = paginate(table(logDocument({ fields: 4, days: 30, rowsPerDay: 3 })), OPTIONS);
+    const pages = paginate(
+      table(logDocument({ fields: 4, days: 30, rowsPerDay: 3 })),
+      OPTIONS,
+    );
     expect(pages[0]![0]).toEqual({ type: "title" });
-    for (const page of pages.slice(1)) expect(page[0]).toEqual({ type: "running" });
+    for (const page of pages.slice(1))
+      expect(page[0]).toEqual({ type: "running" });
   });
 
   it("keeps a section that fits a page on one page", () => {
@@ -100,7 +143,10 @@ describe("paginate", () => {
   });
 
   it("keeps a day's rows together", () => {
-    const pages = paginate(table(logDocument({ fields: 3, days: 30, rowsPerDay: 3 })), OPTIONS);
+    const pages = paginate(
+      table(logDocument({ fields: 3, days: 30, rowsPerDay: 3 })),
+      OPTIONS,
+    );
     expect(pages.length).toBeGreaterThan(1);
     for (const page of pages) {
       const [first] = fragments(page)[0]!.items;
@@ -110,12 +156,20 @@ describe("paginate", () => {
 
   it("keeps an area row with its first row", () => {
     const pages = paginate(
-      table(checklistDocument({ questions: 2, dates: 1, areas: 3, itemsPerArea: 15 })),
+      table(
+        checklistDocument({
+          questions: 2,
+          dates: 1,
+          areas: 3,
+          itemsPerArea: 15,
+        }),
+      ),
       OPTIONS,
     );
     expect(pages.length).toBeGreaterThan(1);
     for (const page of pages) {
-      for (const fragment of fragments(page)) expect(fragment.items.at(-1)!.kind).not.toBe("sub");
+      for (const fragment of fragments(page))
+        expect(fragment.items.at(-1)!.kind).not.toBe("sub");
     }
   });
 
@@ -126,21 +180,31 @@ describe("paginate", () => {
     const lastRow = layout.sections.at(-1)!.items.at(-1)!;
 
     expect(last.at(-1)).toEqual({ type: "signOff" });
-    expect(fragments(last).flatMap((fragment) => fragment.items)).toContain(lastRow);
-    expect(fragments(last).flatMap((fragment) => fragment.items).length).toBeGreaterThan(1);
+    expect(fragments(last).flatMap((fragment) => fragment.items)).toContain(
+      lastRow,
+    );
+    expect(
+      fragments(last).flatMap((fragment) => fragment.items).length,
+    ).toBeGreaterThan(1);
   });
 
   it("repeats the header and marks continued fragments", () => {
     const layout = table(logDocument({ fields: 3, days: 30, rowsPerDay: 3 }));
     const pages = paginate(layout, OPTIONS);
-    const [first, second] = [fragments(pages[0]!)[0]!, fragments(pages[1]!)[0]!];
+    const [first, second] = [
+      fragments(pages[0]!)[0]!,
+      fragments(pages[1]!)[0]!,
+    ];
     expect(first.continued).toBe(false);
     expect(second.continued).toBe(true);
     expect(second.section).toBe(first.section);
   });
 
   it("splits a note taller than a page at a line boundary", () => {
-    const long = "Месото е прието с охладена температура и е проверено ".repeat(40).slice(0, 2000).trim();
+    const long = "Месото е прието с охладена температура и е проверено "
+      .repeat(40)
+      .slice(0, 2000)
+      .trim();
     const layout = table(
       logDocument({ fields: 6, days: 1, rowsPerDay: 1, answer: () => long }),
       "landscape",
@@ -157,17 +221,22 @@ describe("paginate", () => {
       expect(part.continuation).toBe(true);
       expect(part.cells.every((cell) => cell === null)).toBe(true);
     }
-    expect(parts.flatMap((part) => part.notes.flatMap((note) => note.lines))).toEqual(
-      original!.notes.flatMap((note) => note.lines),
-    );
+    expect(
+      parts.flatMap((part) => part.notes.flatMap((note) => note.lines)),
+    ).toEqual(original!.notes.flatMap((note) => note.lines));
     for (const page of pages) {
-      expect(height(page, OPTIONS)).toBeLessThanOrEqual(pageBody("landscape").h);
+      expect(height(page, OPTIONS)).toBeLessThanOrEqual(
+        pageBody("landscape").h,
+      );
     }
   });
 
   it("splits a card taller than a page between its pair rows", () => {
     const layout = layoutCards(
-      journalTable(logDocument({ fields: 50, days: 1, rowsPerDay: 1, labelLength: 200 }), TEST_LABELS),
+      journalTable(
+        logDocument({ fields: 50, days: 1, rowsPerDay: 1, labelLength: 200 }),
+        TEST_LABELS,
+      ),
     );
     const [original] = layout.sections[0]!.items as LaidCard[];
     expect(original!.h).toBeGreaterThan(pageBody("portrait").h);
@@ -178,7 +247,11 @@ describe("paginate", () => {
     );
     expect(parts.length).toBeGreaterThan(1);
     expect(parts[0]!.lead).toEqual(original!.lead);
-    expect(parts.slice(1).every((part) => part.continuation && part.lead.length === 0)).toBe(true);
+    expect(
+      parts
+        .slice(1)
+        .every((part) => part.continuation && part.lead.length === 0),
+    ).toBe(true);
     expect(parts.flatMap((part) => part.grid)).toEqual(original!.grid);
     for (const page of pages) {
       expect(height(page, OPTIONS)).toBeLessThanOrEqual(pageBody("portrait").h);
@@ -189,21 +262,35 @@ describe("paginate", () => {
     const layout = table(logDocument({ fields: 3, days: 30, rowsPerDay: 3 }));
     const tall = { ...OPTIONS, runningH: 60 };
     const pages = paginate(layout, tall);
-    for (const page of pages) expect(height(page, tall)).toBeLessThanOrEqual(room("portrait"));
-    expect(pages.length).toBeGreaterThanOrEqual(paginate(layout, OPTIONS).length);
+    for (const page of pages)
+      expect(height(page, tall)).toBeLessThanOrEqual(room("portrait"));
+    expect(pages.length).toBeGreaterThanOrEqual(
+      paginate(layout, OPTIONS).length,
+    );
   });
 
   it("omits the sign-off when asked", () => {
-    const pages = paginate(table(logDocument({ fields: 3, days: 2, rowsPerDay: 1 })), {
-      ...OPTIONS,
-      signOff: false,
-    });
+    const pages = paginate(
+      table(logDocument({ fields: 3, days: 2, rowsPerDay: 1 })),
+      {
+        ...OPTIONS,
+        signOff: false,
+      },
+    );
     expect(pages.flat().some((block) => block.type === "signOff")).toBe(false);
   });
 
   it("puts a gap between fragments and none before the sign-off or at a page's end", () => {
     const pages = paginate(
-      table(checklistDocument({ questions: 2, dates: 8, areas: 1, itemsPerArea: 3 }), "landscape"),
+      table(
+        checklistDocument({
+          questions: 2,
+          dates: 8,
+          areas: 1,
+          itemsPerArea: 3,
+        }),
+        "landscape",
+      ),
       OPTIONS,
     );
     const types = pages.map((page) => page.map((block) => block.type));
@@ -214,7 +301,8 @@ describe("paginate", () => {
           expect(page[index - 1]).toBe("fragment");
           expect(page[index + 1]).toBe("fragment");
         }
-        if (type === "fragment" && page[index + 1] === "fragment") throw new Error("missing gap");
+        if (type === "fragment" && page[index + 1] === "fragment")
+          throw new Error("missing gap");
       });
     }
   });
@@ -223,7 +311,10 @@ describe("paginate", () => {
     const layout = table(logDocument({ fields: 3, days: 2, rowsPerDay: 1 }));
     const blocked = {
       ...layout,
-      sections: layout.sections.map((section) => ({ ...section, headerH: pageBody("portrait").h })),
+      sections: layout.sections.map((section) => ({
+        ...section,
+        headerH: pageBody("portrait").h,
+      })),
     };
     expect(() => paginate(blocked, OPTIONS)).toThrow();
   });
@@ -239,7 +330,13 @@ describe("showsLead", () => {
   });
 
   it("shows the date on a continued page whose first entry is only a note's rest", () => {
-    const rest: LaidRow = { ...first!, cells: first!.cells.map(() => null), repeat: true, cellsH: 0, continuation: true };
+    const rest: LaidRow = {
+      ...first!,
+      cells: first!.cells.map(() => null),
+      repeat: true,
+      cellsH: 0,
+      continuation: true,
+    };
     expect(showsLead([rest, second!], 1)).toBe(true);
   });
 });

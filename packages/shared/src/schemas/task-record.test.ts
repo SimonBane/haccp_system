@@ -74,7 +74,8 @@ describe("onDemandRecordInputSchema", () => {
         .success,
     ).toBe(false);
     expect(
-      onDemandRecordInputSchema.safeParse({ ...base, entryTime: "9:30" }).success,
+      onDemandRecordInputSchema.safeParse({ ...base, entryTime: "9:30" })
+        .success,
     ).toBe(false);
   });
 });

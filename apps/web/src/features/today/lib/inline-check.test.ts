@@ -242,7 +242,9 @@ describe("sameAnswer", () => {
 
 describe("withValue", () => {
   it("drops a draft that matches what is saved", () => {
-    const drafts: InlineDrafts = { a: { value: reading(1, "4"), answerIds: [], note: "" } };
+    const drafts: InlineDrafts = {
+      a: { value: reading(1, "4"), answerIds: [], note: "" },
+    };
     expect(withValue(drafts, "a", reading(1, "3"), true)).toEqual({});
   });
 

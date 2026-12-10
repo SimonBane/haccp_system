@@ -61,9 +61,11 @@ export function RecordSheet({
   const next = index >= 0 ? siblings[index + 1] : undefined;
   const heading = item ? format.heading(item) : null;
   const subtitle = item
-    ? [heading!.secondary, format.shortDay(item.entryDate), item.entryTime].join(
-        " · ",
-      )
+    ? [
+        heading!.secondary,
+        format.shortDay(item.entryDate),
+        item.entryTime,
+      ].join(" · ")
     : null;
 
   // Kept mounted with `open` toggled so Base UI owns the exit transition.
@@ -178,7 +180,9 @@ function RecordBody({
     [t("target"), checkTargetLabel(item) ?? format.heading(item).secondary],
     [t("category"), tForms(`categories.${item.category}`)],
     [t("type"), isOnDemand(item) ? t("onDemand") : t("scheduled")],
-    ...(locationName ? [[t("location"), locationName] as [string, string]] : []),
+    ...(locationName
+      ? [[t("location"), locationName] as [string, string]]
+      : []),
   ];
 
   return (
@@ -189,9 +193,7 @@ function RecordBody({
         <ReadingCard key={reading.fieldId} reading={reading} voided={voided} />
       ))}
 
-      {note ? (
-        <p className="rounded-lg border px-4 py-3.5">{note}</p>
-      ) : null}
+      {note ? <p className="rounded-lg border px-4 py-3.5">{note}</p> : null}
 
       {answers.length > 0 ? (
         <section className="flex flex-col gap-1">
@@ -251,7 +253,10 @@ function RecordBody({
         <h3 className="mb-1 text-sm font-semibold">{t("details")}</h3>
         <dl className="flex flex-col">
           {facts.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-4 border-b py-2.5">
+            <div
+              key={label}
+              className="flex justify-between gap-4 border-b py-2.5"
+            >
               <dt className="text-muted-foreground">{label}</dt>
               <dd className="text-right">{value}</dd>
             </div>
@@ -380,7 +385,9 @@ function HistoryEntry({
         {text}
         {event.timing ? (
           <Badge
-            variant={event.timing === RECORD_TIMING.LATE ? "warning" : "success"}
+            variant={
+              event.timing === RECORD_TIMING.LATE ? "warning" : "success"
+            }
           >
             {event.timing === RECORD_TIMING.LATE ? t("late") : t("onTime")}
           </Badge>

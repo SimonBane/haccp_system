@@ -16,7 +16,9 @@ test("logs an on-demand entry from Today and files it in Records", async ({
 
   await page.getByTestId("log-entry").click();
   const panel = page.getByTestId("log-entry-panel");
-  await panel.getByRole("button", { name: new RegExp(ON_DEMAND_FORM_NAME) }).click();
+  await panel
+    .getByRole("button", { name: new RegExp(ON_DEMAND_FORM_NAME) })
+    .click();
   await panel.getByLabel("Cleaned").check();
 
   const created = page.waitForResponse(
@@ -30,9 +32,7 @@ test("logs an on-demand entry from Today and files it in Records", async ({
   const { id: recordId } = (await response.json()) as { id: string };
 
   await expect(
-    page.locator(
-      `[data-testid="today-task-row"][data-row-key="${recordId}"]`,
-    ),
+    page.locator(`[data-testid="today-task-row"][data-row-key="${recordId}"]`),
   ).toBeVisible();
 
   const api = await apiContext(page);

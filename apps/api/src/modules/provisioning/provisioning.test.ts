@@ -53,9 +53,7 @@ describe("isHealthy", () => {
 
   it("accepts an active admin carrying no location assignments", () => {
     expect(
-      isHealthy(
-        row({ membership: { role: ORG_ROLE.ADMIN }, locationIds: [] }),
-      ),
+      isHealthy(row({ membership: { role: ORG_ROLE.ADMIN }, locationIds: [] })),
     ).toBe(true);
   });
 
@@ -64,9 +62,9 @@ describe("isHealthy", () => {
   });
 
   it("rejects a soft-deleted membership", () => {
-    expect(
-      isHealthy(row({ membership: { deletedAt: new Date() } })),
-    ).toBe(false);
+    expect(isHealthy(row({ membership: { deletedAt: new Date() } }))).toBe(
+      false,
+    );
   });
 
   it("rejects a soft-deleted user", () => {

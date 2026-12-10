@@ -78,7 +78,9 @@ describe("env when VERCEL_ENV=production", () => {
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: undefined,
     });
 
-    await expect(loadEnv()).rejects.toThrow(/NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY/);
+    await expect(loadEnv()).rejects.toThrow(
+      /NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY/,
+    );
   });
 
   it("rejects a missing Clerk secret key", async () => {

@@ -12,8 +12,10 @@ import {
 } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 
-export interface SearchInputProps
-  extends Omit<React.ComponentProps<typeof InputGroupInput>, "size" | "defaultValue"> {
+export interface SearchInputProps extends Omit<
+  React.ComponentProps<typeof InputGroupInput>,
+  "size" | "defaultValue"
+> {
   value: string;
   onSearch?: (value: string) => void;
   searchIconClassName?: string;

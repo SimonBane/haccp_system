@@ -21,9 +21,7 @@ function assertValidLogoFile(file: { size: number; type: string }): void {
   const validationError = validateOrganizationLogoFile(file);
 
   if (validationError === "invalid_type") {
-    throw new ValidationError(
-      "Logo must be a JPEG, PNG, GIF, or WebP image",
-    );
+    throw new ValidationError("Logo must be a JPEG, PNG, GIF, or WebP image");
   }
 
   if (validationError === "too_large") {
@@ -103,14 +101,15 @@ export const organizationService = {
     }
 
     return applyOrganizationUpdate(db, clerkOrgId, {
-        ...(input.timezone !== undefined && input.timezone !== organization.timezone
-          ? { timezone: input.timezone }
-          : {}),
-        ...(input.locale !== undefined ? { locale: input.locale } : {}),
-        ...(input.multipleLocationsEnabled !== undefined
-          ? { multipleLocationsEnabled: input.multipleLocationsEnabled }
-          : {}),
-      });
+      ...(input.timezone !== undefined &&
+      input.timezone !== organization.timezone
+        ? { timezone: input.timezone }
+        : {}),
+      ...(input.locale !== undefined ? { locale: input.locale } : {}),
+      ...(input.multipleLocationsEnabled !== undefined
+        ? { multipleLocationsEnabled: input.multipleLocationsEnabled }
+        : {}),
+    });
   },
 
   async uploadLogo(
@@ -135,27 +134,23 @@ export const organizationService = {
     }
 
     return applyOrganizationUpdate(db, clerkOrgId, {
-        imageUrl: clerkOrg.imageUrl,
-        hasImage: clerkOrg.hasImage,
-      });
+      imageUrl: clerkOrg.imageUrl,
+      hasImage: clerkOrg.hasImage,
+    });
   },
 
-  async deleteLogo(
-    db: Db,
-    clerkOrgId: string,
-  ): Promise<OrganizationResponse> {
+  async deleteLogo(db: Db, clerkOrgId: string): Promise<OrganizationResponse> {
     let clerkOrg;
     try {
-      clerkOrg = await clerkClient.organizations.deleteOrganizationLogo(
-        clerkOrgId,
-      );
+      clerkOrg =
+        await clerkClient.organizations.deleteOrganizationLogo(clerkOrgId);
     } catch {
       throw new InternalError("Failed to delete organization logo");
     }
 
     return applyOrganizationUpdate(db, clerkOrgId, {
-        imageUrl: clerkOrg.imageUrl,
-        hasImage: clerkOrg.hasImage,
-      });
+      imageUrl: clerkOrg.imageUrl,
+      hasImage: clerkOrg.hasImage,
+    });
   },
 };

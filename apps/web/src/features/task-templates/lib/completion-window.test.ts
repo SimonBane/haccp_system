@@ -33,21 +33,33 @@ describe("formatDuration", () => {
 
 describe("hasWindow", () => {
   it("treats the start of the day with no deadline as always available", () => {
-    expect(hasWindow({ completionOpensBeforeMinutes: 1440, completionDueAfterMinutes: null })).toBe(
-      false,
-    );
-    expect(windowOf({ completionOpensBeforeMinutes: 1440, completionDueAfterMinutes: null })).toBe(
-      null,
-    );
+    expect(
+      hasWindow({
+        completionOpensBeforeMinutes: 1440,
+        completionDueAfterMinutes: null,
+      }),
+    ).toBe(false);
+    expect(
+      windowOf({
+        completionOpensBeforeMinutes: 1440,
+        completionDueAfterMinutes: null,
+      }),
+    ).toBe(null);
   });
 
   it("keeps any deadline or later opening as a window", () => {
-    expect(hasWindow({ completionOpensBeforeMinutes: 1440, completionDueAfterMinutes: 0 })).toBe(
-      true,
-    );
-    expect(windowOf({ completionOpensBeforeMinutes: 30, completionDueAfterMinutes: null })).toEqual(
-      { opensBefore: 30, dueAfter: null },
-    );
+    expect(
+      hasWindow({
+        completionOpensBeforeMinutes: 1440,
+        completionDueAfterMinutes: 0,
+      }),
+    ).toBe(true);
+    expect(
+      windowOf({
+        completionOpensBeforeMinutes: 30,
+        completionDueAfterMinutes: null,
+      }),
+    ).toEqual({ opensBefore: 30, dueAfter: null });
   });
 });
 

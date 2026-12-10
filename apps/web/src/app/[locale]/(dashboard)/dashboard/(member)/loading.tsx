@@ -3,4 +3,3 @@ import { TodayPageSkeleton } from "@/features/today/components/today-page-skelet
 export default function Loading() {
   return <TodayPageSkeleton />;
 }
-

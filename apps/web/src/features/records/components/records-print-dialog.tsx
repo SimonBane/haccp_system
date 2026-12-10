@@ -81,8 +81,9 @@ export function RecordsPrintDialog({
   const isMobile = useIsMobile();
 
   const [period, setPeriod] = useState(range);
-  const [selection, setSelection] =
-    useState<PrintSelection>(EMPTY_PRINT_SELECTION);
+  const [selection, setSelection] = useState<PrintSelection>(
+    EMPTY_PRINT_SELECTION,
+  );
   const [activeId, setActiveId] = useState<string | null>(null);
 
   // Each opening starts from the page's period; the dialog stays mounted so Base UI can animate it.
@@ -438,7 +439,9 @@ function DesktopPrintDialog({
                                 setJournalItems(
                                   selection,
                                   active,
-                                  active.targets.map((target) => target.targetId),
+                                  active.targets.map(
+                                    (target) => target.targetId,
+                                  ),
                                   activeScope.selectedCount <
                                     activeScope.itemCount,
                                 ),
@@ -663,9 +666,14 @@ function MobileJournalCard({
         <Checkbox
           id={id}
           checked={scope.included}
-          onCheckedChange={() => setSelection(toggleJournal(selection, journal))}
+          onCheckedChange={() =>
+            setSelection(toggleJournal(selection, journal))
+          }
         />
-        <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer flex-col">
+        <label
+          htmlFor={id}
+          className="flex min-w-0 flex-1 cursor-pointer flex-col"
+        >
           <span className="font-medium">{journal.name}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
             {meta}

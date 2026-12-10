@@ -133,7 +133,10 @@ describe("toRecordItem stored occurrence values", () => {
         }),
       ),
     ).toMatchObject({ targetName: "Walls", targetKind: "component" });
-    expect(toRecordItem(row({ targetId: null, targetName: null, targetKind: null })).targetKind).toBeNull();
+    expect(
+      toRecordItem(row({ targetId: null, targetName: null, targetKind: null }))
+        .targetKind,
+    ).toBeNull();
   });
 
   it("keeps an untargeted occurrence's target null", () => {
@@ -354,8 +357,18 @@ describe("toCorrectivesByRecord", () => {
 
   it("gathers each record's answers in the order they arrive, with its note", () => {
     const byRecord = toCorrectivesByRecord([
-      { taskRecordId: RECORD_ID, note: "Door was open", answerId: "a_moved", label: "Moved product" },
-      { taskRecordId: RECORD_ID, note: "Door was open", answerId: "a_manager", label: "Notified manager" },
+      {
+        taskRecordId: RECORD_ID,
+        note: "Door was open",
+        answerId: "a_moved",
+        label: "Moved product",
+      },
+      {
+        taskRecordId: RECORD_ID,
+        note: "Door was open",
+        answerId: "a_manager",
+        label: "Notified manager",
+      },
       { taskRecordId: OTHER_RECORD, note: null, answerId: null, label: null },
     ]);
 

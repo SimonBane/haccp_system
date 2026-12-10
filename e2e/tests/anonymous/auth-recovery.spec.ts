@@ -73,12 +73,10 @@ test.describe("invitation completion failure", () => {
     // Used to fall through to a bare FullPageLoader forever on a rejected getToken().
     // Clerk retries the failing request several times internally before it rejects,
     // so this needs real headroom beyond the default assertion timeout.
-    await expect(
-      page.getByTestId("invitation-completion-error"),
-    ).toBeVisible({ timeout: 30000 });
-    await expect(
-      page.getByTestId("invitation-completion-retry"),
-    ).toBeVisible();
+    await expect(page.getByTestId("invitation-completion-error")).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(page.getByTestId("invitation-completion-retry")).toBeVisible();
     // Not clicked: it signs out the real underlying Clerk session behind the
     // shared "admin" fixture, which every other test in the run reuses. The
     // sign-out mechanism itself is already exercised end-to-end by the

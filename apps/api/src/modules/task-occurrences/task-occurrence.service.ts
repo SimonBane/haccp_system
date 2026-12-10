@@ -84,7 +84,11 @@ function slotsFor(
   source: TaskTemplateSourceRow,
 ): Pick<
   DesiredOccurrence,
-  "targetId" | "targetName" | "targetAreaId" | "targetAreaName" | "resolvedLimits"
+  | "targetId"
+  | "targetName"
+  | "targetAreaId"
+  | "targetAreaName"
+  | "resolvedLimits"
 >[] {
   if (source.targets.length === 0) {
     return [

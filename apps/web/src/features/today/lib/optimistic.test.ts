@@ -18,7 +18,9 @@ const FRIDGE_VERSION = "00000000-0000-4000-8000-0000000000c2";
 
 const CLEANING: FormDefinition = {
   correctiveAction: "optional",
-  fields: [{ id: "cleaned", type: "checkbox", label: "Cleaned", required: true }],
+  fields: [
+    { id: "cleaned", type: "checkbox", label: "Cleaned", required: true },
+  ],
 };
 
 const FRIDGE_CHECK: FormDefinition = {
@@ -109,7 +111,12 @@ function ordinaryInput(key: string): RecordMutationInput {
 describe("applyOptimisticRecord — completion", () => {
   it("marks the matching occurrence active and completed by the current user", () => {
     const before = response({ morning: [task()] });
-    const after = applyOptimisticRecord(before, ordinaryInput(OCCURRENCE_A), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      ordinaryInput(OCCURRENCE_A),
+      USER,
+      NOW,
+    );
 
     expect(after?.sections.morning[0]).toMatchObject({
       recordState: "active",
@@ -128,7 +135,12 @@ describe("applyOptimisticRecord — completion", () => {
         task({ occurrenceId: OCCURRENCE_B, scheduledTime: "07:00" }),
       ],
     });
-    const after = applyOptimisticRecord(before, ordinaryInput(OCCURRENCE_A), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      ordinaryInput(OCCURRENCE_A),
+      USER,
+      NOW,
+    );
 
     expect(after?.sections.morning[0].recordState).toBe("active");
     expect(after?.sections.morning[1].recordState).toBe("none");
@@ -138,14 +150,24 @@ describe("applyOptimisticRecord — completion", () => {
     const before = response({
       evening: [task({ scheduledTime: "18:00", timeSlot: "evening" })],
     });
-    const after = applyOptimisticRecord(before, ordinaryInput(OCCURRENCE_A), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      ordinaryInput(OCCURRENCE_A),
+      USER,
+      NOW,
+    );
 
     expect(after?.sections.evening[0].status).toBe("completed");
   });
 
   it("returns the identical reference when nothing matched", () => {
     const before = response({ morning: [task()] });
-    const after = applyOptimisticRecord(before, ordinaryInput(OCCURRENCE_B), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      ordinaryInput(OCCURRENCE_B),
+      USER,
+      NOW,
+    );
 
     // Same reference, so React Query does not notify subscribers for a no-op.
     expect(after).toBe(before);
@@ -154,13 +176,20 @@ describe("applyOptimisticRecord — completion", () => {
   it("leaves untouched rows referentially stable", () => {
     const other = task({ occurrenceId: OCCURRENCE_B, scheduledTime: "09:00" });
     const before = response({ morning: [task(), other] });
-    const after = applyOptimisticRecord(before, ordinaryInput(OCCURRENCE_A), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      ordinaryInput(OCCURRENCE_A),
+      USER,
+      NOW,
+    );
 
     expect(after?.sections.morning[1]).toBe(other);
   });
 
   it("passes undefined through", () => {
-    expect(applyOptimisticRecord(undefined, ordinaryInput(OCCURRENCE_A), USER, NOW)).toBeUndefined();
+    expect(
+      applyOptimisticRecord(undefined, ordinaryInput(OCCURRENCE_A), USER, NOW),
+    ).toBeUndefined();
   });
 
   it("does not mutate the previous response", () => {
@@ -305,7 +334,12 @@ describe("applyOptimisticRecord — judged answers", () => {
 
   it("drops a corrective action supplied with a passing record", () => {
     const before = response({ morning: [fridge] });
-    const after = applyOptimisticRecord(before, reading(3, "not needed"), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      reading(3, "not needed"),
+      USER,
+      NOW,
+    );
 
     expect(after?.sections.morning[0]?.corrective).toBeNull();
   });
@@ -313,7 +347,12 @@ describe("applyOptimisticRecord — judged answers", () => {
   it("treats the limits as inclusive", () => {
     const before = response({ morning: [fridge] });
     for (const temperature of [0, 5]) {
-      const after = applyOptimisticRecord(before, reading(temperature), USER, NOW);
+      const after = applyOptimisticRecord(
+        before,
+        reading(temperature),
+        USER,
+        NOW,
+      );
       expect(after?.sections.morning[0]?.result).toBe("pass");
     }
   });
@@ -336,9 +375,16 @@ describe("applyOptimisticRecord — judged answers", () => {
   });
 
   it("completes without guessing when the form version is unknown", () => {
-    const orphan = task({ formVersionId: "00000000-0000-4000-8000-0000000000ff" });
+    const orphan = task({
+      formVersionId: "00000000-0000-4000-8000-0000000000ff",
+    });
     const before = response({ morning: [orphan] });
-    const after = applyOptimisticRecord(before, ordinaryInput(OCCURRENCE_A), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      ordinaryInput(OCCURRENCE_A),
+      USER,
+      NOW,
+    );
 
     expect(after?.sections.morning[0]).toMatchObject({
       status: "completed",
@@ -363,7 +409,12 @@ describe("on-demand entries", () => {
 
   it("patches an edited entry by its record id", () => {
     const before = response({ entries: [entry] });
-    const after = applyOptimisticRecord(before, ordinaryInput(RECORD_ID), USER, NOW);
+    const after = applyOptimisticRecord(
+      before,
+      ordinaryInput(RECORD_ID),
+      USER,
+      NOW,
+    );
 
     expect(after?.onDemand.entries[0]).toMatchObject({
       completedAt: NOW.toISOString(),

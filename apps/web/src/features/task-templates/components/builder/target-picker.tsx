@@ -123,8 +123,14 @@ export function TargetPicker({
       return;
     }
     if (result.kind === "failed") return;
-    const area = areas.find((candidate) => candidate.id === result.target.parentId);
-    setCreated(area ? tCreate("addedTo", { name, area: area.name }) : tCreate("added", { name }));
+    const area = areas.find(
+      (candidate) => candidate.id === result.target.parentId,
+    );
+    setCreated(
+      area
+        ? tCreate("addedTo", { name, area: area.name })
+        : tCreate("added", { name }),
+    );
     setCreate(null);
     setSearch("");
   }
@@ -148,7 +154,10 @@ export function TargetPicker({
               : tCreate("titleEquipment")}
         </p>
         <div className="flex flex-col gap-2">
-          <span id={`${idPrefix}-new-kind`} className="text-sm leading-none font-medium">
+          <span
+            id={`${idPrefix}-new-kind`}
+            className="text-sm leading-none font-medium"
+          >
             {tCreate("type")}
           </span>
           <ToggleGroup
@@ -188,7 +197,9 @@ export function TargetPicker({
             }
             value={create.name}
             aria-invalid={Boolean(create.error)}
-            onChange={(event) => setCreate({ ...create, name: event.target.value, error: null })}
+            onChange={(event) =>
+              setCreate({ ...create, name: event.target.value, error: null })
+            }
             onKeyDown={onNameKeyDown}
           />
           <div className="flex items-start justify-between gap-3">
@@ -199,7 +210,11 @@ export function TargetPicker({
             ) : (
               <span />
             )}
-            <CharacterCount value={create.name} max={TARGET_NAME_MAX_LENGTH} showFrom={0.8} />
+            <CharacterCount
+              value={create.name}
+              max={TARGET_NAME_MAX_LENGTH}
+              showFrom={0.8}
+            />
           </div>
         </div>
         {create.kind === TARGET_KIND.COMPONENT && areas.length === 0 ? (
@@ -208,7 +223,10 @@ export function TargetPicker({
           </p>
         ) : create.kind !== TARGET_KIND.AREA ? (
           <div className="flex flex-col gap-2">
-            <span id={`${idPrefix}-new-area`} className="text-sm leading-none font-medium">
+            <span
+              id={`${idPrefix}-new-area`}
+              className="text-sm leading-none font-medium"
+            >
               {create.kind === TARGET_KIND.COMPONENT
                 ? tCreate("whereComponent")
                 : tCreate("where")}
@@ -222,11 +240,17 @@ export function TargetPicker({
               value={[create.parentId ?? NO_PARENT]}
               onValueChange={(next) => {
                 const value = next.at(-1);
-                if (value) setCreate({ ...create, parentId: value === NO_PARENT ? null : value });
+                if (value)
+                  setCreate({
+                    ...create,
+                    parentId: value === NO_PARENT ? null : value,
+                  });
               }}
             >
               {create.kind === TARGET_KIND.COMPONENT ? null : (
-                <ToggleGroupItem value={NO_PARENT}>{tCreate("standalone")}</ToggleGroupItem>
+                <ToggleGroupItem value={NO_PARENT}>
+                  {tCreate("standalone")}
+                </ToggleGroupItem>
               )}
               {areas.map((area) => (
                 <ToggleGroupItem key={area.id} value={area.id}>
@@ -265,7 +289,9 @@ export function TargetPicker({
 
   return (
     <div className={cn("flex min-h-0 flex-col", isSheet && "flex-1")}>
-      <div className={cn("flex flex-col gap-2", isSheet ? "pb-3" : "border-b p-2")}>
+      <div
+        className={cn("flex flex-col gap-2", isSheet ? "pb-3" : "border-b p-2")}
+      >
         <Input
           type="search"
           placeholder={t("search")}
@@ -274,7 +300,10 @@ export function TargetPicker({
           onChange={(event) => setSearch(event.target.value)}
         />
         {created ? (
-          <p role="status" className="flex items-center gap-1.5 px-1 text-[13px] text-success">
+          <p
+            role="status"
+            className="flex items-center gap-1.5 px-1 text-[13px] text-success"
+          >
             <CheckIcon className="size-3.5" aria-hidden />
             {created}
           </p>
@@ -284,11 +313,16 @@ export function TargetPicker({
         role="listbox"
         aria-multiselectable="true"
         aria-label={t("add")}
-        className={cn("overflow-y-auto", isSheet ? "-mx-2 px-2" : "max-h-100 p-1.5")}
+        className={cn(
+          "overflow-y-auto",
+          isSheet ? "-mx-2 px-2" : "max-h-100 p-1.5",
+        )}
       >
         {groups.map((group) => {
           const ids = group.items.map((target) => target.id);
-          const selectedCount = ids.filter((id) => selectedIds.includes(id)).length;
+          const selectedCount = ids.filter((id) =>
+            selectedIds.includes(id),
+          ).length;
           const allSelected = selectedCount === ids.length;
           const open = Boolean(query) || !collapsed[group.key];
           return (
@@ -302,7 +336,12 @@ export function TargetPicker({
                 <button
                   type="button"
                   aria-expanded={open}
-                  onClick={() => setCollapsed((current) => ({ ...current, [group.key]: open }))}
+                  onClick={() =>
+                    setCollapsed((current) => ({
+                      ...current,
+                      [group.key]: open,
+                    }))
+                  }
                   className={cn(
                     "flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                     isSheet ? "min-h-11" : "h-8",
@@ -320,7 +359,10 @@ export function TargetPicker({
                   </span>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {selectedCount
-                      ? t("groupSelected", { selected: selectedCount, total: group.total })
+                      ? t("groupSelected", {
+                          selected: selectedCount,
+                          total: group.total,
+                        })
                       : group.total}
                   </span>
                 </button>
@@ -356,13 +398,24 @@ export function TargetPicker({
                             ? "min-h-12 border px-3 text-[15px]"
                             : "min-h-9 py-1.5 pr-2.5 pl-7.5 text-sm",
                           selected
-                            ? cn("bg-primary/[0.07] font-medium", isSheet && "border-primary/35")
-                            : cn("hover:bg-muted", isSheet && "border-transparent"),
+                            ? cn(
+                                "bg-primary/[0.07] font-medium",
+                                isSheet && "border-primary/35",
+                              )
+                            : cn(
+                                "hover:bg-muted",
+                                isSheet && "border-transparent",
+                              ),
                         )}
                       >
-                        <KindIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        <KindIcon
+                          aria-hidden
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
                         <span className="min-w-0 flex-1 truncate">
-                          {target.kind === TARGET_KIND.AREA ? t("kinds.area") : target.name}
+                          {target.kind === TARGET_KIND.AREA
+                            ? t("kinds.area")
+                            : target.name}
                         </span>
                         <CheckIcon
                           aria-hidden

@@ -140,7 +140,10 @@ export function ChecksManager({
           <Spinner className="size-8" />
         </div>
       ) : failed ? (
-        <ApiQueryError error={failed.error} onRetry={() => void failed.refetch()} />
+        <ApiQueryError
+          error={failed.error}
+          onRetry={() => void failed.refetch()}
+        />
       ) : view === "plan" && !isMobile ? (
         <DayPlan
           items={schedules.data ?? []}

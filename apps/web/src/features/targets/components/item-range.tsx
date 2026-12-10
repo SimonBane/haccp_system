@@ -35,7 +35,10 @@ export function ItemRange({
 
   if (variant === "inline") {
     return (
-      <span className="flex shrink-0 items-center gap-1 tabular-nums" title={label}>
+      <span
+        className="flex shrink-0 items-center gap-1 tabular-nums"
+        title={label}
+      >
         <UnitIcon unit={first.unit} className="size-3 shrink-0" />
         <span aria-hidden>
           {text}
@@ -49,13 +52,19 @@ export function ItemRange({
   return (
     <span className="flex min-w-0 items-center gap-1.5" title={label}>
       <span className={cn(limitChipClass("default"), "text-foreground")}>
-        <UnitIcon unit={first.unit} className="size-3.5 shrink-0 text-muted-foreground" />
+        <UnitIcon
+          unit={first.unit}
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
         <span className="truncate" aria-hidden>
           {text}
         </span>
       </span>
       {more ? (
-        <span aria-hidden className="text-xs text-muted-foreground tabular-nums">
+        <span
+          aria-hidden
+          className="text-xs text-muted-foreground tabular-nums"
+        >
           {more}
         </span>
       ) : null}

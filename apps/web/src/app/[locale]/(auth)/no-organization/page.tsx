@@ -30,7 +30,10 @@ export default async function NoOrganizationPage({
         <CardContent>
           {/* Signing out is the only real exit: "/" redirects a signed-in user to
               /dashboard, which redirects back here for want of an org. */}
-          <SignOutButton label={t("signOut")} testId="no-organization-sign-out" />
+          <SignOutButton
+            label={t("signOut")}
+            testId="no-organization-sign-out"
+          />
         </CardContent>
       </Card>
     </CenteredShell>

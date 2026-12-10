@@ -658,7 +658,12 @@ describe("reconcileTemplateIds — targets and forms", () => {
       title: "Fridge round",
       definition: FRIDGE,
       targets: [
-        { targetId: TARGET_A, targetName: "Dairy fridge", ...NO_AREA, limits: {} },
+        {
+          targetId: TARGET_A,
+          targetName: "Dairy fridge",
+          ...NO_AREA,
+          limits: {},
+        },
         {
           targetId: TARGET_B,
           targetName: "Fish fridge",
@@ -904,8 +909,10 @@ describe("reconcileTemplateIds — rooms", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock
-      .calls[0]![1] as { targetAreaId: string; targetAreaName: string }[];
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+      targetAreaId: string;
+      targetAreaName: string;
+    }[];
     expect(inserted.length).toBeGreaterThan(0);
     for (const row of inserted) {
       expect(row).toMatchObject({
@@ -927,8 +934,10 @@ describe("reconcileTemplateIds — rooms", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock
-      .calls[0]![1] as { targetAreaId: unknown; targetAreaName: unknown }[];
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+      targetAreaId: unknown;
+      targetAreaName: unknown;
+    }[];
     expect(inserted[0]).toMatchObject({
       targetAreaId: null,
       targetAreaName: null,

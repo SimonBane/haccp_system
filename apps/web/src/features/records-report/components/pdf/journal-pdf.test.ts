@@ -10,7 +10,11 @@ import {
   logDocument,
   TEST_LABELS,
 } from "../../lib/pdf/fixtures";
-import { planJournalPdf, renderJournalPdf, type JournalPdfProps } from "./journal-pdf";
+import {
+  planJournalPdf,
+  renderJournalPdf,
+  type JournalPdfProps,
+} from "./journal-pdf";
 
 const VERSION = "00000000-0000-4000-8000-000000000001";
 const FORM: FormVersionSummary = {
@@ -143,16 +147,21 @@ function cleaned(
 
 const CONTEXT = "Месарница · 01.11.2026 - 30.11.2026";
 
-function props(documents: JournalDocument[], deviations: DeviationRow[] | null = null): JournalPdfProps {
+function props(
+  documents: JournalDocument[],
+  deviations: DeviationRow[] | null = null,
+): JournalPdfProps {
   return { labels: TEST_LABELS, context: CONTEXT, documents, deviations };
 }
 
 async function render(input: JournalPdfProps) {
   const raw = (await renderJournalPdf(input)).toString("latin1");
-  const boxes = [...raw.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((match) => ({
-    w: Number(match[1]),
-    h: Number(match[2]),
-  }));
+  const boxes = [...raw.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(
+    (match) => ({
+      w: Number(match[1]),
+      h: Number(match[2]),
+    }),
+  );
   return { raw, pages: raw.match(/\/Type \/Page\b/g)?.length ?? 0, boxes };
 }
 
@@ -172,27 +181,51 @@ describe("renderJournalPdf", () => {
     ["one-field grid", () => gridDocument({ times: 3, days: 12, blocks: 1 })],
     [
       "checklist with areas",
-      () => checklistDocument({ questions: 4, dates: 3, areas: 2, itemsPerArea: 5 }),
+      () =>
+        checklistDocument({
+          questions: 4,
+          dates: 3,
+          areas: 2,
+          itemsPerArea: 5,
+        }),
     ],
-    ["six-field log", () => logDocument({ fields: 6, days: 10, rowsPerDay: 2, failEvery: 5 })],
-    ["twelve-field log", () => logDocument({ fields: 12, days: 5, rowsPerDay: 2, offset: 6 })],
-    ["twenty-field log", () => logDocument({ fields: 20, days: 3, rowsPerDay: 2, failEvery: 3 })],
-  ])("renders the %s with the planned pages and orientation", async (_, make) => {
-    const input = props([make()]);
-    const [planned] = planJournalPdf(input);
-    const { pages, boxes } = await render(input);
+    [
+      "six-field log",
+      () => logDocument({ fields: 6, days: 10, rowsPerDay: 2, failEvery: 5 }),
+    ],
+    [
+      "twelve-field log",
+      () => logDocument({ fields: 12, days: 5, rowsPerDay: 2, offset: 6 }),
+    ],
+    [
+      "twenty-field log",
+      () => logDocument({ fields: 20, days: 3, rowsPerDay: 2, failEvery: 3 }),
+    ],
+  ])(
+    "renders the %s with the planned pages and orientation",
+    async (_, make) => {
+      const input = props([make()]);
+      const [planned] = planJournalPdf(input);
+      const { pages, boxes } = await render(input);
 
-    expect(pages).toBe(planned!.pages.length);
-    expect(boxes).toHaveLength(pages);
-    for (const box of boxes) {
-      expect(box.w > box.h).toBe(planned!.layout.orientation === "landscape");
-    }
-  }, 60_000);
+      expect(pages).toBe(planned!.pages.length);
+      expect(boxes).toHaveLength(pages);
+      for (const box of boxes) {
+        expect(box.w > box.h).toBe(planned!.layout.orientation === "landscape");
+      }
+    },
+    60_000,
+  );
 
   it("renders journals built from records, one plan per journal", async () => {
     const context = {
       formVersions: { [VERSION]: FORM, [CLEANING_VERSION]: CLEANING },
-      format: buildAnswerFormatters({ locale: "bg", symbol: () => "°C", yes: "Да", no: "Не" }),
+      format: buildAnswerFormatters({
+        locale: "bg",
+        symbol: () => "°C",
+        yes: "Да",
+        no: "Не",
+      }),
       limits: () => "≤ 7 °C",
     };
     const input = props(
@@ -200,7 +233,10 @@ describe("renderJournalPdf", () => {
         [
           reading("2026-11-01", 3),
           reading("2026-11-02", 9),
-          cleaned("01", "Под", { id: "00000000-0000-4000-8000-000000000300", name: "Цех" }),
+          cleaned("01", "Под", {
+            id: "00000000-0000-4000-8000-000000000300",
+            name: "Цех",
+          }),
           cleaned("02", "Мивка"),
         ],
         context,
@@ -213,33 +249,63 @@ describe("renderJournalPdf", () => {
     expect(raw.startsWith("%PDF-")).toBe(true);
     expect(planned).toHaveLength(2);
     // The empty deviations report prints one page of its own.
-    expect(pages).toBe(planned.reduce((sum, each) => sum + each.pages.length, 0) + 1);
+    expect(pages).toBe(
+      planned.reduce((sum, each) => sum + each.pages.length, 0) + 1,
+    );
   }, 60_000);
 
   it("embeds the Latin, Cyrillic and math fonts for a norm and a spilled answer", async () => {
-    const long = "Партидата е приета след допълнителна проверка ".repeat(30).trim();
+    const long = "Партидата е приета след допълнителна проверка "
+      .repeat(30)
+      .trim();
     const { raw } = await render(
-      props([logDocument({ fields: 4, days: 1, rowsPerDay: 1, answer: (f) => (f === 1 ? long : "ок") })]),
+      props([
+        logDocument({
+          fields: 4,
+          days: 1,
+          rowsPerDay: 1,
+          answer: (f) => (f === 1 ? long : "ок"),
+        }),
+      ]),
     );
-    const fonts = new Set([...raw.matchAll(/\/BaseFont \/[A-Z]{6}\+([\w-]+)/g)].map((m) => m[0]));
+    const fonts = new Set(
+      [...raw.matchAll(/\/BaseFont \/[A-Z]{6}\+([\w-]+)/g)].map((m) => m[0]),
+    );
     expect([...fonts].some((name) => name.includes("NotoSansMath"))).toBe(true);
-    expect([...fonts].filter((name) => name.includes("NotoSans-")).length).toBeGreaterThanOrEqual(2);
+    expect(
+      [...fonts].filter((name) => name.includes("NotoSans-")).length,
+    ).toBeGreaterThanOrEqual(2);
   }, 60_000);
 
   it("embeds each font once, however many Cyrillic runs the pages hold", async () => {
-    const { raw } = await render(props([logDocument({ fields: 6, days: 4, rowsPerDay: 5, failEvery: 3 })]));
+    const { raw } = await render(
+      props([logDocument({ fields: 6, days: 4, rowsPerDay: 5, failEvery: 3 })]),
+    );
     // A Type0 font names its subset twice: in its own dictionary and its descendant's.
-    const subsets = new Set([...raw.matchAll(/\/BaseFont \/([A-Z]{6}\+[\w-]+)/g)].map((match) => match[1]));
+    const subsets = new Set(
+      [...raw.matchAll(/\/BaseFont \/([A-Z]{6}\+[\w-]+)/g)].map(
+        (match) => match[1],
+      ),
+    );
     expect(subsets.size).toBeLessThanOrEqual(7);
   }, 60_000);
 
   it("prints oversized answers without adding unplanned pages", async () => {
-    const long = "Месото е прието с охладена температура и е проверено ".repeat(40).slice(0, 2000);
-    const choices = Array.from({ length: 30 }, (_, index) =>
-      `Отговаря на изискванията за опаковане и етикетиране, вариант ${index + 1}`,
+    const long = "Месото е прието с охладена температура и е проверено "
+      .repeat(40)
+      .slice(0, 2000);
+    const choices = Array.from(
+      { length: 30 },
+      (_, index) =>
+        `Отговаря на изискванията за опаковане и етикетиране, вариант ${index + 1}`,
     ).join(", ");
     const input = props([
-      logDocument({ fields: 6, days: 2, rowsPerDay: 1, answer: (f) => (f === 0 ? long : f === 5 ? choices : "ок") }),
+      logDocument({
+        fields: 6,
+        days: 2,
+        rowsPerDay: 1,
+        answer: (f) => (f === 0 ? long : f === 5 ? choices : "ок"),
+      }),
     ]);
     const [planned] = planJournalPdf(input);
     expect((await render(input)).pages).toBe(planned!.pages.length);
@@ -250,7 +316,10 @@ describe("renderJournalPdf", () => {
   }, 30_000);
 
   it("prints the deviations after the journals", async () => {
-    const input = props([gridDocument({ times: 3, days: 2, blocks: 1 })], [DEVIATION, DEVIATION, DEVIATION]);
+    const input = props(
+      [gridDocument({ times: 3, days: 2, blocks: 1 })],
+      [DEVIATION, DEVIATION, DEVIATION],
+    );
     const planned = planJournalPdf(input);
     expect(planned).toHaveLength(2);
     expect((await render(input)).pages).toBe(

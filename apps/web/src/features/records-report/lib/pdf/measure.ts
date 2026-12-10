@@ -14,7 +14,8 @@ function fontsFor(weight: PdfFontWeight): Font[] {
       each,
       PDF_FONT_SCRIPTS.map((script) => {
         const font = openSync(pdfFontFile(script, each));
-        if (!("layout" in font)) throw new Error(`Not a single font: ${script}`);
+        if (!("layout" in font))
+          throw new Error(`Not a single font: ${script}`);
         return font;
       }),
     ]),
@@ -49,8 +50,9 @@ function advance(text: string, weight: PdfFontWeight): number {
     const font: Font =
       char === " " && runFont
         ? runFont
-        : (candidates.find((each) => each.hasGlyphForCodePoint(char.codePointAt(0)!)) ??
-          candidates[0]!);
+        : (candidates.find((each) =>
+            each.hasGlyphForCodePoint(char.codePointAt(0)!),
+          ) ?? candidates[0]!);
     if (font !== runFont) flush();
     runFont = font;
     run += char;
@@ -62,7 +64,11 @@ function advance(text: string, weight: PdfFontWeight): number {
   return total;
 }
 
-export function measureText(text: string, size: number, weight: PdfFontWeight): number {
+export function measureText(
+  text: string,
+  size: number,
+  weight: PdfFontWeight,
+): number {
   return advance(text, weight) * size;
 }
 
@@ -140,7 +146,12 @@ export function wrapText(
           line = piece;
           continue;
         }
-        const chunks = breakByChar(piece, maxWidth - indent - 0.5, size, weight);
+        const chunks = breakByChar(
+          piece,
+          maxWidth - indent - 0.5,
+          size,
+          weight,
+        );
         for (const chunk of chunks.slice(0, -1)) {
           lines.push(chunk);
           indent = 0;
@@ -166,7 +177,13 @@ export function flowSegments<T extends FlowSegment>(
   const lines: (T & { x: number })[][] = [[]];
   let x = 0;
   for (const segment of segments) {
-    let wrapped = wrapText(segment.text.replace(/\n/g, " · "), width, segment.size, segment.weight, x);
+    let wrapped = wrapText(
+      segment.text.replace(/\n/g, " · "),
+      width,
+      segment.size,
+      segment.weight,
+      x,
+    );
     if (x > 0 && wrapped[0] === "") {
       wrapped = wrapped.slice(1);
       lines.push([]);

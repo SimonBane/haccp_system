@@ -7,7 +7,9 @@ const clerkLocalizations = {
   en: enUS,
 } as const;
 
-export function getClerkLocalization(locale: Locale): typeof bgBG | typeof enUS {
+export function getClerkLocalization(
+  locale: Locale,
+): typeof bgBG | typeof enUS {
   return clerkLocalizations[locale];
 }
 

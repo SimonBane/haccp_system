@@ -48,7 +48,12 @@ describe("sortItemsByScheduledTime", () => {
   });
 
   it("keeps a room's components together across tasks at the same time", () => {
-    const component = (name: string, room: string, occurrenceId: string, title: string) =>
+    const component = (
+      name: string,
+      room: string,
+      occurrenceId: string,
+      title: string,
+    ) =>
       ({
         ...item("22:00", occurrenceId, name, title),
         targetKind: "component",

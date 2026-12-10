@@ -1,0 +1,15 @@
+# Generated; drizzle-kit rewrites these in its own format on every db:generate
+apps/api/drizzle/meta/
+pnpm-lock.yaml
+apps/web/next-env.d.ts
+
+# Prettier reads only the root .gitignore, not nested ones or .git/info/exclude
+e2e/.auth/
+e2e/playwright-report/
+e2e/test-results/
+e2e/results/
+.claude/worktrees/
+.superpowers/
+
+# Agent-written plans and specs; historical, and new ones shouldn't fail CI over formatting
+docs/superpowers/

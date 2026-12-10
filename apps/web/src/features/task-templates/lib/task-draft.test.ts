@@ -63,7 +63,9 @@ describe("draftFromSchedule", () => {
 
 describe("scheduleFieldsOf", () => {
   it("writes the draft back as a schedule, times in order", () => {
-    expect(scheduleFieldsOf(draftFromSchedule(makeSchedule()), "per_item")).toEqual({
+    expect(
+      scheduleFieldsOf(draftFromSchedule(makeSchedule()), "per_item"),
+    ).toEqual({
       weekdays: ["monday", "wednesday"],
       scheduledTimes: ["11:00", "13:00", "15:00"],
       targets: [{ targetId: TARGET_ID }],
@@ -110,6 +112,8 @@ describe("missingSteps", () => {
 
   it("flags a task with no times", () => {
     const draft = { ...draftFromSchedule(makeSchedule()), times: [] };
-    expect(missingSteps(draft, "per_item", new Set([TARGET_ID]))).toEqual(["times"]);
+    expect(missingSteps(draft, "per_item", new Set([TARGET_ID]))).toEqual([
+      "times",
+    ]);
   });
 });

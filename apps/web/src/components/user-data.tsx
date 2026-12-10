@@ -9,10 +9,7 @@ export function UserData() {
   return (
     <>
       <Avatar className="size-8 rounded-full">
-        <AvatarImage
-          src={user?.imageUrl ?? ""}
-          alt={user?.fullName ?? ""}
-        />
+        <AvatarImage src={user?.imageUrl ?? ""} alt={user?.fullName ?? ""} />
       </Avatar>
 
       <div className="grid flex-1 text-left text-sm leading-tight">

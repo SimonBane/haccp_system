@@ -251,7 +251,12 @@ describe("entryLogColumns", () => {
     } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
 
     expect(entryLogColumns([old, FORM_VERSIONS[FRIDGE_V2]!])).toEqual([
-      { fieldId: "door", label: "Вратата е затворена", numeric: false, multiline: false },
+      {
+        fieldId: "door",
+        label: "Вратата е затворена",
+        numeric: false,
+        multiline: false,
+      },
       {
         fieldId: "temperature",
         label: "Температура в камерата",
@@ -268,7 +273,13 @@ describe("entryLogColumns", () => {
       definition: {
         correctiveAction: "optional",
         fields: [
-          { id: "note", type: "text", label: "Бележка", required: false, multiline: true },
+          {
+            id: "note",
+            type: "text",
+            label: "Бележка",
+            required: false,
+            multiline: true,
+          },
         ],
       },
     } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);

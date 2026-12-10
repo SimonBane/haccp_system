@@ -14,8 +14,6 @@ export function toUserResponse(user: User): UserResponse {
   };
 }
 
-
-
 export type ClerkUserProfile = {
   firstName: string;
   lastName: string;

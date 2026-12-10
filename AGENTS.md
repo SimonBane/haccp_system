@@ -10,12 +10,12 @@ HACCP System — a Turborepo + pnpm monorepo. Two apps: `apps/web` (Next.js 16, 
 
 ### Services and how to run them
 
-| Service | Command | Port | Notes |
-|---|---|---|---|
-| Web + API (dev) | `pnpm dev` | 3000 / 3001 | `turbo dev`; also builds `@haccp/shared` in watch mode |
-| Postgres 16 + Redis 7 | `pnpm docker:up` | 5432 / 6379 | via `docker-compose.yml`; creds `haccp/haccp/haccp` |
-| DB migrations | `pnpm db:migrate` | — | drizzle-kit; run after Postgres is up |
-| Build / typecheck / lint | `pnpm build` / `pnpm typecheck` / `pnpm lint` | — | turbo across all packages |
+| Service                  | Command                                       | Port        | Notes                                                  |
+| ------------------------ | --------------------------------------------- | ----------- | ------------------------------------------------------ |
+| Web + API (dev)          | `pnpm dev`                                    | 3000 / 3001 | `turbo dev`; also builds `@haccp/shared` in watch mode |
+| Postgres 16 + Redis 7    | `pnpm docker:up`                              | 5432 / 6379 | via `docker-compose.yml`; creds `haccp/haccp/haccp`    |
+| DB migrations            | `pnpm db:migrate`                             | —           | drizzle-kit; run after Postgres is up                  |
+| Build / typecheck / lint | `pnpm build` / `pnpm typecheck` / `pnpm lint` | —           | turbo across all packages                              |
 
 API health check: `curl http://localhost:3001/health` → `{"status":"ok","database":"connected","redis":"connected"}`. API root `/` serves Swagger UI in development.
 

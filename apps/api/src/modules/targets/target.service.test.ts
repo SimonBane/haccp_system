@@ -65,7 +65,12 @@ function targetRow(
 const hierarchy = [
   { id: KITCHEN_ID, parentId: null, kind: "area", name: "Kitchen" },
   { id: COLD_ROOM_ID, parentId: KITCHEN_ID, kind: "area", name: "Cold room" },
-  { id: FRIDGE_ID, parentId: COLD_ROOM_ID, kind: "equipment", name: "Fish fridge" },
+  {
+    id: FRIDGE_ID,
+    parentId: COLD_ROOM_ID,
+    kind: "equipment",
+    name: "Fish fridge",
+  },
   { id: WALLS_ID, parentId: KITCHEN_ID, kind: "component", name: "Walls" },
 ];
 

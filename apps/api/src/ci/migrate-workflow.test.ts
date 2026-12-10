@@ -10,9 +10,7 @@ const workflowPath = fileURLToPath(
 describe("migrate.yml workflow", () => {
   it("scopes concurrency to a single group without cancelling an in-flight run", () => {
     const workflow = readFileSync(workflowPath, "utf-8");
-    const concurrencyBlock = workflow.match(
-      /^concurrency:\n((?: {2}.*\n?)+)/m,
-    );
+    const concurrencyBlock = workflow.match(/^concurrency:\n((?: {2}.*\n?)+)/m);
 
     expect(
       concurrencyBlock,

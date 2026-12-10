@@ -18,15 +18,29 @@ import {
 } from "./record-rooms";
 import { RECORD_OUTCOME } from "./records-outcome";
 
-const MARIA = { id: "55555555-5555-4555-8555-555555555555", firstName: "Maria", lastName: "Ivanova" };
-const IVAN = { id: "66666666-6666-4666-8666-666666666666", firstName: "Ivan", lastName: "Petrov" };
-const CUTTING = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Cutting room" };
+const MARIA = {
+  id: "55555555-5555-4555-8555-555555555555",
+  firstName: "Maria",
+  lastName: "Ivanova",
+};
+const IVAN = {
+  id: "66666666-6666-4666-8666-666666666666",
+  firstName: "Ivan",
+  lastName: "Petrov",
+};
+const CUTTING = {
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  name: "Cutting room",
+};
 const STORAGE = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Storage" };
 
 let nextId = 0;
 
 /** A recorded cleaning check of one surface at 08:00. */
-function surface(name: string, overrides: Partial<RecordItem> = {}): RecordItem {
+function surface(
+  name: string,
+  overrides: Partial<RecordItem> = {},
+): RecordItem {
   nextId += 1;
   const id = `00000000-0000-4000-8000-${String(nextId).padStart(12, "0")}`;
   const area = overrides.area === undefined ? CUTTING : overrides.area;
@@ -101,9 +115,16 @@ function shape(rows: readonly RecordsRow[]): string[] {
 
 describe("foldRecordsByRoom", () => {
   it("folds one check's rows that share a room into a single row where the first one stood", () => {
-    const fridge = surface("Fridge", { area: null, title: "Fridge temperature" });
-    const rows = foldRecordsByRoom(
-      [surface("Floor"), surface("Walls"), fridge, surface("Ceiling")]);
+    const fridge = surface("Fridge", {
+      area: null,
+      title: "Fridge temperature",
+    });
+    const rows = foldRecordsByRoom([
+      surface("Floor"),
+      surface("Walls"),
+      fridge,
+      surface("Ceiling"),
+    ]);
 
     expect(shape(rows)).toEqual(["room:Cutting room(3)", "Fridge"]);
   });
@@ -112,35 +133,38 @@ describe("foldRecordsByRoom", () => {
     const [floor, walls] = [surface("Floor"), surface("Walls")];
     const [row] = foldRecordsByRoom([floor, walls]);
 
-    expect(row).toMatchObject({ kind: "room", room: { items: [floor, walls] } });
+    expect(row).toMatchObject({
+      kind: "room",
+      room: { items: [floor, walls] },
+    });
   });
 
   it("leaves a room with a single row as that row", () => {
-    const rows = foldRecordsByRoom(
-      [surface("Floor"), surface("Floor", { area: STORAGE })]);
+    const rows = foldRecordsByRoom([
+      surface("Floor"),
+      surface("Floor", { area: STORAGE }),
+    ]);
 
     expect(shape(rows)).toEqual(["Floor", "Floor"]);
-    expect(rows.map((row) => row.kind === "record" && row.item.area?.name)).toEqual([
-      "Cutting room",
-      "Storage",
-    ]);
+    expect(
+      rows.map((row) => row.kind === "record" && row.item.area?.name),
+    ).toEqual(["Cutting room", "Storage"]);
   });
 
   it("keeps rooms, checks, times and days apart", () => {
     const other = { taskTemplateId: "33333333-3333-4333-8333-333333333333" };
-    const rows = foldRecordsByRoom(
-      [
-        surface("Floor"),
-        surface("Walls"),
-        surface("Floor", { area: STORAGE }),
-        surface("Walls", { area: STORAGE }),
-        surface("Floor", other),
-        surface("Walls", other),
-        surface("Floor", { entryTime: "14:00" }),
-        surface("Walls", { entryTime: "14:00" }),
-        surface("Floor", { entryDate: "2026-11-27" }),
-        surface("Walls", { entryDate: "2026-11-27" }),
-      ]);
+    const rows = foldRecordsByRoom([
+      surface("Floor"),
+      surface("Walls"),
+      surface("Floor", { area: STORAGE }),
+      surface("Walls", { area: STORAGE }),
+      surface("Floor", other),
+      surface("Walls", other),
+      surface("Floor", { entryTime: "14:00" }),
+      surface("Walls", { entryTime: "14:00" }),
+      surface("Floor", { entryDate: "2026-11-27" }),
+      surface("Walls", { entryDate: "2026-11-27" }),
+    ]);
 
     expect(shape(rows)).toEqual([
       "room:Cutting room(2)",
@@ -149,7 +173,9 @@ describe("foldRecordsByRoom", () => {
       "room:Cutting room(2)",
       "room:Cutting room(2)",
     ]);
-    expect(new Set(rows.map((row) => row.kind === "room" && row.room.key)).size).toBe(5);
+    expect(
+      new Set(rows.map((row) => row.kind === "room" && row.room.key)).size,
+    ).toBe(5);
   });
 
   it("folds on-demand entries of one form apart from a scheduled check", () => {
@@ -158,20 +184,24 @@ describe("foldRecordsByRoom", () => {
       occurrenceId: null,
       taskTemplateId: null,
     };
-    const rows = foldRecordsByRoom(
-      [
-        surface("Floor"),
-        surface("Walls"),
-        surface("Floor", onDemand),
-        surface("Walls", onDemand),
-      ]);
+    const rows = foldRecordsByRoom([
+      surface("Floor"),
+      surface("Walls"),
+      surface("Floor", onDemand),
+      surface("Walls", onDemand),
+    ]);
 
-    expect(shape(rows)).toEqual(["room:Cutting room(2)", "room:Cutting room(2)"]);
+    expect(shape(rows)).toEqual([
+      "room:Cutting room(2)",
+      "room:Cutting room(2)",
+    ]);
   });
 
   it("never folds a row outside any area", () => {
-    const rows = foldRecordsByRoom(
-      [surface("Van", { area: null }), surface("Trailer", { area: null })]);
+    const rows = foldRecordsByRoom([
+      surface("Van", { area: null }),
+      surface("Trailer", { area: null }),
+    ]);
 
     expect(shape(rows)).toEqual(["Van", "Trailer"]);
   });
@@ -220,22 +250,39 @@ describe("room summaries", () => {
     const failed = surface("Floor", { result: RECORD_RESULT.FAIL });
     const passed = surface("Door", { result: RECORD_RESULT.PASS });
 
-    expect(roomOutcome(room([surface("Walls"), missed("Ceiling"), failed]))).toBe(RECORD_OUTCOME.ATTENTION);
-    expect(roomOutcome(room([surface("Walls"), missed("Ceiling")]))).toBe(RECORD_OUTCOME.MISSED);
-    expect(roomOutcome(room([surface("Walls"), passed]))).toBe(RECORD_OUTCOME.RECORDED);
-    expect(roomOutcome(room([passed, surface("Sink", { result: RECORD_RESULT.PASS })]))).toBe(RECORD_OUTCOME.PASSED);
+    expect(
+      roomOutcome(room([surface("Walls"), missed("Ceiling"), failed])),
+    ).toBe(RECORD_OUTCOME.ATTENTION);
+    expect(roomOutcome(room([surface("Walls"), missed("Ceiling")]))).toBe(
+      RECORD_OUTCOME.MISSED,
+    );
+    expect(roomOutcome(room([surface("Walls"), passed]))).toBe(
+      RECORD_OUTCOME.RECORDED,
+    );
+    expect(
+      roomOutcome(
+        room([passed, surface("Sink", { result: RECORD_RESULT.PASS })]),
+      ),
+    ).toBe(RECORD_OUTCOME.PASSED);
   });
 
   it("lists the rows that are not simply done, worst first", () => {
     const failed = surface("Floor", { result: RECORD_RESULT.FAIL });
     const late = missed("Ceiling");
 
-    expect(roomExceptions(room([surface("Walls"), late, failed]))).toEqual([failed, late]);
-    expect(roomExceptions(room([surface("Walls"), surface("Floor")]))).toEqual([]);
+    expect(roomExceptions(room([surface("Walls"), late, failed]))).toEqual([
+      failed,
+      late,
+    ]);
+    expect(roomExceptions(room([surface("Walls"), surface("Floor")]))).toEqual(
+      [],
+    );
   });
 
   it("names nothing when the whole room shares one outcome its badge already states", () => {
-    expect(roomExceptions(room([missed("Walls"), missed("Floor")]))).toEqual([]);
+    expect(roomExceptions(room([missed("Walls"), missed("Floor")]))).toEqual(
+      [],
+    );
   });
 
   it("still names every row of a room that failed throughout", () => {
@@ -251,7 +298,11 @@ describe("room summaries", () => {
     const byIvan = surface("Floor");
     byIvan.record = { ...byIvan.record!, recordedBy: IVAN };
 
-    expect(roomRecorders(room([surface("Walls"), byIvan, surface("Door"), missed("Ceiling")]))).toEqual([MARIA, IVAN]);
+    expect(
+      roomRecorders(
+        room([surface("Walls"), byIvan, surface("Door"), missed("Ceiling")]),
+      ),
+    ).toEqual([MARIA, IVAN]);
     expect(roomRecorders(room([missed("Walls"), missed("Floor")]))).toEqual([]);
   });
 });

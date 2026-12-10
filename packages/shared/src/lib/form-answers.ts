@@ -167,11 +167,9 @@ function textAnswerSchema(field: FormField) {
 }
 
 function dateAnswerSchema(field: FormField) {
-  const date = z
-    .string()
-    .refine(isCalendarDateString, {
-      error: "Date must be a real YYYY-MM-DD date",
-    });
+  const date = z.string().refine(isCalendarDateString, {
+    error: "Date must be a real YYYY-MM-DD date",
+  });
   return field.required ? date : date.nullable().default(null);
 }
 
@@ -317,7 +315,9 @@ export function asksForCorrectiveAction(definition: FormDefinition): boolean {
   return definition.correctiveAction !== CORRECTIVE_ACTION_MODE.OFF;
 }
 
-export function correctiveSettings(definition: FormDefinition): CorrectiveSettings {
+export function correctiveSettings(
+  definition: FormDefinition,
+): CorrectiveSettings {
   return definition.corrective ?? DEFAULT_CORRECTIVE_SETTINGS;
 }
 
@@ -365,10 +365,14 @@ export function resolveCorrective(
   const noteAllowed = settings.allowNote || settings.answers.length === 0;
 
   let issue: CorrectiveIssue | null = null;
-  if (!asksForCorrectiveAction(definition) && (chosen.size > 0 || note !== null)) {
+  if (
+    !asksForCorrectiveAction(definition) &&
+    (chosen.size > 0 || note !== null)
+  ) {
     issue = "not_asked";
   } else if (answers.length !== chosen.size) issue = "unknown_answer";
-  else if (!settings.multiple && answers.length > 1) issue = "single_answer_only";
+  else if (!settings.multiple && answers.length > 1)
+    issue = "single_answer_only";
   else if (note !== null && !noteAllowed) issue = "note_not_allowed";
   else if (
     definition.correctiveAction === CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL &&

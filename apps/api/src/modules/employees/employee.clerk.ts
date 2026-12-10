@@ -1,4 +1,8 @@
-import { getLocalizedPath, normalizeOrgRole, type AppLocale } from "@haccp/shared";
+import {
+  getLocalizedPath,
+  normalizeOrgRole,
+  type AppLocale,
+} from "@haccp/shared";
 import { clerkClient } from "../../core/auth/clerk-client.js";
 import { env } from "../../env.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
@@ -40,19 +44,22 @@ export async function sendClerkInvitation(
       "clerkError" in error &&
       Array.isArray((error as { errors?: unknown[] }).errors)
     ) {
-      const clerkErrors = (error as unknown as {
-        errors: Array<{
-          meta?: { paramName?: string };
-          longMessage?: string;
-        }>;
-      }).errors;
+      const clerkErrors = (
+        error as unknown as {
+          errors: Array<{
+            meta?: { paramName?: string };
+            longMessage?: string;
+          }>;
+        }
+      ).errors;
       const roleError = clerkErrors.find(
         (entry) => entry.meta?.paramName === "role",
       );
 
       if (roleError) {
         throw new ValidationError(
-          roleError.longMessage ?? "The selected organization role is not available",
+          roleError.longMessage ??
+            "The selected organization role is not available",
         );
       }
     }
@@ -89,10 +96,7 @@ export async function syncClerkMembershipRemoval(
     row.membership.status === MEMBERSHIP_STATUS.INVITED &&
     row.membership.clerkInvitationId
   ) {
-    await revokeClerkInvitation(
-      clerkOrgId,
-      row.membership.clerkInvitationId,
-    );
+    await revokeClerkInvitation(clerkOrgId, row.membership.clerkInvitationId);
   }
 
   if (

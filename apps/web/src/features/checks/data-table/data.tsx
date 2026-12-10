@@ -44,7 +44,11 @@ export function ChecksData({
 
   const renderMobileRow = useCallback(
     (row: Parameters<typeof ChecksMobileCard>[0]["row"]) => (
-      <ChecksMobileCard row={row} labels={labels} categoryLabels={categoryLabels} />
+      <ChecksMobileCard
+        row={row}
+        labels={labels}
+        categoryLabels={categoryLabels}
+      />
     ),
     [labels, categoryLabels],
   );

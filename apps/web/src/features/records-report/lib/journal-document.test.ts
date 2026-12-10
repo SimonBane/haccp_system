@@ -160,9 +160,7 @@ function reading(
           fails: options.fails ?? false,
         },
       },
-      corrective: options.action
-        ? { answers: [], note: options.action }
-        : null,
+      corrective: options.action ? { answers: [], note: options.action } : null,
     } as RecordItem["record"],
     ...overrides,
   });

@@ -405,8 +405,10 @@ describe("resolveCorrective", () => {
       issue: "required",
     });
     expect(
-      resolveCorrective({ ...definition, correctiveAction: "optional" }, nothing)
-        .issue,
+      resolveCorrective(
+        { ...definition, correctiveAction: "optional" },
+        nothing,
+      ).issue,
     ).toBeNull();
   });
 
@@ -477,7 +479,9 @@ describe("correctiveText", () => {
     expect(correctiveText({ answers, note: "Door was open" })).toBe(
       "Moved product, Notified manager, Door was open",
     );
-    expect(correctiveText({ answers: [], note: "Moved stock" })).toBe("Moved stock");
+    expect(correctiveText({ answers: [], note: "Moved stock" })).toBe(
+      "Moved stock",
+    );
   });
 
   it("is null when nothing was recorded about the failure", () => {

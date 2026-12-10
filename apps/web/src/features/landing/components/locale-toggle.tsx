@@ -17,8 +17,7 @@ export function LocaleToggle() {
       value={[locale]}
       onValueChange={(values) => {
         const next = values.find((value) => value !== locale) as
-          | Locale
-          | undefined;
+          Locale | undefined;
         if (!next) return;
         setLocaleCookie(next);
         router.replace("/", { locale: next });

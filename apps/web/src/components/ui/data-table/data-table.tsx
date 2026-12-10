@@ -312,9 +312,7 @@ export function DataTable<TData, TValue>({
   }, [server, filterDefinitions, table]);
 
   const visibleRows = table.getRowModel().rows;
-  const isFiltered = server
-    ? server.hasActiveQuery
-    : columnFilters.length > 0;
+  const isFiltered = server ? server.hasActiveQuery : columnFilters.length > 0;
   const displayEmptyMessage = isFiltered ? noResultsMessage : emptyMessage;
   const showColumnVisibility = enableColumnVisibility && !useCardList;
   const showFilters = filterDefinitions.length > 0;
@@ -331,10 +329,7 @@ export function DataTable<TData, TValue>({
 
   return (
     <div
-      className={cn(
-        "flex min-h-0 flex-1 flex-col gap-3",
-        classNameWrapper,
-      )}
+      className={cn("flex min-h-0 flex-1 flex-col gap-3", classNameWrapper)}
       data-busy={isBusy ? "true" : undefined}
       aria-busy={isBusy}
     >
@@ -452,77 +447,80 @@ export function DataTable<TData, TValue>({
 
                   return (
                     <React.Fragment key={row.id}>
-                    {startsGroup ? (
-                      <TableRow
-                        data-slot="table-group-row"
-                        className="bg-muted/50 hover:bg-muted/50"
-                      >
-                        <TableCell colSpan={row.getVisibleCells().length}>
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="font-medium">{group.label}</span>
-                            {group.meta ? (
-                              <span className="text-xs text-muted-foreground">
-                                {group.meta}
-                              </span>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ) : null}
-                    <TableRow
-                      data-row-key={row.id}
-                      data-state={row.getIsSelected() ? "selected" : undefined}
-                      className={cn(
-                        "group h-8 md:h-auto",
-                        isRowClickable && "cursor-pointer",
-                        getRowClassName?.(row),
-                      )}
-                      tabIndex={isRowClickable ? 0 : undefined}
-                      role={isRowClickable ? "button" : undefined}
-                      onKeyDown={(event) => {
-                        if (!onRowClick) return;
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          onRowClick(row);
-                        }
-                      }}
-                      onClick={(event) => {
-                        if (!onRowClick) return;
-                        const target = event.target as HTMLElement;
-                        if (
-                          target.closest("button") ||
-                          target.closest('[role="checkbox"]') ||
-                          target.closest('[data-slot="dropdown-menu"]')
-                        ) {
-                          return;
-                        }
-                        onRowClick(row);
-                      }}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell
-                          key={cell.id}
-                          className={cn(
-                            truncateCellValue
-                              ? "max-w-[300px] truncate"
-                              : "whitespace-pre-wrap",
-                            cell.column.columnDef.meta?.sticky && "left-0 z-20",
-                            cell.column.columnDef.meta?.className,
-                            cell.column.columnDef.meta?.hidden && "hidden",
-                          )}
-                          title={
-                            typeof cell.getContext().getValue() === "string"
-                              ? (cell.getContext().getValue() as string)
-                              : ""
-                          }
+                      {startsGroup ? (
+                        <TableRow
+                          data-slot="table-group-row"
+                          className="bg-muted/50 hover:bg-muted/50"
                         >
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
+                          <TableCell colSpan={row.getVisibleCells().length}>
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="font-medium">{group.label}</span>
+                              {group.meta ? (
+                                <span className="text-xs text-muted-foreground">
+                                  {group.meta}
+                                </span>
+                              ) : null}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+                      <TableRow
+                        data-row-key={row.id}
+                        data-state={
+                          row.getIsSelected() ? "selected" : undefined
+                        }
+                        className={cn(
+                          "group h-8 md:h-auto",
+                          isRowClickable && "cursor-pointer",
+                          getRowClassName?.(row),
+                        )}
+                        tabIndex={isRowClickable ? 0 : undefined}
+                        role={isRowClickable ? "button" : undefined}
+                        onKeyDown={(event) => {
+                          if (!onRowClick) return;
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            onRowClick(row);
+                          }
+                        }}
+                        onClick={(event) => {
+                          if (!onRowClick) return;
+                          const target = event.target as HTMLElement;
+                          if (
+                            target.closest("button") ||
+                            target.closest('[role="checkbox"]') ||
+                            target.closest('[data-slot="dropdown-menu"]')
+                          ) {
+                            return;
+                          }
+                          onRowClick(row);
+                        }}
+                      >
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell
+                            key={cell.id}
+                            className={cn(
+                              truncateCellValue
+                                ? "max-w-[300px] truncate"
+                                : "whitespace-pre-wrap",
+                              cell.column.columnDef.meta?.sticky &&
+                                "left-0 z-20",
+                              cell.column.columnDef.meta?.className,
+                              cell.column.columnDef.meta?.hidden && "hidden",
+                            )}
+                            title={
+                              typeof cell.getContext().getValue() === "string"
+                                ? (cell.getContext().getValue() as string)
+                                : ""
+                            }
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
                     </React.Fragment>
                   );
                 })

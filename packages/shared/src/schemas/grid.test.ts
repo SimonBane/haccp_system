@@ -15,7 +15,11 @@ import {
 const querySchema = createGridQuerySchema({
   sortFields: ["name", "type"] as const,
   filters: {
-    type: createGridFilterSchema(["fridge", "freezer", "display_case"] as const),
+    type: createGridFilterSchema([
+      "fridge",
+      "freezer",
+      "display_case",
+    ] as const),
   },
 });
 
@@ -190,9 +194,10 @@ describe("page response", () => {
   const pageSchema = createGridPageSchema(z.object({ id: z.string() }));
 
   it("parses items and a total", () => {
-    expect(
-      pageSchema.parse({ items: [{ id: "a" }], total: 42 }),
-    ).toEqual({ items: [{ id: "a" }], total: 42 });
+    expect(pageSchema.parse({ items: [{ id: "a" }], total: 42 })).toEqual({
+      items: [{ id: "a" }],
+      total: 42,
+    });
   });
 
   it("accepts an empty page with a zero total", () => {

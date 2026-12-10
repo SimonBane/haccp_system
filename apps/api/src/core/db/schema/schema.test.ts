@@ -17,7 +17,9 @@ describe("schema", () => {
     expect(withUpdatedAt.map(getTableName)).toContain("targets");
     expect(
       withUpdatedAt
-        .filter((table) => getTableColumns(table).updatedAt!.onUpdateFn === undefined)
+        .filter(
+          (table) => getTableColumns(table).updatedAt!.onUpdateFn === undefined,
+        )
         .map(getTableName),
     ).toEqual([]);
   });

@@ -236,9 +236,9 @@ describe("task occurrence and record constraints", () => {
 
   it("refuses a record whose target belongs to another organization", async () => {
     const code = await codeFor(
-      db.insert(taskRecords).values(
-        recordValues(null, { targetId: world.beta.targets.fridge.id }),
-      ),
+      db
+        .insert(taskRecords)
+        .values(recordValues(null, { targetId: world.beta.targets.fridge.id })),
     );
 
     expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
@@ -324,13 +324,11 @@ describe("task occurrence and record constraints", () => {
     const recordId = await insertRecord();
 
     const code = await codeFor(
-      db
-        .insert(taskRecordReadings)
-        .values(
-          readingValues(recordId, {
-            locationId: world.alpha.locations.annex.id,
-          }),
-        ),
+      db.insert(taskRecordReadings).values(
+        readingValues(recordId, {
+          locationId: world.alpha.locations.annex.id,
+        }),
+      ),
     );
 
     expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);

@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { ORG_ROLE } from "@haccp/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
-import { organizationMemberships, users } from "../../src/core/db/schema/index.js";
+import {
+  organizationMemberships,
+  users,
+} from "../../src/core/db/schema/index.js";
 import { MEMBERSHIP_STATUS } from "../../src/core/db/schema/organization-memberships.js";
 import { clerkFake } from "./harness/clerk-fake.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
@@ -27,7 +30,12 @@ describe("Employee profile changes", () => {
 
     const [user] = await db
       .insert(users)
-      .values({ clerkUserId: null, firstName: "Draft", lastName: "Person", email })
+      .values({
+        clerkUserId: null,
+        firstName: "Draft",
+        lastName: "Person",
+        email,
+      })
       .returning();
 
     const [membership] = await db
@@ -49,7 +57,12 @@ describe("Employee profile changes", () => {
 
     const [user] = await db
       .insert(users)
-      .values({ clerkUserId: null, firstName: "Invited", lastName: "Person", email })
+      .values({
+        clerkUserId: null,
+        firstName: "Invited",
+        lastName: "Person",
+        email,
+      })
       .returning();
 
     const [membership] = await db
@@ -89,11 +102,14 @@ describe("Employee profile changes", () => {
       clerkFake.client.organizations.revokeOrganizationInvitation.mock.calls
         .length;
 
-    const response = await apiRequest(`/employees/${draft.membershipId}/profile`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ firstName: "Nova", role: ORG_ROLE.ADMIN }),
-    });
+    const response = await apiRequest(
+      `/employees/${draft.membershipId}/profile`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ firstName: "Nova", role: ORG_ROLE.ADMIN }),
+      },
+    );
 
     expect(response.status).toBe(200);
     const body = (await response.json()) as { firstName: string; role: string };
@@ -118,11 +134,14 @@ describe("Employee profile changes", () => {
       clerkFake.client.organizations.revokeOrganizationInvitation.mock.calls
         .length;
 
-    const response = await apiRequest(`/employees/${invited.membershipId}/profile`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
-    });
+    const response = await apiRequest(
+      `/employees/${invited.membershipId}/profile`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
+      },
+    );
 
     expect(response.status).toBe(200);
     expect(
@@ -148,11 +167,14 @@ describe("Employee profile changes", () => {
       clerkFake.client.organizations.createOrganizationInvitation.mock.calls
         .length;
 
-    const response = await apiRequest(`/employees/${invited.membershipId}/profile`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.EMPLOYEE, firstName: "Invited" }),
-    });
+    const response = await apiRequest(
+      `/employees/${invited.membershipId}/profile`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.EMPLOYEE, firstName: "Invited" }),
+      },
+    );
 
     expect(response.status).toBe(200);
     expect(
@@ -169,11 +191,14 @@ describe("Employee profile changes", () => {
   it("rejects a duplicate email on a draft employee", async () => {
     const draft = await addDraftEmployee("dup");
 
-    const response = await apiRequest(`/employees/${draft.membershipId}/profile`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ email: org.admin.email }),
-    });
+    const response = await apiRequest(
+      `/employees/${draft.membershipId}/profile`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ email: org.admin.email }),
+      },
+    );
 
     expect(response.status).toBe(409);
   });

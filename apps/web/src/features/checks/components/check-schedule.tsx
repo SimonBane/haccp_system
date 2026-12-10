@@ -29,7 +29,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TimeChips } from "@/features/task-templates/components/time-chips";
 import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
 import { windowOf } from "@/features/task-templates/lib/completion-window";
-import { checksPerDay, targetsText } from "@/features/task-templates/lib/task-summary";
+import {
+  checksPerDay,
+  targetsText,
+} from "@/features/task-templates/lib/task-summary";
 import { cn } from "@/lib/utils";
 import type { ScheduleDraft } from "../lib/schedule-drafts";
 
@@ -87,7 +90,10 @@ export function CheckSchedule({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <section aria-labelledby="check-mode-label" className="flex flex-col gap-3">
+      <section
+        aria-labelledby="check-mode-label"
+        className="flex flex-col gap-3"
+      >
         <h2 id="check-mode-label" className="font-semibold">
           {t("modeTitle")}
         </h2>
@@ -140,13 +146,21 @@ export function CheckSchedule({
           <MapPinIcon />
           <AlertDescription className="flex flex-col items-start gap-3">
             {t("heldFor", { location: heldFor, current: locationName })}
-            <Button type="button" variant="outline" size="sm" onClick={onDiscardHeld}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onDiscardHeld}
+            >
               {t("discardHeld")}
             </Button>
           </AlertDescription>
         </Alert>
       ) : (
-        <section aria-labelledby="check-schedules-label" className="flex flex-col gap-3">
+        <section
+          aria-labelledby="check-schedules-label"
+          className="flex flex-col gap-3"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <h2 id="check-schedules-label" className="font-semibold">
@@ -189,7 +203,9 @@ export function CheckSchedule({
               {schedules.map((schedule) => {
                 const times = sortScheduledTimes([...schedule.scheduledTimes]);
                 const items = targetsText(
-                  schedule.targets.map(({ targetId }) => targetNames.get(targetId) ?? ""),
+                  schedule.targets.map(
+                    ({ targetId }) => targetNames.get(targetId) ?? "",
+                  ),
                   appliesTo,
                   tTasks,
                 );
@@ -204,13 +220,19 @@ export function CheckSchedule({
                     )}
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <span className="font-medium">{labels.days(schedule.weekdays)}</span>
-                      <TimeChips times={times.length > 6 ? [labels.times(times)] : times} />
+                      <span className="font-medium">
+                        {labels.days(schedule.weekdays)}
+                      </span>
+                      <TimeChips
+                        times={times.length > 6 ? [labels.times(times)] : times}
+                      />
                       <span className="text-[13px] text-muted-foreground">
                         {[
                           items.names,
                           labels.window(windowOf(schedule)),
-                          tTasks("checksPerDay", { count: checksPerDay(schedule, appliesTo) }),
+                          tTasks("checksPerDay", {
+                            count: checksPerDay(schedule, appliesTo),
+                          }),
                         ].join(" · ")}
                       </span>
                       {hasIssue ? (

@@ -251,7 +251,9 @@ describe("Equipment & areas and forms (HTTP)", () => {
 
       const kitchenWalls = await createComponent(kitchen.id);
       expect(kitchenWalls.status).toBe(201);
-      expect(targetResponseSchema.parse(await kitchenWalls.json())).toMatchObject({
+      expect(
+        targetResponseSchema.parse(await kitchenWalls.json()),
+      ).toMatchObject({
         kind: "component",
         parentId: kitchen.id,
       });
@@ -299,7 +301,10 @@ describe("Equipment & areas and forms (HTTP)", () => {
       }
 
       async function listAll() {
-        const response = await apiRequest(targetsPath(mainId()), asAlpha("GET"));
+        const response = await apiRequest(
+          targetsPath(mainId()),
+          asAlpha("GET"),
+        );
         return targetListResponseSchema.parse(await response.json()).items;
       }
 
@@ -341,11 +346,17 @@ describe("Equipment & areas and forms (HTTP)", () => {
 
         expect(response.status).toBe(201);
         const copy = targetResponseSchema.parse(await response.json());
-        expect(copy).toMatchObject({ name: "Kitchen 2", kind: "area", parentId: null });
+        expect(copy).toMatchObject({
+          name: "Kitchen 2",
+          kind: "area",
+          parentId: null,
+        });
 
         const items = await listAll();
         const byName = (name: string, parentId: string) =>
-          items.find((item) => item.name === name && item.parentId === parentId);
+          items.find(
+            (item) => item.name === name && item.parentId === parentId,
+          );
         const coldCopy = byName("Cold room 2", copy.id);
         expect(coldCopy).toMatchObject({ kind: "area", limits: {} });
         expect(byName("Fish fridge 2", coldCopy!.id)).toMatchObject({
@@ -354,7 +365,9 @@ describe("Equipment & areas and forms (HTTP)", () => {
           taskCount: 0,
         });
         expect(byName("Walls", copy.id)).toMatchObject({ kind: "component" });
-        expect(items.filter((item) => item.parentId === kitchen.id)).toHaveLength(2);
+        expect(
+          items.filter((item) => item.parentId === kitchen.id),
+        ).toHaveLength(2);
       });
 
       it("copies only the area when no contents are named", async () => {
@@ -402,7 +415,9 @@ describe("Equipment & areas and forms (HTTP)", () => {
 
         const response = await duplicate(kitchen.id, {
           target: { name: "Kitchen 2", kind: "area", parentId: null },
-          contents: [{ sourceId: cold.id, name: world.alpha.targets.fridge.name }],
+          contents: [
+            { sourceId: cold.id, name: world.alpha.targets.fridge.name },
+          ],
         });
 
         expect(response.status).toBe(409);
@@ -813,9 +828,9 @@ describe("Equipment & areas and forms (HTTP)", () => {
         await activeTemplateIdsOf(world.alpha.forms.fridgeCheck.id),
       ).toEqual([]);
       expect(await upcomingCountOf(scheduled)).toBe(0);
-      expect(
-        await activeTemplateIdsOf(world.alpha.forms.cleaning.id),
-      ).toEqual([world.alpha.templates.cleaning.id]);
+      expect(await activeTemplateIdsOf(world.alpha.forms.cleaning.id)).toEqual([
+        world.alpha.templates.cleaning.id,
+      ]);
     });
 
     it("refuses a schedule for a form logged when needed", async () => {

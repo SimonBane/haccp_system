@@ -18,11 +18,14 @@ describe("Employee administration contract", () => {
   });
 
   it("no longer serves the combined update endpoint", async () => {
-    const response = await apiRequest(`/employees/${org.employee.membershipId}`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
-    });
+    const response = await apiRequest(
+      `/employees/${org.employee.membershipId}`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
+      },
+    );
 
     expect(response.status).toBe(404);
   });

@@ -4,10 +4,7 @@ import {
   type FormField,
 } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  ConflictError,
-  NotFoundError,
-} from "../../core/errors/app-errors.js";
+import { ConflictError, NotFoundError } from "../../core/errors/app-errors.js";
 
 const formRepository = vi.hoisted(() => ({
   findManyActiveWithLatestVersion: vi.fn(),
@@ -250,10 +247,13 @@ describe("formService.update", () => {
       db,
       FORM_ID,
     );
-    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(db, {
-      templateIds: [TEMPLATE_ID],
-      timeZone: TIME_ZONE,
-    });
+    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
+      db,
+      {
+        templateIds: [TEMPLATE_ID],
+        timeZone: TIME_ZONE,
+      },
+    );
   });
 
   it("retires the schedules before checking they fit a new applies-to", async () => {
@@ -268,7 +268,8 @@ describe("formService.update", () => {
     expect(
       formRepository.archiveActiveTemplatesByForm.mock.invocationCallOrder[0],
     ).toBeLessThan(
-      formRepository.findTemplateTargetCountsByForm.mock.invocationCallOrder[0]!,
+      formRepository.findTemplateTargetCountsByForm.mock
+        .invocationCallOrder[0]!,
     );
   });
 
@@ -296,7 +297,9 @@ describe("formService.update", () => {
       appliesTo: "per_item",
     });
 
-    expect(formRepository.findTemplateTargetCountsByForm).not.toHaveBeenCalled();
+    expect(
+      formRepository.findTemplateTargetCountsByForm,
+    ).not.toHaveBeenCalled();
   });
 
   it("renames the upcoming checks of tasks using a renamed form", async () => {
@@ -308,10 +311,13 @@ describe("formService.update", () => {
       appliesTo: "per_item",
     });
 
-    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(db, {
-      templateIds: [TEMPLATE_ID],
-      timeZone: TIME_ZONE,
-    });
+    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
+      db,
+      {
+        templateIds: [TEMPLATE_ID],
+        timeZone: TIME_ZONE,
+      },
+    );
   });
 
   it("leaves upcoming checks alone when the name is unchanged", async () => {
@@ -409,7 +415,12 @@ describe("formService.createVersion", () => {
       ...v1,
       fields: [
         temperature,
-        { ...temperature, id: "humidity", parameter: "humidity", unit: "percent" },
+        {
+          ...temperature,
+          id: "humidity",
+          parameter: "humidity",
+          unit: "percent",
+        },
       ],
     };
 
@@ -447,10 +458,13 @@ describe("formService.delete", () => {
       ORG_ID,
       FORM_ID,
     );
-    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(db, {
-      templateIds: [TEMPLATE_ID],
-      timeZone: TIME_ZONE,
-    });
+    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
+      db,
+      {
+        templateIds: [TEMPLATE_ID],
+        timeZone: TIME_ZONE,
+      },
+    );
   });
 
   it("is not found when there is no active form", async () => {

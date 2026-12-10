@@ -66,9 +66,7 @@ export function FormField<
             <FieldDescription>{description}</FieldDescription>
           ) : null}
           {children({ field, id, invalid: fieldState.invalid })}
-          {fieldState.error ? (
-            <FieldError errors={[fieldState.error]} />
-          ) : null}
+          {fieldState.error ? <FieldError errors={[fieldState.error]} /> : null}
         </Field>
       )}
     />

@@ -12,11 +12,7 @@ import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import {
-  getDb,
-  getTenant,
-  requireOrgContext,
-} from "../../lib/context.js";
+import { getDb, getTenant, requireOrgContext } from "../../lib/context.js";
 import { locationService } from "./location.service.js";
 import type { AppEnv } from "../../types.js";
 

@@ -59,7 +59,9 @@ export function LocationMultiSelect({
     () =>
       value
         .map((locationId) => locationById.get(locationId))
-        .filter((location): location is LocationResponse => location !== undefined),
+        .filter(
+          (location): location is LocationResponse => location !== undefined,
+        ),
     [locationById, value],
   );
 
@@ -71,9 +73,7 @@ export function LocationMultiSelect({
 
   if (locations.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {noLocationsMessage}
-      </p>
+      <p className="text-sm text-muted-foreground">{noLocationsMessage}</p>
     );
   }
 

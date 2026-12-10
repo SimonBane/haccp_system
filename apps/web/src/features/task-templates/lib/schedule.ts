@@ -21,7 +21,8 @@ const PRESET_DAYS: Record<DayPreset, readonly TaskTemplateWeekday[]> = {
 };
 
 export function minutesToTime(minutes: number): string {
-  const wrapped = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const wrapped =
+    ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const hours = String(Math.floor(wrapped / 60)).padStart(2, "0");
   return `${hours}:${String(wrapped % 60).padStart(2, "0")}`;
 }
@@ -30,7 +31,9 @@ export function daysForPreset(preset: DayPreset): TaskTemplateWeekday[] {
   return [...PRESET_DAYS[preset]];
 }
 
-export function matchDayPreset(days: readonly TaskTemplateWeekday[]): DayPreset | null {
+export function matchDayPreset(
+  days: readonly TaskTemplateWeekday[],
+): DayPreset | null {
   const set = new Set(days);
   for (const preset of ["every", "weekdays", "weekends"] as const) {
     const expected = PRESET_DAYS[preset];
@@ -44,7 +47,9 @@ export function matchDayPreset(days: readonly TaskTemplateWeekday[]): DayPreset 
 /** The gap when 3+ times are evenly spaced by a familiar interval, so a summary can say "every 2 h". */
 export function detectRepeatInterval(times: readonly string[]): number | null {
   if (times.length < 3) return null;
-  const minutes = sortScheduledTimes([...times]).map(parseScheduledTimeToMinutes);
+  const minutes = sortScheduledTimes([...times]).map(
+    parseScheduledTimeToMinutes,
+  );
   const gap = minutes[1]! - minutes[0]!;
   for (let index = 2; index < minutes.length; index += 1) {
     if (minutes[index]! - minutes[index - 1]! !== gap) return null;
@@ -54,7 +59,9 @@ export function detectRepeatInterval(times: readonly string[]): number | null {
 
 export function smallestGap(times: readonly string[]): number | null {
   if (times.length < 2) return null;
-  const minutes = sortScheduledTimes([...times]).map(parseScheduledTimeToMinutes);
+  const minutes = sortScheduledTimes([...times]).map(
+    parseScheduledTimeToMinutes,
+  );
   let gap = Infinity;
   for (let index = 1; index < minutes.length; index += 1) {
     gap = Math.min(gap, minutes[index]! - minutes[index - 1]!);
@@ -74,7 +81,9 @@ export function windowsOverlap(
 }
 
 export function opensAt(time: string, opensBefore: number): string {
-  return minutesToTime(Math.max(0, parseScheduledTimeToMinutes(time) - opensBefore));
+  return minutesToTime(
+    Math.max(0, parseScheduledTimeToMinutes(time) - opensBefore),
+  );
 }
 
 export function overdueAt(time: string, dueAfter: number): string {

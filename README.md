@@ -54,11 +54,11 @@ Env files are git-ignored and required — the API's `dev`/`start`/`db:*` script
 `--env-file=.env --env-file=.env.local`, so **both files must exist in `apps/api/`** or the
 process won't start.
 
-| File | Required for |
-|---|---|
-| `apps/api/.env.example` → `.env` | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `NODE_ENV` |
+| File                                   | Required for                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/api/.env.example` → `.env`       | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `NODE_ENV`                                                                                                |
 | `apps/api/.env.example` → `.env.local` | Local overrides (Docker URLs) and `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET` (`clerk env pull` from `apps/api`) |
-| `apps/web/.env.example` → `.env.local` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
+| `apps/web/.env.example` → `.env.local` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`                                                                   |
 
 Non-empty placeholders are enough to boot, migrate and hit `/health`; real Clerk dev keys are
 needed for any authenticated flow (everything except `/health`, `/webhooks` and dev docs sits
@@ -70,18 +70,18 @@ points at `localhost`, uses `http://` instead of `https://`, or looks like a pla
 
 ## Scripts
 
-| Task | Command |
-|---|---|
-| Dev (web + api + shared watch) | `pnpm dev` |
-| Build / lint / typecheck all | `pnpm build` \| `pnpm lint` \| `pnpm typecheck` |
-| Tests (no root script — use turbo) | `pnpm turbo test` |
-| One package's tests | `pnpm --filter @haccp/api test` |
-| Local Postgres 16 + Redis 7 | `pnpm docker:up` (creds `haccp/haccp/haccp`), `pnpm docker:down`, `pnpm docker:reset` |
-| Migrations | `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:studio` |
-| Demo data for one org | `pnpm --filter @haccp/api db:seed --org <org_…> [--days 60] [--reset]` |
-| Rebuild a recreated database | `pnpm --filter @haccp/api db:restore [--seed] [--days 60] [--variant standard\|no-windows] [--reset]` — use `db:restore:supabase` for the hosted one |
-| Format | `pnpm format` (Prettier defaults) |
-| Scope any turbo task | `pnpm turbo build --filter=@haccp/web...` |
+| Task                               | Command                                                                                                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dev (web + api + shared watch)     | `pnpm dev`                                                                                                                                           |
+| Build / lint / typecheck all       | `pnpm build` \| `pnpm lint` \| `pnpm typecheck`                                                                                                      |
+| Tests (no root script — use turbo) | `pnpm turbo test`                                                                                                                                    |
+| One package's tests                | `pnpm --filter @haccp/api test`                                                                                                                      |
+| Local Postgres 16 + Redis 7        | `pnpm docker:up` (creds `haccp/haccp/haccp`), `pnpm docker:down`, `pnpm docker:reset`                                                                |
+| Migrations                         | `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:studio`                                                                                              |
+| Demo data for one org              | `pnpm --filter @haccp/api db:seed --org <org_…> [--days 60] [--reset]`                                                                               |
+| Rebuild a recreated database       | `pnpm --filter @haccp/api db:restore [--seed] [--days 60] [--variant standard\|no-windows] [--reset]` — use `db:restore:supabase` for the hosted one |
+| Format / check                     | `pnpm format` \| `pnpm format:check` (Prettier defaults)                                                                                             |
+| Scope any turbo task               | `pnpm turbo build --filter=@haccp/web...`                                                                                                            |
 
 ## Project structure
 
@@ -99,8 +99,8 @@ e2e/                   Playwright smoke suite
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every PR to `main`: lint, typecheck, build (api, web), unit
-tests, integration tests (real Postgres + Redis), a focused browser smoke for relevant changes,
-and migration drift validation. The full browser regression suite runs after relevant merges to
+`.github/workflows/ci.yml` runs on every PR to `main`: lint, format check, typecheck, build (api,
+web), unit tests, integration tests (real Postgres + Redis), a focused browser smoke for relevant
+changes, and migration drift validation. The full browser regression suite runs after relevant merges to
 `main`, nightly, and on demand. `.github/workflows/migrate.yml` applies migrations on push to
 `main`.

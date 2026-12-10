@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { ORG_ROLE } from "@haccp/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
-import { organizationMemberships, users } from "../../src/core/db/schema/index.js";
+import {
+  organizationMemberships,
+  users,
+} from "../../src/core/db/schema/index.js";
 import { MEMBERSHIP_STATUS } from "../../src/core/db/schema/organization-memberships.js";
 import { membershipCache } from "../../src/modules/employees/membership-cache.js";
 import { clerkFake } from "./harness/clerk-fake.js";
@@ -55,11 +58,14 @@ describe("Employee role changes", () => {
   }
 
   it("updates Clerk first, then writes the role Clerk confirmed", async () => {
-    const response = await apiRequest(`/employees/${org.employee.membershipId}/role`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
-    });
+    const response = await apiRequest(
+      `/employees/${org.employee.membershipId}/role`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
+      },
+    );
 
     expect(response.status).toBe(200);
     const body = (await response.json()) as { role: string };
@@ -81,11 +87,14 @@ describe("Employee role changes", () => {
       "retryable",
     );
 
-    const response = await apiRequest(`/employees/${org.employee.membershipId}/role`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
-    });
+    const response = await apiRequest(
+      `/employees/${org.employee.membershipId}/role`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
+      },
+    );
 
     expect(response.status).toBe(503);
 
@@ -96,11 +105,14 @@ describe("Employee role changes", () => {
   });
 
   it("still rejects an admin changing their own role", async () => {
-    const response = await apiRequest(`/employees/${org.admin.membershipId}/role`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.EMPLOYEE }),
-    });
+    const response = await apiRequest(
+      `/employees/${org.admin.membershipId}/role`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.EMPLOYEE }),
+      },
+    );
 
     expect(response.status).toBe(403);
 
@@ -146,11 +158,14 @@ describe("Employee role changes", () => {
       locationIds: org.employee.locationIds,
     });
 
-    const response = await apiRequest(`/employees/${org.employee.membershipId}/role`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
-    });
+    const response = await apiRequest(
+      `/employees/${org.employee.membershipId}/role`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
+      },
+    );
 
     expect(response.status).toBe(200);
 
@@ -186,11 +201,14 @@ describe("Employee role changes", () => {
   });
 
   it("changes only role — locations are untouched", async () => {
-    const response = await apiRequest(`/employees/${org.employee.membershipId}/role`, {
-      method: "PATCH",
-      actor: asAdmin(org),
-      body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
-    });
+    const response = await apiRequest(
+      `/employees/${org.employee.membershipId}/role`,
+      {
+        method: "PATCH",
+        actor: asAdmin(org),
+        body: JSON.stringify({ role: ORG_ROLE.ADMIN }),
+      },
+    );
 
     expect(response.status).toBe(200);
     const body = (await response.json()) as {

@@ -212,7 +212,9 @@ export function RecordsView({
             <Empty>
               <EmptyHeader>
                 <EmptyTitle>{t("empty.rangeTitle")}</EmptyTitle>
-                <EmptyDescription>{t("empty.rangeDescription")}</EmptyDescription>
+                <EmptyDescription>
+                  {t("empty.rangeDescription")}
+                </EmptyDescription>
               </EmptyHeader>
             </Empty>
           ) : (

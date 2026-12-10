@@ -76,17 +76,20 @@ describe("on-demand records", () => {
     options: { locationId?: string; actor?: ReturnType<typeof asAdmin> } = {},
   ) {
     const locationId = options.locationId ?? org.locations.main.id;
-    return apiRequest(`/locations/${locationId}/today/forms/${formId}/records`, {
-      method: "POST",
-      actor: options.actor ?? asEmployee(org),
-      body: JSON.stringify({
-        formVersionId: org.forms.fridgeCheck.versionId,
-        targetId: org.targets.fridge.id,
-        values: { [FRIDGE_FIELD_ID]: 2 },
-        ...anHourAgo(),
-        ...body,
-      }),
-    });
+    return apiRequest(
+      `/locations/${locationId}/today/forms/${formId}/records`,
+      {
+        method: "POST",
+        actor: options.actor ?? asEmployee(org),
+        body: JSON.stringify({
+          formVersionId: org.forms.fridgeCheck.versionId,
+          targetId: org.targets.fridge.id,
+          values: { [FRIDGE_FIELD_ID]: 2 },
+          ...anHourAgo(),
+          ...body,
+        }),
+      },
+    );
   }
 
   async function getToday() {
@@ -348,11 +351,13 @@ describe("on-demand records", () => {
         body: JSON.stringify({ values: { [FRIDGE_FIELD_ID]: 1 } }),
       });
       expect(edited.status).toBe(200);
-      expect(taskRecordResponseSchema.parse(await edited.json())).toMatchObject({
-        entryDate: created.entryDate,
-        entryTime: created.entryTime,
-        values: { [FRIDGE_FIELD_ID]: { value: 1 } },
-      });
+      expect(taskRecordResponseSchema.parse(await edited.json())).toMatchObject(
+        {
+          entryDate: created.entryDate,
+          entryTime: created.entryTime,
+          values: { [FRIDGE_FIELD_ID]: { value: 1 } },
+        },
+      );
 
       const undone = await apiRequest(path, {
         method: "DELETE",
@@ -409,9 +414,9 @@ describe("on-demand records", () => {
       const missedOrOpen = await getRecords({ state: "missed,open" });
       const submitted = await getRecords({ state: "submitted" });
 
-      expect(
-        missedOrOpen.items.some((item) => item.kind === "on_demand"),
-      ).toBe(false);
+      expect(missedOrOpen.items.some((item) => item.kind === "on_demand")).toBe(
+        false,
+      );
       expect(submitted.items.map((item) => item.kind)).toContain("on_demand");
       expect(submitted.total).toBe(submitted.items.length);
     });

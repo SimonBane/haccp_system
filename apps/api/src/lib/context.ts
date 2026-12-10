@@ -1,10 +1,7 @@
 import type { LocationResponse } from "@haccp/shared";
 import type { Context } from "hono";
 import type { Db } from "../core/db/client.js";
-import {
-  InternalError,
-  NotFoundError,
-} from "../core/errors/app-errors.js";
+import { InternalError, NotFoundError } from "../core/errors/app-errors.js";
 import type { ResolvedTenant } from "../modules/tenant/tenant.service.js";
 import type {
   AppEnv,

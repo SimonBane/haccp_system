@@ -104,16 +104,23 @@ test("only time sorts, and the day headings follow either order", async ({
 }) => {
   await page.goto(RECORDS_PATH);
   await expect(recordsTable(page)).toBeVisible();
-  await expect(page.locator('[data-slot="table-group-row"]').first()).toBeVisible();
+  await expect(
+    page.locator('[data-slot="table-group-row"]').first(),
+  ).toBeVisible();
   await expect(
     page.getByRole("columnheader", { name: "Check" }).getByRole("button"),
   ).toHaveCount(0);
 
   const byTime = await nextRecordsQuery(page, () =>
-    page.getByRole("columnheader", { name: "Time" }).getByRole("button").click(),
+    page
+      .getByRole("columnheader", { name: "Time" })
+      .getByRole("button")
+      .click(),
   );
   expect(byTime.get("sortBy")).toBe("entryAt");
-  await expect(page.locator('[data-slot="table-group-row"]').first()).toBeVisible();
+  await expect(
+    page.locator('[data-slot="table-group-row"]').first(),
+  ).toBeVisible();
 });
 
 test("search asks the server once typing settles", async ({ page }) => {

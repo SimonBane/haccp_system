@@ -36,12 +36,21 @@ type WindowFieldsProps = {
 };
 
 /** Saved values outside the offered choices stay selectable instead of silently changing. */
-function withCurrent<T extends number | null>(options: readonly T[], current: T): T[] {
+function withCurrent<T extends number | null>(
+  options: readonly T[],
+  current: T,
+): T[] {
   return options.includes(current) ? [...options] : [...options, current];
 }
 
 /** The note shown while the window is off and the choices shown once it is on. */
-export function WindowFields({ idPrefix, draft, times, onChange, layout }: WindowFieldsProps) {
+export function WindowFields({
+  idPrefix,
+  draft,
+  times,
+  onChange,
+  layout,
+}: WindowFieldsProps) {
   const t = useTranslations("TasksPage.builder.window");
   const labels = useScheduleLabels();
   const isMobile = layout === "mobile";
@@ -65,12 +74,16 @@ export function WindowFields({ idPrefix, draft, times, onChange, layout }: Windo
     if (forOpens && isStartOfDay(minutes)) return t("startOfDay");
     return labels.duration(minutes);
   };
-  const toValue = (minutes: number | null) => (minutes === null ? NEVER : String(minutes));
+  const toValue = (minutes: number | null) =>
+    minutes === null ? NEVER : String(minutes);
 
   const first = times[0];
   const example = first
     ? draft.dueAfter === null
-      ? t("exampleNoDeadline", { time: first, opens: opensAt(first, draft.opensBefore) })
+      ? t("exampleNoDeadline", {
+          time: first,
+          opens: opensAt(first, draft.opensBefore),
+        })
       : t("example", {
           time: first,
           opens: opensAt(first, draft.opensBefore),
@@ -90,7 +103,9 @@ export function WindowFields({ idPrefix, draft, times, onChange, layout }: Windo
       icon={key === "opens" ? DoorOpenIcon : AlarmClockIcon}
       title={t(key)}
       titleId={`${idPrefix}-${key}`}
-      description={t(isMobile ? `${key}MobileDescription` : `${key}Description`)}
+      description={t(
+        isMobile ? `${key}MobileDescription` : `${key}Description`,
+      )}
       compact={isMobile}
     >
       <ToggleGroup
@@ -128,12 +143,20 @@ export function WindowFields({ idPrefix, draft, times, onChange, layout }: Windo
         (minutes) => onChange({ dueAfter: minutes }),
       )}
       <p className="flex items-center gap-2 text-[13px]">
-        {isMobile ? null : <Clock3Icon className="size-4 shrink-0" aria-hidden />}
+        {isMobile ? null : (
+          <Clock3Icon className="size-4 shrink-0" aria-hidden />
+        )}
         {example}
       </p>
       {overlap && gap !== null && draft.dueAfter !== null ? (
-        <div role="alert" className="flex items-start gap-2.5 rounded-lg bg-warning/15 px-3.5 py-3">
-          <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg bg-warning/15 px-3.5 py-3"
+        >
+          <TriangleAlertIcon
+            className="mt-0.5 size-4 shrink-0 text-warning"
+            aria-hidden
+          />
           <span className="text-[13px]">
             <strong className="font-semibold">{t("overlapTitle")}</strong>{" "}
             {t(isMobile ? "mobileOverlap" : "overlap", {

@@ -58,7 +58,10 @@ describe("generateEntry", () => {
     const form = { ...formByKey("storage"), failRate: 0 };
     const freezer = SEED_TARGETS.find((target) => target.key === "chamber1")!;
     const definition = form.versions.at(-1)!.definition;
-    const resolvedLimits: ResolvedLimits = resolveLimits(definition, freezer.limits);
+    const resolvedLimits: ResolvedLimits = resolveLimits(
+      definition,
+      freezer.limits,
+    );
     const rng = createRng("freezer");
 
     for (let index = 0; index < 50; index += 1) {
@@ -71,14 +74,21 @@ describe("generateEntry", () => {
       );
       const reading = entry.values.temperature;
       expect(entry.result).toBe("pass");
-      expect(reading?.type === "measurement" && reading.value! <= -12).toBe(true);
+      expect(reading?.type === "measurement" && reading.value! <= -12).toBe(
+        true,
+      );
     }
   });
 
   it("names the employee a per-person check is about", () => {
     const entry = generateEntry(
-      contextFor(formByKey("hygiene"), "person", { employeeName: "Елена Николова" }),
+      contextFor(formByKey("hygiene"), "person", {
+        employeeName: "Елена Николова",
+      }),
     );
-    expect(entry.values.employee).toEqual({ type: "text", value: "Елена Николова" });
+    expect(entry.values.employee).toEqual({
+      type: "text",
+      value: "Елена Николова",
+    });
   });
 });

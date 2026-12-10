@@ -57,12 +57,18 @@ const FIELDS: { label: string; answer: string; numeric?: boolean }[] = [
     label: "Състояние на опаковката и транспортното средство",
     answer: "Отговаря на изискванията",
   },
-  { label: "Суровина — партида и доставчик", answer: "Свински бут L26110-1, Кен АД" },
+  {
+    label: "Суровина — партида и доставчик",
+    answer: "Свински бут L26110-1, Кен АД",
+  },
   { label: "Температура след мелене", answer: "5,1 °C", numeric: true },
   { label: "Количество, кг", answer: "42,5" },
   { label: "Състояние на месомелачката", answer: "Изправна" },
   { label: "Проверка за чужди тела", answer: "Няма" },
-  { label: "Подправки и добавки — партиди", answer: "Сол L88, черен пипер L1207" },
+  {
+    label: "Подправки и добавки — партиди",
+    answer: "Сол L88, черен пипер L1207",
+  },
   { label: "Етикетиране", answer: "Съответства" },
   { label: "Смяна", answer: "Първа" },
   { label: "Линия", answer: "Линия 2" },
@@ -73,14 +79,21 @@ const FIELDS: { label: string; answer: string; numeric?: boolean }[] = [
   { label: "Брой опаковки", answer: "85" },
 ];
 
-const PEOPLE = ["Иван Иванов", "Петър Петров", "Мария Георгиева", "Борислав Константинов"];
+const PEOPLE = [
+  "Иван Иванов",
+  "Петър Петров",
+  "Мария Георгиева",
+  "Борислав Константинов",
+];
 const ACTION =
   "Партидата е върната на доставчика, съставен е протокол за несъответствие и е уведомен управителят.";
 
 const pad = (label: string, length: number | undefined) =>
   length === undefined || label.length >= length
     ? label
-    : `${label} ${"контрол на условията при приемане ".repeat(10)}`.slice(0, length).trim();
+    : `${label} ${"контрол на условията при приемане ".repeat(10)}`
+        .slice(0, length)
+        .trim();
 
 const date = (day: number) => `${String(day + 1).padStart(2, "0")}.11.2026`;
 const time = (index: number) =>
@@ -91,7 +104,8 @@ function summary(id: string, name: string, statuses: string[]): JournalSummary {
     id,
     name,
     total: statuses.length,
-    done: statuses.filter((status) => status === "done" || status === "fail").length,
+    done: statuses.filter((status) => status === "done" || status === "fail")
+      .length,
     late: 0,
     failed: statuses.filter((status) => status === "fail").length,
     missed: statuses.filter((status) => status === "missed").length,
@@ -115,16 +129,22 @@ export function logDocument(options: LogFixture): JournalDocument {
   const name = "Входящ контрол на суровини и опаковъчни материали";
   const offset = options.offset ?? 0;
   const fieldAt = (index: number) => FIELDS[(index + offset) % FIELDS.length]!;
-  const columns: EntryLogColumn[] = Array.from({ length: options.fields }, (_, index) => {
-    const field = fieldAt(index);
-    const label = index + offset < FIELDS.length ? field.label : `${field.label} ${index + 1}`;
-    return {
-      fieldId: `f${index}`,
-      label: pad(label, options.labelLength),
-      numeric: field.numeric ?? false,
-      multiline: options.multiline?.(index) ?? false,
-    };
-  });
+  const columns: EntryLogColumn[] = Array.from(
+    { length: options.fields },
+    (_, index) => {
+      const field = fieldAt(index);
+      const label =
+        index + offset < FIELDS.length
+          ? field.label
+          : `${field.label} ${index + 1}`;
+      return {
+        fieldId: `f${index}`,
+        label: pad(label, options.labelLength),
+        numeric: field.numeric ?? false,
+        multiline: options.multiline?.(index) ?? false,
+      };
+    },
+  );
   const firstNumeric = columns.findIndex((column) => column.numeric);
 
   let rowIndex = 0;
@@ -132,7 +152,9 @@ export function logDocument(options: LogFixture): JournalDocument {
     date: date(day),
     rows: Array.from({ length: options.rowsPerDay }, (_, slot): EntryLogRow => {
       const index = rowIndex++;
-      const fails = options.failEvery !== undefined && (index + 1) % options.failEvery === 0;
+      const fails =
+        options.failEvery !== undefined &&
+        (index + 1) % options.failEvery === 0;
       return {
         id: `row-${index}`,
         targetId: null,
@@ -158,7 +180,11 @@ export function logDocument(options: LogFixture): JournalDocument {
   return {
     id: "log",
     name,
-    summary: summary("log", name, rows.map((row) => row.status)),
+    summary: summary(
+      "log",
+      name,
+      rows.map((row) => row.status),
+    ),
     wide: false,
     body: {
       shape: JOURNAL_SHAPE.LOG,
@@ -184,28 +210,27 @@ export type GridFixture = { times: number; days: number; blocks: number };
 
 export function gridDocument(options: GridFixture): JournalDocument {
   const name = "Температура на хладилни съоръжения";
-  const times = Array.from({ length: options.times }, (_, index) => time(index));
+  const times = Array.from({ length: options.times }, (_, index) =>
+    time(index),
+  );
   const blocks = Array.from({ length: options.blocks }, (_, block) => ({
     key: `block-${block}`,
     targetName: `Хладилна витрина за охладено месо №${block + 1}`,
     norm: "≤ 4 °C",
-    rows: Array.from(
-      { length: options.days },
-      (_, day): GridRow => ({
-        date: date(day),
-        cells: times.map((_, slot) => ({
-          text: `${(2 + slot * 0.4).toFixed(1).replace(".", ",")} °C`,
-          fails: false,
-          missed: false,
-          open: false,
-          voided: false,
-          late: false,
-        })),
-        correctiveActions: [],
-        voidedTimes: [],
-        recordedBy: [PEOPLE[day % 2]!, PEOPLE[(day + 1) % 2]!],
-      }),
-    ),
+    rows: Array.from({ length: options.days }, (_, day): GridRow => ({
+      date: date(day),
+      cells: times.map((_, slot) => ({
+        text: `${(2 + slot * 0.4).toFixed(1).replace(".", ",")} °C`,
+        fails: false,
+        missed: false,
+        open: false,
+        voided: false,
+        late: false,
+      })),
+      correctiveActions: [],
+      voidedTimes: [],
+      recordedBy: [PEOPLE[day % 2]!, PEOPLE[(day + 1) % 2]!],
+    })),
   }));
   const statuses = blocks.flatMap((block) =>
     block.rows.flatMap((row) => row.cells.map(() => "done")),
@@ -247,13 +272,17 @@ const ITEMS = [
 
 export function checklistDocument(options: ChecklistFixture): JournalDocument {
   const name = "Почистване и дезинфекция";
-  const columns: EntryLogColumn[] = Array.from({ length: options.questions }, (_, index) => ({
-    fieldId: `q${index}`,
-    label: QUESTIONS[index % QUESTIONS.length]!.label,
-    numeric: false,
-    multiline: false,
-  }));
-  const areaNames = options.areas === 0 ? [null] : AREAS.slice(0, options.areas);
+  const columns: EntryLogColumn[] = Array.from(
+    { length: options.questions },
+    (_, index) => ({
+      fieldId: `q${index}`,
+      label: QUESTIONS[index % QUESTIONS.length]!.label,
+      numeric: false,
+      multiline: false,
+    }),
+  );
+  const areaNames =
+    options.areas === 0 ? [null] : AREAS.slice(0, options.areas);
 
   let rowIndex = 0;
   const sheets = Array.from({ length: options.dates }, (_, day) => {
@@ -261,7 +290,8 @@ export function checklistDocument(options: ChecklistFixture): JournalDocument {
       area,
       rows: Array.from({ length: options.itemsPerArea }, (_, item) => {
         const index = rowIndex++;
-        const itemName = ITEMS[(areaIndex * options.itemsPerArea + item) % ITEMS.length]!;
+        const itemName =
+          ITEMS[(areaIndex * options.itemsPerArea + item) % ITEMS.length]!;
         return {
           id: `check-${index}`,
           targetId: `target-${areaIndex}-${item}`,

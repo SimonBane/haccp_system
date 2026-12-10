@@ -16,7 +16,9 @@ function cacheKey(clerkUserId: string): string {
 export const userCache = {
   async get(clerkUserId: string): Promise<UserCacheBlob | null> {
     try {
-      const raw = await withRedis((client) => client.get(cacheKey(clerkUserId)));
+      const raw = await withRedis((client) =>
+        client.get(cacheKey(clerkUserId)),
+      );
 
       if (typeof raw !== "string") {
         return null;

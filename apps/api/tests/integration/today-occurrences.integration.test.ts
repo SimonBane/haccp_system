@@ -249,26 +249,53 @@ describe("Today occurrences (GET)", () => {
   it("places each check in its room: the area itself, or the area holding the item", async () => {
     const [kitchen] = await db
       .insert(targets)
-      .values({ locationId: org.locations.main.id, kind: "area", name: "Kitchen 2" })
+      .values({
+        locationId: org.locations.main.id,
+        kind: "area",
+        name: "Kitchen 2",
+      })
       .returning();
     const [walls, slicer] = await db
       .insert(targets)
       .values([
-        { locationId: org.locations.main.id, kind: "component", name: "Walls", parentId: kitchen!.id },
-        { locationId: org.locations.main.id, kind: "equipment", name: "Slicer", parentId: kitchen!.id },
+        {
+          locationId: org.locations.main.id,
+          kind: "component",
+          name: "Walls",
+          parentId: kitchen!.id,
+        },
+        {
+          locationId: org.locations.main.id,
+          kind: "equipment",
+          name: "Slicer",
+          parentId: kitchen!.id,
+        },
       ])
       .returning();
     const ids = {
-      kitchen: await insertOccurrence({ type: "cleaning", targetId: kitchen!.id, targetName: "Kitchen 2" }),
-      walls: await insertOccurrence({ type: "cleaning", targetId: walls!.id, targetName: "Walls" }),
-      slicer: await insertOccurrence({ type: "cleaning", targetId: slicer!.id, targetName: "Slicer" }),
+      kitchen: await insertOccurrence({
+        type: "cleaning",
+        targetId: kitchen!.id,
+        targetName: "Kitchen 2",
+      }),
+      walls: await insertOccurrence({
+        type: "cleaning",
+        targetId: walls!.id,
+        targetName: "Walls",
+      }),
+      slicer: await insertOccurrence({
+        type: "cleaning",
+        targetId: slicer!.id,
+        targetName: "Slicer",
+      }),
       fridge: await insertOccurrence({ type: "temperature" }),
       untargeted: await insertOccurrence({ type: "cleaning" }),
     };
 
     const response = await todayGet(org.locations.main.id, today());
     const items = flatten(todayResponseSchema.parse(await response.json()));
-    const byId = (id: string) => items.find((entry) => entry.occurrenceId === id)!;
+    const byId = (id: string) =>
+      items.find((entry) => entry.occurrenceId === id)!;
     const room = { id: kitchen!.id, name: "Kitchen 2" };
 
     expect(byId(ids.kitchen)).toMatchObject({ targetKind: "area", area: room });
@@ -277,9 +304,18 @@ describe("Today occurrences (GET)", () => {
       targetKind: "component",
       area: room,
     });
-    expect(byId(ids.slicer)).toMatchObject({ targetKind: "equipment", area: room });
-    expect(byId(ids.fridge)).toMatchObject({ targetKind: "equipment", area: null });
-    expect(byId(ids.untargeted)).toMatchObject({ targetKind: null, area: null });
+    expect(byId(ids.slicer)).toMatchObject({
+      targetKind: "equipment",
+      area: room,
+    });
+    expect(byId(ids.fridge)).toMatchObject({
+      targetKind: "equipment",
+      area: null,
+    });
+    expect(byId(ids.untargeted)).toMatchObject({
+      targetKind: null,
+      area: null,
+    });
   });
 
   it("returns an active record's answers and result, and hides a voided one's", async () => {

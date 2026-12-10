@@ -17,7 +17,10 @@ import { showsLead } from "../../lib/pdf/paginate";
 import type { CellTone } from "../../lib/pdf/table";
 import { PDF_COLORS as C } from "./pdf-theme";
 
-type Style = Exclude<NonNullable<ComponentProps<typeof View>["style"]>, readonly unknown[]>;
+type Style = Exclude<
+  NonNullable<ComponentProps<typeof View>["style"]>,
+  readonly unknown[]
+>;
 
 // Every line is a fixed-height box we broke ourselves; react-pdf must never re-wrap it.
 const TEXT_LINE_HEIGHT = 1.36;
@@ -28,11 +31,27 @@ const INNER_RADIUS = RADIUS - 0.5;
 
 const TONES: Partial<Record<CellTone, Style>> = {
   // The chip reaches into the cell padding, so its text lines up with plain values.
-  fail: { color: C.red, backgroundColor: C.redTint, borderRadius: 3, paddingHorizontal: 3, marginHorizontal: -3 },
+  fail: {
+    color: C.red,
+    backgroundColor: C.redTint,
+    borderRadius: 3,
+    paddingHorizontal: 3,
+    marginHorizontal: -3,
+  },
   struck: { color: C.muted, textDecoration: "line-through" },
   muted: { color: C.muted },
-  missed: { color: C.amber, backgroundColor: C.amberTint, borderRadius: 6, paddingHorizontal: 5 },
-  open: { color: C.muted, backgroundColor: C.greyTint, borderRadius: 6, paddingHorizontal: 5 },
+  missed: {
+    color: C.amber,
+    backgroundColor: C.amberTint,
+    borderRadius: 6,
+    paddingHorizontal: 5,
+  },
+  open: {
+    color: C.muted,
+    backgroundColor: C.greyTint,
+    borderRadius: 6,
+    paddingHorizontal: 5,
+  },
   failed: { color: C.red },
   voided: { color: C.muted },
 };
@@ -42,7 +61,12 @@ const ICONS = new Set<CellTone>(["done", "failed", "voided"]);
 function StatusIcon({ tone, size }: { tone: CellTone; size: number }) {
   const color = tone === "done" ? C.green : tone === "failed" ? C.red : C.muted;
   return (
-    <Svg viewBox="0 0 24 24" width={size} height={size} style={{ marginRight: 3 }}>
+    <Svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      style={{ marginRight: 3 }}
+    >
       {tone === "done" ? (
         <Path
           d="M20 6 9 17l-5-5"
@@ -54,7 +78,14 @@ function StatusIcon({ tone, size }: { tone: CellTone; size: number }) {
         />
       ) : (
         <>
-          <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={2.5} fill="none" />
+          <Circle
+            cx={12}
+            cy={12}
+            r={10}
+            stroke={color}
+            strokeWidth={2.5}
+            fill="none"
+          />
           <Path
             d={tone === "failed" ? "M12 8v4M12 16h.01" : "m4.9 4.9 14.2 14.2"}
             stroke={color}
@@ -112,7 +143,12 @@ function Line({
       }}
     >
       {icon ? <StatusIcon tone={icon} size={size - 0.5} /> : null}
-      <Text style={[{ flexShrink: 0, lineHeight: TEXT_LINE_HEIGHT, fontSize: size }, style ?? {}]}>
+      <Text
+        style={[
+          { flexShrink: 0, lineHeight: TEXT_LINE_HEIGHT, fontSize: size },
+          style ?? {},
+        ]}
+      >
         {text}
       </Text>
     </View>
@@ -180,7 +216,9 @@ export function Cell({
           lineH={m.lineH}
           right={right}
           style={{ fontWeight: cell.weight, color, ...tone }}
-          {...(index === 0 && cell.tone && ICONS.has(cell.tone) ? { icon: cell.tone } : {})}
+          {...(index === 0 && cell.tone && ICONS.has(cell.tone)
+            ? { icon: cell.tone }
+            : {})}
         />
       ))}
       {cell.sub ? (
@@ -241,13 +279,25 @@ export function Notes({
                 borderBottomLeftRadius: 3,
               }}
             />
-            <View style={{ paddingHorizontal: NOTE.padX, paddingVertical: NOTE.padY }}>
+            <View
+              style={{
+                paddingHorizontal: NOTE.padX,
+                paddingVertical: NOTE.padY,
+              }}
+            >
               {note.lines.map((line, lineIndex) => {
-                const label = { fontWeight: 600, color: action ? C.redDark : C.fg } as const;
+                const label = {
+                  fontWeight: 600,
+                  color: action ? C.redDark : C.fg,
+                } as const;
                 return (
                   <View
                     key={lineIndex}
-                    style={{ flexDirection: "row", height: m.noteLineH, alignItems: "center" }}
+                    style={{
+                      flexDirection: "row",
+                      height: m.noteLineH,
+                      alignItems: "center",
+                    }}
                   >
                     <Text
                       style={{
@@ -283,7 +333,9 @@ export function Notes({
   );
 }
 
-type Placed = Pick<LeadSegment, "text" | "size" | "weight" | "x" | "muted"> & { color?: string };
+type Placed = Pick<LeadSegment, "text" | "size" | "weight" | "x" | "muted"> & {
+  color?: string;
+};
 
 /** Pieces placed at the x the layout measured, so a wrapped line is drawn exactly as planned. */
 export function Segments({
@@ -324,13 +376,21 @@ export function Segments({
   );
 }
 
-function SectionHeading({ section, continued }: { section: LaidSection; continued: boolean }) {
+function SectionHeading({
+  section,
+  continued,
+}: {
+  section: LaidSection;
+  continued: boolean;
+}) {
   if (!section.heading) return null;
   const lineH = HEADING.title * 1.4;
   const lines = section.headingLines.map((line) =>
     line
       .filter((segment) => continued || segment.role !== "continued")
-      .map((segment) => (segment.role === "norm" ? { ...segment, color: C.primary } : segment)),
+      .map((segment) =>
+        segment.role === "norm" ? { ...segment, color: C.primary } : segment,
+      ),
   );
   return (
     <View
@@ -359,9 +419,21 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-type Fragment = { section: LaidSection; items: LaidSection["items"]; continued: boolean };
+type Fragment = {
+  section: LaidSection;
+  items: LaidSection["items"];
+  continued: boolean;
+};
 
-function SubRow({ item, m, last }: { item: LaidSub; m: Metrics; last: boolean }) {
+function SubRow({
+  item,
+  m,
+  last,
+}: {
+  item: LaidSub;
+  m: Metrics;
+  last: boolean;
+}) {
   return (
     <View
       style={{
@@ -370,12 +442,21 @@ function SubRow({ item, m, last }: { item: LaidSub; m: Metrics; last: boolean })
         backgroundColor: C.sub,
         paddingHorizontal: m.padX,
         ...(last
-          ? { borderBottomLeftRadius: INNER_RADIUS, borderBottomRightRadius: INNER_RADIUS }
+          ? {
+              borderBottomLeftRadius: INNER_RADIUS,
+              borderBottomRightRadius: INNER_RADIUS,
+            }
           : { borderBottomWidth: 0.5, borderBottomColor: C.border }),
       }}
     >
       {item.lines.map((line, index) => (
-        <Line key={index} text={line} size={m.size} lineH={m.lineH} style={{ fontWeight: 700, color: C.subFg }} />
+        <Line
+          key={index}
+          text={line}
+          size={m.size}
+          lineH={m.lineH}
+          style={{ fontWeight: 700, color: C.subFg }}
+        />
       ))}
     </View>
   );
@@ -405,12 +486,18 @@ export function TableFragment({
           borderBottomColor: C.border,
           ...(section.heading
             ? {}
-            : { borderTopLeftRadius: INNER_RADIUS, borderTopRightRadius: INNER_RADIUS }),
+            : {
+                borderTopLeftRadius: INNER_RADIUS,
+                borderTopRightRadius: INNER_RADIUS,
+              }),
         }}
       >
         <View style={{ flexDirection: "row", paddingTop: 5 }}>
           {headLines.map((lines, c) => (
-            <View key={c} style={{ width: widths[c], paddingHorizontal: m.padX }}>
+            <View
+              key={c}
+              style={{ width: widths[c], paddingHorizontal: m.padX }}
+            >
               {lines.map((line, index) => (
                 <Line
                   key={index}
@@ -425,9 +512,19 @@ export function TableFragment({
           ))}
         </View>
         {section.normLines ? (
-          <View style={{ flexDirection: "row", position: "absolute", bottom: 4, left: 0 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              position: "absolute",
+              bottom: 4,
+              left: 0,
+            }}
+          >
             {section.normLines.map((lines, c) => (
-              <View key={c} style={{ width: widths[c], paddingHorizontal: m.padX }}>
+              <View
+                key={c}
+                style={{ width: widths[c], paddingHorizontal: m.padX }}
+              >
                 {lines.map((line, index) => (
                   <NormLine
                     key={index}
@@ -446,7 +543,8 @@ export function TableFragment({
 
       {items.map((item, index) => {
         const last = index === items.length - 1;
-        if (item.kind === "sub") return <SubRow key={index} item={item} m={m} last={last} />;
+        if (item.kind === "sub")
+          return <SubRow key={index} item={item} m={m} last={last} />;
         if (item.kind !== "row") return null;
         const row: LaidRow = item;
         const showLead = showsLead(items, index);
@@ -457,11 +555,16 @@ export function TableFragment({
             style={{
               height: row.h,
               ...(last
-                ? { borderBottomLeftRadius: INNER_RADIUS, borderBottomRightRadius: INNER_RADIUS }
+                ? {
+                    borderBottomLeftRadius: INNER_RADIUS,
+                    borderBottomRightRadius: INNER_RADIUS,
+                  }
                 : {
                     borderBottomWidth: 0.5,
                     borderBottomColor:
-                      next?.kind === "row" && next.repeat ? C.borderSoft : C.border,
+                      next?.kind === "row" && next.repeat
+                        ? C.borderSoft
+                        : C.border,
                   }),
             }}
           >
@@ -516,10 +619,14 @@ export function CardFragment({
       <SectionHeading section={section} continued={fragment.continued} />
       {items.map((item, index) => {
         const last = index === items.length - 1;
-        if (item.kind === "sub") return <SubRow key={index} item={item} m={m} last={last} />;
+        if (item.kind === "sub")
+          return <SubRow key={index} item={item} m={m} last={last} />;
         if (item.kind === "row") {
           return (
-            <View key={index} style={{ height: item.h, paddingHorizontal: pad }}>
+            <View
+              key={index}
+              style={{ height: item.h, paddingHorizontal: pad }}
+            >
               <Notes notes={item.notes} m={m} left={0} right={0} />
             </View>
           );
@@ -532,14 +639,20 @@ export function CardFragment({
             style={{
               height: card.h,
               paddingHorizontal: pad,
-              ...(last ? {} : { borderBottomWidth: 0.75, borderBottomColor: C.rule }),
+              ...(last
+                ? {}
+                : { borderBottomWidth: 0.75, borderBottomColor: C.rule }),
             }}
           >
             {card.cellsH > 0 ? (
               <View style={{ height: card.cellsH, paddingTop: 7 }}>
                 {card.lead.length > 0 ? (
                   <View style={{ marginBottom: 4 }}>
-                    <Segments lines={card.lead} lineH={leadLineH} color={C.fg} />
+                    <Segments
+                      lines={card.lead}
+                      lineH={leadLineH}
+                      color={C.fg}
+                    />
                   </View>
                 ) : (
                   <View style={{ height: 4 }} />
@@ -547,7 +660,13 @@ export function CardFragment({
                 {card.grid.map((row, r) => (
                   <View key={r} style={{ flexDirection: "row", height: row.h }}>
                     {row.pairs.map((pair, p) => (
-                      <View key={p} style={{ width: pairW, marginRight: p < row.pairs.length - 1 ? gap : 0 }}>
+                      <View
+                        key={p}
+                        style={{
+                          width: pairW,
+                          marginRight: p < row.pairs.length - 1 ? gap : 0,
+                        }}
+                      >
                         {pair.label.map((line, l) => (
                           <Line
                             key={l}
@@ -557,7 +676,12 @@ export function CardFragment({
                             style={{ fontWeight: 600, color: C.muted }}
                           />
                         ))}
-                        <Cell cell={pair.value} m={m} right={false} color={C.fg} />
+                        <Cell
+                          cell={pair.value}
+                          m={m}
+                          right={false}
+                          color={C.fg}
+                        />
                       </View>
                     ))}
                   </View>

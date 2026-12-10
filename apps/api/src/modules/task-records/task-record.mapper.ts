@@ -20,7 +20,9 @@ export function toTaskRecordResponse(
   return {
     id: record.id,
     kind:
-      record.occurrenceId === null ? RECORD_KIND.ON_DEMAND : RECORD_KIND.SCHEDULED,
+      record.occurrenceId === null
+        ? RECORD_KIND.ON_DEMAND
+        : RECORD_KIND.SCHEDULED,
     occurrenceId: record.occurrenceId,
     taskTemplateId: record.taskTemplateId,
     formVersionId: record.formVersionId,

@@ -36,7 +36,10 @@ describe("groupByRoom", () => {
   const everything = [...all, walls, floor, coldWalls];
 
   function describeGroups(groups: ReturnType<typeof groupByRoom>) {
-    return groups.map((group) => [group.label, group.items.map((item) => item.id)]);
+    return groups.map((group) => [
+      group.label,
+      group.items.map((item) => item.id),
+    ]);
   }
 
   it("lists each room itself, then its components, then its equipment, with items in no room last", () => {
@@ -55,7 +58,11 @@ describe("groupByRoom", () => {
   });
 
   it("keeps same-named components under each of their rooms", () => {
-    expect(describeGroups(groupByRoom([walls, coldWalls], everything, "Not in a room"))).toEqual([
+    expect(
+      describeGroups(
+        groupByRoom([walls, coldWalls], everything, "Not in a room"),
+      ),
+    ).toEqual([
       ["Cold room", ["c-walls"]],
       ["Kitchen", ["k-walls"]],
     ]);

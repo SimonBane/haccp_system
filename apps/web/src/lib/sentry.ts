@@ -11,8 +11,7 @@ export function getTracePropagationTargets(): Array<string | RegExp> {
   try {
     const { host } = new URL(apiUrl);
     targets.push(host);
-  } catch {
-  }
+  } catch {}
 
   return targets;
 }

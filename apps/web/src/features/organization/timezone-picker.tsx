@@ -24,7 +24,11 @@ type TimezonePickerProps = {
   onValueChange: (value: string) => void;
 };
 
-export function TimezonePicker({ id, value, onValueChange }: TimezonePickerProps) {
+export function TimezonePicker({
+  id,
+  value,
+  onValueChange,
+}: TimezonePickerProps) {
   const locale = useLocale();
   const t = useTranslations("SettingsPage");
   const options = useMemo(() => getTimezoneOptions(locale), [locale]);
@@ -52,7 +56,11 @@ export function TimezonePicker({ id, value, onValueChange }: TimezonePickerProps
           return;
         }
 
-        if (nextValue && typeof nextValue === "object" && "value" in nextValue) {
+        if (
+          nextValue &&
+          typeof nextValue === "object" &&
+          "value" in nextValue
+        ) {
           onValueChange(
             resolveTimezoneSelection(value, nextValue as TimezoneOption),
           );
@@ -86,11 +94,7 @@ export function TimezonePicker({ id, value, onValueChange }: TimezonePickerProps
         return item.values.includes(selectedIana);
       }}
     >
-      <ComboboxInput
-        id={id}
-        placeholder={t("timezonePlaceholder")}
-        showClear
-      />
+      <ComboboxInput id={id} placeholder={t("timezonePlaceholder")} showClear />
       <ComboboxContent>
         <ComboboxEmpty>{t("timezoneEmpty")}</ComboboxEmpty>
         <ComboboxList>

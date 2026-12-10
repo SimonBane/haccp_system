@@ -124,10 +124,7 @@ export const taskRecordRepository = {
     recordId: string,
     values: Pick<
       NewTaskRecord,
-      | "values"
-      | "result"
-      | "recordedAt"
-      | "recordedByUserId"
+      "values" | "result" | "recordedAt" | "recordedByUserId"
     >,
   ): Promise<TaskRecord | null> {
     const [updated] = await db
@@ -174,14 +171,12 @@ export const taskRecordRepository = {
       .returning({ id: taskRecordDeviations.id });
 
     if (created && deviation.answers.length > 0) {
-      await db
-        .insert(taskRecordDeviationAnswers)
-        .values(
-          deviation.answers.map((answer) => ({
-            ...answer,
-            deviationId: created.id,
-          })),
-        );
+      await db.insert(taskRecordDeviationAnswers).values(
+        deviation.answers.map((answer) => ({
+          ...answer,
+          deviationId: created.id,
+        })),
+      );
     }
   },
 

@@ -17,8 +17,10 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-interface DataTableColumnHeaderProps<TData, TValue>
-  extends React.HTMLAttributes<HTMLDivElement> {
+interface DataTableColumnHeaderProps<
+  TData,
+  TValue,
+> extends React.HTMLAttributes<HTMLDivElement> {
   column: Column<TData, TValue>;
   title: string;
 }
@@ -86,7 +88,9 @@ export function DataTableColumnHeader<TData, TValue>({
         variant="ghost"
         size="sm"
         className="-ml-3 h-8 cursor-pointer data-[state=open]:bg-accent"
-        onClick={() => column.toggleSorting(column.getIsSorted() === SORT_ORDER.ASC)}
+        onClick={() =>
+          column.toggleSorting(column.getIsSorted() === SORT_ORDER.ASC)
+        }
       >
         <span>{title}</span>
         <SortIcon

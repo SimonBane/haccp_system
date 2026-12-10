@@ -15,7 +15,10 @@ import {
   primaryMeasurement,
   summarizeAnswers,
 } from "@/features/forms/lib/answer-summary";
-import { actorName, formatRecordTimeOfDay } from "@/features/records/lib/format";
+import {
+  actorName,
+  formatRecordTimeOfDay,
+} from "@/features/records/lib/format";
 import { shortAnswer } from "@/features/records/lib/record-view";
 import { recordHeading } from "@/features/records/lib/records-outcome";
 
@@ -55,7 +58,11 @@ export function useRecordFormat(input: {
 
     const lines = (item: RecordItem) =>
       item.record
-        ? describeAnswers(definitionOf(item), item.record.values, format.answers)
+        ? describeAnswers(
+            definitionOf(item),
+            item.record.values,
+            format.answers,
+          )
         : [];
 
     return {

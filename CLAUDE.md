@@ -24,25 +24,25 @@ code, not after the failure.
 
 ## Commands
 
-| Task | Command |
-|---|---|
-| Dev (web + api + shared watch) | `pnpm dev` |
-| Build / lint / typecheck all | `pnpm build` \| `pnpm lint` \| `pnpm typecheck` |
-| Tests (no root script — use turbo) | `pnpm turbo test` |
-| One package's tests | `pnpm --filter @haccp/api test` |
-| One test file | `pnpm --filter @haccp/api exec vitest run src/modules/today/today.mapper.test.ts` |
-| Local Postgres 16 + Redis 7 | `pnpm docker:up` (creds `haccp/haccp/haccp`) |
-| Migrations | `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:studio` |
-| Bulgarian demo data | `pnpm --filter @haccp/api db:seed --org <org_…> [--days 60] [--reset]` |
-| After a DB reset | `pnpm --filter @haccp/api db:restore[:supabase] [--seed]` — every Clerk org + member back via JIT provisioning, then seeded |
-| Format | `pnpm format` (Prettier defaults, no config file) |
-| Scope any turbo task | `pnpm turbo build --filter=@haccp/web...` |
+| Task                               | Command                                                                                                                     |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Dev (web + api + shared watch)     | `pnpm dev`                                                                                                                  |
+| Build / lint / typecheck all       | `pnpm build` \| `pnpm lint` \| `pnpm typecheck`                                                                             |
+| Tests (no root script — use turbo) | `pnpm turbo test`                                                                                                           |
+| One package's tests                | `pnpm --filter @haccp/api test`                                                                                             |
+| One test file                      | `pnpm --filter @haccp/api exec vitest run src/modules/today/today.mapper.test.ts`                                           |
+| Local Postgres 16 + Redis 7        | `pnpm docker:up` (creds `haccp/haccp/haccp`)                                                                                |
+| Migrations                         | `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:studio`                                                                     |
+| Bulgarian demo data                | `pnpm --filter @haccp/api db:seed --org <org_…> [--days 60] [--reset]`                                                      |
+| After a DB reset                   | `pnpm --filter @haccp/api db:restore[:supabase] [--seed]` — every Clerk org + member back via JIT provisioning, then seeded |
+| Format / check (CI)                | `pnpm format` \| `pnpm format:check` (Prettier defaults; skips `.prettierignore`)                                           |
+| Scope any turbo task               | `pnpm turbo build --filter=@haccp/web...`                                                                                   |
 
-CI (`.github/workflows/ci.yml`) runs on PRs to `main` as separate checks: lint, typecheck,
-dependency audit (`pnpm audit --prod --audit-level=high`), build api, build web, unit tests
-(+ `test:discovery`), integration tests, a focused browser smoke for relevant changes, and
-`validate-migrations`. The full browser regression runs after relevant
-merges to `main`, nightly, and on demand. `migrate.yml` applies migrations on push to `main`.
+CI (`.github/workflows/ci.yml`) runs on PRs to `main` as separate checks: lint (+ format check),
+typecheck, dependency audit (`pnpm audit --prod --audit-level=high`), build api, build web, unit
+tests (+ `test:discovery`), integration tests, a focused browser smoke for relevant changes, and
+`validate-migrations`. The full browser regression runs after relevant merges to `main`,
+nightly, and on demand. `migrate.yml` applies migrations on push to `main`.
 **`@haccp/shared` is consumed from `dist/`** — turbo's `^build` handles this for
 `build`/`lint`/`typecheck`/`test`, but if you edit shared and then run `tsc` or `vitest` directly
 in an app, rebuild first:
@@ -53,6 +53,7 @@ in an app, rebuild first:
 Env files are git-ignored and **required**. The API's `dev`/`start`/`db:*` scripts pass
 `--env-file=.env --env-file=.env.local`, so **both files must exist in `apps/api/`** or the
 process won't start.
+
 - `apps/api/.env` + `.env.local` — `DATABASE_URL`, `DIRECT_DATABASE_URL`, `REDIS_URL`,
   `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` (validated at import in `apps/api/src/env.ts`;
   non-empty placeholders are enough to boot, migrate and hit `/health`).
@@ -111,6 +112,7 @@ No barrel `index.ts` — import direct paths via the `@/` alias. Types and schem
 that compose features), `components/ui/` is shadcn primitives with no business logic,
 `components/layout/` is the app shell, `components/auth/` is auth UI, and `hooks/` holds shared
 UI hooks (`use-mobile`, `use-now`).
+
 - **Data flow**: Server Component pages fetch through `src/lib/api/server.ts` (Clerk token +
   `cache: "no-store"`; `getTenantContext` is React-`cache`d per render) and pass results as
   `initialData` into `use*Query` hooks. Client reads/writes use `useAuthenticatedFetch` from
@@ -152,6 +154,7 @@ Schema: `apps/api/src/core/db/schema/*.ts`, re-exported from `index.ts`. Drizzle
 snapshot-drift incident that made this a hard rule): edit the schema, run
 `pnpm --filter @haccp/api db:generate --name <action>_<subject>`, then `db:migrate`, then commit
 the schema change, the `.sql`, and `meta/` together.
+
 - Name migrations `NNNN_<action>_<subject>.sql`; never keep drizzle-kit's random names. If one
   slipped through, rename both the `.sql` and its `tag` in `meta/_journal.json`.
 - CI fails the PR if `db:check` generates anything (drift) — commit the snapshot. Never run

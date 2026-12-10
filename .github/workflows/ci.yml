@@ -25,6 +25,9 @@ jobs:
       - name: Lint
         run: pnpm turbo lint
 
+      - name: Format check
+        run: pnpm format:check
+
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest

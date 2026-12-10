@@ -164,21 +164,25 @@ describe("targets", () => {
 });
 
 describe("scheduled times", () => {
-  const every30 = Array.from({ length: 48 }, (_, i) =>
-    `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`,
+  const every30 = Array.from(
+    { length: 48 },
+    (_, i) =>
+      `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`,
   );
 
   it("accepts a check every 30 minutes around the clock", () => {
     expect(TASK_TEMPLATE_MAX_SCHEDULED_TIMES).toBe(48);
     expect(
-      createTaskTemplateSchema.safeParse(baseInput({ scheduledTimes: every30 })).success,
+      createTaskTemplateSchema.safeParse(baseInput({ scheduledTimes: every30 }))
+        .success,
     ).toBe(true);
   });
 
   it("rejects more than the maximum", () => {
     const tooMany = [...every30, "23:59"];
     expect(
-      createTaskTemplateSchema.safeParse(baseInput({ scheduledTimes: tooMany })).success,
+      createTaskTemplateSchema.safeParse(baseInput({ scheduledTimes: tooMany }))
+        .success,
     ).toBe(false);
   });
 });

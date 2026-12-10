@@ -68,7 +68,11 @@ function judge(
   const parsed = buildAnswerSchema(definition).safeParse(input.values);
   if (!parsed.success) return UNJUDGED;
 
-  const evaluated = evaluateAnswers(definition, task.resolvedLimits, parsed.data);
+  const evaluated = evaluateAnswers(
+    definition,
+    task.resolvedLimits,
+    parsed.data,
+  );
   if (evaluated.result !== RECORD_RESULT.FAIL) {
     return { ...UNJUDGED, result: evaluated.result, values: evaluated.values };
   }

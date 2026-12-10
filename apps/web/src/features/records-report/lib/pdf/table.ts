@@ -10,7 +10,12 @@ export type CellTone =
   | "voided";
 
 /** `sub` is a small muted second line, such as the late suffix. */
-export type PdfCell = { text: string; tone?: CellTone; bold?: boolean; sub?: string } | null;
+export type PdfCell = {
+  text: string;
+  tone?: CellTone;
+  bold?: boolean;
+  sub?: string;
+} | null;
 
 export type PdfColumn = {
   key: string;
@@ -43,7 +48,11 @@ export type PdfRow = {
 /** An area's name above the items checked in it. */
 export type PdfSub = { kind: "sub"; text: string };
 
-export type PdfHeading = { title: string; norm?: string | null; aside?: string };
+export type PdfHeading = {
+  title: string;
+  norm?: string | null;
+  aside?: string;
+};
 
 export type PdfSection = {
   heading: PdfHeading | null;

@@ -157,10 +157,7 @@ export function RecordsDateRangeControl({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={cn(
-          "gap-0 p-0",
-          isMobile ? "w-(--anchor-width)" : "w-auto",
-        )}
+        className={cn("gap-0 p-0", isMobile ? "w-(--anchor-width)" : "w-auto")}
       >
         <div className="flex flex-col">
           <div className="flex gap-1 border-b p-2">
@@ -191,7 +188,9 @@ export function RecordsDateRangeControl({
                   "w-full [&_td]:aspect-auto [&_td]:h-9 [&_td_button]:aspect-auto [&_td_button]:h-9",
               )}
               classNames={
-                isMobile ? { root: "w-full", week: "mt-1 flex w-full" } : undefined
+                isMobile
+                  ? { root: "w-full", week: "mt-1 flex w-full" }
+                  : undefined
               }
               selected={selected}
               onSelect={handleSelect}

@@ -46,7 +46,9 @@ export function nextFreeParameter(
   drafts: readonly RangeDraft[],
 ): MeasurementParameter | null {
   const used = new Set(drafts.map((draft) => draft.parameter));
-  return ITEM_RANGE_PARAMETERS.find((parameter) => !used.has(parameter)) ?? null;
+  return (
+    ITEM_RANGE_PARAMETERS.find((parameter) => !used.has(parameter)) ?? null
+  );
 }
 
 function parseBound(raw: string): number | null | "invalid" {
@@ -76,7 +78,10 @@ export function limitsFromRanges(drafts: readonly RangeDraft[]): {
     if (min === null && max === null) return;
 
     const range: MeasurementLimits = { min, max };
-    const [issue] = checkMeasurementLimits(range, parameterUnit(draft.parameter));
+    const [issue] = checkMeasurementLimits(
+      range,
+      parameterUnit(draft.parameter),
+    );
     if (issue) {
       issues[index] = issue;
       return;

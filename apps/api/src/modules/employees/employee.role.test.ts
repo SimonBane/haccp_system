@@ -62,7 +62,9 @@ describe("changeActiveEmployeeRole", () => {
 
     const result = await changeActiveEmployeeRole(db, params);
 
-    expect(clerkClient.organizations.updateOrganizationMembership).toHaveBeenCalledWith({
+    expect(
+      clerkClient.organizations.updateOrganizationMembership,
+    ).toHaveBeenCalledWith({
       organizationId: CLERK_ORG_ID,
       userId: CLERK_USER_ID,
       role: ORG_ROLE.ADMIN,
@@ -73,7 +75,10 @@ describe("changeActiveEmployeeRole", () => {
       MEMBERSHIP_ID,
       { role: ORG_ROLE.ADMIN },
     );
-    expect(membershipCache.invalidate).toHaveBeenCalledWith(CLERK_ORG_ID, CLERK_USER_ID);
+    expect(membershipCache.invalidate).toHaveBeenCalledWith(
+      CLERK_ORG_ID,
+      CLERK_USER_ID,
+    );
     expect(result.role).toBe(ORG_ROLE.ADMIN);
   });
 
@@ -100,7 +105,10 @@ describe("changeActiveEmployeeRole", () => {
 
   it("leaves Postgres and the cache untouched when Clerk rejects the update", async () => {
     clerkClient.organizations.updateOrganizationMembership.mockRejectedValue(
-      new ClerkAPIResponseError("Clerk is unavailable", { status: 500, data: [] }),
+      new ClerkAPIResponseError("Clerk is unavailable", {
+        status: 500,
+        data: [],
+      }),
     );
 
     await expect(changeActiveEmployeeRole(db, params)).rejects.toBeInstanceOf(

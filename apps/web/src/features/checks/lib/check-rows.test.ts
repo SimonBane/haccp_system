@@ -4,7 +4,12 @@ import { checkMode, toCheckRows } from "./check-rows";
 import { checkPath, parseCheckTab, scheduleEditPath } from "./paths";
 
 function form(id: string, overrides: Partial<FormListItem> = {}): FormListItem {
-  return { id, onDemand: false, templateCount: 0, ...overrides } as FormListItem;
+  return {
+    id,
+    onDemand: false,
+    templateCount: 0,
+    ...overrides,
+  } as FormListItem;
 }
 
 function schedule(id: string, formId: string): TaskTemplateResponse {
@@ -26,7 +31,13 @@ describe("toCheckRows", () => {
       [schedule("s1", "fridge"), schedule("s2", "fridge")],
     );
 
-    expect(rows.map((row) => [row.form.id, row.schedules.map((s) => s.id), row.mode])).toEqual([
+    expect(
+      rows.map((row) => [
+        row.form.id,
+        row.schedules.map((s) => s.id),
+        row.mode,
+      ]),
+    ).toEqual([
       ["fridge", ["s1", "s2"], "scheduled"],
       ["cleaning", [], "unscheduled"],
     ]);
@@ -53,7 +64,9 @@ describe("check paths", () => {
   it("keeps the build tab out of the URL and reads unknown tabs as build", () => {
     expect(checkPath("f1")).toBe("/dashboard/checks/f1");
     expect(checkPath("f1", "build")).toBe("/dashboard/checks/f1");
-    expect(checkPath("f1", "schedule")).toBe("/dashboard/checks/f1?tab=schedule");
+    expect(checkPath("f1", "schedule")).toBe(
+      "/dashboard/checks/f1?tab=schedule",
+    );
     expect(parseCheckTab("schedule")).toBe("schedule");
     expect(parseCheckTab(["schedule"])).toBe("build");
     expect(parseCheckTab(undefined)).toBe("build");

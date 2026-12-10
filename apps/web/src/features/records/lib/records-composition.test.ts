@@ -63,7 +63,11 @@ describe("list query", () => {
   it("serializes filters canonically, so equal selections share one cache entry", () => {
     const a = recordsListBaseQuery({
       range: RANGE,
-      filters: { target: [TARGET_A], form: [FORM_B, FORM_A, FORM_A], state: [] },
+      filters: {
+        target: [TARGET_A],
+        form: [FORM_B, FORM_A, FORM_A],
+        state: [],
+      },
     });
     const b = recordsListBaseQuery({
       range: RANGE,
@@ -147,8 +151,17 @@ describe("initial-page seeding", () => {
 
   it("refuses another range, a filter or another location", () => {
     for (const input of [
-      { locationId: LOCATION_A, baseQuery: recordsListBaseQuery({ range: OTHER_RANGE, filters: {} }) },
-      { locationId: LOCATION_A, baseQuery: recordsListBaseQuery({ range: RANGE, filters: { form: [FORM_A] } }) },
+      {
+        locationId: LOCATION_A,
+        baseQuery: recordsListBaseQuery({ range: OTHER_RANGE, filters: {} }),
+      },
+      {
+        locationId: LOCATION_A,
+        baseQuery: recordsListBaseQuery({
+          range: RANGE,
+          filters: { form: [FORM_A] },
+        }),
+      },
       { locationId: LOCATION_B, baseQuery: initialBaseQuery },
     ]) {
       expect(
@@ -253,7 +266,9 @@ describe("report URL", () => {
       ],
     });
     const params = new URLSearchParams(url.split("?")[1]!);
-    expect(params.get("exclude")).toBe(`${FORM_A}:${TARGET_A},${FORM_B}:${TARGET_A}`);
+    expect(params.get("exclude")).toBe(
+      `${FORM_A}:${TARGET_A},${FORM_B}:${TARGET_A}`,
+    );
     expect(
       recordsReportSearchParamsSchema.parse(Object.fromEntries(params)).exclude,
     ).toEqual([

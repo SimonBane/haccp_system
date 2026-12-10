@@ -253,7 +253,10 @@ export const taskRecordService = {
 
     assertNotInFuture(input, now, scope.timeZone);
 
-    const resolvedLimits = resolveLimits(latestVersion.definition, item?.limits);
+    const resolvedLimits = resolveLimits(
+      latestVersion.definition,
+      item?.limits,
+    );
     const judged = judgeAnswers(
       { definition: latestVersion.definition, resolvedLimits },
       input,

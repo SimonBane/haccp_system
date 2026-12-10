@@ -60,7 +60,9 @@ export function RecordsMobileList({
                 {format.relativeDay(day.date)}
               </h2>
               <span className="text-xs text-muted-foreground">
-                {parts.length > 0 ? parts.join(" · ") : t("day.allWithinLimits")}
+                {parts.length > 0
+                  ? parts.join(" · ")
+                  : t("day.allWithinLimits")}
               </span>
             </div>
             <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">

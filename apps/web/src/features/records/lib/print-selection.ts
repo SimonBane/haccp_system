@@ -94,7 +94,10 @@ export function journalScope(
   const included = hasItems
     ? selected.length > 0
     : selection.on.includes(journal.formId);
-  const itemRows = journal.targets.reduce((sum, target) => sum + target.total, 0);
+  const itemRows = journal.targets.reduce(
+    (sum, target) => sum + target.total,
+    0,
+  );
   const entries = included
     ? journal.total -
       itemRows +
