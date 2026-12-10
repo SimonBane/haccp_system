@@ -77,11 +77,8 @@ setup("seed locations, forms, equipment and templates", async ({ page }) => {
   }
 
   const annexName = `${E2E_PREFIX} Annex`;
-  let annex = tenant.locations.find((location) => location.name === annexName);
-  if (!annex) {
-    annex = await json<Location>(api, "post", "/locations", {
-      name: annexName,
-    });
+  if (!tenant.locations.some((location) => location.name === annexName)) {
+    await json<Location>(api, "post", "/locations", { name: annexName });
   }
 
   const main =

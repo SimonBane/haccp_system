@@ -6,7 +6,7 @@ HACCP (Hazard Analysis and Critical Control Points) management platform for food
 
 ## Stack & layout
 
-Turborepo + pnpm workspaces, Node 24+, pnpm 10, TypeScript strict everywhere, Zod v4.
+Turborepo + pnpm workspaces, Node 26, pnpm 10, TypeScript strict everywhere, Zod v4.
 
 ```
 apps/web        Next.js 16 (App Router, React 19) + Tailwind v4 + shadcn — port 3000

@@ -6,7 +6,7 @@ templates; staff fill those forms in from a daily "Today" checklist.
 
 ## Stack
 
-- **Monorepo:** Turborepo + pnpm workspaces, Node 24+, pnpm 10, TypeScript strict, Zod v4
+- **Monorepo:** Turborepo + pnpm workspaces, Node 26, pnpm 10, TypeScript strict, Zod v4
 - **Web:** Next.js 16 (App Router, React 19) + Tailwind v4 + shadcn — `apps/web`, port 3000
 - **API:** Hono + `@hono/zod-openapi` REST API, Drizzle/Postgres, Redis — `apps/api`, port 3001
 - **Shared:** `@haccp/shared` — Zod schemas + inferred types used by both apps
@@ -15,7 +15,7 @@ Deployed on Vercel (web and API as separate projects).
 
 ## Prerequisites
 
-- Node.js 24+
+- Node.js 26
 - pnpm 10+
 - Docker (for local Postgres + Redis)
 
