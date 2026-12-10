@@ -3,7 +3,21 @@ import { isSentryEnabled } from "@/lib/sentry";
 
 export const sentryInitOptions: Sentry.NodeOptions = {
   environment: "production",
-  enableLogs: true,
+  // Left unset, v11 sends bodies, cookies and user info; this is v10's restrictive default.
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: {
+      request: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+      response: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+    },
+    httpBodies: [],
+    urlQueryParams: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+    genAI: { inputs: false, outputs: false },
+    databaseQueryData: false,
+    queues: false,
+    graphQL: { document: false, variables: false },
+  },
   tracesSampleRate: 0.1,
   tracesSampler: ({ name, inheritOrSampleWith }) => {
     if (name.includes("/health")) {
