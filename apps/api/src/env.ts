@@ -161,7 +161,7 @@ function parseEnv() {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      throw new Error(formatEnvError(error));
+      throw new Error(formatEnvError(error), { cause: error });
     }
     throw error;
   }

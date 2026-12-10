@@ -33,6 +33,6 @@ API health check: `curl http://localhost:3001/health` → `{"status":"ok","datab
 
 - **Clerk auth requires real keys for any user-facing flow.** Both apps use Clerk (`apps/web/src/app/[locale]/layout.tsx` `ClerkProvider`, `apps/web/src/proxy.ts` `clerkMiddleware`, API `verifyToken` in `apps/api/src/core/middleware/auth.ts`). Placeholder publishable keys let the servers boot, migrations run, and the API `/health` + Swagger work, but the web sign-in page will show a Clerk "Invalid host" error and no authenticated endpoint (everything except `/health` and the docs is behind `requireAuth`) can be exercised. To test real sign-in / org / locations / tasks flows, set genuine Clerk dev keys (`clerk env pull` from a real Clerk instance) in the env files above.
 
-- **Node.js 24+** is required (matches CI). Use `@types/node@^24` in app packages.
+- **Node.js 26** is required (matches CI). Use `@types/node@^26` in app packages.
 
 - **Sentry is disabled locally** (only enabled when `VERCEL_ENV === "production"`); no DSN needed for dev.
