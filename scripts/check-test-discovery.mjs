@@ -5,7 +5,7 @@
  *
  * Two regressions this exists to catch:
  *
- * 1. Vitest 4's default `exclude` is only node_modules and .git. Before the
+ * 1. Vitest's default `exclude` is only node_modules and .git. Before the
  *    configs in packages/vitest-config, a run that happened after a build also
  *    collected the compiled copies emitted into dist — every suite ran twice, the
  *    second time against stale JavaScript.

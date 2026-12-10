@@ -170,7 +170,7 @@ needs no test, say why in the PR.
 Vitest, colocated `*.test.ts`; `apps/api/vitest.config.ts` injects placeholder env vars since
 `src/env.ts` validates at import, and **no unit test opens a real DB, Redis or Clerk connection**.
 Every `vitest.config` builds on `defineUnitConfig` from `@haccp/vitest-config/unit`, anchoring
-discovery to `src/**/*.test.ts`: Vitest 4's default `exclude` is only `node_modules` and `.git`,
+discovery to `src/**/*.test.ts`: Vitest's default `exclude` is only `node_modules` and `.git`,
 so a bare config also collects the compiled copies in `dist`. `pnpm test:discovery` compares what
 Vitest collects against what git tracks (run it after a build). `build` uses
 `tsconfig.build.json` so tests never ship in `dist`, while `typecheck` still covers them — add new
