@@ -3,12 +3,12 @@ import type { RouteConfig, RouteHandler } from "@hono/zod-openapi";
 import type { z } from "zod";
 import type { AppEnv } from "../../types.js";
 
-/** Zod v4 handler cast — workspace schemas fail the RouteHandler check otherwise. */
+/** Unchecked handler cast: zod-openapi can't match workspace or generic schemas to its handler type. */
 export function defineRouteHandler<R extends RouteConfig>(
   _route: R,
   handler: (c: Parameters<RouteHandler<R, AppEnv>>[0]) => unknown,
-): RouteHandler<R, AppEnv> {
-  return handler as unknown as RouteHandler<R, AppEnv>;
+): never {
+  return handler as never;
 }
 
 export const bearerSecurity = [{ Bearer: [] }];
