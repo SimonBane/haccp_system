@@ -10,7 +10,7 @@ const CARD_CLASS =
 /** Sizes match the title + description block beside each badge, so the badge reads as a square of the same height. */
 const BADGE_SIZE = { section: "size-[46px]", mobile: "size-[38px]" } as const;
 
-export function StepBadge({
+function StepBadge({
   step,
   done,
   doneLabel,

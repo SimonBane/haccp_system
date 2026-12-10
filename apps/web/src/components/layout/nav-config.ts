@@ -7,7 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavSubItem = {
+type NavSubItem = {
   title: string;
   url: string;
   isActive: boolean;

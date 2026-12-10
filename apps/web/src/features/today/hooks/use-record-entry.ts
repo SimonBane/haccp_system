@@ -171,5 +171,3 @@ export function useRecordEntry({
     correctiveError: showErrors ? correctiveError : null,
   };
 }
-
-export type RecordEntry = ReturnType<typeof useRecordEntry>;

@@ -11,7 +11,7 @@ import { logger } from "../../lib/logger.js";
 
 const CLERK_TIMEOUT_MS = 5000;
 
-export function clerkErrorStatus(error: unknown): number | null {
+function clerkErrorStatus(error: unknown): number | null {
   return isClerkAPIResponseError(error) ? error.status : null;
 }
 

@@ -11,8 +11,7 @@ import {
 import type { ClerkProfileData } from "../users/user.mapper.js";
 import { userService } from "../users/user.service.js";
 
-export type ProvisionAction =
-  "jit_membership_created" | "jit_membership_activated";
+type ProvisionAction = "jit_membership_created" | "jit_membership_activated";
 
 export type ProvisionedMembership = MembershipContextRow & {
   action: ProvisionAction;

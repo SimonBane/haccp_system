@@ -15,7 +15,7 @@ export const TITLE = {
 };
 export const RUNNING = { size: 8, after: 8.8 };
 
-export type RunningSegment = {
+type RunningSegment = {
   text: string;
   size: number;
   weight: PdfFontWeight;

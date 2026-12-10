@@ -11,7 +11,7 @@ type ClerkGlobal = {
 };
 
 /** The session's real Clerk token, so seeding goes through the same auth as the app. */
-export async function sessionToken(page: Page): Promise<string> {
+async function sessionToken(page: Page): Promise<string> {
   // Clerk hydrates after the page load event, so reading straight after goto() is a race.
   await page.waitForFunction(() => {
     const { Clerk } = globalThis as unknown as ClerkGlobal;

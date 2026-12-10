@@ -73,7 +73,7 @@ import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 const ID = "task-builder";
 
 /** The check as drafted: a schedule is planned against it before it is saved. */
-export type ScheduleCheck = {
+type ScheduleCheck = {
   name: string;
   category: FormCategory | "";
   appliesTo: FormAppliesTo | null;

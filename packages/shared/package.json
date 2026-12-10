@@ -14,7 +14,8 @@
     "dev": "tsc -p tsconfig.build.json --watch",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -24,6 +25,7 @@
     "@haccp/typescript-config": "workspace:*",
     "@haccp/vitest-config": "workspace:*",
     "@types/node": "^26",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.2",

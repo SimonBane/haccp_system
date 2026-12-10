@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "apps/api": {
+      "entry": ["src/app.ts"],
+      "ignoreDependencies": ["pino-pretty"],
+      "ignoreIssues": {
+        "src/app.ts": ["duplicates"]
+      }
+    },
+    "packages/shared": {
+      "ignoreIssues": {
+        "src/schemas/task-template.ts": ["duplicates"]
+      }
+    },
+    "apps/web": {
+      "ignore": ["public/sw.js"],
+      "ignoreDependencies": ["@fontsource/.+", "server-only"],
+      "ignoreIssues": {
+        "src/components/ui/**": ["exports", "types"]
+      }
+    },
+    "e2e": {
+      "entry": ["tests/setup/*.setup.ts"],
+      "ignoreDependencies": ["@haccp/api", "@haccp/web"]
+    }
+  }
+}

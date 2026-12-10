@@ -29,7 +29,7 @@ import { FailRulesSummary } from "./field-palette";
 export type PublishStep =
   { kind: "confirm"; nextVersion: number } | { kind: "done"; version: number };
 
-export type PublishSummary = {
+type PublishSummary = {
   formName: string;
   fieldCount: number;
   appliesToLabel: string;

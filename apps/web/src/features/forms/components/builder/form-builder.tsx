@@ -99,7 +99,7 @@ const ID_PREFIX = "form-builder";
 const NEAR_FIELD_LIMIT = BUILDER_LIMITS.maxFields - 10;
 const UNDO_TOAST_MS = 10_000;
 
-export type FormBuilderMode =
+type FormBuilderMode =
   | { kind: "create"; initial: BuilderState; onBack?: () => void }
   | { kind: "edit"; form: FormResponse };
 

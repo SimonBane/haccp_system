@@ -15,7 +15,7 @@ import {
 } from "@/features/forms/lib/answer-summary";
 import { actorName, formatOccurrenceDate } from "@/features/records/lib/format";
 
-export type FailedAnswer = {
+type FailedAnswer = {
   label: string;
   text: string;
   /** The limit in force when the reading was taken, from the record's own snapshot. */

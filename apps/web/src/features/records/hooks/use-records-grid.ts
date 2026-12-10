@@ -76,5 +76,3 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
     datasetKey: recordsDatasetKey({ locationId, range, request: grid.request }),
   };
 }
-
-export type RecordsGrid = ReturnType<typeof useRecordsGrid>;

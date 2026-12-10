@@ -10,9 +10,7 @@ import type {
   FormWithLatestVersion,
 } from "./form.repository.js";
 
-export function toFormVersionResponse(
-  row: FormVersionRow,
-): FormVersionResponse {
+function toFormVersionResponse(row: FormVersionRow): FormVersionResponse {
   return {
     id: row.id,
     formId: row.formId,

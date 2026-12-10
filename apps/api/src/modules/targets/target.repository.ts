@@ -11,7 +11,7 @@ import {
   type TargetLabelColumns,
 } from "./target-label.js";
 
-export type TargetRow = typeof targets.$inferSelect;
+type TargetRow = typeof targets.$inferSelect;
 
 export type TargetWithTaskCountRow = {
   target: TargetRow;

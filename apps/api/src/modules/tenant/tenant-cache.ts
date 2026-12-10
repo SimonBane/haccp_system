@@ -11,7 +11,7 @@ import { logger } from "../../lib/logger.js";
 const KEY_PREFIX = "tenant:clerk:";
 const DEFAULT_TTL_SECONDS = 2 * 24 * 60 * 60;
 
-export const tenantCacheBlobSchema = z.object({
+const tenantCacheBlobSchema = z.object({
   organization: organizationResponseSchema,
   locations: z.array(locationResponseSchema),
 });

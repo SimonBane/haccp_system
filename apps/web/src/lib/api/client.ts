@@ -10,7 +10,7 @@ import {
   throwIfApiError,
 } from "./api-utils";
 
-export async function fetchWithToken(
+async function fetchWithToken(
   getToken: () => Promise<string | null>,
   path: string,
   init?: RequestInit,
@@ -35,7 +35,7 @@ export async function fetchWithToken(
   }
 }
 
-export async function fetchJsonWithToken<T>(
+async function fetchJsonWithToken<T>(
   getToken: () => Promise<string | null>,
   path: string,
   schema: { parse: (data: unknown) => T },
@@ -45,7 +45,7 @@ export async function fetchJsonWithToken<T>(
   return parseApiJson(response, schema);
 }
 
-export async function fetchVoidWithToken(
+async function fetchVoidWithToken(
   getToken: () => Promise<string | null>,
   path: string,
   init?: RequestInit,

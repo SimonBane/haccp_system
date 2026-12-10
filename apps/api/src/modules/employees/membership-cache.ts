@@ -6,7 +6,7 @@ import { logger } from "../../lib/logger.js";
 const KEY_PREFIX = "membership:clerk:";
 const DEFAULT_TTL_SECONDS = 5 * 60;
 
-export const membershipCacheBlobSchema = z.object({
+const membershipCacheBlobSchema = z.object({
   membershipId: z.uuid(),
   organizationId: z.uuid(),
   userId: z.uuid(),
