@@ -39,11 +39,10 @@ type NavItem = {
 function NavMainItem({ item }: { item: NavItem }) {
   const t = useTranslations("Sidebar");
   const { isMobile, setOpenMobile } = useSidebar();
-  const hasActiveChild = item.items?.some((subItem) => subItem.isActive) ?? false;
+  const hasActiveChild =
+    item.items?.some((subItem) => subItem.isActive) ?? false;
   const forceOpen = Boolean(item.isActive || hasActiveChild);
-  const [open, setOpen] = useState(
-    item.defaultExpanded || forceOpen,
-  );
+  const [open, setOpen] = useState(item.defaultExpanded || forceOpen);
   const effectiveOpen = forceOpen || open;
 
   const closeMobileSidebar = () => {
@@ -68,10 +67,7 @@ function NavMainItem({ item }: { item: NavItem }) {
   }
 
   return (
-    <Collapsible
-      open={effectiveOpen}
-      onOpenChange={setOpen}
-    >
+    <Collapsible open={effectiveOpen} onOpenChange={setOpen}>
       <SidebarMenuItem>
         <SidebarMenuButton
           isActive={item.isActive}

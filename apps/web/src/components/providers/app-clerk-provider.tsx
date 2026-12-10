@@ -3,7 +3,10 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { shadcn } from "@clerk/ui/themes";
 import type { ReactNode } from "react";
-import { getClerkLocalePath, getClerkLocalization } from "@/lib/clerk-localization";
+import {
+  getClerkLocalePath,
+  getClerkLocalization,
+} from "@/lib/clerk-localization";
 import type { Locale } from "@/i18n/routing";
 
 /** Resolve Clerk locale on the client so ~88KB bundles are not in the RSC payload. */

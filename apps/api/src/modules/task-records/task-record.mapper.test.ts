@@ -65,9 +65,9 @@ describe("toTaskRecordResponse", () => {
   });
 
   it("marks a record without an occurrence as on-demand", () => {
-    expect(
-      toTaskRecordResponse(makeRecord({ occurrenceId: null })).kind,
-    ).toBe("on_demand");
+    expect(toTaskRecordResponse(makeRecord({ occurrenceId: null })).kind).toBe(
+      "on_demand",
+    );
   });
 
   it("marks a voided record inactive and reports void attribution", () => {
@@ -117,7 +117,13 @@ describe("toReadingRows", () => {
     fields: [
       measurement("core", "temperature"),
       measurement("acidity", "ph"),
-      { id: "note", label: "Note", required: false, type: "text", multiline: false },
+      {
+        id: "note",
+        label: "Note",
+        required: false,
+        type: "text",
+        multiline: false,
+      },
     ],
     correctiveAction: "optional",
   };

@@ -16,13 +16,13 @@ import {
   recordReadings,
   shortAnswer,
 } from "./record-view";
-import {
-  recordHeading,
-  recordOutcome,
-} from "./records-outcome";
+import { recordHeading, recordOutcome } from "./records-outcome";
 
-
-const USER = { id: "55555555-5555-4555-8555-555555555555", firstName: "Maria", lastName: "Ivanova" };
+const USER = {
+  id: "55555555-5555-4555-8555-555555555555",
+  firstName: "Maria",
+  lastName: "Ivanova",
+};
 
 /** A submitted, passed, on-time scheduled fridge reading at 08:00 with a 09:00 deadline. */
 function recordItem(overrides: Partial<RecordItem> = {}): RecordItem {
@@ -57,7 +57,14 @@ function recordItem(overrides: Partial<RecordItem> = {}): RecordItem {
       voidedAt: null,
       voidedBy: null,
       values: {
-        temp: { type: "measurement", value: 3.2, unit: "celsius", min: 0, max: 4, fails: false },
+        temp: {
+          type: "measurement",
+          value: 3.2,
+          unit: "celsius",
+          min: 0,
+          max: 4,
+          fails: false,
+        },
       },
       corrective: null,
     },
@@ -78,30 +85,54 @@ function missedItem(overrides: Partial<RecordItem> = {}): RecordItem {
   });
 }
 
-
 describe("record outcome", () => {
   it("reads a submitted record by its result", () => {
     expect(recordOutcome(recordItem())).toBe("passed");
-    expect(recordOutcome(recordItem({ result: RECORD_RESULT.FAIL }))).toBe("attention");
-    expect(recordOutcome(recordItem({ result: RECORD_RESULT.NOT_EVALUATED }))).toBe("recorded");
+    expect(recordOutcome(recordItem({ result: RECORD_RESULT.FAIL }))).toBe(
+      "attention",
+    );
+    expect(
+      recordOutcome(recordItem({ result: RECORD_RESULT.NOT_EVALUATED })),
+    ).toBe("recorded");
   });
 
   it("reads missed, voided and open rows by their state", () => {
     expect(recordOutcome(missedItem())).toBe("missed");
-    expect(recordOutcome(recordItem({ displayState: RECORD_DISPLAY_STATE.VOIDED, result: RECORD_RESULT.FAIL }))).toBe("voided");
-    expect(recordOutcome(missedItem({ displayState: RECORD_DISPLAY_STATE.OPEN, dueAt: null }))).toBe("open");
+    expect(
+      recordOutcome(
+        recordItem({
+          displayState: RECORD_DISPLAY_STATE.VOIDED,
+          result: RECORD_RESULT.FAIL,
+        }),
+      ),
+    ).toBe("voided");
+    expect(
+      recordOutcome(
+        missedItem({ displayState: RECORD_DISPLAY_STATE.OPEN, dueAt: null }),
+      ),
+    ).toBe("open");
   });
 
-
   it("leads with the item, falling back to the form for a whole-location check", () => {
-    expect(recordHeading(recordItem())).toEqual({ primary: "Walk-in fridge", secondary: "Fridge temperature" });
-    expect(recordHeading(recordItem({ targetName: null }))).toEqual({ primary: "Fridge temperature", secondary: null });
+    expect(recordHeading(recordItem())).toEqual({
+      primary: "Walk-in fridge",
+      secondary: "Fridge temperature",
+    });
+    expect(recordHeading(recordItem({ targetName: null }))).toEqual({
+      primary: "Fridge temperature",
+      secondary: null,
+    });
   });
 
   it("leads a component with its room", () => {
-    const area = { id: "55555555-5555-4555-8555-555555555555", name: "Cutting room" };
+    const area = {
+      id: "55555555-5555-4555-8555-555555555555",
+      name: "Cutting room",
+    };
     expect(
-      recordHeading(recordItem({ targetName: "Walls", targetKind: "component", area })).primary,
+      recordHeading(
+        recordItem({ targetName: "Walls", targetKind: "component", area }),
+      ).primary,
     ).toBe("Cutting room › Walls");
   });
 });
@@ -112,10 +143,23 @@ describe("day groups", () => {
       recordItem({ id: "a", result: RECORD_RESULT.FAIL }),
       recordItem({ id: "b" }),
       missedItem({ id: "c", entryDate: "2026-11-25" }),
-      missedItem({ id: "d", entryDate: "2026-11-25", displayState: RECORD_DISPLAY_STATE.OPEN, dueAt: null }),
+      missedItem({
+        id: "d",
+        entryDate: "2026-11-25",
+        displayState: RECORD_DISPLAY_STATE.OPEN,
+        dueAt: null,
+      }),
     ]);
 
-    expect(groups.map((group) => [group.date, group.items.length, group.attention, group.missed, group.open])).toEqual([
+    expect(
+      groups.map((group) => [
+        group.date,
+        group.items.length,
+        group.attention,
+        group.missed,
+        group.open,
+      ]),
+    ).toEqual([
       ["2026-11-26", 2, 1, 0, 0],
       ["2026-11-25", 2, 0, 1, 1],
     ]);
@@ -125,7 +169,14 @@ describe("day groups", () => {
 describe("readings", () => {
   it("lists measurements with a value and the limits they were judged against", () => {
     expect(recordReadings(recordItem(), null)).toEqual([
-      { fieldId: "temp", label: "temp", value: 3.2, unit: "celsius", limits: { min: 0, max: 4 }, fails: false },
+      {
+        fieldId: "temp",
+        label: "temp",
+        value: 3.2,
+        unit: "celsius",
+        limits: { min: 0, max: 4 },
+        fails: false,
+      },
     ]);
     expect(recordReadings(missedItem(), null)).toEqual([]);
   });
@@ -139,17 +190,24 @@ describe("readings", () => {
   });
 
   it("opens a one-sided band to the bar's end and keeps an outlier on the bar", () => {
-    const scale = readingScale({ value: -12, limits: { min: null, max: -18 } })!;
+    const scale = readingScale({
+      value: -12,
+      limits: { min: null, max: -18 },
+    })!;
     expect(scale.bandStart).toBe(0);
     expect(scale.marker).toBeLessThanOrEqual(98);
     expect(scale.ticks).toHaveLength(1);
-    expect(readingScale({ value: 1, limits: { min: null, max: null } })).toBeNull();
+    expect(
+      readingScale({ value: 1, limits: { min: null, max: null } }),
+    ).toBeNull();
   });
 });
 
 describe("history", () => {
   it("shows the schedule and an on-time recording", () => {
-    expect(recordHistory(recordItem()).map((event) => [event.kind, event.timing])).toEqual([
+    expect(
+      recordHistory(recordItem()).map((event) => [event.kind, event.timing]),
+    ).toEqual([
       ["scheduled", null],
       ["recorded", "on_time"],
     ]);
@@ -166,7 +224,9 @@ describe("history", () => {
         voidedAt: "2026-11-26T07:30:00.000Z",
       },
     });
-    expect(recordHistory(item).map((event) => [event.kind, event.timing])).toEqual([
+    expect(
+      recordHistory(item).map((event) => [event.kind, event.timing]),
+    ).toEqual([
       ["scheduled", null],
       ["recorded", "late"],
       ["correctiveAction", null],
@@ -175,37 +235,80 @@ describe("history", () => {
   });
 
   it("shows both steps of a record edited later, and a missed check's close", () => {
-    const edited = recordItem({ record: { ...recordItem().record!, recordedAt: "2026-11-26T06:30:00.000Z" } });
-    expect(recordHistory(edited).map((event) => event.kind)).toEqual(["scheduled", "recorded", "updated"]);
-    expect(recordHistory(missedItem()).map((event) => event.kind)).toEqual(["scheduled", "missed"]);
+    const edited = recordItem({
+      record: {
+        ...recordItem().record!,
+        recordedAt: "2026-11-26T06:30:00.000Z",
+      },
+    });
+    expect(recordHistory(edited).map((event) => event.kind)).toEqual([
+      "scheduled",
+      "recorded",
+      "updated",
+    ]);
+    expect(recordHistory(missedItem()).map((event) => event.kind)).toEqual([
+      "scheduled",
+      "missed",
+    ]);
   });
 
   it("gives an on-demand entry no schedule or timing", () => {
-    const events = recordHistory(recordItem({ kind: RECORD_KIND.ON_DEMAND, dueAt: null }));
-    expect(events.map((event) => [event.kind, event.timing])).toEqual([["recorded", null]]);
+    const events = recordHistory(
+      recordItem({ kind: RECORD_KIND.ON_DEMAND, dueAt: null }),
+    );
+    expect(events.map((event) => [event.kind, event.timing])).toEqual([
+      ["recorded", null],
+    ]);
   });
 });
 
 describe("phone captions and short answers", () => {
   it("names the deadline of a missed check, a corrective action, then lateness", () => {
-    expect(recordCaption(missedItem())).toEqual({ kind: "wasDue", at: "2026-11-26T07:00:00.000Z" });
+    expect(recordCaption(missedItem())).toEqual({
+      kind: "wasDue",
+      at: "2026-11-26T07:00:00.000Z",
+    });
     expect(
-      recordCaption(recordItem({ result: RECORD_RESULT.FAIL, record: { ...recordItem().record!, corrective: { answers: [{ id: "a_service", label: "Called service" }], note: null } } })),
+      recordCaption(
+        recordItem({
+          result: RECORD_RESULT.FAIL,
+          record: {
+            ...recordItem().record!,
+            corrective: {
+              answers: [{ id: "a_service", label: "Called service" }],
+              note: null,
+            },
+          },
+        }),
+      ),
     ).toEqual({ kind: "correctiveAction" });
-    const late = recordItem({ timing: RECORD_TIMING.LATE, record: { ...recordItem().record!, recordedAt: "2026-11-26T07:25:00.000Z" } });
+    const late = recordItem({
+      timing: RECORD_TIMING.LATE,
+      record: {
+        ...recordItem().record!,
+        recordedAt: "2026-11-26T07:25:00.000Z",
+      },
+    });
     expect(lateByMinutes(late)).toBe(25);
     expect(recordCaption(late)).toEqual({ kind: "late", minutes: 25 });
     expect(recordCaption(recordItem())).toBeNull();
   });
 
   it("shows the reading, else how much of a checklist was done", () => {
-    expect(shortAnswer(recordItem())).toEqual({ kind: "reading", value: 3.2, unit: "celsius" });
+    expect(shortAnswer(recordItem())).toEqual({
+      kind: "reading",
+      value: 3.2,
+      unit: "celsius",
+    });
     expect(
       shortAnswer(
         recordItem({
           record: {
             ...recordItem().record!,
-            values: { a: { type: "checkbox", value: true }, b: { type: "checkbox", value: false } },
+            values: {
+              a: { type: "checkbox", value: true },
+              b: { type: "checkbox", value: false },
+            },
           },
         }),
       ),

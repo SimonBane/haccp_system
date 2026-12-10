@@ -206,9 +206,9 @@ describe("create", () => {
       fails: false,
     });
     expect(result.corrective).toBeNull();
-    expect(taskRecordRepository.insertRecord.mock.calls[0]![1]).not.toHaveProperty(
-      "correctiveAction",
-    );
+    expect(
+      taskRecordRepository.insertRecord.mock.calls[0]![1],
+    ).not.toHaveProperty("correctiveAction");
   });
 
   it("writes the reading row for the occurrence's target and location", async () => {
@@ -347,7 +347,6 @@ describe("create", () => {
       [],
     );
   });
-
 
   it("copies the occurrence's room onto the record", async () => {
     taskRecordRepository.findOccurrenceForRecording.mockResolvedValue(
@@ -497,7 +496,11 @@ describe("deviations", () => {
   });
 
   it.each([
-    ["an answer the form does not have", {}, { correctiveAnswerIds: ["a_other"] }],
+    [
+      "an answer the form does not have",
+      {},
+      { correctiveAnswerIds: ["a_other"] },
+    ],
     [
       "several answers when the form takes one",
       { multiple: false },

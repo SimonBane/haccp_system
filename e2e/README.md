@@ -31,13 +31,13 @@ database seeding is required.
 
 ## Environment
 
-| Variable | Purpose |
-|---|---|
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk **dev** instance |
-| `E2E_CLERK_ADMIN_EMAIL` | org admin |
-| `E2E_CLERK_EMPLOYEE_EMAIL` | org member |
-| `E2E_CLERK_NO_ORG_EMAIL` | user with no organization |
-| `E2E_WEB_URL`, `E2E_API_URL` | override the default localhost ports |
+| Variable                                                | Purpose                              |
+| ------------------------------------------------------- | ------------------------------------ |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk **dev** instance               |
+| `E2E_CLERK_ADMIN_EMAIL`                                 | org admin                            |
+| `E2E_CLERK_EMPLOYEE_EMAIL`                              | org member                           |
+| `E2E_CLERK_NO_ORG_EMAIL`                                | user with no organization            |
+| `E2E_WEB_URL`, `E2E_API_URL`                            | override the default localhost ports |
 
 `playwright.config.ts` starts both servers itself (`@haccp/api start:ci` and
 `@haccp/web start`), so build first: `pnpm turbo build`.

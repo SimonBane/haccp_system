@@ -79,20 +79,32 @@ describe("zonedMinutesOfDay", () => {
 
 describe("zoneOffsetMinutes", () => {
   it("reports +120 in winter and +180 in summer for Sofia", () => {
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-01-15T12:00:00Z"))).toBe(120);
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-07-15T12:00:00Z"))).toBe(180);
+    expect(zoneOffsetMinutes(SOFIA, new Date("2026-01-15T12:00:00Z"))).toBe(
+      120,
+    );
+    expect(zoneOffsetMinutes(SOFIA, new Date("2026-07-15T12:00:00Z"))).toBe(
+      180,
+    );
   });
 
   it("flips exactly at the spring-forward instant", () => {
     // Sofia springs forward at 01:00 UTC on 2026-03-29.
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T00:59:00Z"))).toBe(120);
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T01:00:00Z"))).toBe(180);
+    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T00:59:00Z"))).toBe(
+      120,
+    );
+    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T01:00:00Z"))).toBe(
+      180,
+    );
   });
 
   it("flips exactly at the autumn fall-back instant", () => {
     // Sofia falls back at 01:00 UTC on 2026-10-25.
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T00:59:00Z"))).toBe(180);
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T01:00:00Z"))).toBe(120);
+    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T00:59:00Z"))).toBe(
+      180,
+    );
+    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T01:00:00Z"))).toBe(
+      120,
+    );
   });
 
   it("handles a three-quarter-hour zone", () => {
@@ -104,15 +116,15 @@ describe("zoneOffsetMinutes", () => {
 
 describe("wallClockToInstant", () => {
   it("resolves a winter wall clock at UTC+2", () => {
-    expect(
-      wallClockToInstant("2026-01-15", "07:00", SOFIA).toISOString(),
-    ).toBe("2026-01-15T05:00:00.000Z");
+    expect(wallClockToInstant("2026-01-15", "07:00", SOFIA).toISOString()).toBe(
+      "2026-01-15T05:00:00.000Z",
+    );
   });
 
   it("resolves a summer wall clock at UTC+3", () => {
-    expect(
-      wallClockToInstant("2026-07-15", "07:00", SOFIA).toISOString(),
-    ).toBe("2026-07-15T04:00:00.000Z");
+    expect(wallClockToInstant("2026-07-15", "07:00", SOFIA).toISOString()).toBe(
+      "2026-07-15T04:00:00.000Z",
+    );
   });
 
   it("round-trips with zonedDateString and zonedMinutesOfDay", () => {
@@ -131,15 +143,15 @@ describe("wallClockToInstant", () => {
   });
 
   it("resolves the day before a spring-forward without drifting", () => {
-    expect(
-      wallClockToInstant("2026-03-28", "07:00", SOFIA).toISOString(),
-    ).toBe("2026-03-28T05:00:00.000Z");
+    expect(wallClockToInstant("2026-03-28", "07:00", SOFIA).toISOString()).toBe(
+      "2026-03-28T05:00:00.000Z",
+    );
   });
 
   it("resolves the day after a spring-forward at the new offset", () => {
-    expect(
-      wallClockToInstant("2026-03-30", "07:00", SOFIA).toISOString(),
-    ).toBe("2026-03-30T04:00:00.000Z");
+    expect(wallClockToInstant("2026-03-30", "07:00", SOFIA).toISOString()).toBe(
+      "2026-03-30T04:00:00.000Z",
+    );
   });
 
   it("resolves a time inside the spring-forward gap to just after the jump", () => {

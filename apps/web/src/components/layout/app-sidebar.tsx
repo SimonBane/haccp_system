@@ -26,9 +26,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-function toNavMainItems(
-  items: ReturnType<typeof getPlatformNavItems>,
-) {
+function toNavMainItems(items: ReturnType<typeof getPlatformNavItems>) {
   return items.map((item) => ({
     title: item.title,
     url: item.url,

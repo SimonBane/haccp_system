@@ -120,10 +120,7 @@ export function buildTargetRows(
     }
   };
 
-  walk(
-    sortEntries(tree.areas.map((node) => ({ target: node.area, node }))),
-    0,
-  );
+  walk(sortEntries(tree.areas.map((node) => ({ target: node.area, node }))), 0);
 
   if (tree.loose.length > 0) {
     rows.push({ type: "standalone", count: tree.loose.length });
@@ -139,7 +136,9 @@ export function expandableAreaIds(
   items: readonly TargetResponse[],
 ): Set<string> {
   const areaIds = new Set(
-    items.filter((item) => item.kind === TARGET_KIND.AREA).map((item) => item.id),
+    items
+      .filter((item) => item.kind === TARGET_KIND.AREA)
+      .map((item) => item.id),
   );
   return new Set(
     items.flatMap((item) =>
@@ -261,7 +260,11 @@ export function planDeletion(
   return { waves, kept };
 }
 
-export type AreaContents = { equipment: number; components: number; areas: number };
+export type AreaContents = {
+  equipment: number;
+  components: number;
+  areas: number;
+};
 
 /** What each area really holds, so a filtered view can still say "4 items inside". */
 export function countAreaContents(

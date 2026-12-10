@@ -1,5 +1,8 @@
 import type { LocationResponse, OrgRole } from "@haccp/shared";
-import { pickDefaultLocation, requiresLocationAssignments } from "@haccp/shared";
+import {
+  pickDefaultLocation,
+  requiresLocationAssignments,
+} from "@haccp/shared";
 
 export function resolveLocationAssignments(
   role: OrgRole,

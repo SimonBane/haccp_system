@@ -3,8 +3,6 @@ import type { Db, DbClient } from "../../core/db/client.js";
 import { organizations } from "../../core/db/schema/organizations.js";
 
 export const organizationRepository = {
-
-
   async insert(db: DbClient, data: typeof organizations.$inferInsert) {
     const [created] = await db.insert(organizations).values(data).returning();
     return created ?? null;
@@ -30,7 +28,6 @@ export const organizationRepository = {
 
     return updated ?? null;
   },
-
 
   async updateByClerkOrgId(
     db: DbClient,

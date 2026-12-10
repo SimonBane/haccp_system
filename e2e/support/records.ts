@@ -23,8 +23,13 @@ export async function ensureSubmittedRecord(
     const item =
       "taskId" in task
         ? await todayItemForTask(api, task.taskId)
-        : (await fetchTodayItems(api)).find((entry) => entry.title === task.title);
-    expect(item, `Today has no check for ${JSON.stringify(task)}`).toBeDefined();
+        : (await fetchTodayItems(api)).find(
+            (entry) => entry.title === task.title,
+          );
+    expect(
+      item,
+      `Today has no check for ${JSON.stringify(task)}`,
+    ).toBeDefined();
 
     if (item!.recordState === "active" && item!.recordId) {
       return item!.recordId;

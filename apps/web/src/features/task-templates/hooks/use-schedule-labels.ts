@@ -12,7 +12,10 @@ import {
   formatWindowRange,
   type WindowLabels,
 } from "@/features/task-templates/lib/completion-window";
-import { detectRepeatInterval, matchDayPreset } from "@/features/task-templates/lib/schedule";
+import {
+  detectRepeatInterval,
+  matchDayPreset,
+} from "@/features/task-templates/lib/schedule";
 
 /** Locale-aware text for days, durations, windows and time lists, shared by the list, day plan and builder. */
 export function useScheduleLabels() {
@@ -23,7 +26,8 @@ export function useScheduleLabels() {
       duration: {
         minutes: (count) => t("duration.minutes", { count }),
         hours: (count) => t("duration.hours", { count }),
-        hoursMinutes: (hours, minutes) => t("duration.hoursMinutes", { hours, minutes }),
+        hoursMinutes: (hours, minutes) =>
+          t("duration.hoursMinutes", { hours, minutes }),
       },
       anyTime: t("window.anyTime"),
       startAtTime: t("window.startAtTime"),
@@ -35,7 +39,8 @@ export function useScheduleLabels() {
       rangeNoDeadline: (start) => t("window.rangeNoDeadline", { start }),
     };
 
-    const duration = (minutes: number) => formatDuration(minutes, windowLabels.duration);
+    const duration = (minutes: number) =>
+      formatDuration(minutes, windowLabels.duration);
 
     const days = (weekdays: readonly TaskTemplateWeekday[]) => {
       const preset = matchDayPreset(weekdays);
@@ -71,8 +76,9 @@ export function useScheduleLabels() {
       duration,
       days,
       times,
-      window: (window: { opensBefore: number; dueAfter: number | null } | null) =>
-        formatWindowRange(window, windowLabels),
+      window: (
+        window: { opensBefore: number; dueAfter: number | null } | null,
+      ) => formatWindowRange(window, windowLabels),
     };
   }, [t]);
 }

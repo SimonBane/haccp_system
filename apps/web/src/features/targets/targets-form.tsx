@@ -117,39 +117,40 @@ export function TargetsForm({
   const parentLocked = !isEditing && !isDuplicating && defaults.inArea;
   // A component needs an area, so it is offered only where one is already set.
   const kinds: readonly TargetKind[] =
-    parentLocked ||
-    (target ?? duplicateSource)?.kind === TARGET_KIND.COMPONENT
+    parentLocked || (target ?? duplicateSource)?.kind === TARGET_KIND.COMPONENT
       ? TARGET_KIND_VALUES
       : [TARGET_KIND.EQUIPMENT, TARGET_KIND.AREA];
 
   const schema = useMemo(
     () =>
-      z.object({
-        name: z
-          .string()
-          .trim()
-          .min(1, t("validation.nameRequired"))
-          .max(
-            TARGET_NAME_MAX_LENGTH,
-            t("validation.nameMaxLength", { max: TARGET_NAME_MAX_LENGTH }),
+      z
+        .object({
+          name: z
+            .string()
+            .trim()
+            .min(1, t("validation.nameRequired"))
+            .max(
+              TARGET_NAME_MAX_LENGTH,
+              t("validation.nameMaxLength", { max: TARGET_NAME_MAX_LENGTH }),
+            ),
+          kind: z.enum(TARGET_KIND_VALUES),
+          parentId: z.string(),
+          rangesOn: z.boolean(),
+          copyContents: z.boolean(),
+          ranges: z.array(
+            z.object({
+              parameter: z.custom<RangeDraft["parameter"]>(),
+              min: z.string(),
+              max: z.string(),
+            }),
           ),
-        kind: z.enum(TARGET_KIND_VALUES),
-        parentId: z.string(),
-        rangesOn: z.boolean(),
-        copyContents: z.boolean(),
-        ranges: z.array(
-          z.object({
-            parameter: z.custom<RangeDraft["parameter"]>(),
-            min: z.string(),
-            max: z.string(),
-          }),
+        })
+        .refine(
+          (values) =>
+            values.kind !== TARGET_KIND.COMPONENT ||
+            values.parentId !== NO_AREA,
+          { message: t("form.parentRequired"), path: ["parentId"] },
         ),
-      })
-      .refine(
-        (values) =>
-          values.kind !== TARGET_KIND.COMPONENT || values.parentId !== NO_AREA,
-        { message: t("form.parentRequired"), path: ["parentId"] },
-      ),
     [t],
   );
 
@@ -333,7 +334,10 @@ export function TargetsForm({
                   >
                     {t("nameLabel")}
                   </FieldLabel>
-                  <CharacterCount value={field.value} max={TARGET_NAME_MAX_LENGTH} />
+                  <CharacterCount
+                    value={field.value}
+                    max={TARGET_NAME_MAX_LENGTH}
+                  />
                 </div>
                 <Input
                   {...field}
@@ -353,7 +357,10 @@ export function TargetsForm({
             name="parentId"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid} data-disabled={parentLocked}>
+              <Field
+                data-invalid={fieldState.invalid}
+                data-disabled={parentLocked}
+              >
                 <FieldLabel
                   htmlFor={`${TARGETS_FORM_ID}-parent`}
                   className={isComponent ? REQUIRED_LABEL_CLASS : undefined}
@@ -479,7 +486,10 @@ export function TargetsForm({
                   />
                   {isEditing && target && target.taskCount > 0 ? (
                     <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
-                      <InfoIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                      <InfoIcon
+                        className="mt-px size-3.5 shrink-0"
+                        aria-hidden
+                      />
                       {t("range.impact")}
                     </p>
                   ) : null}

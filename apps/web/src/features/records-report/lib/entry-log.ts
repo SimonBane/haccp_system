@@ -126,7 +126,10 @@ function newestFirst(a: RecordItem, b: RecordItem): number {
 
 /** The newest definition of each column's field, so a norm reads as the form asks it today. */
 function fieldsById(versions: readonly FormVersionSummary[]) {
-  const fields = new Map<string, FormVersionSummary["definition"]["fields"][number]>();
+  const fields = new Map<
+    string,
+    FormVersionSummary["definition"]["fields"][number]
+  >();
   for (const version of versions) {
     for (const field of version.definition.fields) {
       if (!fields.has(field.id)) fields.set(field.id, field);

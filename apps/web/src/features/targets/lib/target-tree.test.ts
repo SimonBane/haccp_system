@@ -82,7 +82,10 @@ describe("components", () => {
       (node) => node.area.id === "kitchen",
     )!;
 
-    expect(kitchen.components.map((item) => item.id)).toEqual(["ceiling", "walls"]);
+    expect(kitchen.components.map((item) => item.id)).toEqual([
+      "ceiling",
+      "walls",
+    ]);
     expect(kitchen.equipment.map((item) => item.id)).toEqual(["mincer"]);
   });
 
@@ -247,8 +250,16 @@ describe("countAreaContents", () => {
   it("counts each area's direct equipment and sub-areas", () => {
     const counts = countAreaContents(items);
 
-    expect(counts.get("kitchen")).toEqual({ equipment: 1, components: 0, areas: 1 });
-    expect(counts.get("cold")).toEqual({ equipment: 1, components: 0, areas: 0 });
+    expect(counts.get("kitchen")).toEqual({
+      equipment: 1,
+      components: 0,
+      areas: 1,
+    });
+    expect(counts.get("cold")).toEqual({
+      equipment: 1,
+      components: 0,
+      areas: 0,
+    });
     expect(counts.has("corridor")).toBe(false);
   });
 });
@@ -269,12 +280,16 @@ describe("anyAreaOpen", () => {
 
   it("is true while a visible area with contents is open", () => {
     const closed = new Set<string>();
-    expect(anyAreaOpen(rowsFor(closed), expandable, (id) => !closed.has(id))).toBe(true);
+    expect(
+      anyAreaOpen(rowsFor(closed), expandable, (id) => !closed.has(id)),
+    ).toBe(true);
   });
 
   it("ignores an open area hidden inside a closed one", () => {
     const closed = new Set(["kitchen"]);
-    expect(anyAreaOpen(rowsFor(closed), expandable, (id) => !closed.has(id))).toBe(false);
+    expect(
+      anyAreaOpen(rowsFor(closed), expandable, (id) => !closed.has(id)),
+    ).toBe(false);
   });
 
   it("ignores empty areas, which cannot open", () => {

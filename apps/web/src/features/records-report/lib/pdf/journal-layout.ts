@@ -6,7 +6,13 @@ import { flowSegments, measureText, wrapText } from "./measure";
 import { paginate, type JournalLayout, type PageBlock } from "./paginate";
 import type { PdfTable } from "./table";
 
-export const TITLE = { size: 18, lineH: 25.5, subtitleSize: 9, gap: 3, after: 14 };
+export const TITLE = {
+  size: 18,
+  lineH: 25.5,
+  subtitleSize: 9,
+  gap: 3,
+  after: 14,
+};
 export const RUNNING = { size: 8, after: 8.8 };
 
 export type RunningSegment = {
@@ -38,7 +44,12 @@ export type PlanOptions = {
 function plan(layout: JournalLayout, options: PlanOptions): PlannedJournal {
   const width = pageBody(layout.orientation).w;
   const titleLines = wrapText(options.title, width, TITLE.size, 700);
-  const subtitleLines = wrapText(options.subtitle, width, TITLE.subtitleSize, 400);
+  const subtitleLines = wrapText(
+    options.subtitle,
+    width,
+    TITLE.subtitleSize,
+    400,
+  );
   const titleH =
     titleLines.length * TITLE.lineH +
     subtitleLines.length * TITLE.subtitleSize * LINE_HEIGHT +
@@ -46,8 +57,18 @@ function plan(layout: JournalLayout, options: PlanOptions): PlannedJournal {
     TITLE.after;
   const running = flowSegments(
     [
-      { text: options.running.name, size: RUNNING.size, weight: 700 as const, muted: false },
-      { text: `· ${options.running.context}`, size: RUNNING.size, weight: 400 as const, muted: true },
+      {
+        text: options.running.name,
+        size: RUNNING.size,
+        weight: 700 as const,
+        muted: false,
+      },
+      {
+        text: `· ${options.running.context}`,
+        size: RUNNING.size,
+        weight: 400 as const,
+        muted: true,
+      },
     ],
     width,
     measureText(" ", RUNNING.size, 400),
@@ -67,7 +88,10 @@ function plan(layout: JournalLayout, options: PlanOptions): PlannedJournal {
 const ORIENTATIONS: Orientation[] = ["portrait", "landscape"];
 
 /** 8.5pt on the orientation with fewer pages (then shorter rows, then portrait); else 7.5pt; else cards. */
-export function planJournal(table: PdfTable, options: PlanOptions): PlannedJournal {
+export function planJournal(
+  table: PdfTable,
+  options: PlanOptions,
+): PlannedJournal {
   const normal = ORIENTATIONS.flatMap((orientation) => {
     const layout = layoutTable(table, orientation, 8.5);
     return layout ? [plan(layout, options)] : [];
@@ -78,7 +102,9 @@ export function planJournal(table: PdfTable, options: PlanOptions): PlannedJourn
         a.layout.mode === "table" && b.layout.mode === "table"
           ? a.layout.avgLines - b.layout.avgLines
           : 0;
-      return a.pages.length - b.pages.length || (Math.abs(lines) > 0.25 ? lines : 0);
+      return (
+        a.pages.length - b.pages.length || (Math.abs(lines) > 0.25 ? lines : 0)
+      );
     })[0]!;
   }
   const dense = layoutTable(table, "landscape", 7.5);

@@ -41,7 +41,9 @@ function FieldCells({
         )}
       >
         {!cell ? null : voided ? (
-          <span className="text-muted-foreground line-through">{cell.text}</span>
+          <span className="text-muted-foreground line-through">
+            {cell.text}
+          </span>
         ) : cell.fails ? (
           <FailValue>{cell.text}</FailValue>
         ) : (

@@ -19,7 +19,9 @@ const ALL: GridCapabilities = {
   columnVisibility: true,
 };
 
-function build(overrides: Partial<Parameters<typeof buildGridRequest>[0]> = {}) {
+function build(
+  overrides: Partial<Parameters<typeof buildGridRequest>[0]> = {},
+) {
   return buildGridRequest({
     pageIndex: 0,
     pageSize: 25,
@@ -134,7 +136,10 @@ describe("normalized request", () => {
 describe("deterministic filter serialization", () => {
   it("sorts keys and values and deduplicates", () => {
     expect(
-      normalizeGridFilters({ type: ["freezer", "fridge", "freezer"], role: ["b", "a"] }),
+      normalizeGridFilters({
+        type: ["freezer", "fridge", "freezer"],
+        role: ["b", "a"],
+      }),
     ).toEqual({ role: ["a", "b"], type: ["freezer", "fridge"] });
   });
 
@@ -163,7 +168,9 @@ describe("query string", () => {
         sorting: { id: "name", desc: false },
       }),
     );
-    expect(query).toBe("page=2&pageSize=25&search=freezer&sortBy=name&sortOrder=asc");
+    expect(query).toBe(
+      "page=2&pageSize=25&search=freezer&sortBy=name&sortOrder=asc",
+    );
   });
 
   it("omits both paging parameters together for an unpaged grid", () => {
@@ -175,9 +182,9 @@ describe("query string", () => {
   });
 
   it("escapes a search term with reserved characters", () => {
-    expect(gridRequestToQueryString(build({ search: "50% off&more" }))).toContain(
-      "search=50%25+off%26more",
-    );
+    expect(
+      gridRequestToQueryString(build({ search: "50% off&more" })),
+    ).toContain("search=50%25+off%26more");
   });
 });
 
@@ -223,9 +230,9 @@ describe("initial data seeding", () => {
   });
 
   it("refuses another location's server payload", () => {
-    expect(
-      shouldSeedInitialData({ ...base, initialScopeKey: "loc-2" }),
-    ).toBe(false);
+    expect(shouldSeedInitialData({ ...base, initialScopeKey: "loc-2" })).toBe(
+      false,
+    );
   });
 
   it("refuses a request that is not the server-rendered default", () => {

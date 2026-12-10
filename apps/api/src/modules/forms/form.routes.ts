@@ -95,8 +95,7 @@ const createVersionRoute = createRoute({
   path: "/{formId}/versions",
   tags: [TAG],
   security: bearerSecurity,
-  description:
-    "Publishes a new version and moves upcoming checks onto it.",
+  description: "Publishes a new version and moves upcoming checks onto it.",
   request: {
     params: formIdParamSchema,
     body: {

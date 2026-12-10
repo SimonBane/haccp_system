@@ -16,13 +16,19 @@ describe("correctiveSuggestionsFor", () => {
   });
 
   it("falls back to the generic picks without a category", () => {
-    expect(correctiveSuggestionsFor("")).toEqual(["rechecked", "notifiedManager"]);
+    expect(correctiveSuggestionsFor("")).toEqual([
+      "rechecked",
+      "notifiedManager",
+    ]);
   });
 });
 
 describe("unusedSuggestions", () => {
   it("leaves out what the form already has, however it was typed", () => {
-    const suggestions = [{ label: "Moved product" }, { label: "Called service" }];
+    const suggestions = [
+      { label: "Moved product" },
+      { label: "Called service" },
+    ];
 
     expect(unusedSuggestions(suggestions, [" moved PRODUCT "])).toEqual([
       { label: "Called service" },

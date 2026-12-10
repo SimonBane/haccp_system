@@ -720,7 +720,10 @@ describe("Records list (GET)", () => {
 
   describe("rooms", () => {
     it("lists one check's rows room by room and returns each row's room, recorded or not", async () => {
-      const cutting = await insertTarget({ kind: "area", name: "Cutting room" });
+      const cutting = await insertTarget({
+        kind: "area",
+        name: "Cutting room",
+      });
       const storage = await insertTarget({ kind: "area", name: "Storage" });
       const surfaces: [{ id: string; name: string }, string][] = [
         [storage, "Floor"],
@@ -769,7 +772,10 @@ describe("Records list (GET)", () => {
 
     /** Two rooms of two surfaces each at 12:00, one surface recorded, then a check with no item. */
     async function seedRooms(type: "temperature" | "cleaning") {
-      const cutting = await insertTarget({ kind: "area", name: "Cutting room" });
+      const cutting = await insertTarget({
+        kind: "area",
+        name: "Cutting room",
+      });
       const storage = await insertTarget({ kind: "area", name: "Storage" });
 
       let recordedId = "";

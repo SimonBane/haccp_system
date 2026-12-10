@@ -27,8 +27,7 @@ import type { FailRule } from "../../lib/form-builder";
 import { FailRulesSummary } from "./field-palette";
 
 export type PublishStep =
-  | { kind: "confirm"; nextVersion: number }
-  | { kind: "done"; version: number };
+  { kind: "confirm"; nextVersion: number } | { kind: "done"; version: number };
 
 export type PublishSummary = {
   formName: string;
@@ -138,7 +137,10 @@ export function PublishDialog({
             </p>
             {summary.stoppingCount > 0 ? (
               <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm">
-                <CalendarX2Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <CalendarX2Icon
+                  className="mt-0.5 size-4 shrink-0"
+                  aria-hidden
+                />
                 {t("stopsSchedules", { count: summary.stoppingCount })}
               </p>
             ) : null}
@@ -151,10 +153,7 @@ export function PublishDialog({
               <AlertDialogCancel disabled={isPublishing}>
                 {t("cancel")}
               </AlertDialogCancel>
-              <AlertDialogAction
-                isLoading={isPublishing}
-                onClick={onConfirm}
-              >
+              <AlertDialogAction isLoading={isPublishing} onClick={onConfirm}>
                 <SendIcon data-icon="inline-start" />
                 {t("confirm")}
               </AlertDialogAction>

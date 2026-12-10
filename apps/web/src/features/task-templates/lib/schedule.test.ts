@@ -26,9 +26,9 @@ describe("detectRepeatInterval", () => {
 describe("day presets", () => {
   it("matches the presets regardless of order", () => {
     expect(matchDayPreset(daysForPreset("every"))).toBe("every");
-    expect(matchDayPreset(["friday", "monday", "tuesday", "wednesday", "thursday"])).toBe(
-      "weekdays",
-    );
+    expect(
+      matchDayPreset(["friday", "monday", "tuesday", "wednesday", "thursday"]),
+    ).toBe("weekdays");
     expect(matchDayPreset(["sunday", "saturday"])).toBe("weekends");
     expect(matchDayPreset(["monday"])).toBeNull();
   });
@@ -56,7 +56,10 @@ describe("windows", () => {
 
 describe("buildTimeline", () => {
   it("places marks and window bars as percentages of the day", () => {
-    const { marks, bars } = buildTimeline(["12:00"], { opensBefore: 60, dueAfter: 60 });
+    const { marks, bars } = buildTimeline(["12:00"], {
+      opensBefore: 60,
+      dueAfter: 60,
+    });
     expect(marks).toEqual([{ time: "12:00", left: 50 }]);
     expect(bars[0]?.left).toBeCloseTo((11 / 24) * 100);
     expect(bars[0]?.width).toBeCloseTo((2 / 24) * 100);
@@ -64,7 +67,10 @@ describe("buildTimeline", () => {
 
   it("draws no bars without a window and runs to midnight with no deadline", () => {
     expect(buildTimeline(["12:00"], null).bars).toEqual([]);
-    const { bars } = buildTimeline(["12:00"], { opensBefore: 0, dueAfter: null });
+    const { bars } = buildTimeline(["12:00"], {
+      opensBefore: 0,
+      dueAfter: null,
+    });
     expect(bars[0]?.left + bars[0]!.width).toBeCloseTo(100);
   });
 });

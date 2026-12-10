@@ -1,4 +1,11 @@
-import { Document, Font, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import {
+  Document,
+  Font,
+  Page,
+  Text,
+  View,
+  renderToBuffer,
+} from "@react-pdf/renderer";
 import type { DeviationRow } from "../../lib/deviation-rows";
 import type { JournalDocument } from "../../lib/journal-document";
 import { deviationsTable, journalTable } from "../../lib/pdf/adapters";
@@ -16,7 +23,12 @@ import {
   SIGN_OFF_H,
   pageBody,
 } from "../../lib/pdf/geometry";
-import { RUNNING, TITLE, planJournal, type PlannedJournal } from "../../lib/pdf/journal-layout";
+import {
+  RUNNING,
+  TITLE,
+  planJournal,
+  type PlannedJournal,
+} from "../../lib/pdf/journal-layout";
 import type { JournalPdfLabels } from "../../lib/pdf/labels";
 import type { PageBlock } from "../../lib/pdf/paginate";
 import { CardFragment, Segments, TableFragment } from "./pdf-fragments";
@@ -76,7 +88,15 @@ const pageStyle = {
   paddingHorizontal: PAGE_PAD.x,
 };
 
-function Footer({ labels, page, total }: { labels: JournalPdfLabels; page: number; total: number }) {
+function Footer({
+  labels,
+  page,
+  total,
+}: {
+  labels: JournalPdfLabels;
+  page: number;
+  total: number;
+}) {
   return (
     <View
       fixed
@@ -93,16 +113,26 @@ function Footer({ labels, page, total }: { labels: JournalPdfLabels; page: numbe
         alignItems: "center",
       }}
     >
-      <Text style={{ fontSize: 8.5, fontWeight: 700, color: C.primary }}>{labels.brand}</Text>
+      <Text style={{ fontSize: 8.5, fontWeight: 700, color: C.primary }}>
+        {labels.brand}
+      </Text>
       {/* Numbered per journal: each one is filed in its own section of the binder. */}
       {total > 0 ? (
-        <Text style={{ fontSize: 7.5, color: C.muted }}>{labels.page(page, total)}</Text>
+        <Text style={{ fontSize: 7.5, color: C.muted }}>
+          {labels.page(page, total)}
+        </Text>
       ) : null}
     </View>
   );
 }
 
-function Title({ lines, size, weight, color, lineH }: {
+function Title({
+  lines,
+  size,
+  weight,
+  color,
+  lineH,
+}: {
   lines: string[];
   size: number;
   weight: 400 | 700;
@@ -113,7 +143,15 @@ function Title({ lines, size, weight, color, lineH }: {
     <>
       {lines.map((line, index) => (
         <View key={index} style={{ height: lineH, justifyContent: "center" }}>
-          <Text style={{ fontSize: size, fontWeight: weight, color, lineHeight: 1.36, flexShrink: 0 }}>
+          <Text
+            style={{
+              fontSize: size,
+              fontWeight: weight,
+              color,
+              lineHeight: 1.36,
+              flexShrink: 0,
+            }}
+          >
             {line}
           </Text>
         </View>
@@ -136,7 +174,13 @@ function Block({
     case "title":
       return (
         <View style={{ height: planned.titleH }}>
-          <Title lines={planned.titleLines} size={TITLE.size} weight={700} color={C.fg} lineH={TITLE.lineH} />
+          <Title
+            lines={planned.titleLines}
+            size={TITLE.size}
+            weight={700}
+            color={C.fg}
+            lineH={TITLE.lineH}
+          />
           <View style={{ marginTop: TITLE.gap }}>
             <Title
               lines={planned.subtitleLines}
@@ -151,7 +195,11 @@ function Block({
     case "running":
       return (
         <View style={{ height: planned.runningH }}>
-          <Segments lines={planned.running} lineH={RUNNING.size * LINE_HEIGHT} color={C.fg} />
+          <Segments
+            lines={planned.running}
+            lineH={RUNNING.size * LINE_HEIGHT}
+            color={C.fg}
+          />
         </View>
       );
     case "fragment":
@@ -164,7 +212,15 @@ function Block({
       return <View style={{ height: SECTION_GAP }} />;
     case "signOff":
       return (
-        <View style={{ height: SIGN_OFF_H, paddingTop: 16, paddingHorizontal: FRAME, flexDirection: "row", gap: 24 }}>
+        <View
+          style={{
+            height: SIGN_OFF_H,
+            paddingTop: 16,
+            paddingHorizontal: FRAME,
+            flexDirection: "row",
+            gap: 24,
+          }}
+        >
           {[
             { label: labels.checkedBy, flex: 2 },
             { label: labels.signatureDate, flex: 1 },
@@ -188,19 +244,40 @@ function Block({
   }
 }
 
-function PlannedPages({ planned, labels }: { planned: PlannedJournal; labels: JournalPdfLabels }) {
+function PlannedPages({
+  planned,
+  labels,
+}: {
+  planned: PlannedJournal;
+  labels: JournalPdfLabels;
+}) {
   const orientation = planned.layout.orientation;
   return (
     <>
       {planned.pages.map((blocks, index) => (
         // Planned to whole pages already: react-pdf's own split would only lay each page out again.
-        <Page key={index} size="A4" orientation={orientation} style={pageStyle} wrap={false}>
+        <Page
+          key={index}
+          size="A4"
+          orientation={orientation}
+          style={pageStyle}
+          wrap={false}
+        >
           <View style={{ height: pageBody(orientation).h }}>
             {blocks.map((block, part) => (
-              <Block key={part} block={block} planned={planned} labels={labels} />
+              <Block
+                key={part}
+                block={block}
+                planned={planned}
+                labels={labels}
+              />
             ))}
           </View>
-          <Footer labels={labels} page={index + 1} total={planned.pages.length} />
+          <Footer
+            labels={labels}
+            page={index + 1}
+            total={planned.pages.length}
+          />
         </Page>
       ))}
     </>
@@ -221,7 +298,14 @@ function MessagePage({
   return (
     <Page size="A4" style={pageStyle}>
       <Text style={{ fontSize: TITLE.size, fontWeight: 700 }}>{title}</Text>
-      <Text style={{ fontSize: TITLE.subtitleSize, color: C.muted, marginTop: TITLE.gap, marginBottom: TITLE.after }}>
+      <Text
+        style={{
+          fontSize: TITLE.subtitleSize,
+          color: C.muted,
+          marginTop: TITLE.gap,
+          marginBottom: TITLE.after,
+        }}
+      >
         {context}
       </Text>
       <Text>{message}</Text>

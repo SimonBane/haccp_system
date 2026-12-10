@@ -214,7 +214,9 @@ export function getRecordsColumns(input: {
           const recorders = roomRecorders(entry.room);
           if (recorders.length === 1) return person(recorders[0]!);
           return (
-            <span className={cn(recorders.length === 0 && "text-muted-foreground")}>
+            <span
+              className={cn(recorders.length === 0 && "text-muted-foreground")}
+            >
               {recorders.length === 0
                 ? copy.notRecorded
                 : copy.people(recorders.length)}

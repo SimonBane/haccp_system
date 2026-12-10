@@ -188,7 +188,10 @@ const getOrganization = vi.fn(
 );
 
 function page<T>(items: T[], { limit = 10, offset = 0 }: PageParams) {
-  return { data: items.slice(offset, offset + limit), totalCount: items.length };
+  return {
+    data: items.slice(offset, offset + limit),
+    totalCount: items.length,
+  };
 }
 
 type PageParams = { limit?: number; offset?: number };
@@ -212,23 +215,38 @@ const getOrganizationMembershipList = vi.fn(
   }: PageParams & { organizationId: string; userId?: string[] }) => {
     record("organizations.getOrganizationMembershipList");
 
-    const failure = injectedFailure("organizations.getOrganizationMembershipList");
+    const failure = injectedFailure(
+      "organizations.getOrganizationMembershipList",
+    );
     if (failure) {
       return failure;
     }
 
-    const members = [...(memberships.get(organizationId) ?? new Map<string, string>())]
+    const members = [
+      ...(memberships.get(organizationId) ?? new Map<string, string>()),
+    ]
       .filter(([memberId]) => !userId || userId.includes(memberId))
-      .map(([memberId, role]) => ({ role, publicUserData: { userId: memberId } }));
+      .map(([memberId, role]) => ({
+        role,
+        publicUserData: { userId: memberId },
+      }));
     return page(members, params);
   },
 );
 
 const updateOrganizationMembership = vi.fn(
-  async ({ role }: { organizationId: string; userId: string; role: string }) => {
+  async ({
+    role,
+  }: {
+    organizationId: string;
+    userId: string;
+    role: string;
+  }) => {
     record("organizations.updateOrganizationMembership");
 
-    const failure = injectedFailure("organizations.updateOrganizationMembership");
+    const failure = injectedFailure(
+      "organizations.updateOrganizationMembership",
+    );
     if (failure) {
       return failure;
     }

@@ -11,7 +11,12 @@ import {
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
 import { ValidationError } from "../../core/errors/app-errors.js";
-import { getCurrentOrganization, getDb, getTenant, requireOrgContext } from "../../lib/context.js";
+import {
+  getCurrentOrganization,
+  getDb,
+  getTenant,
+  requireOrgContext,
+} from "../../lib/context.js";
 import { organizationService } from "./organization.service.js";
 import type { AppEnv } from "../../types.js";
 

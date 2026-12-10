@@ -14,8 +14,7 @@ export function useLongPress(
   onLongPress: (node: HTMLElement) => void,
   enabled = true,
 ) {
-  const onLongPressRef =
-    React.useRef<(node: HTMLElement) => void>(onLongPress);
+  const onLongPressRef = React.useRef<(node: HTMLElement) => void>(onLongPress);
 
   React.useEffect(() => {
     onLongPressRef.current = onLongPress;

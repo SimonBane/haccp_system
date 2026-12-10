@@ -43,9 +43,7 @@ export function sortItemsByScheduledTime(
       parseScheduledTimeToMinutes(a.scheduledTime) -
       parseScheduledTimeToMinutes(b.scheduledTime);
     if (byTime !== 0) return byTime;
-    const byTarget = (targetLabel(a) ?? "").localeCompare(
-      targetLabel(b) ?? "",
-    );
+    const byTarget = (targetLabel(a) ?? "").localeCompare(targetLabel(b) ?? "");
     if (byTarget !== 0) return byTarget;
     const byTitle = a.title.localeCompare(b.title);
     if (byTitle !== 0) return byTitle;
@@ -63,7 +61,11 @@ function areaOf(
     | "targetParentName"
   >,
 ): TargetArea | null {
-  if (row.targetKind === TARGET_KIND.AREA && row.targetId && row.targetLiveName) {
+  if (
+    row.targetKind === TARGET_KIND.AREA &&
+    row.targetId &&
+    row.targetLiveName
+  ) {
     return { id: row.targetId, name: row.targetLiveName };
   }
   return row.targetParentId && row.targetParentName
@@ -104,7 +106,7 @@ export function toTodayTaskItem(
       ? {
           result: row.result as RecordResult,
           values: row.values,
-      corrective: toCorrective(row),
+          corrective: toCorrective(row),
         }
       : null;
 

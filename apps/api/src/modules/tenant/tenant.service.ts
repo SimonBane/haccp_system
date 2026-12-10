@@ -1,6 +1,4 @@
-import type {
-  TenantContextResponse,
-} from "@haccp/shared";
+import type { TenantContextResponse } from "@haccp/shared";
 import { clerkClient } from "../../core/auth/clerk-client.js";
 import { callClerk } from "../../core/auth/clerk-errors.js";
 import type { Db } from "../../core/db/client.js";
@@ -157,10 +155,9 @@ export const tenantService = {
         return { organization, location };
       });
 
-      blob = buildTenantCacheBlob(
-        toOrganizationResponse(organization!),
-        [toLocationResponse(location!)],
-      );
+      blob = buildTenantCacheBlob(toOrganizationResponse(organization!), [
+        toLocationResponse(location!),
+      ]);
     } catch (error) {
       if (!isUniqueViolation(error)) {
         throw error;
@@ -206,7 +203,10 @@ export const tenantService = {
         hasImage: clerkOrg.hasImage ?? false,
       });
 
-      logger.info({ clerkOrgId, action: "jit_tenant_provisioned" }, "Tenant provisioned");
+      logger.info(
+        { clerkOrgId, action: "jit_tenant_provisioned" },
+        "Tenant provisioned",
+      );
       return toTenantContext(blob);
     });
   },

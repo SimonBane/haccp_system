@@ -1,7 +1,4 @@
-import {
-  RECORD_DISPLAY_STATE,
-  RECORD_TIMING,
-} from "@haccp/shared";
+import { RECORD_DISPLAY_STATE, RECORD_TIMING } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { resolvedTiming, showsTiming } from "./labels";
 

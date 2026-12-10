@@ -149,11 +149,7 @@ export function LogEntryPanel({
           initialCorrective={null}
           saveLabel={t("save")}
           secondary={
-            <Button
-              variant="outline"
-              className="max-xl:h-12"
-              onClick={back}
-            >
+            <Button variant="outline" className="max-xl:h-12" onClick={back}>
               {t("back")}
             </Button>
           }

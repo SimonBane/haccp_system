@@ -28,12 +28,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import {
-  alias,
-  union,
-  unionAll,
-  type AnyPgColumn,
-} from "drizzle-orm/pg-core";
+import { alias, union, unionAll, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { DbClient } from "../../core/db/client.js";
 import { formVersions } from "../../core/db/schema/form-versions.js";
 import { forms } from "../../core/db/schema/forms.js";
@@ -145,10 +140,14 @@ const COLUMN = {
 } as const;
 
 /** Only a check without a measurement folds: a reading is what the reader came for. */
-const recordRoomKey = sql<string | null>`case when ${taskRecords.targetAreaId} is not null and ${taskRecords.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskRecords.entryDate}, ${taskRecords.entryTime}, coalesce(${taskRecords.taskTemplateId}, ${taskRecords.formVersionId}), ${taskRecords.targetAreaId}) end`;
+const recordRoomKey = sql<
+  string | null
+>`case when ${taskRecords.targetAreaId} is not null and ${taskRecords.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskRecords.entryDate}, ${taskRecords.entryTime}, coalesce(${taskRecords.taskTemplateId}, ${taskRecords.formVersionId}), ${taskRecords.targetAreaId}) end`;
 
 /** The same key as a record of the same check, so a room holds its recorded and missed rows together. */
-const occurrenceRoomKey = sql<string | null>`case when ${taskOccurrences.targetAreaId} is not null and ${taskOccurrences.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskOccurrences.occurrenceDate}, ${taskOccurrences.scheduledTime}, ${taskOccurrences.taskTemplateId}, ${taskOccurrences.targetAreaId}) end`;
+const occurrenceRoomKey = sql<
+  string | null
+>`case when ${taskOccurrences.targetAreaId} is not null and ${taskOccurrences.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskOccurrences.occurrenceDate}, ${taskOccurrences.scheduledTime}, ${taskOccurrences.taskTemplateId}, ${taskOccurrences.targetAreaId}) end`;
 
 /** A line is what the list shows as one row: a room, or a row on its own. */
 const recordLineKey = sql<string>`coalesce(${recordRoomKey}, ${taskRecords.id}::text)`;
@@ -282,10 +281,7 @@ function occurrenceOutcomeFilter(outcomes: RecordOutcome[]): BranchFilter {
 }
 
 /** Wildcards in the term must match literally, or a search for "100%" would match everything. */
-function searchFilter(
-  term: string,
-  columns: readonly AnyPgColumn[],
-): SQL {
+function searchFilter(term: string, columns: readonly AnyPgColumn[]): SQL {
   const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
   return or(
     ...columns.map((column) => sql`${column} ilike ${pattern} escape '\\'`),
@@ -554,9 +550,9 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       ),
       targetKind: targets.kind,
       targetAreaId: taskOccurrences.targetAreaId,
-      targetAreaName: sql<
-        string | null
-      >`${taskOccurrences.targetAreaName}`.as(COLUMN.targetAreaName),
+      targetAreaName: sql<string | null>`${taskOccurrences.targetAreaName}`.as(
+        COLUMN.targetAreaName,
+      ),
       resolvedLimits: taskOccurrences.resolvedLimits,
       roomKey: occurrenceRoomKey.as(COLUMN.roomKey),
       recordId: sql<string | null>`null::uuid`,
@@ -577,10 +573,7 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
     })
     .from(taskOccurrences)
     .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(
-      formVersions,
-      eq(formVersions.id, taskOccurrences.formVersionId),
-    )
+    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
     .innerJoin(forms, eq(forms.id, formVersions.formId))
     .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
     .where(where);
@@ -623,16 +616,13 @@ function selectUnrecordedOccurrenceLines(db: DbClient, where: SQL) {
       targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
         COLUMN.targetName,
       ),
-      targetAreaName: sql<
-        string | null
-      >`${taskOccurrences.targetAreaName}`.as(COLUMN.targetAreaName),
+      targetAreaName: sql<string | null>`${taskOccurrences.targetAreaName}`.as(
+        COLUMN.targetAreaName,
+      ),
     })
     .from(taskOccurrences)
     .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(
-      formVersions,
-      eq(formVersions.id, taskOccurrences.formVersionId),
-    )
+    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
     .innerJoin(forms, eq(forms.id, formVersions.formId))
     .where(where);
 }
@@ -710,10 +700,7 @@ async function countUnrecordedOccurrences(
     .select({ total: sql<number>`count(*)`.mapWith(Number) })
     .from(taskOccurrences)
     .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(
-      formVersions,
-      eq(formVersions.id, taskOccurrences.formVersionId),
-    )
+    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
     .innerJoin(forms, eq(forms.id, formVersions.formId))
     .where(where);
 
@@ -776,10 +763,7 @@ async function countUnrecordedOccurrencesByFormAndTarget(
     .select(journalCountColumns)
     .from(taskOccurrences)
     .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(
-      formVersions,
-      eq(formVersions.id, taskOccurrences.formVersionId),
-    )
+    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
     .innerJoin(forms, eq(forms.id, formVersions.formId))
     .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
     .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
@@ -1001,13 +985,11 @@ export const recordsRepository = {
       .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
       .where(eq(targets.locationId, locationId));
 
-    return rows
-      .map(withTargetLabel)
-      .map((row) => ({
-        id: row.targetId,
-        name: row.targetLabel,
-        archivedAt: row.archivedAt,
-      }));
+    return rows.map(withTargetLabel).map((row) => ({
+      id: row.targetId,
+      name: row.targetLabel,
+      archivedAt: row.archivedAt,
+    }));
   },
 
   /** Everyone who has recorded a check here, members who have since left included. */

@@ -190,7 +190,9 @@ describe("database constraints", () => {
 
     expect(await codeFor(component(kitchen!.id))).toBeNull();
     expect(await codeFor(component(bar!.id))).toBeNull();
-    expect(await codeFor(component(kitchen!.id))).toBe(PG_ERROR.UNIQUE_VIOLATION);
+    expect(await codeFor(component(kitchen!.id))).toBe(
+      PG_ERROR.UNIQUE_VIOLATION,
+    );
     expect(
       await codeFor(component(kitchen!.id, world.alpha.targets.fridge.name)),
     ).toBeNull();
@@ -438,9 +440,9 @@ describe("database constraints", () => {
     expect(await codeFor(setSchedule({ scheduledTimes: [] }))).toBe(
       PG_ERROR.CHECK_VIOLATION,
     );
-    expect(await codeFor(setSchedule({ scheduledTimes: ["08:00", "8:30"] }))).toBe(
-      PG_ERROR.CHECK_VIOLATION,
-    );
+    expect(
+      await codeFor(setSchedule({ scheduledTimes: ["08:00", "8:30"] })),
+    ).toBe(PG_ERROR.CHECK_VIOLATION);
   });
 
   it("refuses an unknown membership role or status", async () => {
@@ -606,7 +608,9 @@ describe("database constraints", () => {
     expect(await codeFor(insertInside(walls!.id, "On walls"))).toBe(
       PG_ERROR.FOREIGN_KEY_VIOLATION,
     );
-    expect(await codeFor(insertInside(kitchen!.id, "Kitchen fridge"))).toBeNull();
+    expect(
+      await codeFor(insertInside(kitchen!.id, "Kitchen fridge")),
+    ).toBeNull();
     expect(
       await codeFor(
         db
@@ -648,9 +652,11 @@ describe("database constraints", () => {
       .values({ locationId: mainId, kind: "equipment", name: "Хладилник 2" });
     expect(
       await codeFor(
-        db
-          .insert(targets)
-          .values({ locationId: mainId, kind: "equipment", name: "ХЛАДИЛНИК 2" }),
+        db.insert(targets).values({
+          locationId: mainId,
+          kind: "equipment",
+          name: "ХЛАДИЛНИК 2",
+        }),
       ),
     ).toBe(PG_ERROR.UNIQUE_VIOLATION);
   });

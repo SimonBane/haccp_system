@@ -18,7 +18,10 @@ export function useLocationsQuery(options?: UseLocationsQueryOptions) {
   return useQuery({
     queryKey: queryKeys.locations(organization.id),
     queryFn: async () => {
-      const response = await fetchJson("/locations", locationListResponseSchema);
+      const response = await fetchJson(
+        "/locations",
+        locationListResponseSchema,
+      );
       return response.items;
     },
     initialData: options?.initialData,

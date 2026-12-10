@@ -39,7 +39,10 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
     }
 
     if (isClerkMisconfiguration(error)) {
-      logger.error({ err: error }, "Clerk secret key rejected during verification");
+      logger.error(
+        { err: error },
+        "Clerk secret key rejected during verification",
+      );
       throw new ServiceUnavailableError(
         "Could not verify your session. Please try again.",
       );

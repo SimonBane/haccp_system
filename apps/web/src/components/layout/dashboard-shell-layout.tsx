@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { TenantProvider } from "@/features/tenant/tenant-provider";
-import {
-  getTenantContext,
-  resolveActiveLocationId,
-} from "@/lib/api-client";
+import { getTenantContext, resolveActiveLocationId } from "@/lib/api-client";
 
 export async function DashboardShellLayout({
   children,
@@ -15,7 +12,10 @@ export async function DashboardShellLayout({
   const initialLocationId = await resolveActiveLocationId(tenant);
 
   return (
-    <TenantProvider initialTenant={tenant} initialLocationId={initialLocationId}>
+    <TenantProvider
+      initialTenant={tenant}
+      initialLocationId={initialLocationId}
+    >
       <DashboardShell>{children}</DashboardShell>
     </TenantProvider>
   );

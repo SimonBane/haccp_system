@@ -44,7 +44,13 @@ describe("getStarterForms", () => {
     expect(
       new Set(getStarterForms("en").map((starter) => starter.category)),
     ).toEqual(
-      new Set(["temperature", "cleaning", "hygiene", "pest_control", "goods_in"]),
+      new Set([
+        "temperature",
+        "cleaning",
+        "hygiene",
+        "pest_control",
+        "goods_in",
+      ]),
     );
   });
 });

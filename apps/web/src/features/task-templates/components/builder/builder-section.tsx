@@ -4,7 +4,8 @@ import { CheckIcon, ChevronDownIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const CARD_CLASS = "rounded-xl bg-card text-card-foreground shadow-xs ring-1 ring-foreground/10";
+const CARD_CLASS =
+  "rounded-xl bg-card text-card-foreground shadow-xs ring-1 ring-foreground/10";
 
 /** Sizes match the title + description block beside each badge, so the badge reads as a square of the same height. */
 const BADGE_SIZE = { section: "size-[46px]", mobile: "size-[38px]" } as const;
@@ -25,7 +26,11 @@ export function StepBadge({
     BADGE_SIZE[size],
   );
   return done ? (
-    <span role="img" aria-label={doneLabel} className={cn(base, "bg-success text-success-foreground")}>
+    <span
+      role="img"
+      aria-label={doneLabel}
+      className={cn(base, "bg-success text-success-foreground")}
+    >
       <CheckIcon className="size-4" />
     </span>
   ) : (
@@ -56,9 +61,17 @@ export function BuilderSection({
   children?: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={cn(CARD_CLASS, "flex flex-col gap-5 p-6")}>
+    <section
+      aria-labelledby={id}
+      className={cn(CARD_CLASS, "flex flex-col gap-5 p-6")}
+    >
       <div className="flex items-center gap-3">
-        <StepBadge step={step} done={done} doneLabel={doneLabel} size="section" />
+        <StepBadge
+          step={step}
+          done={done}
+          doneLabel={doneLabel}
+          size="section"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id={id} className="text-base font-semibold">
@@ -110,7 +123,12 @@ export function MobileBuilderSection({
         onClick={onToggle}
         className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <StepBadge step={step} done={done} doneLabel={doneLabel} size="mobile" />
+        <StepBadge
+          step={step}
+          done={done}
+          doneLabel={doneLabel}
+          size="mobile"
+        />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex h-5 items-center gap-2">
             <span className="text-[15px] leading-5 font-semibold">{title}</span>
@@ -161,7 +179,12 @@ export function SubPanel({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-3 rounded-xl border bg-card", compact ? "p-3" : "p-4")}>
+    <div
+      className={cn(
+        "flex flex-col gap-3 rounded-xl border bg-card",
+        compact ? "p-3" : "p-4",
+      )}
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span

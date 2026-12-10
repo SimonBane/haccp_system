@@ -158,7 +158,9 @@ function TargetListItem({
 
   const meta = isArea ? (
     <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-      <span className="truncate">{t("itemsInside", { count: childCount })}</span>
+      <span className="truncate">
+        {t("itemsInside", { count: childCount })}
+      </span>
       {isMobile ? <ItemRange target={target} variant="inline" /> : null}
     </span>
   ) : isMobile ? (
@@ -214,7 +216,10 @@ function TargetListItem({
       }}
     >
       {showCheckbox ? (
-        <span data-row-ignore className="flex w-8 shrink-0 justify-center self-stretch items-center">
+        <span
+          data-row-ignore
+          className="flex w-8 shrink-0 justify-center self-stretch items-center"
+        >
           <Checkbox
             id={checkboxId}
             checked={selected}
@@ -273,7 +278,10 @@ function TargetListItem({
       )}
       {isMobile ? null : <span className="flex w-28">{tasks}</span>}
       {selecting ? null : (
-        <span data-row-ignore className="flex w-20 shrink-0 items-center justify-end gap-1 self-stretch">
+        <span
+          data-row-ignore
+          className="flex w-20 shrink-0 items-center justify-end gap-1 self-stretch"
+        >
           {isArea ? (
             <Button
               type="button"

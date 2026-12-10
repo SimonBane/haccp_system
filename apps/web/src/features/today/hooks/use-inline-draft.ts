@@ -62,7 +62,11 @@ export function useInlineDraft({
     setDrafts((current) => {
       const own = current[key];
       if (!own) return current;
-      const answerIds = toggleCorrectiveAnswer(own.answerIds, answerId, multiple);
+      const answerIds = toggleCorrectiveAnswer(
+        own.answerIds,
+        answerId,
+        multiple,
+      );
       return { ...current, [key]: { ...own, answerIds } };
     });
   }

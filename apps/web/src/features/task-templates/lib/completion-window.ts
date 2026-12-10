@@ -9,7 +9,8 @@ export const DEFAULT_WINDOW = { opensBefore: 30, dueAfter: 60 } as const;
 
 /** No window is stored as opening at the start of the day with no deadline — the API's own "always available". */
 export const NO_WINDOW = {
-  completionOpensBeforeMinutes: TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+  completionOpensBeforeMinutes:
+    TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
   completionDueAfterMinutes: null,
 } as const;
 
@@ -33,7 +34,10 @@ export type DurationLabels = {
   hoursMinutes: (hours: number, minutes: number) => string;
 };
 
-export function formatDuration(minutes: number, labels: DurationLabels): string {
+export function formatDuration(
+  minutes: number,
+  labels: DurationLabels,
+): string {
   if (minutes < 60) return labels.minutes(minutes);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -63,7 +67,9 @@ export function formatWindowRange(
       ? labels.startAtTime
       : isStartOfDay(window.opensBefore)
         ? labels.startAtStartOfDay
-        : labels.startBefore(formatDuration(window.opensBefore, labels.duration));
+        : labels.startBefore(
+            formatDuration(window.opensBefore, labels.duration),
+          );
   if (window.dueAfter === null) return labels.rangeNoDeadline(start);
   const end =
     window.dueAfter === 0

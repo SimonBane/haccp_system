@@ -57,9 +57,12 @@ export const measurementParameterSchema = z.enum(MEASUREMENT_PARAMETER_VALUES);
 
 export type MeasurementParameter = z.infer<typeof measurementParameterSchema>;
 
-export const DEFAULT_MEASUREMENT_PARAMETER: MeasurementParameter = "temperature";
+export const DEFAULT_MEASUREMENT_PARAMETER: MeasurementParameter =
+  "temperature";
 
-export function parameterUnit(parameter: MeasurementParameter): MeasurementUnit {
+export function parameterUnit(
+  parameter: MeasurementParameter,
+): MeasurementUnit {
   return MEASUREMENT_PARAMETERS[parameter].unit;
 }
 
@@ -183,7 +186,11 @@ export const formElementIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, {
   error: "Ids may contain letters, digits, _ and - (at most 40)",
 });
 
-const fieldLabelSchema = z.string().trim().min(1).max(FORM_FIELD_LABEL_MAX_LENGTH);
+const fieldLabelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(FORM_FIELD_LABEL_MAX_LENGTH);
 
 export const measurementLimitsSchema = z.object({
   min: z.number().nullable(),
@@ -272,7 +279,10 @@ export const itemLimitsSchema = z
           path: [parameter],
         });
       }
-      for (const issue of checkMeasurementLimits(range, parameterUnit(parameter))) {
+      for (const issue of checkMeasurementLimits(
+        range,
+        parameterUnit(parameter),
+      )) {
         ctx.addIssue({
           code: "custom",
           message: limitsIssueMessage(issue),

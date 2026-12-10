@@ -160,7 +160,10 @@ export function DataTableFilterBar({
           {activeCount > 0 ? (
             <>
               <Separator orientation="vertical" className="mx-1 h-4" />
-              <Badge variant="secondary" className="rounded-sm px-1 font-normal">
+              <Badge
+                variant="secondary"
+                className="rounded-sm px-1 font-normal"
+              >
                 {activeCount}
               </Badge>
             </>

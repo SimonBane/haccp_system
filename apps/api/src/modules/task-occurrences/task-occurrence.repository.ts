@@ -31,7 +31,9 @@ export const taskOccurrenceRepository = {
       .where(inArray(taskRecords.occurrenceId, occurrenceIds));
 
     return new Set(
-      rows.flatMap((row) => (row.occurrenceId === null ? [] : [row.occurrenceId])),
+      rows.flatMap((row) =>
+        row.occurrenceId === null ? [] : [row.occurrenceId],
+      ),
     );
   },
 

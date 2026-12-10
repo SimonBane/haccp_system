@@ -49,7 +49,10 @@ describe("targetInputSchema", () => {
   });
 
   it("refuses a component outside an area", () => {
-    const result = targetInputSchema.safeParse({ name: "Walls", kind: "component" });
+    const result = targetInputSchema.safeParse({
+      name: "Walls",
+      kind: "component",
+    });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["parentId"]);
   });
@@ -68,7 +71,9 @@ describe("targetInputSchema limits", () => {
       humidity: { min: 80, max: null },
     };
 
-    expect(targetInputSchema.parse({ ...fridge, limits }).limits).toEqual(limits);
+    expect(targetInputSchema.parse({ ...fridge, limits }).limits).toEqual(
+      limits,
+    );
   });
 
   it("refuses an empty range, a reversed one and one beyond the parameter's unit", () => {
@@ -84,8 +89,10 @@ describe("targetInputSchema limits", () => {
 
   it("refuses a range for a measurement that always uses the form's limits", () => {
     expect(
-      targetInputSchema.safeParse({ ...fridge, limits: { ph: { min: 4, max: 6 } } })
-        .success,
+      targetInputSchema.safeParse({
+        ...fridge,
+        limits: { ph: { min: 4, max: 6 } },
+      }).success,
     ).toBe(false);
   });
 
@@ -93,8 +100,11 @@ describe("targetInputSchema limits", () => {
     const limits = { temperature: { min: null, max: 16 } };
 
     expect(
-      targetInputSchema.safeParse({ name: "Cutting room", kind: "area", limits })
-        .success,
+      targetInputSchema.safeParse({
+        name: "Cutting room",
+        kind: "area",
+        limits,
+      }).success,
     ).toBe(true);
     expect(
       targetInputSchema.safeParse({
@@ -116,50 +126,85 @@ describe("isTargetNameTaken", () => {
 
   it("lets a component name repeat in another area but not in the same one", () => {
     expect(
-      isTargetNameTaken(existing, { name: "Walls", kind: "component", parentId: OTHER_AREA_ID }),
+      isTargetNameTaken(existing, {
+        name: "Walls",
+        kind: "component",
+        parentId: OTHER_AREA_ID,
+      }),
     ).toBe(false);
     expect(
-      isTargetNameTaken(existing, { name: "Walls", kind: "component", parentId: AREA_ID }),
+      isTargetNameTaken(existing, {
+        name: "Walls",
+        kind: "component",
+        parentId: AREA_ID,
+      }),
     ).toBe(true);
   });
 
   it("keeps equipment and area names unique across the location", () => {
     expect(
-      isTargetNameTaken(existing, { name: "Fridge", kind: "equipment", parentId: null }),
+      isTargetNameTaken(existing, {
+        name: "Fridge",
+        kind: "equipment",
+        parentId: null,
+      }),
     ).toBe(true);
     expect(
-      isTargetNameTaken(existing, { name: "Kitchen", kind: "equipment", parentId: null }),
+      isTargetNameTaken(existing, {
+        name: "Kitchen",
+        kind: "equipment",
+        parentId: null,
+      }),
     ).toBe(true);
   });
 
   it("ignores case, as the database's unique index does", () => {
     expect(
-      isTargetNameTaken(existing, { name: "FRIDGE", kind: "equipment", parentId: null }),
+      isTargetNameTaken(existing, {
+        name: "FRIDGE",
+        kind: "equipment",
+        parentId: null,
+      }),
     ).toBe(true);
     expect(
-      isTargetNameTaken(existing, { name: "walls", kind: "component", parentId: AREA_ID }),
+      isTargetNameTaken(existing, {
+        name: "walls",
+        kind: "component",
+        parentId: AREA_ID,
+      }),
     ).toBe(true);
   });
 
   it("never clashes a component with equipment or an area, nor an item with itself", () => {
     expect(
-      isTargetNameTaken(existing, { name: "Kitchen", kind: "component", parentId: AREA_ID }),
+      isTargetNameTaken(existing, {
+        name: "Kitchen",
+        kind: "component",
+        parentId: AREA_ID,
+      }),
     ).toBe(false);
     expect(
-      isTargetNameTaken(existing, { id: "b", name: "Walls", kind: "component", parentId: AREA_ID }),
+      isTargetNameTaken(existing, {
+        id: "b",
+        name: "Walls",
+        kind: "component",
+        parentId: AREA_ID,
+      }),
     ).toBe(false);
   });
 });
 
 describe("targetDisplayName", () => {
   it("prefixes only components with their area", () => {
-    expect(targetDisplayName({ name: "Walls", kind: "component" }, "Kitchen 2")).toBe(
-      "Kitchen 2 › Walls",
+    expect(
+      targetDisplayName({ name: "Walls", kind: "component" }, "Kitchen 2"),
+    ).toBe("Kitchen 2 › Walls");
+    expect(
+      targetDisplayName({ name: "Fridge", kind: "equipment" }, "Kitchen 2"),
+    ).toBe("Fridge");
+    expect(targetDisplayName({ name: "Walls", kind: "component" }, null)).toBe(
+      "Walls",
     );
-    expect(targetDisplayName({ name: "Fridge", kind: "equipment" }, "Kitchen 2")).toBe(
-      "Fridge",
-    );
-    expect(targetDisplayName({ name: "Walls", kind: "component" }, null)).toBe("Walls");
   });
 });
 
@@ -172,16 +217,25 @@ describe("targetArea", () => {
 
   it("is the area holding a component or a piece of equipment", () => {
     expect(
-      targetArea({ id: OTHER_AREA_ID, name: "Walls", kind: "component" }, kitchen),
+      targetArea(
+        { id: OTHER_AREA_ID, name: "Walls", kind: "component" },
+        kitchen,
+      ),
     ).toEqual(kitchen);
     expect(
-      targetArea({ id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" }, kitchen),
+      targetArea(
+        { id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" },
+        kitchen,
+      ),
     ).toEqual(kitchen);
   });
 
   it("is null for equipment that stands in no area", () => {
     expect(
-      targetArea({ id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" }, null),
+      targetArea(
+        { id: OTHER_AREA_ID, name: "Fridge", kind: "equipment" },
+        null,
+      ),
     ).toBeNull();
   });
 });
@@ -191,29 +245,47 @@ describe("checkTargetLabel", () => {
 
   it("leads a component with its room", () => {
     expect(
-      checkTargetLabel({ targetName: "Floor", targetKind: "component", area: kitchen }),
+      checkTargetLabel({
+        targetName: "Floor",
+        targetKind: "component",
+        area: kitchen,
+      }),
     ).toBe("Kitchen 2 › Floor");
   });
 
   it("names equipment and the room itself plainly", () => {
     expect(
-      checkTargetLabel({ targetName: "Fridge", targetKind: "equipment", area: kitchen }),
+      checkTargetLabel({
+        targetName: "Fridge",
+        targetKind: "equipment",
+        area: kitchen,
+      }),
     ).toBe("Fridge");
     expect(
-      checkTargetLabel({ targetName: "Kitchen 2", targetKind: "area", area: kitchen }),
+      checkTargetLabel({
+        targetName: "Kitchen 2",
+        targetKind: "area",
+        area: kitchen,
+      }),
     ).toBe("Kitchen 2");
   });
 
   it("is null for a check on the whole location", () => {
-    expect(checkTargetLabel({ targetName: null, targetKind: null, area: null })).toBeNull();
+    expect(
+      checkTargetLabel({ targetName: null, targetKind: null, area: null }),
+    ).toBeNull();
   });
 });
 
 describe("target name limit", () => {
   it("accepts the limit and rejects one character more", () => {
     const name = "a".repeat(TARGET_NAME_MAX_LENGTH);
-    expect(targetInputSchema.safeParse({ name, kind: "area" }).success).toBe(true);
-    expect(targetInputSchema.safeParse({ name: `${name}a`, kind: "area" }).success).toBe(false);
+    expect(targetInputSchema.safeParse({ name, kind: "area" }).success).toBe(
+      true,
+    );
+    expect(
+      targetInputSchema.safeParse({ name: `${name}a`, kind: "area" }).success,
+    ).toBe(false);
   });
 });
 

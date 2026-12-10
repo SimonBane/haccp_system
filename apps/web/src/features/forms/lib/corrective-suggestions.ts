@@ -11,7 +11,8 @@ export const CORRECTIVE_SUGGESTION_KEYS = [
   "notifiedManager",
 ] as const;
 
-export type CorrectiveSuggestionKey = (typeof CORRECTIVE_SUGGESTION_KEYS)[number];
+export type CorrectiveSuggestionKey =
+  (typeof CORRECTIVE_SUGGESTION_KEYS)[number];
 
 const SUGGESTIONS_BY_CATEGORY: Record<
   FormCategory,

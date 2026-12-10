@@ -17,7 +17,18 @@ import {
   type ResolvedLimits,
   type TargetArea,
 } from "@haccp/shared";
-import { and, asc, desc, eq, inArray, isNull, like, notExists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  like,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Db, DbTransaction } from "../../core/db/client.js";
 import {
   formVersions,
@@ -44,7 +55,13 @@ import {
   toDeviationRows,
   toReadingRows,
 } from "../../modules/task-records/task-record.mapper.js";
-import { createRng, generateEntry, pick, randomInt, type Rng } from "./answers.js";
+import {
+  createRng,
+  generateEntry,
+  pick,
+  randomInt,
+  type Rng,
+} from "./answers.js";
 import {
   SEED_EMAIL_DOMAIN,
   SEED_CATALOGS,
@@ -99,7 +116,11 @@ type SeededTarget = SeedTarget & {
   id: string;
   area: TargetArea | null;
 };
-type SeededVersion = { id: string; definition: FormDefinition; effectiveFrom: string };
+type SeededVersion = {
+  id: string;
+  definition: FormDefinition;
+  effectiveFrom: string;
+};
 type SeededForm = SeedForm & { id: string; seededVersions: SeededVersion[] };
 type Recorder = { userId: string; name: string };
 
@@ -118,7 +139,10 @@ async function insertChunked<T>(
   }
 }
 
-async function findOrCreateOrganization(tx: DbTransaction, options: SeedOptions) {
+async function findOrCreateOrganization(
+  tx: DbTransaction,
+  options: SeedOptions,
+) {
   const [existing] = await tx
     .select()
     .from(organizations)
@@ -135,9 +159,11 @@ async function findOrCreateOrganization(tx: DbTransaction, options: SeedOptions)
     .insert(organizations)
     .values({ clerkOrgId: options.clerkOrgId, name: options.organizationName })
     .returning();
-  await tx
-    .insert(locations)
-    .values({ organizationId: created!.id, name: "Основен обект", isDefault: true });
+  await tx.insert(locations).values({
+    organizationId: created!.id,
+    name: "Основен обект",
+    isDefault: true,
+  });
 
   return { organization: created!, created: true };
 }
@@ -150,7 +176,8 @@ async function findSeedLocation(tx: DbTransaction, organizationId: string) {
     .orderBy(desc(locations.isDefault), asc(locations.createdAt))
     .limit(1);
 
-  if (!location) throw new SeedError("The organization has no location to seed");
+  if (!location)
+    throw new SeedError("The organization has no location to seed");
   return location;
 }
 
@@ -189,12 +216,16 @@ async function resetSeed(
         .where(inArray(taskTemplates.formId, formIds))
     ).map((template) => template.id);
 
-    await tx.delete(taskRecords).where(inArray(taskRecords.formVersionId, versionIds));
+    await tx
+      .delete(taskRecords)
+      .where(inArray(taskRecords.formVersionId, versionIds));
     await tx
       .delete(taskOccurrences)
       .where(inArray(taskOccurrences.formVersionId, versionIds));
     if (templateIds.length > 0) {
-      await tx.delete(taskTemplates).where(inArray(taskTemplates.id, templateIds));
+      await tx
+        .delete(taskTemplates)
+        .where(inArray(taskTemplates.id, templateIds));
     }
     await tx.delete(formVersions).where(inArray(formVersions.formId, formIds));
     await tx.delete(forms).where(inArray(forms.id, formIds));
@@ -248,31 +279,29 @@ async function resetSeed(
           inArray(organizationMemberships.userId, staffIds),
         ),
       );
-    await tx
-      .delete(users)
-      .where(
-        and(
-          inArray(users.id, staffIds),
-          notExists(
-            tx
-              .select({ one: sql`1` })
-              .from(organizationMemberships)
-              .where(eq(organizationMemberships.userId, users.id)),
-          ),
-          notExists(
-            tx
-              .select({ one: sql`1` })
-              .from(taskRecords)
-              .where(
-                or(
-                  eq(taskRecords.createdByUserId, users.id),
-                  eq(taskRecords.recordedByUserId, users.id),
-                  eq(taskRecords.voidedByUserId, users.id),
-                ),
-              ),
-          ),
+    await tx.delete(users).where(
+      and(
+        inArray(users.id, staffIds),
+        notExists(
+          tx
+            .select({ one: sql`1` })
+            .from(organizationMemberships)
+            .where(eq(organizationMemberships.userId, users.id)),
         ),
-      );
+        notExists(
+          tx
+            .select({ one: sql`1` })
+            .from(taskRecords)
+            .where(
+              or(
+                eq(taskRecords.createdByUserId, users.id),
+                eq(taskRecords.recordedByUserId, users.id),
+                eq(taskRecords.voidedByUserId, users.id),
+              ),
+            ),
+        ),
+      ),
+    );
   }
 }
 
@@ -281,7 +310,9 @@ async function seedStaff(
   organizationId: string,
   locationId: string,
 ): Promise<Recorder[]> {
-  const emails = SEED_STAFF.map((staff) => seedStaffEmail(staff.slug, organizationId));
+  const emails = SEED_STAFF.map((staff) =>
+    seedStaffEmail(staff.slug, organizationId),
+  );
 
   await tx
     .insert(users)
@@ -295,7 +326,11 @@ async function seedStaff(
     .onConflictDoNothing();
 
   const staffUsers = await tx
-    .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+    .select({
+      id: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+    })
     .from(users)
     .where(inArray(users.email, emails));
 
@@ -336,7 +371,11 @@ async function findActiveMembers(
   organizationId: string,
 ): Promise<Recorder[]> {
   const rows = await tx
-    .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+    .select({
+      id: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+    })
     .from(organizationMemberships)
     .innerJoin(users, eq(users.id, organizationMemberships.userId))
     .where(
@@ -523,10 +562,15 @@ function timeOf(minutes: number): string {
 }
 
 function laterThan(instant: Date, minutes: number, cap: Date): Date {
-  return new Date(Math.min(instant.getTime() + minutes * 60_000, cap.getTime()));
+  return new Date(
+    Math.min(instant.getTime() + minutes * 60_000, cap.getTime()),
+  );
 }
 
-async function writeRecords(tx: DbTransaction, pending: PendingRecord[]): Promise<void> {
+async function writeRecords(
+  tx: DbTransaction,
+  pending: PendingRecord[],
+): Promise<void> {
   const deviations = new Map(
     pending.flatMap((record) =>
       record.deviation ? [[record.row.id, record.deviation] as const] : [],
@@ -553,7 +597,8 @@ async function writeRecords(tx: DbTransaction, pending: PendingRecord[]): Promis
         values: record.values,
       }),
     );
-    if (readings.length > 0) await tx.insert(taskRecordReadings).values(readings);
+    if (readings.length > 0)
+      await tx.insert(taskRecordReadings).values(readings);
 
     for (const record of inserted) {
       const deviation = deviations.get(record.id);
@@ -566,7 +611,9 @@ async function writeRecords(tx: DbTransaction, pending: PendingRecord[]): Promis
       if (answers.length > 0) {
         await tx
           .insert(taskRecordDeviationAnswers)
-          .values(answers.map((answer) => ({ ...answer, deviationId: created!.id })));
+          .values(
+            answers.map((answer) => ({ ...answer, deviationId: created!.id })),
+          );
       }
     }
   });
@@ -579,7 +626,10 @@ export async function seedOrganization(
   const now = options.now ?? new Date();
 
   return db.transaction(async (tx) => {
-    const { organization, created } = await findOrCreateOrganization(tx, options);
+    const { organization, created } = await findOrCreateOrganization(
+      tx,
+      options,
+    );
     const location = await findSeedLocation(tx, organization.id);
     const timeZone = organization.timezone;
     const rng = createRng(`${organization.id}:${options.days}`);
@@ -651,7 +701,9 @@ export async function seedOrganization(
         .returning();
       templateIds.push(templateRow!.id);
 
-      const templateTargets = template.targets.map((key) => seededTargets.get(key)!);
+      const templateTargets = template.targets.map((key) =>
+        seededTargets.get(key)!,
+      );
       await tx.insert(taskTemplateTargets).values(
         templateTargets.map((target) => ({
           taskTemplateId: templateRow!.id,
@@ -686,7 +738,8 @@ export async function seedOrganization(
               }),
               dueAt: computeDueAt({
                 scheduledInstant,
-                completionDueAfterMinutes: templateRow!.completionDueAfterMinutes,
+                completionDueAfterMinutes:
+                  templateRow!.completionDueAfterMinutes,
               }),
               title: form.name,
               formVersionId: version.id,
@@ -694,7 +747,10 @@ export async function seedOrganization(
               targetName: target.name,
               targetAreaId: target.area?.id ?? null,
               targetAreaName: target.area?.name ?? null,
-              resolvedLimits: resolveLimits(version.definition, target.limits ?? null),
+              resolvedLimits: resolveLimits(
+                version.definition,
+                target.limits ?? null,
+              ),
             });
           }
         }
@@ -710,7 +766,9 @@ export async function seedOrganization(
     );
     const formsByVersionId = new Map(
       [...seededForms.values()].flatMap((form) =>
-        form.seededVersions.map((version) => [version.id, { form, version }] as const),
+        form.seededVersions.map(
+          (version) => [version.id, { form, version }] as const,
+        ),
       ),
     );
 
@@ -737,7 +795,10 @@ export async function seedOrganization(
           recordedAt: laterThan(scheduledInstant, randomInt(rng, -10, 40), now),
           recorder: pick(rng, recorders),
           staffNames,
-          occurrence: { id: occurrence.id, taskTemplateId: occurrence.taskTemplateId },
+          occurrence: {
+            id: occurrence.id,
+            taskTemplateId: occurrence.taskTemplateId,
+          },
         }),
       );
     }
@@ -746,7 +807,10 @@ export async function seedOrganization(
     for (const plan of SEED_ON_DEMAND) {
       const form = seededForms.get(plan.form)!;
       const planTargets = plan.targets.map((key) => seededTargets.get(key)!);
-      const [windowStart, windowEnd] = plan.window.map(minutesOf) as [number, number];
+      const [windowStart, windowEnd] = plan.window.map(minutesOf) as [
+        number,
+        number,
+      ];
 
       for (const date of dates) {
         if (!plan.weekdays.includes(getWeekdayFromDate(date))) continue;
@@ -754,11 +818,15 @@ export async function seedOrganization(
         const subjects =
           plan.perDay === "each_staff"
             ? staff.map((member) => member.name)
-            : Array.from({ length: randomInt(rng, ...plan.perDay) }, () => undefined);
+            : Array.from(
+                { length: randomInt(rng, ...plan.perDay) },
+                () => undefined,
+              );
 
         for (const employeeName of subjects) {
           const minutes =
-            windowStart + Math.floor((rng() * (windowEnd - windowStart)) / 5) * 5;
+            windowStart +
+            Math.floor((rng() * (windowEnd - windowStart)) / 5) * 5;
           const entryTime = timeOf(minutes);
           const entryInstant = wallClockToInstant(date, entryTime, timeZone);
           if (entryInstant.getTime() > now.getTime()) continue;
@@ -771,7 +839,10 @@ export async function seedOrganization(
             locationId: location.id,
             organizationId: organization.id,
             target,
-            resolvedLimits: resolveLimits(version.definition, target?.limits ?? null),
+            resolvedLimits: resolveLimits(
+              version.definition,
+              target?.limits ?? null,
+            ),
             entryDate: date,
             entryTime,
             recordedAt: laterThan(entryInstant, randomInt(rng, 0, 15), now),
@@ -789,7 +860,9 @@ export async function seedOrganization(
       }
     }
 
-    pending.sort((a, b) => a.row.recordedAt.getTime() - b.row.recordedAt.getTime());
+    pending.sort(
+      (a, b) => a.row.recordedAt.getTime() - b.row.recordedAt.getTime(),
+    );
     await writeRecords(tx, pending);
 
     const reconciled = await taskOccurrenceService.reconcileTemplateIds(tx, {
@@ -810,7 +883,8 @@ export async function seedOrganization(
       staff: staff.length,
       occurrences: occurrences.length,
       records: pending.length,
-      failedRecords: pending.filter((record) => record.row.result === "fail").length,
+      failedRecords: pending.filter((record) => record.row.result === "fail")
+        .length,
       voidedRecords,
       upcomingOccurrences: reconciled.created,
     };

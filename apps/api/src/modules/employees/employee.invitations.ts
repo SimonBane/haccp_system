@@ -3,7 +3,10 @@ import type { Db, DbClient } from "../../core/db/client.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import type { OrganizationMembership } from "../../core/db/schema/organization-memberships.js";
 import { ValidationError } from "../../core/errors/app-errors.js";
-import { revokeClerkInvitation, sendClerkInvitation } from "./employee.clerk.js";
+import {
+  revokeClerkInvitation,
+  sendClerkInvitation,
+} from "./employee.clerk.js";
 import { employeeRepository } from "./employee.repository.js";
 
 export type InviteEmployeeParams = {
@@ -26,7 +29,10 @@ export async function issueMembershipInvitation(
   const isReissue = options.previousInvitationId !== undefined;
 
   if (options.previousInvitationId) {
-    await revokeClerkInvitation(params.clerkOrgId, options.previousInvitationId);
+    await revokeClerkInvitation(
+      params.clerkOrgId,
+      options.previousInvitationId,
+    );
   }
 
   const invitation = await sendClerkInvitation(

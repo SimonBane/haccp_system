@@ -76,7 +76,9 @@ export function getColumns({
       header: () => t("columns.version"),
       cell: ({ row }) => (
         <Badge variant="outline" className="tabular-nums">
-          {t("versionBadge", { version: row.original.form.latestVersion.version })}
+          {t("versionBadge", {
+            version: row.original.form.latestVersion.version,
+          })}
         </Badge>
       ),
     },

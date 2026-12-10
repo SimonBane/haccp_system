@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const PLACEHOLDER_PATTERN = /\[[a-z-]+\]|changeme|placeholder|your[-_]?password/i;
+const PLACEHOLDER_PATTERN =
+  /\[[a-z-]+\]|changeme|placeholder|your[-_]?password/i;
 const LOCALHOST_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "::1"]);
 
 export function parseCorsOrigins(value: string | undefined): string[] {
@@ -36,11 +37,9 @@ const envSchema = z
     CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1).optional(),
     CRON_SECRET: z.string().min(1),
     WEB_APP_URL: z.url().default("http://localhost:3000"),
-    REDIS_URL: z
-      .string()
-      .regex(/^rediss?:\/\//, {
-        error: "REDIS_URL must be a redis:// or rediss:// URL",
-      }),
+    REDIS_URL: z.string().regex(/^rediss?:\/\//, {
+      error: "REDIS_URL must be a redis:// or rediss:// URL",
+    }),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),
@@ -63,7 +62,8 @@ const envSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["CORS_ORIGIN"],
-          message: "CORS_ORIGIN must list only non-localhost https origins in production",
+          message:
+            "CORS_ORIGIN must list only non-localhost https origins in production",
         });
         break;
       }
@@ -73,7 +73,8 @@ const envSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["DATABASE_URL"],
-        message: "DATABASE_URL must not contain a placeholder value in production",
+        message:
+          "DATABASE_URL must not contain a placeholder value in production",
       });
     }
 
@@ -84,9 +85,10 @@ const envSchema = z
         message: "REDIS_URL must not contain a placeholder value in production",
       });
     } else {
-      const redisHost = data.REDIS_URL.replace(/^rediss?:\/\/(?:[^@/]*@)?/, "").split(
-        /[:/]/,
-      )[0];
+      const redisHost = data.REDIS_URL.replace(
+        /^rediss?:\/\/(?:[^@/]*@)?/,
+        "",
+      ).split(/[:/]/)[0];
       if (redisHost && LOCALHOST_HOSTS.has(redisHost)) {
         ctx.addIssue({
           code: "custom",
@@ -106,7 +108,8 @@ const envSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["CLERK_WEBHOOK_SIGNING_SECRET"],
-        message: "CLERK_WEBHOOK_SIGNING_SECRET must not contain a placeholder value in production",
+        message:
+          "CLERK_WEBHOOK_SIGNING_SECRET must not contain a placeholder value in production",
       });
     }
 
@@ -114,7 +117,8 @@ const envSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["CLERK_SECRET_KEY"],
-        message: "CLERK_SECRET_KEY must not contain a placeholder value in production",
+        message:
+          "CLERK_SECRET_KEY must not contain a placeholder value in production",
       });
     }
 
@@ -122,7 +126,8 @@ const envSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["CLERK_PUBLISHABLE_KEY"],
-        message: "CLERK_PUBLISHABLE_KEY must not contain a placeholder value in production",
+        message:
+          "CLERK_PUBLISHABLE_KEY must not contain a placeholder value in production",
       });
     }
 
@@ -130,7 +135,8 @@ const envSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["CRON_SECRET"],
-        message: "CRON_SECRET must not contain a placeholder value in production",
+        message:
+          "CRON_SECRET must not contain a placeholder value in production",
       });
     }
   });

@@ -417,7 +417,10 @@ describe("Task occurrence materialization — configuration writes", () => {
       return (await response.json()) as { id: string };
     };
 
-    const kitchen = await post(targetsPath, { name: "Kitchen 2", kind: "area" });
+    const kitchen = await post(targetsPath, {
+      name: "Kitchen 2",
+      kind: "area",
+    });
     const bar = await post(targetsPath, { name: "Bar", kind: "area" });
     const kitchenWalls = await post(targetsPath, {
       name: "Walls",
@@ -444,7 +447,15 @@ describe("Task occurrence materialization — configuration writes", () => {
       `/locations/${world.locations.main.id}/task-templates`,
       {
         formId: form.id,
-        weekdays: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+        weekdays: [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday",
+        ],
         scheduledTimes: ["22:00"],
         targets: [
           { targetId: kitchen.id },

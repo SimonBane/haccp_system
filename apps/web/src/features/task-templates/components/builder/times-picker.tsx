@@ -44,7 +44,11 @@ type TimesPickerProps = {
 /** Phones keep their own time wheel; desktop picks from the shared list. */
 export function TimesPicker(props: TimesPickerProps) {
   const isMobile = useIsMobile();
-  return isMobile ? <NativeTimesInput {...props} /> : <TimesCombobox {...props} />;
+  return isMobile ? (
+    <NativeTimesInput {...props} />
+  ) : (
+    <TimesCombobox {...props} />
+  );
 }
 
 function NativeTimesInput({
@@ -59,7 +63,8 @@ function NativeTimesInput({
   const [time, setTime] = useState("");
 
   function add() {
-    if (!scheduledTimeSchema.safeParse(time).success || value.includes(time)) return;
+    if (!scheduledTimeSchema.safeParse(time).success || value.includes(time))
+      return;
     if (value.length >= max) {
       onMaxReached();
       return;
@@ -82,7 +87,9 @@ function NativeTimesInput({
                 variant="ghost"
                 size="icon-sm"
                 aria-label={tw("removeTime", { time: entry })}
-                onClick={() => onChange(value.filter((other) => other !== entry))}
+                onClick={() =>
+                  onChange(value.filter((other) => other !== entry))
+                }
               >
                 <XIcon />
               </Button>
@@ -100,7 +107,13 @@ function NativeTimesInput({
           value={time}
           onChange={(event) => setTime(event.target.value)}
         />
-        <Button type="button" variant="outline" className="h-11" disabled={!time} onClick={add}>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          disabled={!time}
+          onClick={add}
+        >
           <PlusIcon data-icon="inline-start" />
           {tw("add")}
         </Button>

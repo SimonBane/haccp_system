@@ -21,13 +21,21 @@ export type RecordsDayGroup = {
 };
 
 /** Rows arrive newest first; grouping keeps that order and only splits it at each new date. */
-export function groupRecordsByDay(items: readonly RecordItem[]): RecordsDayGroup[] {
+export function groupRecordsByDay(
+  items: readonly RecordItem[],
+): RecordsDayGroup[] {
   const groups: RecordsDayGroup[] = [];
 
   for (const item of items) {
     let group = groups.at(-1);
     if (!group || group.date !== item.entryDate) {
-      group = { date: item.entryDate, items: [], attention: 0, missed: 0, open: 0 };
+      group = {
+        date: item.entryDate,
+        items: [],
+        attention: 0,
+        missed: 0,
+        open: 0,
+      };
       groups.push(group);
     }
     group.items.push(item);
@@ -148,12 +156,22 @@ export function recordHistory(item: RecordItem): RecordEvent[] {
   const record = item.record;
 
   if (item.kind === RECORD_KIND.SCHEDULED) {
-    events.push({ kind: RECORD_EVENT.SCHEDULED, at: null, actor: null, timing: null });
+    events.push({
+      kind: RECORD_EVENT.SCHEDULED,
+      at: null,
+      actor: null,
+      timing: null,
+    });
   }
 
   if (!record) {
     if (item.displayState === RECORD_DISPLAY_STATE.MISSED && item.dueAt) {
-      events.push({ kind: RECORD_EVENT.MISSED, at: item.dueAt, actor: null, timing: null });
+      events.push({
+        kind: RECORD_EVENT.MISSED,
+        at: item.dueAt,
+        actor: null,
+        timing: null,
+      });
     }
     return events;
   }
@@ -170,18 +188,43 @@ export function recordHistory(item: RecordItem): RecordEvent[] {
     UPDATE_GAP_MS;
 
   if (edited) {
-    events.push({ kind: RECORD_EVENT.RECORDED, at: record.createdAt, actor: record.createdBy, timing: null });
-    events.push({ kind: RECORD_EVENT.UPDATED, at: record.recordedAt, actor: record.recordedBy, timing });
+    events.push({
+      kind: RECORD_EVENT.RECORDED,
+      at: record.createdAt,
+      actor: record.createdBy,
+      timing: null,
+    });
+    events.push({
+      kind: RECORD_EVENT.UPDATED,
+      at: record.recordedAt,
+      actor: record.recordedBy,
+      timing,
+    });
   } else {
-    events.push({ kind: RECORD_EVENT.RECORDED, at: record.recordedAt, actor: record.recordedBy, timing });
+    events.push({
+      kind: RECORD_EVENT.RECORDED,
+      at: record.recordedAt,
+      actor: record.recordedBy,
+      timing,
+    });
   }
 
   if (record.corrective) {
-    events.push({ kind: RECORD_EVENT.CORRECTIVE_ACTION, at: record.recordedAt, actor: record.recordedBy, timing: null });
+    events.push({
+      kind: RECORD_EVENT.CORRECTIVE_ACTION,
+      at: record.recordedAt,
+      actor: record.recordedBy,
+      timing: null,
+    });
   }
 
   if (record.voidedAt) {
-    events.push({ kind: RECORD_EVENT.VOIDED, at: record.voidedAt, actor: record.voidedBy, timing: null });
+    events.push({
+      kind: RECORD_EVENT.VOIDED,
+      at: record.voidedAt,
+      actor: record.voidedBy,
+      timing: null,
+    });
   }
 
   return events;

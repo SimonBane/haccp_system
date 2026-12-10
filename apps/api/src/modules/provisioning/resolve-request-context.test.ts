@@ -9,9 +9,21 @@ const LOCATION = "00000000-0000-4000-8000-00000000000l";
 const CLERK_ORG = "org_abc";
 const CLERK_USER = "user_abc";
 
-const tenantCache = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), invalidate: vi.fn() }));
-const userCache = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), invalidate: vi.fn() }));
-const membershipCache = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), invalidate: vi.fn() }));
+const tenantCache = vi.hoisted(() => ({
+  get: vi.fn(),
+  set: vi.fn(),
+  invalidate: vi.fn(),
+}));
+const userCache = vi.hoisted(() => ({
+  get: vi.fn(),
+  set: vi.fn(),
+  invalidate: vi.fn(),
+}));
+const membershipCache = vi.hoisted(() => ({
+  get: vi.fn(),
+  set: vi.fn(),
+  invalidate: vi.fn(),
+}));
 const employeeRepository = vi.hoisted(() => ({
   findMembershipContextByClerkUserId: vi.fn(),
   findMembershipContextByEmail: vi.fn(),
@@ -113,7 +125,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   tenantCache.get.mockResolvedValue(tenantBlob);
   membershipCache.get.mockResolvedValue(null);
-  employeeRepository.findMembershipContextByClerkUserId.mockResolvedValue(membershipRow);
+  employeeRepository.findMembershipContextByClerkUserId.mockResolvedValue(
+    membershipRow,
+  );
   userRepository.findByClerkUserId.mockResolvedValue(userRow);
   for (const c of [tenantCache, membershipCache]) {
     c.set.mockResolvedValue(undefined);
@@ -154,7 +168,9 @@ describe("resolveRequestContext query cost", () => {
     const ctx = await provisioningService.resolveRequestContext(db, identity);
 
     expect(sqlQueryCount()).toBe(1);
-    expect(employeeRepository.findMembershipContextByClerkUserId).toHaveBeenCalledTimes(1);
+    expect(
+      employeeRepository.findMembershipContextByClerkUserId,
+    ).toHaveBeenCalledTimes(1);
     expect(userRepository.findByClerkUserId).not.toHaveBeenCalled();
     expect(ctx.user.id).toBe(USER);
   });

@@ -55,7 +55,10 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
     };
   }
 
-  async function baseOf(formId: string, locationId: string): Promise<CheckBase> {
+  async function baseOf(
+    formId: string,
+    locationId: string,
+  ): Promise<CheckBase> {
     const form = formResponseSchema.parse(
       await (
         await apiRequest(`/forms/${formId}`, {
@@ -100,7 +103,9 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
     return rows.length;
   }
 
-  const fridgeCheck = (definition: FormDefinition = FRIDGE_CHECK_DEFINITION) => ({
+  const fridgeCheck = (
+    definition: FormDefinition = FRIDGE_CHECK_DEFINITION,
+  ) => ({
     name: "Fridge check",
     category: "temperature",
     appliesTo: "per_item",
@@ -160,7 +165,9 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
           appliesTo: "per_item",
           definition: FRIDGE_CHECK_DEFINITION,
           schedules: [
-            schedule({ targets: [{ targetId: world.alpha.targets.fridge.id }] }),
+            schedule({
+              targets: [{ targetId: world.alpha.targets.fridge.id }],
+            }),
             schedule({ targets: [] }),
           ],
         }),
@@ -186,7 +193,9 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
           appliesTo: "per_item",
           definition: FRIDGE_CHECK_DEFINITION,
           schedules: [
-            schedule({ targets: [{ targetId: world.alpha.targets.fridge.id }] }),
+            schedule({
+              targets: [{ targetId: world.alpha.targets.fridge.id }],
+            }),
           ],
         }),
       );
@@ -269,7 +278,10 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       expect(body.schedules).toHaveLength(1);
       expect(body.schedules[0]!.id).not.toBe(existingId());
       expect(await activeTemplates(formId())).toEqual([
-        { id: body.schedules[0]!.id, locationId: world.alpha.locations.main.id },
+        {
+          id: body.schedules[0]!.id,
+          locationId: world.alpha.locations.main.id,
+        },
       ]);
       expect(await upcomingCount(existingId())).toBe(0);
 
@@ -303,7 +315,12 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         ...FRIDGE_CHECK_DEFINITION,
         fields: [
           ...FRIDGE_CHECK_DEFINITION.fields,
-          { id: "door", type: "checkbox", label: "Door closed", required: false },
+          {
+            id: "door",
+            type: "checkbox",
+            label: "Door closed",
+            required: false,
+          },
         ],
       };
 

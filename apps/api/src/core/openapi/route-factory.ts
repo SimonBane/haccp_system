@@ -1,18 +1,21 @@
-import {
-  createRoute,
-  type OpenAPIHono,
-} from "@hono/zod-openapi";
+import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import { locationResourceParamSchema } from "@haccp/shared";
 import type { z } from "zod";
 import type { Db } from "../db/client.js";
-import {
-  getDb,
-  getCurrentLocation,
-} from "../../lib/context.js";
+import { getDb, getCurrentLocation } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
-import { errorResponse, jsonResponse, defineRouteHandler, bearerSecurity } from "./responses.js";
+import {
+  errorResponse,
+  jsonResponse,
+  defineRouteHandler,
+  bearerSecurity,
+} from "./responses.js";
 
-export { errorResponse, jsonResponse, defineRouteHandler } from "./responses.js";
+export {
+  errorResponse,
+  jsonResponse,
+  defineRouteHandler,
+} from "./responses.js";
 
 /** Names the already-validated body/params; do not re-parse (Zod v4 handler cast). */
 function validated<T>(

@@ -16,7 +16,8 @@ function formatClock(minutes: number): string {
 
 /** A single HH:mm slot far enough ahead that a 0-minute opening window is still closed. */
 function nearFutureTime(timeZone: string, aheadMinutes: number): string {
-  const target = (zonedMinutesOfDay(new Date(), timeZone) + aheadMinutes) % MINUTES_PER_DAY;
+  const target =
+    (zonedMinutesOfDay(new Date(), timeZone) + aheadMinutes) % MINUTES_PER_DAY;
   return formatClock(target);
 }
 
@@ -30,7 +31,9 @@ type Tenant = {
  * blanket future-date rule, and not the group's shared scheduledTime.
  */
 test.describe("Today — per-occurrence completion windows", () => {
-  test("an unopened row cannot be activated, and shows when it opens", async ({ page }) => {
+  test("an unopened row cannot be activated, and shows when it opens", async ({
+    page,
+  }) => {
     await page.goto(`${LOCALE_PREFIX}/dashboard`);
     const api = await apiContext(page);
     const forms = await ensureE2eForms(api);

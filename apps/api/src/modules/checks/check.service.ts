@@ -52,7 +52,9 @@ function sameSchedules(
   const known = new Map(base.map(({ id, updatedAt }) => [id, updatedAt]));
   return (
     base.length === active.length &&
-    active.every(({ id, updatedAt }) => known.get(id) === updatedAt.toISOString())
+    active.every(
+      ({ id, updatedAt }) => known.get(id) === updatedAt.toISOString(),
+    )
   );
 }
 

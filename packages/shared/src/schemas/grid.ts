@@ -11,10 +11,7 @@ export const SORT_ORDER = {
   DESC: "desc",
 } as const;
 
-export const sortOrderSchema = z.enum([
-  SORT_ORDER.ASC,
-  SORT_ORDER.DESC,
-]);
+export const sortOrderSchema = z.enum([SORT_ORDER.ASC, SORT_ORDER.DESC]);
 
 export type SortOrder = z.infer<typeof sortOrderSchema>;
 
@@ -46,11 +43,13 @@ const searchSchema = z
   .trim()
   .max(GRID_MAX_SEARCH_LENGTH)
   .optional()
-  .transform((value) => (value === undefined || value === "" ? undefined : value));
+  .transform((value) =>
+    value === undefined || value === "" ? undefined : value,
+  );
 
-export function createGridFilterSchema<const TValues extends readonly [string, ...string[]]>(
-  values: TValues,
-) {
+export function createGridFilterSchema<
+  const TValues extends readonly [string, ...string[]],
+>(values: TValues) {
   const valueSchema = z.enum(values);
 
   return z
@@ -66,9 +65,7 @@ export function createGridFilterSchema<const TValues extends readonly [string, .
     )
     .pipe(z.array(valueSchema))
     .transform((parsed) =>
-      parsed.length === 0
-        ? undefined
-        : [...new Set(parsed)].sort(),
+      parsed.length === 0 ? undefined : [...new Set(parsed)].sort(),
     );
 }
 

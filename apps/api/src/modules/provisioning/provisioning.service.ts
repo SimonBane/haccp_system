@@ -4,10 +4,7 @@ import { clerkClient } from "../../core/auth/clerk-client.js";
 import { callClerk } from "../../core/auth/clerk-errors.js";
 import type { Db } from "../../core/db/client.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
-import {
-  ForbiddenError,
-  InternalError,
-} from "../../core/errors/app-errors.js";
+import { ForbiddenError, InternalError } from "../../core/errors/app-errors.js";
 import { isContention } from "../../lib/db-errors.js";
 import { logger } from "../../lib/logger.js";
 import { singleFlight } from "../../lib/single-flight.js";
@@ -60,9 +57,7 @@ export function isHealthy(row: MembershipContextRow): boolean {
   }
 
   // Admin `[]` is healthy — admins reach every location.
-  return (
-    row.membership.role === ORG_ROLE.ADMIN || row.locationIds.length > 0
-  );
+  return row.membership.role === ORG_ROLE.ADMIN || row.locationIds.length > 0;
 }
 
 async function fetchClerkProfile(clerkUserId: string) {
@@ -96,89 +91,86 @@ export const provisioningService = {
     const { tenant, clerkUserId, orgRole } = input;
     const clerkOrgId = tenant.organization.clerkOrgId;
 
-    return singleFlight(
-      `membership:${clerkOrgId}:${clerkUserId}`,
-      async () => {
-        const role = safeNormalizeOrgRole(orgRole);
+    return singleFlight(`membership:${clerkOrgId}:${clerkUserId}`, async () => {
+      const role = safeNormalizeOrgRole(orgRole);
 
-        let row = await employeeRepository.findMembershipContextByClerkUserId(
-          db,
-          tenant.organizationId,
-          clerkUserId,
-        );
+      let row = await employeeRepository.findMembershipContextByClerkUserId(
+        db,
+        tenant.organizationId,
+        clerkUserId,
+      );
 
-        if (row && isHealthy(row)) {
-          const blob = toBlob(row);
-          // Inner join already fetched the user; cache it so resolveRequestContext does not re-SELECT.
-          await Promise.all([
-            membershipCache.set(clerkOrgId, clerkUserId, blob),
-            userService.cacheUser(row.user),
-          ]);
-          return blob;
-        }
-
-        const profileData = await fetchClerkProfile(clerkUserId);
-
-        // Email fallback: an admin-created draft has no clerkUserId yet.
-        row ??= await employeeRepository.findMembershipContextByEmail(
-          db,
-          tenant.organizationId,
-          profileData.email,
-        );
-
-        const provisionInput = {
-          organizationId: tenant.organizationId,
-          profileData,
-          role,
-          tenantLocations: tenant.locations,
-        };
-
-        let result;
-
-        try {
-          result = await db.transaction(async (tx) =>
-            row
-              ? activateMembership(tx, { ...provisionInput, row })
-              : provisionNewMembership(tx, provisionInput),
-          );
-        } catch (error) {
-          if (!isContention(error)) {
-            throw error;
-          }
-
-          // Lost unique-index race: winner is committed, so one re-read, never a loop.
-          const settled =
-            await employeeRepository.findMembershipContextByClerkUserId(
-              db,
-              tenant.organizationId,
-              clerkUserId,
-            );
-
-          if (!settled || !isHealthy(settled)) {
-            throw new InternalError(
-              "Failed to link your account to this organization",
-            );
-          }
-
-          await membershipCache.set(clerkOrgId, clerkUserId, toBlob(settled));
-          return toBlob(settled);
-        }
-
-        const blob = toBlob(result);
-
+      if (row && isHealthy(row)) {
+        const blob = toBlob(row);
+        // Inner join already fetched the user; cache it so resolveRequestContext does not re-SELECT.
         await Promise.all([
           membershipCache.set(clerkOrgId, clerkUserId, blob),
-          userService.cacheUser(result.user),
+          userService.cacheUser(row.user),
         ]);
-
-        logger.info(
-          { clerkOrgId, clerkUserId, action: result.action },
-          "Membership provisioned",
-        );
-
         return blob;
-      },
-    );
+      }
+
+      const profileData = await fetchClerkProfile(clerkUserId);
+
+      // Email fallback: an admin-created draft has no clerkUserId yet.
+      row ??= await employeeRepository.findMembershipContextByEmail(
+        db,
+        tenant.organizationId,
+        profileData.email,
+      );
+
+      const provisionInput = {
+        organizationId: tenant.organizationId,
+        profileData,
+        role,
+        tenantLocations: tenant.locations,
+      };
+
+      let result;
+
+      try {
+        result = await db.transaction(async (tx) =>
+          row
+            ? activateMembership(tx, { ...provisionInput, row })
+            : provisionNewMembership(tx, provisionInput),
+        );
+      } catch (error) {
+        if (!isContention(error)) {
+          throw error;
+        }
+
+        // Lost unique-index race: winner is committed, so one re-read, never a loop.
+        const settled =
+          await employeeRepository.findMembershipContextByClerkUserId(
+            db,
+            tenant.organizationId,
+            clerkUserId,
+          );
+
+        if (!settled || !isHealthy(settled)) {
+          throw new InternalError(
+            "Failed to link your account to this organization",
+          );
+        }
+
+        await membershipCache.set(clerkOrgId, clerkUserId, toBlob(settled));
+        return toBlob(settled);
+      }
+
+      const blob = toBlob(result);
+
+      await Promise.all([
+        membershipCache.set(clerkOrgId, clerkUserId, blob),
+        userService.cacheUser(result.user),
+      ]);
+
+      logger.info(
+        { clerkOrgId, clerkUserId, action: result.action },
+        "Membership provisioned",
+      );
+
+      return blob;
+    });
   },
 
   async resolveRequestContext(

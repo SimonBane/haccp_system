@@ -17,7 +17,13 @@ export type ChangeActiveEmployeeRoleParams = {
 
 export async function changeActiveEmployeeRole(
   db: Db,
-  { organizationId, clerkOrgId, clerkUserId, membershipId, role }: ChangeActiveEmployeeRoleParams,
+  {
+    organizationId,
+    clerkOrgId,
+    clerkUserId,
+    membershipId,
+    role,
+  }: ChangeActiveEmployeeRoleParams,
 ): Promise<OrganizationMembership> {
   const updated = await callClerk(
     clerkClient.organizations.updateOrganizationMembership({
@@ -26,7 +32,8 @@ export async function changeActiveEmployeeRole(
       role,
     }),
     {
-      notFoundMessage: "This employee is no longer a member of the organization",
+      notFoundMessage:
+        "This employee is no longer a member of the organization",
       notFoundLog: "Clerk organization membership missing while changing role",
       failureLog: "Clerk role update failed",
       logContext: { clerkOrgId, clerkUserId, membershipId },

@@ -145,33 +145,35 @@ describe("todayService.getToday — grouping", () => {
   it("lists the organisation's on-demand forms, the location's items and their versions", async () => {
     const VERSION = "00000000-0000-4000-8000-0000000000f9";
     todayRepository.findOccurrencesWithRecords.mockResolvedValueOnce([]);
-    formRepository.findManyActiveOnDemandWithLatestVersion.mockResolvedValueOnce([
-      {
-        form: {
-          id: "00000000-0000-4000-8000-0000000000f8",
-          name: "Cooling log",
-          appliesTo: "per_item",
-          onDemand: true,
-        },
-        latestVersion: {
-          id: VERSION,
-          definition: {
-            fields: [
-              {
-                id: "temperature",
-                type: "measurement",
-                label: "Core temperature",
-                required: true,
-                parameter: "temperature",
-                unit: "celsius",
-                limits: { min: null, max: 5 },
-              },
-            ],
-            correctiveAction: "optional",
+    formRepository.findManyActiveOnDemandWithLatestVersion.mockResolvedValueOnce(
+      [
+        {
+          form: {
+            id: "00000000-0000-4000-8000-0000000000f8",
+            name: "Cooling log",
+            appliesTo: "per_item",
+            onDemand: true,
+          },
+          latestVersion: {
+            id: VERSION,
+            definition: {
+              fields: [
+                {
+                  id: "temperature",
+                  type: "measurement",
+                  label: "Core temperature",
+                  required: true,
+                  parameter: "temperature",
+                  unit: "celsius",
+                  limits: { min: null, max: 5 },
+                },
+              ],
+              correctiveAction: "optional",
+            },
           },
         },
-      },
-    ]);
+      ],
+    );
     targetRepository.findActiveItemsByLocation.mockResolvedValueOnce([
       {
         targetId: "00000000-0000-4000-8000-0000000000e1",
@@ -188,10 +190,9 @@ describe("todayService.getToday — grouping", () => {
       "Europe/Sofia",
     );
 
-    expect(formRepository.findManyActiveOnDemandWithLatestVersion).toHaveBeenCalledWith(
-      {},
-      ORG,
-    );
+    expect(
+      formRepository.findManyActiveOnDemandWithLatestVersion,
+    ).toHaveBeenCalledWith({}, ORG);
     expect(targetRepository.findActiveItemsByLocation).toHaveBeenCalledWith(
       {},
       LOCATION,
@@ -206,7 +207,10 @@ describe("todayService.getToday — grouping", () => {
       },
     ]);
     expect(response.onDemand.items).toEqual([
-      { targetId: "00000000-0000-4000-8000-0000000000e1", targetName: "Kitchen › Walls" },
+      {
+        targetId: "00000000-0000-4000-8000-0000000000e1",
+        targetName: "Kitchen › Walls",
+      },
     ]);
     expect(formRepository.findVersionSummariesByIds).toHaveBeenLastCalledWith(
       {},

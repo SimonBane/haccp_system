@@ -9,18 +9,34 @@ import {
   type LaidSection,
   type TableLayout,
 } from "./fit";
-import { FRAME, NOTE, SECTION_GAP, SIGN_OFF_H, pageBody, type Metrics } from "./geometry";
+import {
+  FRAME,
+  NOTE,
+  SECTION_GAP,
+  SIGN_OFF_H,
+  pageBody,
+  type Metrics,
+} from "./geometry";
 
 export type JournalLayout = TableLayout | CardLayout;
 
 export type PageBlock =
   | { type: "title" }
   | { type: "running" }
-  | { type: "fragment"; section: LaidSection; items: LaidItem[]; continued: boolean }
+  | {
+      type: "fragment";
+      section: LaidSection;
+      items: LaidItem[];
+      continued: boolean;
+    }
   | { type: "gap" }
   | { type: "signOff" };
 
-export type PaginateOptions = { titleH: number; runningH: number; signOff: boolean };
+export type PaginateOptions = {
+  titleH: number;
+  runningH: number;
+  signOff: boolean;
+};
 
 type Entry = LaidRow | LaidCard;
 
@@ -28,7 +44,11 @@ const CARD_FRAME = 7 + 4 + 4;
 
 function cardCellsH(card: LaidCard, leadLineH: number): number {
   if (card.lead.length === 0 && card.grid.length === 0) return 0;
-  return CARD_FRAME + card.lead.length * leadLineH + card.grid.reduce((sum, row) => sum + row.h, 0);
+  return (
+    CARD_FRAME +
+    card.lead.length * leadLineH +
+    card.grid.reduce((sum, row) => sum + row.h, 0)
+  );
 }
 
 /** The least of an entry a page must hold to start it there. */
@@ -36,29 +56,52 @@ function smallestHead(item: Entry, m: Metrics, leadLineH: number): number {
   if (item.kind === "card" && item.grid.length > 0) {
     return cardCellsH({ ...item, grid: item.grid.slice(0, 1) }, leadLineH);
   }
-  return item.cellsH + (item.notes.length > 0 ? noteHeight(1, m) + NOTE.top + NOTE.bottom : 0);
+  return (
+    item.cellsH +
+    (item.notes.length > 0 ? noteHeight(1, m) + NOTE.top + NOTE.bottom : 0)
+  );
 }
 
 /** The part of an entry that fits `room`, and the rest as a continuation without its lead. */
-export function splitEntry(item: Entry, room: number, layout: JournalLayout): [Entry, Entry] {
+export function splitEntry(
+  item: Entry,
+  room: number,
+  layout: JournalLayout,
+): [Entry, Entry] {
   const { m } = layout;
   const leadLineH = layout.mode === "cards" ? layout.leadLineH : 0;
 
   if (item.kind === "card" && item.grid.length > 0) {
-    let available = room - cardCellsH({ ...item, grid: [] }, leadLineH) - (item.lead.length === 0 ? CARD_FRAME : 0);
+    let available =
+      room -
+      cardCellsH({ ...item, grid: [] }, leadLineH) -
+      (item.lead.length === 0 ? CARD_FRAME : 0);
     let taken = 0;
     while (taken < item.grid.length && item.grid[taken]!.h <= available) {
       available -= item.grid[taken]!.h;
       taken += 1;
     }
     if (taken < item.grid.length) {
-      const head = { ...item, grid: item.grid.slice(0, Math.max(taken, 1)), notes: [] };
-      const rest = { ...item, lead: [], grid: item.grid.slice(Math.max(taken, 1)) };
+      const head = {
+        ...item,
+        grid: item.grid.slice(0, Math.max(taken, 1)),
+        notes: [],
+      };
+      const rest = {
+        ...item,
+        lead: [],
+        grid: item.grid.slice(Math.max(taken, 1)),
+      };
       const headH = cardCellsH(head, leadLineH);
       const restH = cardCellsH(rest, leadLineH);
       return [
         { ...head, cellsH: headH, h: headH },
-        { ...rest, cellsH: restH, h: restH + notesHeight(rest.notes), continuation: true },
+        {
+          ...rest,
+          cellsH: restH,
+          h: restH + notesHeight(rest.notes),
+          continuation: true,
+        },
       ];
     }
   }
@@ -81,9 +124,19 @@ export function splitEntry(item: Entry, room: number, layout: JournalLayout): [E
     const fit = Math.floor((available - gap - noteHeight(0, m)) / m.noteLineH);
     // A label never ends a page alone: some of the text goes with it.
     if (fit >= 1 && fit > note.labelLines) {
-      head.push({ ...note, lines: note.lines.slice(0, fit), h: noteHeight(fit, m) });
+      head.push({
+        ...note,
+        lines: note.lines.slice(0, fit),
+        h: noteHeight(fit, m),
+      });
       const rest = note.lines.slice(fit);
-      tail.push({ ...note, label: null, labelLines: 0, lines: rest, h: noteHeight(rest.length, m) });
+      tail.push({
+        ...note,
+        label: null,
+        labelLines: 0,
+        lines: rest,
+        h: noteHeight(rest.length, m),
+      });
     } else {
       tail.push(note);
     }
@@ -94,18 +147,32 @@ export function splitEntry(item: Entry, room: number, layout: JournalLayout): [E
     item.kind === "row"
       ? { ...item, cells: item.cells.map(() => null), repeat: true }
       : { ...item, lead: [], grid: [] };
-  return [first, { ...rest, notes: tail, cellsH: 0, h: notesHeight(tail), continuation: true }];
+  return [
+    first,
+    {
+      ...rest,
+      notes: tail,
+      cellsH: 0,
+      h: notesHeight(tail),
+      continuation: true,
+    },
+  ];
 }
 
 /** A row shows its day's date unless an earlier row in the same fragment already drew it. */
 export function showsLead(items: LaidItem[], index: number): boolean {
   const item = items[index];
   if (item?.kind !== "row" || !item.repeat) return true;
-  return !items.slice(0, index).some((each) => each.kind === "row" && each.cellsH > 0);
+  return !items
+    .slice(0, index)
+    .some((each) => each.kind === "row" && each.cellsH > 0);
 }
 
 /** Pages are decided here: cells stay whole, a date that fits a page stays whole, headers repeat. */
-export function paginate(layout: JournalLayout, options: PaginateOptions): PageBlock[][] {
+export function paginate(
+  layout: JournalLayout,
+  options: PaginateOptions,
+): PageBlock[][] {
   const pageH = pageBody(layout.orientation).h - 2;
   const { m } = layout;
   const leadLineH = layout.mode === "cards" ? layout.leadLineH : 0;
@@ -128,18 +195,22 @@ export function paginate(layout: JournalLayout, options: PaginateOptions): PageB
     const { items } = section;
     const headRoom = section.headingH + section.headerH + 2 * FRAME;
     const body = pageH - options.runningH - headRoom;
-    if (body <= 0) throw new Error("A section's header leaves no room for its entries.");
+    if (body <= 0)
+      throw new Error("A section's header leaves no room for its entries.");
 
     /** What must stay together from this item on: an area with its first row, a day's rows. */
     const need = (index: number): number => {
       const item = items[index]!;
       let end = index;
-      const leads = item.kind === "sub" || (item.kind === "row" && item.fullWidth);
+      const leads =
+        item.kind === "sub" || (item.kind === "row" && item.fullWidth);
       if (leads && items[index + 1]) end = index + 1;
       const start = items[end]!;
       if (start.kind === "row" && !start.repeat) {
         let stop = end;
-        let h = items.slice(index, end + 1).reduce((sum, each) => sum + each.h, 0);
+        let h = items
+          .slice(index, end + 1)
+          .reduce((sum, each) => sum + each.h, 0);
         while (true) {
           const next = items[stop + 1];
           if (!next || next.kind !== "row" || !next.repeat) break;
@@ -148,9 +219,12 @@ export function paginate(layout: JournalLayout, options: PaginateOptions): PageB
         }
         if (h <= body) end = stop;
       }
-      let h = items.slice(index, end + 1).reduce((sum, each) => sum + each.h, 0);
+      let h = items
+        .slice(index, end + 1)
+        .reduce((sum, each) => sum + each.h, 0);
       if (options.signOff && items[end] === last) h += signOff;
-      else if (options.signOff && items[end + 1] === last && last) h += last.h + signOff;
+      else if (options.signOff && items[end + 1] === last && last)
+        h += last.h + signOff;
       return Math.min(h, body);
     };
 
@@ -190,11 +264,15 @@ export function paginate(layout: JournalLayout, options: PaginateOptions): PageB
 
     items.forEach((original, index) => {
       const first = fragment.items.length === 0;
-      if (original.kind !== "sub" && (original.h > body || (first && y + original.h > pageH))) {
+      if (
+        original.kind !== "sub" &&
+        (original.h > body || (first && y + original.h > pageH))
+      ) {
         // Taller than the room left: its notes or pair rows continue under the repeated header.
         let item: Entry = original;
         while (y + item.h > pageH) {
-          if (y + smallestHead(item, m, leadLineH) > pageH && roomAfterBreak()) breakPage();
+          if (y + smallestHead(item, m, leadLineH) > pageH && roomAfterBreak())
+            breakPage();
           if (y + item.h <= pageH) break;
           const [head, rest] = splitEntry(item, pageH - y, layout);
           if (y + head.h > pageH || rest.h >= item.h) {
@@ -211,7 +289,12 @@ export function paginate(layout: JournalLayout, options: PaginateOptions): PageB
       }
 
       const repeat = original.kind === "row" && original.repeat;
-      const required = first && original.kind !== "sub" ? original.h : repeat ? original.h : need(index);
+      const required =
+        first && original.kind !== "sub"
+          ? original.h
+          : repeat
+            ? original.h
+            : need(index);
       if (y + required > pageH && (!first || roomAfterBreak())) breakPage();
       fragment.items.push(original);
       y += original.h;

@@ -33,7 +33,10 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
   const [day, setDay] = useState<TaskTemplateWeekday>("monday");
 
   const tasks = items.filter((task) => task.weekdays.includes(day));
-  const checks = tasks.reduce((sum, task) => sum + checksPerDay(task, appliesToOf(task)), 0);
+  const checks = tasks.reduce(
+    (sum, task) => sum + checksPerDay(task, appliesToOf(task)),
+    0,
+  );
   const hasWindow = tasks.some((task) => windowOf(task) !== null);
 
   return (
@@ -71,7 +74,9 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
       <div className="overflow-x-auto">
         <div className="flex min-w-[820px] flex-col">
           <div className="grid grid-cols-[15rem_minmax(0,1fr)] gap-4 border-b pb-2">
-            <span className="text-xs text-muted-foreground">{t("plan.task")}</span>
+            <span className="text-xs text-muted-foreground">
+              {t("plan.task")}
+            </span>
             <HourRuler hours={HOUR_MARKS.wide} />
           </div>
           {tasks.map((task) => {
@@ -85,7 +90,9 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
                 className="grid cursor-pointer grid-cols-[15rem_minmax(0,1fr)] items-center gap-4 border-b py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-medium">{task.formName}</span>
+                  <span className="truncate text-sm font-medium">
+                    {task.formName}
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">
                     {t("plan.rowSub", {
                       checks: checksPerDay(task, appliesToOf(task)),
@@ -104,13 +111,18 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
             );
           })}
           {tasks.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">{t("plan.empty")}</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              {t("plan.empty")}
+            </p>
           ) : null}
         </div>
       </div>
 
       {hasWindow ? (
-        <TimelineLegend check={t("plan.legendCheck")} window={t("plan.legendWindow")} />
+        <TimelineLegend
+          check={t("plan.legendCheck")}
+          window={t("plan.legendWindow")}
+        />
       ) : null}
     </section>
   );

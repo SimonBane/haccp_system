@@ -71,11 +71,7 @@ export async function fetchTodayItems(
   const location = pickDefaultLocation(tenant.locations);
   const date = zonedDateString(new Date(), tenant.organization.timezone);
   const today = todayResponseSchema.parse(
-    await json(
-      api,
-      "get",
-      `/locations/${location.id}/today?date=${date}`,
-    ),
+    await json(api, "get", `/locations/${location.id}/today?date=${date}`),
   );
   return flattenTodayItems(today);
 }
@@ -98,9 +94,7 @@ export async function findTodayItem(
     if (matches.length === 0) {
       throw new Error(`Today has no occurrence titled "${title}"`);
     }
-    return (
-      matches.find((entry) => entry.recordState === "none") ?? matches[0]!
-    );
+    return matches.find((entry) => entry.recordState === "none") ?? matches[0]!;
   } finally {
     await api.dispose();
   }
@@ -126,9 +120,7 @@ export function waitForOccurrenceRecord(
   const methods = new Set(typeof method === "string" ? [method] : method);
   return page.waitForResponse((response) => {
     const requestMethod = response.request().method() as
-      | "POST"
-      | "PUT"
-      | "DELETE";
+      "POST" | "PUT" | "DELETE";
     if (!methods.has(requestMethod)) return false;
 
     return requestMethod === "POST"

@@ -96,10 +96,13 @@ describe("Task template archive on delete", () => {
     await backdateAlphaTemplates(world);
 
     // Materializes today's occurrence for both seeded templates (HACCP-12) so Today (HACCP-15) has something to read.
-    const materialize = await apiRequest("/internal/task-occurrences/materialize", {
-      method: "GET",
-      headers: { Authorization: `Bearer ${CRON_SECRET}` },
-    });
+    const materialize = await apiRequest(
+      "/internal/task-occurrences/materialize",
+      {
+        method: "GET",
+        headers: { Authorization: `Bearer ${CRON_SECRET}` },
+      },
+    );
     expect(materialize.status).toBe(200);
 
     // A future, not-yet-due date: today's own occurrence is protected (already due) and

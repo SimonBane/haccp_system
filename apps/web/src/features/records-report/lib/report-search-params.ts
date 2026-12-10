@@ -63,7 +63,13 @@ export function reportApiQuery(params: RecordsReportSearchParams): string {
   const deviations = params.layout === RECORDS_REPORT_LAYOUT.DEVIATIONS;
   const values: Pick<
     RecordsReportSearchParams,
-    "category" | "state" | "result" | "timing" | "form" | "target" | "recordedBy"
+    | "category"
+    | "state"
+    | "result"
+    | "timing"
+    | "form"
+    | "target"
+    | "recordedBy"
   > = {
     ...params,
     ...(deviations && {

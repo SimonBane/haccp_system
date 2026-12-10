@@ -91,9 +91,18 @@ setup("seed locations, forms, equipment and templates", async ({ page }) => {
   const forms = await ensureE2eForms(api);
 
   // Journeys make their own tasks on the scratch forms; archive the last run's before they pile up.
-  const scratchForms = new Set([SCRATCH_TICK_FORM_NAME, SCRATCH_READING_FORM_NAME]);
-  const { items: tasks } = await json<{ items: Named[] }>(api, "get", templatePath);
-  for (const task of tasks.filter((row) => scratchForms.has(row.formName ?? ""))) {
+  const scratchForms = new Set([
+    SCRATCH_TICK_FORM_NAME,
+    SCRATCH_READING_FORM_NAME,
+  ]);
+  const { items: tasks } = await json<{ items: Named[] }>(
+    api,
+    "get",
+    templatePath,
+  );
+  for (const task of tasks.filter((row) =>
+    scratchForms.has(row.formName ?? ""),
+  )) {
     await json(api, "delete", `${templatePath}/${task.id}`);
   }
 

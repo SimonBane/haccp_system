@@ -52,7 +52,10 @@ export function layoutCards(source: PdfTable): CardLayout {
   const labelLineH = LABEL_SIZE * LINE_HEIGHT;
   const leadLineH = (m.size + 1) * LINE_HEIGHT;
 
-  const card = (row: PdfRow, norms: (string | null)[] | undefined): LaidCard => {
+  const card = (
+    row: PdfRow,
+    norms: (string | null)[] | undefined,
+  ): LaidCard => {
     const lead: Omit<LeadSegment, "x">[] = [];
     const pairs: CardPair[] = [];
 
@@ -71,11 +74,17 @@ export function layoutCards(source: PdfTable): CardLayout {
         return;
       }
       const norm = norms?.[c];
-      const value = cell && cell.text !== "" ? cell : { text: "—", tone: "muted" as const };
+      const value =
+        cell && cell.text !== "" ? cell : { text: "—", tone: "muted" as const };
       const weight = cellWeight(value, column);
       const decoration = value.tone ? DECORATION[value.tone] : 0;
       pairs.push({
-        label: wrapText(norm ? `${column.header} · ${norm}` : column.header, pairW, LABEL_SIZE, 600),
+        label: wrapText(
+          norm ? `${column.header} · ${norm}` : column.header,
+          pairW,
+          LABEL_SIZE,
+          600,
+        ),
         value: {
           text: value.text,
           ...(value.tone ? { tone: value.tone } : {}),
@@ -104,7 +113,12 @@ export function layoutCards(source: PdfTable): CardLayout {
 
     const leadLaid = flowSegments(lead, inner, LEAD_GAP);
     const notes = row.notes.map((note) => layoutNote(note, inner, m));
-    const cellsH = 7 + leadLaid.length * leadLineH + 4 + grid.reduce((sum, each) => sum + each.h, 0) + 4;
+    const cellsH =
+      7 +
+      leadLaid.length * leadLineH +
+      4 +
+      grid.reduce((sum, each) => sum + each.h, 0) +
+      4;
     return {
       kind: "card",
       lead: leadLaid,
@@ -123,11 +137,10 @@ export function layoutCards(source: PdfTable): CardLayout {
     normLines: null,
     items: [
       ...normEntry(section.normNote, table.normLabel, inner, m),
-      ...section.items.map(
-        (item): LaidItem =>
-          item.kind === "sub"
-            ? layoutSub(item.text, body.w - 2 * FRAME - 2 * m.padX, m)
-            : card(item, section.norms),
+      ...section.items.map((item): LaidItem =>
+        item.kind === "sub"
+          ? layoutSub(item.text, body.w - 2 * FRAME - 2 * m.padX, m)
+          : card(item, section.norms),
       ),
     ],
   }));

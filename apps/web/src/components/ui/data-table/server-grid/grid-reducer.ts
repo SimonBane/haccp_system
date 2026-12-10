@@ -40,7 +40,10 @@ export function initialServerGridState(init: ServerGridInit): ServerGridState {
     searchDraft: "",
     search: "",
     sorting: init.defaultSort
-      ? { id: init.defaultSort.sortBy, desc: init.defaultSort.sortOrder === SORT_ORDER.DESC }
+      ? {
+          id: init.defaultSort.sortBy,
+          desc: init.defaultSort.sortOrder === SORT_ORDER.DESC,
+        }
       : null,
     filters: {},
     rowSelection: {},

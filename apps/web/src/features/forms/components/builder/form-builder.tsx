@@ -192,7 +192,9 @@ export function FormBuilder({
     loadSchedules(
       initialLocationId ?? locationId,
       mode.kind === "edit"
-        ? (initialSchedules ?? []).filter((item) => item.formId === mode.form.id)
+        ? (initialSchedules ?? []).filter(
+            (item) => item.formId === mode.form.id,
+          )
         : [],
     ),
   );
@@ -201,7 +203,11 @@ export function FormBuilder({
       (item) => item.key === initialEditScheduleId,
     );
     return schedule
-      ? { kind: "edit", key: schedule.key, initial: draftFromSchedule(schedule) }
+      ? {
+          kind: "edit",
+          key: schedule.key,
+          initial: draftFromSchedule(schedule),
+        }
       : null;
   });
   const [scheduleErrorKey, setScheduleErrorKey] = useState<string | null>(null);
@@ -240,8 +246,8 @@ export function FormBuilder({
   const heldFor =
     schedules.locationId === locationId
       ? null
-      : (locations.find((item) => item.id === schedules.locationId)
-          ?.name ?? "");
+      : (locations.find((item) => item.id === schedules.locationId)?.name ??
+        "");
   const appliesTo = builder.appliesTo === "" ? null : builder.appliesTo;
   const scheduleIssueKeys = new Set(
     builder.onDemand
@@ -269,8 +275,7 @@ export function FormBuilder({
   }, [targets]);
 
   const issues = validateBuilder(builder);
-  const hasIssues =
-    hasBuilderIssues(issues) || scheduleIssueKeys.size > 0;
+  const hasIssues = hasBuilderIssues(issues) || scheduleIssueKeys.size > 0;
   const shownIssues = showIssues ? issues : null;
   const formHasIssues = Boolean(
     issues.name || issues.category || issues.appliesTo,
@@ -488,7 +493,9 @@ export function FormBuilder({
     else exit();
   }
 
-  function setScheduleDrafts(update: (drafts: ScheduleDraft[]) => ScheduleDraft[]) {
+  function setScheduleDrafts(
+    update: (drafts: ScheduleDraft[]) => ScheduleDraft[],
+  ) {
     setSchedules((current) => ({ ...current, draft: update(current.draft) }));
   }
 
@@ -522,7 +529,9 @@ export function FormBuilder({
       ]);
     } else {
       setScheduleDrafts((drafts) =>
-        drafts.map((item) => (item.key === key ? { ...item, ...fields } : item)),
+        drafts.map((item) =>
+          item.key === key ? { ...item, ...fields } : item,
+        ),
       );
       if (key === scheduleErrorKey) setScheduleErrorKey(null);
     }
@@ -568,7 +577,9 @@ export function FormBuilder({
       appliesTo: savedAppliesTo,
       onDemand: builder.onDemand,
       definition,
-      schedules: sent.map((schedule) => toScheduleInput(schedule, savedAppliesTo)),
+      schedules: sent.map((schedule) =>
+        toScheduleInput(schedule, savedAppliesTo),
+      ),
     };
 
     setIsSaving(true);
@@ -840,7 +851,9 @@ export function FormBuilder({
       heldFor={heldFor}
       onDiscardHeld={discardHeldSchedules}
       onModeChange={(onDemand) => patch({ onDemand })}
-      onAdd={() => openEditor({ kind: "new", key: null, initial: emptyDraft() })}
+      onAdd={() =>
+        openEditor({ kind: "new", key: null, initial: emptyDraft() })
+      }
       onEdit={(key) => editSchedule(key, "edit")}
       onDuplicate={(key) => editSchedule(key, "duplicate")}
       onDelete={deleteSchedule}

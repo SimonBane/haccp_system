@@ -270,9 +270,11 @@ export const taskTemplateRepository = {
 
     if (targetIds.length === 0) return;
 
-    await db.insert(taskTemplateTargets).values(
-      targetIds.map((targetId) => ({ taskTemplateId, locationId, targetId })),
-    );
+    await db
+      .insert(taskTemplateTargets)
+      .values(
+        targetIds.map((targetId) => ({ taskTemplateId, locationId, targetId })),
+      );
   },
 
   async archiveByIdAndLocation(

@@ -48,13 +48,17 @@ describe("page reset rules", () => {
   const onPageThree = stateWith({ pageIndex: 2 });
 
   it("resets to the first page after a committed search", () => {
-    expect(apply(onPageThree, { type: "commitSearch", search: "x" }).pageIndex).toBe(0);
+    expect(
+      apply(onPageThree, { type: "commitSearch", search: "x" }).pageIndex,
+    ).toBe(0);
   });
 
   it("resets to the first page after a sorting change", () => {
     expect(
-      apply(onPageThree, { type: "setSorting", sorting: { id: "name", desc: false } })
-        .pageIndex,
+      apply(onPageThree, {
+        type: "setSorting",
+        sorting: { id: "name", desc: false },
+      }).pageIndex,
     ).toBe(0);
   });
 
@@ -67,11 +71,15 @@ describe("page reset rules", () => {
     expect(filtered.pageIndex).toBe(0);
 
     const onPageTwoFiltered = { ...filtered, pageIndex: 1 };
-    expect(apply(onPageTwoFiltered, { type: "clearFilters" }).pageIndex).toBe(0);
+    expect(apply(onPageTwoFiltered, { type: "clearFilters" }).pageIndex).toBe(
+      0,
+    );
   });
 
   it("resets to the first page after a page-size change", () => {
-    expect(apply(onPageThree, { type: "setPageSize", pageSize: 50 }).pageIndex).toBe(0);
+    expect(
+      apply(onPageThree, { type: "setPageSize", pageSize: 50 }).pageIndex,
+    ).toBe(0);
   });
 
   it("does not reset the page for a draft keystroke", () => {
@@ -81,24 +89,36 @@ describe("page reset rules", () => {
   });
 
   it("keeps a page change on the requested page", () => {
-    expect(apply(stateWith(), { type: "setPageIndex", pageIndex: 4 }).pageIndex).toBe(4);
+    expect(
+      apply(stateWith(), { type: "setPageIndex", pageIndex: 4 }).pageIndex,
+    ).toBe(4);
   });
 
   it("never lands on a negative page", () => {
-    expect(apply(onPageThree, { type: "setPageIndex", pageIndex: -2 }).pageIndex).toBe(0);
+    expect(
+      apply(onPageThree, { type: "setPageIndex", pageIndex: -2 }).pageIndex,
+    ).toBe(0);
   });
 });
 
 describe("search draft and commit", () => {
   it("keeps the draft out of the request until it is committed", () => {
-    const drafted = apply(stateWith(), { type: "setSearchDraft", search: "fri" });
+    const drafted = apply(stateWith(), {
+      type: "setSearchDraft",
+      search: "fri",
+    });
     expect(drafted.searchDraft).toBe("fri");
     expect(drafted.search).toBe("");
   });
 
   it("clears the draft the moment the input is emptied", () => {
-    const drafted = apply(stateWith(), { type: "setSearchDraft", search: "fri" });
-    expect(apply(drafted, { type: "setSearchDraft", search: "" }).searchDraft).toBe("");
+    const drafted = apply(stateWith(), {
+      type: "setSearchDraft",
+      search: "fri",
+    });
+    expect(
+      apply(drafted, { type: "setSearchDraft", search: "" }).searchDraft,
+    ).toBe("");
   });
 
   it("drops back to the unfiltered list when the committed term is cleared", () => {
@@ -112,8 +132,13 @@ describe("search draft and commit", () => {
   });
 
   it("leaves state untouched when the committed term is unchanged", () => {
-    const searched = apply(stateWith(), { type: "commitSearch", search: "fridge" });
-    expect(apply(searched, { type: "commitSearch", search: "fridge" })).toBe(searched);
+    const searched = apply(stateWith(), {
+      type: "commitSearch",
+      search: "fridge",
+    });
+    expect(apply(searched, { type: "commitSearch", search: "fridge" })).toBe(
+      searched,
+    );
   });
 });
 
@@ -124,9 +149,15 @@ describe("selection clearing", () => {
     ["a page change", { type: "setPageIndex", pageIndex: 2 }],
     ["a page-size change", { type: "setPageSize", pageSize: 50 }],
     ["a committed search", { type: "commitSearch", search: "fridge" }],
-    ["a sorting change", { type: "setSorting", sorting: { id: "name", desc: true } }],
+    [
+      "a sorting change",
+      { type: "setSorting", sorting: { id: "name", desc: true } },
+    ],
     ["a filter change", { type: "setFilter", key: "type", values: ["fridge"] }],
-    ["clearing filters", { type: "setFilter", key: "type", values: ["fridge"] }],
+    [
+      "clearing filters",
+      { type: "setFilter", key: "type", values: ["fridge"] },
+    ],
     ["an explicit clear", { type: "clearSelection" }],
   ])("clears every selected row on %s", (_label, action) => {
     expect(apply(selected, action).rowSelection).toEqual({});
@@ -229,11 +260,15 @@ describe("filters", () => {
 describe("active query", () => {
   it("is inactive with no search and no filters", () => {
     expect(hasActiveGridQuery(stateWith())).toBe(false);
-    expect(hasActiveGridQuery(stateWith({ searchDraft: "typing" }))).toBe(false);
+    expect(hasActiveGridQuery(stateWith({ searchDraft: "typing" }))).toBe(
+      false,
+    );
   });
 
   it("is active once a search or a filter is committed", () => {
     expect(hasActiveGridQuery(stateWith({ search: "fridge" }))).toBe(true);
-    expect(hasActiveGridQuery(stateWith({ filters: { type: ["fridge"] } }))).toBe(true);
+    expect(
+      hasActiveGridQuery(stateWith({ filters: { type: ["fridge"] } })),
+    ).toBe(true);
   });
 });

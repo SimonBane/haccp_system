@@ -33,8 +33,13 @@ export function useHasLocationSwitcher(): boolean {
 export function LocationSwitcherSidebarItem() {
   const t = useTranslations("LocationPicker");
   const tSidebar = useTranslations("Sidebar");
-  const { organization, locations, locationId, selectedLocation, setLocationId } =
-    useTenant();
+  const {
+    organization,
+    locations,
+    locationId,
+    selectedLocation,
+    setLocationId,
+  } = useTenant();
 
   return (
     <SidebarMenuItem>

@@ -13,7 +13,12 @@ type Params = {
   onDelete: (row: CheckRow) => void;
 };
 
-export function getCheckRowActions({ t, onEdit, onDuplicate, onDelete }: Params) {
+export function getCheckRowActions({
+  t,
+  onEdit,
+  onDuplicate,
+  onDelete,
+}: Params) {
   return (row: CheckRow): RowAction[] => [
     {
       id: "edit",

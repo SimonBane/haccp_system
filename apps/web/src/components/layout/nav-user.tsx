@@ -6,10 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarMenuButton,
-  useSidebar,
-} from "@/components/ui/sidebar";
+import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
 import { UserMenuDropdownItems } from "@/components/layout/user-menu-items";
 import { MoreVerticalIcon } from "lucide-react";
 

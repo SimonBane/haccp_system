@@ -57,7 +57,8 @@ export async function publishIfChanged(
   definition: FormDefinition,
 ): Promise<boolean> {
   if (
-    canonicalJson(current.latestVersion.definition) === canonicalJson(definition)
+    canonicalJson(current.latestVersion.definition) ===
+    canonicalJson(definition)
   ) {
     return false;
   }

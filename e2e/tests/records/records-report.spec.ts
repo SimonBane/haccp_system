@@ -1,10 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
 import { createTask, todayItemForTask } from "../../support/tasks.js";
-import {
-  CLEANING_FORM_NAME,
-  ensureE2eForms,
-} from "../../support/forms.js";
+import { CLEANING_FORM_NAME, ensureE2eForms } from "../../support/forms.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
   ensureSubmittedRecord,
@@ -89,9 +86,7 @@ test("the print action opens the report for the grid's current selection", async
   await expect(report.getByText(CLEANING_TASK).first()).toBeVisible();
 });
 
-test("the journals print gives each form its own journal", async ({
-  page,
-}) => {
+test("the journals print gives each form its own journal", async ({ page }) => {
   await page.goto(RECORDS_PATH);
   await expect(recordsTable(page)).toBeVisible();
 

@@ -262,7 +262,10 @@ describe("repository dispatch", () => {
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    expect(findLinePage.mock.calls[0]![1]).toMatchObject({ limit: 25, offset: 0 });
+    expect(findLinePage.mock.calls[0]![1]).toMatchObject({
+      limit: 25,
+      offset: 0,
+    });
   });
 
   it("gives the page and the count the same captured now", async () => {
@@ -283,7 +286,10 @@ describe("repository dispatch", () => {
 
     await listAt("2026-08-23T09:00:00.000Z");
 
-    for (const call of [findLinePage.mock.calls[0]!, countLines.mock.calls[0]!]) {
+    for (const call of [
+      findLinePage.mock.calls[0]!,
+      countLines.mock.calls[0]!,
+    ]) {
       expect(call[1]).toMatchObject({
         locationId: LOCATION_ID,
         organizationId: ORGANIZATION_ID,
@@ -342,7 +348,12 @@ describe("repository dispatch", () => {
     const findCorrectives = vi
       .spyOn(recordsRepository, "findCorrectivesByRecordIds")
       .mockResolvedValue([
-        { taskRecordId: recordId, note: "Door was open", answerId: "a_moved", label: "Moved product" },
+        {
+          taskRecordId: recordId,
+          note: "Door was open",
+          answerId: "a_moved",
+          label: "Moved product",
+        },
       ]);
 
     const page = await listAt("2026-08-23T09:00:00.000Z");
@@ -351,14 +362,20 @@ describe("repository dispatch", () => {
     expect(findCorrectives).toHaveBeenCalledWith(db, [recordId]);
     expect(page.items.map((item) => item.record?.corrective ?? null)).toEqual([
       null,
-      { answers: [{ id: "a_moved", label: "Moved product" }], note: "Door was open" },
+      {
+        answers: [{ id: "a_moved", label: "Moved product" }],
+        note: "Door was open",
+      },
     ]);
   });
 
   it("does not look for correctives when nothing on the page fails", async () => {
     vi.spyOn(recordsRepository, "findLinePage").mockResolvedValue(rows(3));
     vi.spyOn(recordsRepository, "countLines").mockResolvedValue(3);
-    const findCorrectives = vi.spyOn(recordsRepository, "findCorrectivesByRecordIds");
+    const findCorrectives = vi.spyOn(
+      recordsRepository,
+      "findCorrectivesByRecordIds",
+    );
 
     await listAt("2026-08-23T09:00:00.000Z");
 

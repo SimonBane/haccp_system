@@ -28,7 +28,10 @@ type SelectedTargetsProps = {
 
 type Group = { key: string; label: string; rows: TargetResponse[] };
 
-function useGroups(targets: TargetResponse[], chosen: TargetResponse[]): Group[] {
+function useGroups(
+  targets: TargetResponse[],
+  chosen: TargetResponse[],
+): Group[] {
   const t = useTranslations("TasksPage.builder.targets");
   return groupByRoom(chosen, targets, t("standalone")).map((group) => ({
     key: group.key,
@@ -58,7 +61,9 @@ export function SelectedTargets({
     .map((selection) => byId.get(selection.targetId))
     .filter((target): target is TargetResponse => Boolean(target));
   const query = filter.trim().toLowerCase();
-  const visible = chosen.filter((target) => !query || target.name.toLowerCase().includes(query));
+  const visible = chosen.filter(
+    (target) => !query || target.name.toLowerCase().includes(query),
+  );
   const groups = useGroups(targets, visible);
   const isMobile = layout === "mobile";
   const hasLimits = fields.length > 0;
@@ -101,22 +106,43 @@ export function SelectedTargets({
       : tl("formDefault", { limits: range.text });
 
     return (
-      <li key={target.id} className={cn(isMobile ? "py-1.5 pr-0.5 pl-3" : "py-2 pr-2 pl-3", !last && "border-b")}>
+      <li
+        key={target.id}
+        className={cn(
+          isMobile ? "py-1.5 pr-0.5 pl-3" : "py-2 pr-2 pl-3",
+          !last && "border-b",
+        )}
+      >
         <div className="flex min-h-10 items-center gap-3">
           {isMobile ? null : (
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"
+            >
               <Icon className="size-4" />
             </span>
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className={cn("truncate font-medium", isMobile ? "text-[15px] leading-5" : "text-sm")}>
+            <span
+              className={cn(
+                "truncate font-medium",
+                isMobile ? "text-[15px] leading-5" : "text-sm",
+              )}
+            >
               {target.name}
             </span>
-            <span className="truncate text-xs text-muted-foreground">{sub}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              {sub}
+            </span>
           </div>
           {hasLimits ? (
-            <span className={limitChipClass(range.own ? "own" : "default")} title={rangeLabel}>
-              {isMobile ? null : <UnitIcon unit={rangeUnit} className="size-3.5 shrink-0" />}
+            <span
+              className={limitChipClass(range.own ? "own" : "default")}
+              title={rangeLabel}
+            >
+              {isMobile ? null : (
+                <UnitIcon unit={rangeUnit} className="size-3.5 shrink-0" />
+              )}
               <span className="truncate" aria-hidden>
                 {range.text}
               </span>
@@ -138,7 +164,10 @@ export function SelectedTargets({
     );
   }
 
-  const shown = groups.reduce<{ groups: (Group & { all: number })[]; used: number }>(
+  const shown = groups.reduce<{
+    groups: (Group & { all: number })[];
+    used: number;
+  }>(
     (acc, group) => {
       const room = limit - acc.used;
       if (room <= 0) return acc;
@@ -175,7 +204,9 @@ export function SelectedTargets({
                 type="button"
                 aria-expanded={open}
                 aria-controls={listId}
-                onClick={() => setCollapsed((current) => ({ ...current, [group.key]: open }))}
+                onClick={() =>
+                  setCollapsed((current) => ({ ...current, [group.key]: open }))
+                }
                 className={cn(
                   "flex cursor-pointer items-center gap-2 self-start rounded-md pr-1.5 pl-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   isMobile ? "min-h-10" : "h-7",
@@ -183,7 +214,10 @@ export function SelectedTargets({
               >
                 <ChevronRightIcon
                   aria-hidden
-                  className={cn("size-3.5 text-muted-foreground transition-transform", open && "rotate-90")}
+                  className={cn(
+                    "size-3.5 text-muted-foreground transition-transform",
+                    open && "rotate-90",
+                  )}
                 />
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   {group.label}
@@ -195,14 +229,18 @@ export function SelectedTargets({
             ) : null}
             {open ? (
               <ul id={listId} className="rounded-xl border">
-                {rows.map((target, index) => row(target, index === rows.length - 1))}
+                {rows.map((target, index) =>
+                  row(target, index === rows.length - 1),
+                )}
               </ul>
             ) : null}
           </div>
         );
       })}
       {visible.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">{t("noMatch", { query: filter.trim() })}</p>
+        <p className="py-4 text-center text-sm text-muted-foreground">
+          {t("noMatch", { query: filter.trim() })}
+        </p>
       ) : null}
       {many && !query ? (
         <Button
@@ -211,7 +249,9 @@ export function SelectedTargets({
           className={cn("w-full", isMobile && "h-11")}
           onClick={() => setShowAll((current) => !current)}
         >
-          {showAll ? t("showLess") : t("showAll", { count: chosen.length, hidden })}
+          {showAll
+            ? t("showLess")
+            : t("showAll", { count: chosen.length, hidden })}
         </Button>
       ) : null}
     </div>

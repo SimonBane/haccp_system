@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const PLACEHOLDER_PATTERN = /\[[a-z-]+\]|changeme|placeholder|your[-_]?password/i;
+const PLACEHOLDER_PATTERN =
+  /\[[a-z-]+\]|changeme|placeholder|your[-_]?password/i;
 const LOCALHOST_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "::1"]);
 
 function isProductionUrl(value: string): boolean {

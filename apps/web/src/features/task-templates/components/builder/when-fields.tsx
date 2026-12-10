@@ -30,7 +30,11 @@ type WhenFieldsProps = {
 };
 
 const DAY_PRESETS: DayPreset[] = ["every", "weekdays", "weekends"];
-const PRESET_LABEL = { every: "everyDay", weekdays: "weekdays", weekends: "weekends" } as const;
+const PRESET_LABEL = {
+  every: "everyDay",
+  weekdays: "weekdays",
+  weekends: "weekends",
+} as const;
 
 export function WhenFields({
   idPrefix,
@@ -72,7 +76,11 @@ export function WhenFields({
             }}
           >
             {DAY_PRESETS.map((value) => (
-              <ToggleGroupItem key={value} value={value} className={cn(isMobile && "flex-1")}>
+              <ToggleGroupItem
+                key={value}
+                value={value}
+                className={cn(isMobile && "flex-1")}
+              >
                 {t(`presets.${PRESET_LABEL[value]}`)}
               </ToggleGroupItem>
             ))}
@@ -101,7 +109,9 @@ export function WhenFields({
               aria-label={t(`weekdaysFull.${day}`)}
               className={cn(isMobile && "h-11 flex-1")}
             >
-              {isMobile ? t(`weekdaysLetter.${day}`) : t(`weekdaysShort.${day}`)}
+              {isMobile
+                ? t(`weekdaysLetter.${day}`)
+                : t(`weekdaysShort.${day}`)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -119,11 +129,12 @@ export function WhenFields({
         compact={isMobile}
         aside={
           <span className="text-[13px] text-muted-foreground tabular-nums">
-            {times.length ? tw("timesCount", { count: times.length }) : tw("timesUpTo", { max })}
+            {times.length
+              ? tw("timesCount", { count: times.length })
+              : tw("timesUpTo", { max })}
           </span>
         }
       >
-
         <div className="flex flex-col gap-3">
           <TimesPicker
             id={`${idPrefix}-times`}

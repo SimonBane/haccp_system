@@ -39,5 +39,7 @@ test("Records renders as a day list on a phone, with no horizontal scroll", asyn
   }
 
   // The print action is an icon-only control, so it must carry an accessible name.
-  await expect(page.getByRole("button", { name: "Print report" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Print report" }),
+  ).toBeVisible();
 });

@@ -407,7 +407,11 @@ describe("recordItemSchema", () => {
     const parsed = recordItemSchema.parse(
       item({ targetName: "Walls", targetKind: "component", area }),
     );
-    expect(parsed).toMatchObject({ targetName: "Walls", targetKind: "component", area });
+    expect(parsed).toMatchObject({
+      targetName: "Walls",
+      targetKind: "component",
+      area,
+    });
   });
 
   it("carries what was done about a failure answer by answer, never as one string", () => {
@@ -437,9 +441,9 @@ describe("recordItemSchema", () => {
   });
 
   it("rejects a row that does not say whether it has a room", () => {
-    expect(
-      recordItemSchema.safeParse(item({ area: undefined })).success,
-    ).toBe(false);
+    expect(recordItemSchema.safeParse(item({ area: undefined })).success).toBe(
+      false,
+    );
   });
 
   it("accepts a row with no target and no measurement limits", () => {
@@ -827,7 +831,9 @@ describe("recordsReportSearchParamsSchema", () => {
       locationId: LOCATION_ID,
     };
 
-    expect(recordsReportSearchParamsSchema.parse(base).deviations).toBeUndefined();
+    expect(
+      recordsReportSearchParamsSchema.parse(base).deviations,
+    ).toBeUndefined();
     expect(
       recordsReportSearchParamsSchema.parse({ ...base, deviations: "include" })
         .deviations,

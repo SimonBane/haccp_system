@@ -12,10 +12,7 @@ import {
   type TargetKind,
   type UserSummary,
 } from "@haccp/shared";
-import type {
-  RecordCorrectiveRow,
-  RecordRow,
-} from "./records.repository.js";
+import type { RecordCorrectiveRow, RecordRow } from "./records.repository.js";
 
 function toUserSummary(
   id: string | null,

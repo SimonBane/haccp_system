@@ -176,7 +176,11 @@ export function journalShape(
   );
   // Every field any version asked, so a field dropped mid-period still gets a column.
   const singleField = entryLogColumns(newestFirst).length <= 1;
-  if (!multiline && singleField && distinctTimes(items).length <= GRID_MAX_TIMES) {
+  if (
+    !multiline &&
+    singleField &&
+    distinctTimes(items).length <= GRID_MAX_TIMES
+  ) {
     return JOURNAL_SHAPE.GRID;
   }
 
@@ -279,7 +283,9 @@ export function toReadingsGrid(
         }
       });
 
-      const fields = entryLogColumns(versionsOf(blockItems, context.formVersions));
+      const fields = entryLogColumns(
+        versionsOf(blockItems, context.formVersions),
+      );
       return {
         key,
         targetName: latestTargetName(blockItems),
@@ -321,9 +327,7 @@ function groupByArea(rows: readonly EntryLogRow[]): ChecklistGroup[] {
   }
 
   return [...groups.entries()]
-    .sort(([a], [b]) =>
-      a === null ? -1 : b === null ? 1 : a.localeCompare(b),
-    )
+    .sort(([a], [b]) => (a === null ? -1 : b === null ? 1 : a.localeCompare(b)))
     .map(([area, groupRows]) => ({
       area,
       rows: groupRows.sort((a, b) => a.itemName.localeCompare(b.itemName)),

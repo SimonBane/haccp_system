@@ -93,10 +93,14 @@ In `packages/shared/src/schemas/<resource>.ts`, build the page response from the
 generic factory and declare the sort allowlist:
 
 ```ts
-export const widgetListResponseSchema = createGridPageSchema(widgetResponseSchema);
+export const widgetListResponseSchema =
+  createGridPageSchema(widgetResponseSchema);
 
 export const WIDGET_SORT_FIELDS = ["name", "status"] as const;
-export const WIDGET_DEFAULT_SORT = { sortBy: "name", sortOrder: SORT_ORDER.ASC } as const;
+export const WIDGET_DEFAULT_SORT = {
+  sortBy: "name",
+  sortOrder: SORT_ORDER.ASC,
+} as const;
 
 export const widgetListQuerySchema = createGridQuerySchema({
   sortFields: WIDGET_SORT_FIELDS,
@@ -158,9 +162,13 @@ export function useWidgetsGrid(options?: {
     initialScopeKey: options?.initialLocationId,
     getRowId: (item) => item.id,
     fetcher: ({ queryString, signal }) =>
-      fetchJson(`/locations/${locationId}/widgets?${queryString}`, widgetListResponseSchema, {
-        signal,
-      }),
+      fetchJson(
+        `/locations/${locationId}/widgets?${queryString}`,
+        widgetListResponseSchema,
+        {
+          signal,
+        },
+      ),
   });
 }
 ```
@@ -260,16 +268,16 @@ own generic coverage is in `server-grid/grid-metadata.test.ts`.
 
 ## Reference
 
-| Piece | File |
-| --- | --- |
-| Shared contract (`GridPage`, `createGridQuerySchema`, `createGridFilterSchema`, `SORT_ORDER`) | `packages/shared/src/schemas/grid.ts` |
-| `DataTable` server config | `data-table.tsx` |
-| Server-aware pagination | `data-table-pagination.tsx` |
-| Server-aware search | `data-table-search.tsx` |
-| Request building | `server-grid/grid-request.ts` |
-| Page-count math | `server-grid/grid-pagination.ts` |
-| State machine | `server-grid/grid-reducer.ts` |
-| Search debounce | `server-grid/grid-search.ts`, `server-grid/use-search-committer.ts` |
-| Client/server mode derivation | `server-grid/grid-mode.ts` |
-| Controller and the `page` metadata seam | `server-grid/use-server-data-grid.ts` |
-| Filter controls | `data-table-filter.tsx` |
+| Piece                                                                                         | File                                                                |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Shared contract (`GridPage`, `createGridQuerySchema`, `createGridFilterSchema`, `SORT_ORDER`) | `packages/shared/src/schemas/grid.ts`                               |
+| `DataTable` server config                                                                     | `data-table.tsx`                                                    |
+| Server-aware pagination                                                                       | `data-table-pagination.tsx`                                         |
+| Server-aware search                                                                           | `data-table-search.tsx`                                             |
+| Request building                                                                              | `server-grid/grid-request.ts`                                       |
+| Page-count math                                                                               | `server-grid/grid-pagination.ts`                                    |
+| State machine                                                                                 | `server-grid/grid-reducer.ts`                                       |
+| Search debounce                                                                               | `server-grid/grid-search.ts`, `server-grid/use-search-committer.ts` |
+| Client/server mode derivation                                                                 | `server-grid/grid-mode.ts`                                          |
+| Controller and the `page` metadata seam                                                       | `server-grid/use-server-data-grid.ts`                               |
+| Filter controls                                                                               | `data-table-filter.tsx`                                             |

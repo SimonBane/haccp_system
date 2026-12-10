@@ -18,7 +18,10 @@ export function useEmployeesQuery(options?: UseEmployeesQueryOptions) {
   return useQuery({
     queryKey: queryKeys.employees(organization.id),
     queryFn: async () => {
-      const response = await fetchJson("/employees", employeeListResponseSchema);
+      const response = await fetchJson(
+        "/employees",
+        employeeListResponseSchema,
+      );
       return response.items;
     },
     initialData: options?.initialData,

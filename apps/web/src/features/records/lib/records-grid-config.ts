@@ -79,7 +79,10 @@ export function recordsListBaseQuery(input: {
   return params.toString();
 }
 
-export function recordsPageQueryString(baseQuery: string, page: number): string {
+export function recordsPageQueryString(
+  baseQuery: string,
+  page: number,
+): string {
   return `${baseQuery}&page=${page}&pageSize=${RECORDS_PAGE_SIZE}`;
 }
 

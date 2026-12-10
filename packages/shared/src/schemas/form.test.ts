@@ -47,9 +47,13 @@ describe("formListItemSchema", () => {
   };
 
   it("requires a non-negative template count", () => {
-    expect(formListItemSchema.safeParse({ ...item, templateCount: 3 }).success).toBe(true);
+    expect(
+      formListItemSchema.safeParse({ ...item, templateCount: 3 }).success,
+    ).toBe(true);
     expect(formListItemSchema.safeParse(item).success).toBe(false);
-    expect(formListItemSchema.safeParse({ ...item, templateCount: -1 }).success).toBe(false);
+    expect(
+      formListItemSchema.safeParse({ ...item, templateCount: -1 }).success,
+    ).toBe(false);
   });
 });
 
@@ -269,14 +273,17 @@ describe("formDefinitionSchema corrective settings", () => {
 
   it("accepts a definition published before forms had their own answers", () => {
     expect(
-      formDefinitionSchema.safeParse({ fields: [], correctiveAction: "optional" })
-        .success,
+      formDefinitionSchema.safeParse({
+        fields: [],
+        correctiveAction: "optional",
+      }).success,
     ).toBe(true);
   });
 
   it("accepts corrective action turned off", () => {
     expect(
-      formDefinitionSchema.safeParse({ fields: [], correctiveAction: "off" }).success,
+      formDefinitionSchema.safeParse({ fields: [], correctiveAction: "off" })
+        .success,
     ).toBe(true);
   });
 
@@ -342,7 +349,11 @@ describe("checkTemplateTargets", () => {
 describe("form text limits", () => {
   const over = (max: number) => "a".repeat(max + 1);
   const at = (max: number) => "a".repeat(max);
-  const choice = (label: string, optionLabel: string, help?: string): FormField => ({
+  const choice = (
+    label: string,
+    optionLabel: string,
+    help?: string,
+  ): FormField => ({
     id: "pick",
     type: "choice",
     label,
@@ -376,10 +387,18 @@ describe("form text limits", () => {
   });
 
   it("rejects any text one character over its limit", () => {
-    expect(parse(over(FORM_NAME_MAX_LENGTH), choice("Clean?", "Yes"))).toBe(false);
-    expect(parse("Form", choice(over(FORM_FIELD_LABEL_MAX_LENGTH), "Yes"))).toBe(false);
-    expect(parse("Form", choice("Clean?", over(CHOICE_OPTION_LABEL_MAX_LENGTH)))).toBe(false);
-    expect(parse("Form", choice("Clean?", "Yes", over(FORM_FIELD_HELP_MAX_LENGTH)))).toBe(false);
+    expect(parse(over(FORM_NAME_MAX_LENGTH), choice("Clean?", "Yes"))).toBe(
+      false,
+    );
+    expect(
+      parse("Form", choice(over(FORM_FIELD_LABEL_MAX_LENGTH), "Yes")),
+    ).toBe(false);
+    expect(
+      parse("Form", choice("Clean?", over(CHOICE_OPTION_LABEL_MAX_LENGTH))),
+    ).toBe(false);
+    expect(
+      parse("Form", choice("Clean?", "Yes", over(FORM_FIELD_HELP_MAX_LENGTH))),
+    ).toBe(false);
   });
 });
 
@@ -389,14 +408,18 @@ describe("on-demand flag", () => {
     category: "cleaning",
     appliesTo: "location",
     definition: {
-      fields: [{ id: "cleaned", type: "checkbox", label: "Cleaned", required: true }],
+      fields: [
+        { id: "cleaned", type: "checkbox", label: "Cleaned", required: true },
+      ],
       correctiveAction: "optional",
     },
   };
 
   it("is off unless the form asks for it", () => {
     expect(createFormSchema.parse(base).onDemand).toBe(false);
-    expect(createFormSchema.parse({ ...base, onDemand: true }).onDemand).toBe(true);
+    expect(createFormSchema.parse({ ...base, onDemand: true }).onDemand).toBe(
+      true,
+    );
   });
 
   it("is left unchanged by an update that does not mention it", () => {

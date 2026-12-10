@@ -81,7 +81,10 @@ describe("sameScheduleDrafts", () => {
 
     expect(sameScheduleDrafts(saved, [...saved])).toBe(true);
     expect(
-      sameScheduleDrafts(saved, [{ ...saved[0]!, scheduledTimes: ["09:00"] }, saved[1]!]),
+      sameScheduleDrafts(saved, [
+        { ...saved[0]!, scheduledTimes: ["09:00"] },
+        saved[1]!,
+      ]),
     ).toBe(false);
     expect(sameScheduleDrafts(saved, saved.slice(1))).toBe(false);
     expect(sameScheduleDrafts(saved, [...saved].reverse())).toBe(false);
@@ -97,7 +100,11 @@ describe("scheduleHasIssue", () => {
   });
 
   it("needs days and times", () => {
-    expect(scheduleHasIssue({ ...draft!, scheduledTimes: [] }, "location")).toBe(true);
-    expect(scheduleHasIssue({ ...draft!, weekdays: [] }, "location")).toBe(true);
+    expect(
+      scheduleHasIssue({ ...draft!, scheduledTimes: [] }, "location"),
+    ).toBe(true);
+    expect(scheduleHasIssue({ ...draft!, weekdays: [] }, "location")).toBe(
+      true,
+    );
   });
 });
