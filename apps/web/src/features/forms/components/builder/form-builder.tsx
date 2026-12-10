@@ -4,13 +4,18 @@ import {
   API_ERROR_CODE,
   CORRECTIVE_ACTION_MODE,
   getMeasurementFields,
+  targetDisplayName,
   type FieldType,
   type FormResponse,
+  type ScheduleFieldsInput,
+  type TargetResponse,
+  type TaskTemplateResponse,
 } from "@haccp/shared";
 import {
   ArrowDownIcon,
   ArrowLeftIcon,
   ArrowUpIcon,
+  CalendarClockIcon,
   CircleAlertIcon,
   CopyIcon,
   EyeIcon,
@@ -21,7 +26,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Button } from "@/components/ui/button";
@@ -33,8 +38,28 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { CheckSchedule } from "@/features/checks/components/check-schedule";
+import { useCheckSave } from "@/features/checks/hooks/use-check-save";
+import { CHECKS_PATH, type CheckTab } from "@/features/checks/lib/paths";
+import {
+  loadSchedules,
+  sameScheduleDrafts,
+  scheduleHasIssue,
+  toScheduleInput,
+  type ScheduleDraft,
+  type ScheduleState,
+} from "@/features/checks/lib/schedule-drafts";
+import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
+import { TaskBuilder } from "@/features/task-templates/components/builder/task-builder";
+import { useTaskTemplatesQuery } from "@/features/task-templates/hooks/use-task-templates-query";
+import {
+  draftFromSchedule,
+  emptyDraft,
+  type TaskDraft,
+} from "@/features/task-templates/lib/task-draft";
+import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
-import { useFormsMutations } from "../../hooks/use-forms-mutations";
+import { useFormsQuery } from "../../hooks/use-forms-query";
 import {
   BUILDER_LIMITS,
   chooseCategory,
@@ -44,9 +69,9 @@ import {
   failRules,
   hasBuilderIssues,
   insertField,
-  insertFieldAt,
   moveField,
   moveFieldTo,
+  restoreField,
   sameBuilderState,
   sameDefinition,
   toBuilderState,
@@ -56,13 +81,13 @@ import {
   type BuilderState,
 } from "../../lib/form-builder";
 import { decimalSeparator } from "../../lib/measurement";
-import { BuilderCanvas, BuilderDnd, DropSlot } from "./builder-dnd";
+import { BuilderDnd } from "./builder-dnd";
 import { BuilderInspector, type BuilderSelection } from "./builder-inspector";
 import { CorrectiveCard } from "./corrective-card";
 import { CorrectiveEditor } from "./corrective-editor";
 import { FieldCard } from "./field-card";
 import { FieldSettings } from "./field-editor";
-import { AddFieldRow, FieldPalette, FieldTypeList } from "./field-palette";
+import { AddFieldMenu, FieldTypeList } from "./field-palette";
 import { FormCard } from "./form-card";
 import { FormPreview } from "./form-preview";
 import { FormSettingsFields } from "./form-settings-fields";
@@ -70,16 +95,22 @@ import { MobileFieldList } from "./mobile-field-list";
 import { PublishDialog, type PublishStep } from "./publish-dialog";
 
 const ID_PREFIX = "form-builder";
-const FORMS_PATH = "/dashboard/forms";
 // The count only earns header space once the limit is close enough to matter.
 const NEAR_FIELD_LIMIT = BUILDER_LIMITS.maxFields - 10;
+const UNDO_TOAST_MS = 10_000;
 
 export type FormBuilderMode =
   | { kind: "create"; initial: BuilderState; onBack?: () => void }
   | { kind: "edit"; form: FormResponse };
 
-type View = "build" | "preview";
+type View = CheckTab;
 type Sheet = BuilderSelection["kind"] | "add";
+type Editing = {
+  kind: "new" | "edit" | "duplicate";
+  /** The schedule being changed; null adds one. */
+  key: string | null;
+  initial: TaskDraft;
+};
 
 function initialState(mode: FormBuilderMode, separator: string): BuilderState {
   if (mode.kind === "create") return mode.initial;
@@ -95,7 +126,36 @@ function initialState(mode: FormBuilderMode, separator: string): BuilderState {
   );
 }
 
-export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
+type FormBuilderProps = {
+  mode: FormBuilderMode;
+  initialView?: View;
+  initialSchedules?: TaskTemplateResponse[];
+  initialTargets?: TargetResponse[];
+  initialLocationId?: string;
+  /** Opens straight into this schedule's editor, as the day plan links to it. */
+  initialEditScheduleId?: string;
+};
+
+const VIEW_ICONS = {
+  build: PencilIcon,
+  schedule: CalendarClockIcon,
+  preview: EyeIcon,
+} as const;
+
+const VIEW_LABEL_KEYS = {
+  build: "modeBuild",
+  schedule: "modeSchedule",
+  preview: "modePreview",
+} as const;
+
+export function FormBuilder({
+  mode,
+  initialView = "build",
+  initialSchedules,
+  initialTargets,
+  initialLocationId,
+  initialEditScheduleId,
+}: FormBuilderProps) {
   const t = useTranslations("FormsPage.builder");
   const tForms = useTranslations("Forms");
   const locale = useLocale();
@@ -103,7 +163,18 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
   const isMobile = useIsMobile();
   const showApiError = useApiErrorToast();
   const seed = useCorrectiveSeed();
-  const { create, update, publishVersion } = useFormsMutations();
+  const checkSave = useCheckSave();
+  const { data: forms } = useFormsQuery();
+  const { locations } = useTenant();
+  const { locationId, location } = useLocation();
+  const schedulesQuery = useTaskTemplatesQuery({
+    initialData: initialSchedules,
+    initialLocationId,
+  });
+  const { data: targets } = useTargetsQuery({
+    initialData: initialTargets,
+    initialLocationId,
+  });
   const separator = useMemo(() => decimalSeparator(locale), [locale]);
 
   const [saved, setSaved] = useState(() => initialState(mode, separator));
@@ -114,6 +185,29 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
   const [publishedVersion, setPublishedVersion] = useState<number | null>(
     mode.kind === "edit" ? mode.form.latestVersion.version : null,
   );
+  const [formUpdatedAt, setFormUpdatedAt] = useState(
+    mode.kind === "edit" ? mode.form.updatedAt : null,
+  );
+  const [schedules, setSchedules] = useState<ScheduleState>(() =>
+    loadSchedules(
+      initialLocationId ?? locationId,
+      mode.kind === "edit"
+        ? (initialSchedules ?? []).filter((item) => item.formId === mode.form.id)
+        : [],
+    ),
+  );
+  const [editing, setEditing] = useState<Editing | null>(() => {
+    const schedule = schedules.draft.find(
+      (item) => item.key === initialEditScheduleId,
+    );
+    return schedule
+      ? { kind: "edit", key: schedule.key, initial: draftFromSchedule(schedule) }
+      : null;
+  });
+  const [scheduleErrorKey, setScheduleErrorKey] = useState<string | null>(null);
+  const [confirmStop, setConfirmStop] = useState(false);
+  // Kept once the dialog opens: saving zeroes the live count while the dialog is still closing.
+  const [stopCount, setStopCount] = useState(0);
   // A blank form opens on its details with the cursor in the name; anything else on its first field.
   const [startsBlank] = useState(() => saved.fields.length === 0);
   const [selection, setSelection] = useState<BuilderSelection>(() =>
@@ -122,15 +216,61 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
       : { kind: "form" },
   );
   const [sheet, setSheet] = useState<Sheet | null>(startsBlank ? "form" : null);
-  const [view, setView] = useState<View>("build");
+  const [view, setViewState] = useState<View>(initialView);
   const [showIssues, setShowIssues] = useState(false);
   const [nameTaken, setNameTaken] = useState(false);
   const [publishStep, setPublishStep] = useState<PublishStep | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
+  const schedulesDirty = !sameScheduleDrafts(schedules.draft, schedules.saved);
+  // Another location's draft schedules stay until saved or discarded; clean ones follow the location.
+  if (
+    schedules.locationId !== locationId &&
+    !schedulesDirty &&
+    schedulesQuery.data
+  ) {
+    setSchedules(
+      loadSchedules(
+        locationId,
+        schedulesQuery.data.filter((item) => item.formId === formId),
+      ),
+    );
+  }
+  const heldFor =
+    schedules.locationId === locationId
+      ? null
+      : (locations.find((item) => item.id === schedules.locationId)
+          ?.name ?? "");
+  const appliesTo = builder.appliesTo === "" ? null : builder.appliesTo;
+  const scheduleIssueKeys = new Set(
+    builder.onDemand
+      ? []
+      : schedules.draft
+          .filter(
+            (schedule) =>
+              schedule.key === scheduleErrorKey ||
+              scheduleHasIssue(schedule, appliesTo),
+          )
+          .map((schedule) => schedule.key),
+  );
+  const targetNames = useMemo(() => {
+    const list = targets ?? [];
+    const byId = new Map(list.map((target) => [target.id, target]));
+    return new Map(
+      list.map((target) => [
+        target.id,
+        targetDisplayName(
+          target,
+          target.parentId ? byId.get(target.parentId)?.name : null,
+        ),
+      ]),
+    );
+  }, [targets]);
+
   const issues = validateBuilder(builder);
-  const hasIssues = hasBuilderIssues(issues);
+  const hasIssues =
+    hasBuilderIssues(issues) || scheduleIssueKeys.size > 0;
   const shownIssues = showIssues ? issues : null;
   const formHasIssues = Boolean(
     issues.name || issues.category || issues.appliesTo,
@@ -139,14 +279,23 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
     Object.keys(issues.byField).length +
     (formHasIssues ? 1 : 0) +
     (issues.fields ? 1 : 0) +
-    (issues.correctiveLabels ? 1 : 0);
-  const isDirty = !sameBuilderState(builder, saved);
+    (issues.correctiveLabels ? 1 : 0) +
+    scheduleIssueKeys.size;
+  const isDirty = !sameBuilderState(builder, saved) || schedulesDirty;
   const definition = useMemo(() => toDefinition(builder), [builder]);
   const savedDefinition = useMemo(() => toDefinition(saved), [saved]);
   const definitionChanged =
     publishedVersion === null || !sameDefinition(definition, savedDefinition);
   const rules = useMemo(() => failRules(builder.fields), [builder.fields]);
   const hasCorrective = correctiveOn(builder);
+  const scheduleCountEverywhere =
+    forms?.find((form) => form.id === formId)?.templateCount ?? 0;
+  const elsewhereCount = Math.max(
+    0,
+    scheduleCountEverywhere - schedules.saved.length,
+  );
+  const stoppingCount =
+    builder.onDemand && !saved.onDemand ? scheduleCountEverywhere : 0;
 
   const selectedIndex =
     selection.kind === "field"
@@ -216,26 +365,31 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
     setBuilder((current) => ({ ...current, fields: update(current.fields) }));
   }
 
+  /** The tab rides in the URL so a reload opens it again. */
+  function setView(next: View) {
+    setViewState(next);
+    if (mode.kind !== "edit") return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("schedule");
+    if (next === "build") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(window.history.state, "", url);
+  }
+
   /** Desktop shows the selection in the inspector; a phone opens it in a sheet. */
   function open(next: BuilderSelection) {
     setSelection(next);
     if (isMobile) setSheet(next.kind);
   }
 
-  function addField(type: FieldType, placement: "below" | "end" | number) {
+  function addField(type: FieldType) {
     if (builder.fields.length >= BUILDER_LIMITS.maxFields) return;
     const field = createBuilderField(
       type,
       new Set(builder.fields.map((existing) => existing.id)),
       { optionLabels: [tForms("answers.yes"), tForms("answers.no")] },
     );
-    const afterId =
-      placement === "below" && selection.kind === "field" ? selection.id : null;
-    setFields((fields) =>
-      typeof placement === "number"
-        ? insertFieldAt(fields, placement, field)
-        : insertField(fields, afterId, field),
-    );
+    setFields((fields) => insertField(fields, null, field));
     setView("build");
     open({ kind: "field", id: field.id });
   }
@@ -273,11 +427,30 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
 
   function remove(fieldId: string) {
     const index = builder.fields.findIndex((f) => f.id === fieldId);
+    const field = builder.fields[index];
+    if (!field) return;
     const remaining = builder.fields.filter((f) => f.id !== fieldId);
     const next = remaining[Math.min(index, remaining.length - 1)];
     setFields(() => remaining);
     setSelection(next ? { kind: "field", id: next.id } : { kind: "form" });
     setSheet(null);
+    toast(t("fieldDeleted", { label: field.label.trim() || t("untitled") }), {
+      duration: UNDO_TOAST_MS,
+      // Bottom-right would cover the inspector's delete button the user just pressed.
+      position: "bottom-center",
+      action: {
+        label: t("undo"),
+        onClick: () => {
+          setFields((fields) => restoreField(fields, field, index));
+          setSelection({ kind: "field", id: field.id });
+          requestAnimationFrame(() =>
+            document
+              .querySelector(`[data-field-id="${field.id}"]`)
+              ?.scrollIntoView({ block: "nearest" }),
+          );
+        },
+      },
+    });
   }
 
   function toggleCorrective(on: boolean) {
@@ -291,6 +464,10 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
 
   function revealIssues() {
     setShowIssues(true);
+    if (!hasBuilderIssues(issues) && scheduleIssueKeys.size > 0) {
+      setView("schedule");
+      return;
+    }
     setView("build");
     const firstField = builder.fields.find((field) => issues.byField[field.id]);
     if (formHasIssues) open({ kind: "form" });
@@ -299,11 +476,11 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
   }
 
   const onBack = mode.kind === "create" ? mode.onBack : undefined;
-  const backLabel = onBack ? t("backToStart") : t("backToForms");
+  const backLabel = onBack ? t("backToStart") : t("backToChecks");
 
   function exit() {
     if (onBack) onBack();
-    else router.push(FORMS_PATH);
+    else router.push(CHECKS_PATH);
   }
 
   function leave() {
@@ -311,19 +488,115 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
     else exit();
   }
 
-  const meta = () => ({
-    name: builder.name.trim(),
-    category: builder.category,
-    appliesTo: builder.appliesTo,
-    onDemand: builder.onDemand,
-  });
+  function setScheduleDrafts(update: (drafts: ScheduleDraft[]) => ScheduleDraft[]) {
+    setSchedules((current) => ({ ...current, draft: update(current.draft) }));
+  }
 
-  async function runSave(action: () => Promise<number | null>) {
+  function openEditor(next: Editing) {
+    setEditing(next);
+    window.scrollTo({ top: 0 });
+  }
+
+  function closeEditor() {
+    setEditing(null);
+    setView("schedule");
+    window.scrollTo({ top: 0 });
+  }
+
+  function editSchedule(key: string, kind: "edit" | "duplicate") {
+    const schedule = schedules.draft.find((item) => item.key === key);
+    if (!schedule) return;
+    openEditor({
+      kind,
+      key: kind === "edit" ? key : null,
+      initial: draftFromSchedule(schedule),
+    });
+  }
+
+  function applySchedule(fields: ScheduleFieldsInput) {
+    const key = editing?.key ?? null;
+    if (key === null) {
+      setScheduleDrafts((drafts) => [
+        ...drafts,
+        { ...fields, key: crypto.randomUUID() },
+      ]);
+    } else {
+      setScheduleDrafts((drafts) =>
+        drafts.map((item) => (item.key === key ? { ...item, ...fields } : item)),
+      );
+      if (key === scheduleErrorKey) setScheduleErrorKey(null);
+    }
+    closeEditor();
+  }
+
+  function deleteSchedule(key: string) {
+    const index = schedules.draft.findIndex((item) => item.key === key);
+    const schedule = schedules.draft[index];
+    if (!schedule) return;
+    setScheduleDrafts((drafts) => drafts.filter((item) => item.key !== key));
+    toast(t("scheduleRemoved"), {
+      duration: UNDO_TOAST_MS,
+      position: "bottom-center",
+      action: {
+        label: t("undo"),
+        onClick: () =>
+          setScheduleDrafts((drafts) => [
+            ...drafts.slice(0, index),
+            schedule,
+            ...drafts.slice(index),
+          ]),
+      },
+    });
+  }
+
+  function discardHeldSchedules() {
+    setSchedules(
+      loadSchedules(
+        locationId,
+        (schedulesQuery.data ?? []).filter((item) => item.formId === formId),
+      ),
+    );
+  }
+
+  async function save() {
+    const { category, appliesTo: savedAppliesTo } = builder;
+    if (category === "" || savedAppliesTo === "") return;
+    const sent = builder.onDemand ? [] : schedules.draft;
+    const input = {
+      name: builder.name.trim(),
+      category,
+      appliesTo: savedAppliesTo,
+      onDemand: builder.onDemand,
+      definition,
+      schedules: sent.map((schedule) => toScheduleInput(schedule, savedAppliesTo)),
+    };
+
     setIsSaving(true);
     try {
-      const version = await action();
+      const response =
+        formId === null || formUpdatedAt === null
+          ? await checkSave.mutateAsync({
+              locationId: schedules.locationId,
+              formId: null,
+              input,
+            })
+          : await checkSave.mutateAsync({
+              locationId: schedules.locationId,
+              formId,
+              input: {
+                ...input,
+                base: { updatedAt: formUpdatedAt, schedules: schedules.base },
+              },
+            });
+
+      const version = response.form.latestVersion.version;
+      setFormId(response.form.id);
+      setFormUpdatedAt(response.form.updatedAt);
       setSaved(builder);
-      if (version === null) {
+      setSchedules(loadSchedules(schedules.locationId, response.schedules));
+      setScheduleErrorKey(null);
+      setConfirmStop(false);
+      if (version === publishedVersion) {
         setPublishStep(null);
         toast.success(t("toast.updated"));
       } else {
@@ -331,18 +604,22 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
         setPublishStep({ kind: "done", version });
       }
     } catch (error) {
-      if (
-        error instanceof ApiRequestError &&
-        error.code === API_ERROR_CODE.FORM_NAME_EXISTS
-      ) {
-        setPublishStep(null);
-        setNameTaken(true);
-        setView("build");
-        open({ kind: "form" });
-        return;
-      }
-
       setPublishStep(null);
+      setConfirmStop(false);
+      if (error instanceof ApiRequestError) {
+        if (error.code === API_ERROR_CODE.FORM_NAME_EXISTS) {
+          setNameTaken(true);
+          setView("build");
+          open({ kind: "form" });
+          return;
+        }
+        const index = scheduleIndexOf(error.details);
+        const key = index === null ? undefined : sent[index]?.key;
+        if (key) {
+          setScheduleErrorKey(key);
+          setView("schedule");
+        }
+      }
       showApiError(error);
     } finally {
       setIsSaving(false);
@@ -354,63 +631,23 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
       revealIssues();
       return;
     }
-    const { category, appliesTo } = builder;
-    if (category === "" || appliesTo === "") return;
-
     if (definitionChanged) {
       setPublishStep({
         kind: "confirm",
         nextVersion: (publishedVersion ?? 0) + 1,
       });
-      return;
+    } else if (stoppingCount > 0) {
+      setStopCount(stoppingCount);
+      setConfirmStop(true);
+    } else {
+      void save();
     }
-
-    if (formId) {
-      void runSave(async () => {
-        await update.mutateAsync({
-          id: formId,
-          input: { ...meta(), category, appliesTo },
-        });
-        return null;
-      });
-    }
-  }
-
-  function confirmPublish() {
-    const { category, appliesTo } = builder;
-    if (category === "" || appliesTo === "") return;
-    const input = { ...meta(), category, appliesTo };
-
-    if (formId === null) {
-      void runSave(async () => {
-        const created = await create.mutateAsync({ ...input, definition });
-        setFormId(created.id);
-        return created.latestVersion.version;
-      });
-      return;
-    }
-
-    const metaChanged =
-      input.name !== saved.name.trim() ||
-      input.category !== saved.category ||
-      input.appliesTo !== saved.appliesTo ||
-      input.onDemand !== saved.onDemand;
-
-    void runSave(async () => {
-      // A refused version must not leave a renamed form behind, so the version goes first.
-      const published = await publishVersion.mutateAsync({
-        id: formId,
-        definition,
-      });
-      if (metaChanged) await update.mutateAsync({ id: formId, input });
-      return published.latestVersion.version;
-    });
   }
 
   const count = builder.fields.length;
   const canAdd = count < BUILDER_LIMITS.maxFields;
   const nearLimit = count >= NEAR_FIELD_LIMIT;
-  const canSubmit = isDirty || publishedVersion === null;
+  const canSubmit = (isDirty || publishedVersion === null) && !heldFor;
   const submitLabel = definitionChanged ? t("publish") : t("save");
   const SubmitIcon = definitionChanged ? SendIcon : SaveIcon;
   const fieldCountText = t("fieldCountOf", {
@@ -482,13 +719,14 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
       value={[view]}
       onValueChange={(next) => {
         const value = next[0];
-        if (value === "build" || value === "preview") setView(value);
+        if (value === "build" || value === "schedule" || value === "preview")
+          setView(value);
       }}
       spacing={0}
       className="rounded-lg bg-muted p-[3px] max-md:w-full"
     >
-      {(["build", "preview"] as const).map((value) => {
-        const Icon = value === "build" ? PencilIcon : EyeIcon;
+      {(["build", "schedule", "preview"] as const).map((value) => {
+        const Icon = VIEW_ICONS[value];
         return (
           <ToggleGroupItem
             key={value}
@@ -496,7 +734,7 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
             className="h-8 gap-1.5 rounded-md! px-3 text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-10 max-md:flex-1"
           >
             <Icon aria-hidden />
-            {t(value === "build" ? "modeBuild" : "modePreview")}
+            {t(VIEW_LABEL_KEYS[value])}
           </ToggleGroupItem>
         );
       })}
@@ -543,13 +781,35 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
             : "",
           rules,
           hasCorrective,
+          stoppingCount,
         }}
         isPublishing={isSaving}
+        needsSchedule={
+          !builder.onDemand && elsewhereCount + schedules.saved.length === 0
+        }
         onCancel={() => {
-          if (publishStep?.kind === "done") router.push(FORMS_PATH);
+          if (publishStep?.kind === "done") router.push(CHECKS_PATH);
           setPublishStep(null);
         }}
-        onConfirm={confirmPublish}
+        onConfirm={() => void save()}
+        onSchedule={() => {
+          setPublishStep(null);
+          setView("schedule");
+        }}
+      />
+      <ResponsiveAlertDialog
+        open={confirmStop}
+        onOpenChange={(next) => {
+          if (!next && !isSaving) setConfirmStop(false);
+        }}
+        title={t("stopSchedules.title")}
+        description={t("stopSchedules.description", { count: stopCount })}
+        cancelLabel={t("stopSchedules.cancel")}
+        confirmLabel={t("stopSchedules.confirm")}
+        confirmIcon={<SaveIcon data-icon="inline-start" />}
+        isLoading={isSaving}
+        cancelDisabled={isSaving}
+        onConfirm={() => void save()}
       />
       <ResponsiveAlertDialog
         open={discardOpen}
@@ -567,14 +827,55 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
     </>
   );
 
+  const schedulePanel = (
+    <CheckSchedule
+      appliesTo={appliesTo}
+      onDemand={builder.onDemand}
+      schedules={schedules.draft}
+      locationName={location.name}
+      elsewhereCount={elsewhereCount}
+      stoppingCount={stoppingCount}
+      issueKeys={showIssues ? scheduleIssueKeys : new Set()}
+      targetNames={targetNames}
+      heldFor={heldFor}
+      onDiscardHeld={discardHeldSchedules}
+      onModeChange={(onDemand) => patch({ onDemand })}
+      onAdd={() => openEditor({ kind: "new", key: null, initial: emptyDraft() })}
+      onEdit={(key) => editSchedule(key, "edit")}
+      onDuplicate={(key) => editSchedule(key, "duplicate")}
+      onDelete={deleteSchedule}
+    />
+  );
+
+  if (editing) {
+    return (
+      <div className="mx-auto w-full max-w-6xl pt-4 md:pt-6">
+        <TaskBuilder
+          kind={editing.kind}
+          initial={editing.initial}
+          check={{
+            name: builder.name,
+            category: builder.category,
+            appliesTo,
+            definition,
+          }}
+          initialTargets={initialTargets}
+          initialLocationId={initialLocationId}
+          onApply={applySchedule}
+          onClose={closeEditor}
+        />
+      </div>
+    );
+  }
+
   const closeSheet = (next: boolean) => {
     if (!next) setSheet(null);
   };
 
   if (isMobile) {
     return (
-      <BuilderDnd fields={builder.fields} onMove={moveTo} onInsert={addField}>
-        <div className="flex flex-col gap-4">
+      <BuilderDnd fields={builder.fields} onMove={moveTo}>
+        <div className="flex flex-1 flex-col gap-4">
           <MobileHeaderTitle>
             {builder.name.trim() || t("untitledForm")}
           </MobileHeaderTitle>
@@ -599,6 +900,8 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
               definition={definition}
               formName={builder.name.trim()}
             />
+          ) : view === "schedule" ? (
+            schedulePanel
           ) : (
             <>
               {formCard}
@@ -632,21 +935,24 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
                 </p>
               )}
               {correctiveStep}
-              <div className="sticky bottom-0 -mx-4 mt-2 flex gap-2 border-t bg-background px-4 pt-3 pb-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 flex-1"
-                  disabled={!canAdd}
-                  onClick={() => setSheet("add")}
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  {t("addField")}
-                </Button>
-                {submitButton}
-              </div>
             </>
           )}
+
+          <div className="sticky bottom-0 -mx-4 mt-auto flex gap-2 border-t bg-background px-4 pt-3 pb-4">
+            {view === "build" ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 flex-1"
+                disabled={!canAdd}
+                onClick={() => setSheet("add")}
+              >
+                <PlusIcon data-icon="inline-start" />
+                {t("addField")}
+              </Button>
+            ) : null}
+            {submitButton}
+          </div>
 
           <ResponsiveFormDialog
             open={sheet === "add"}
@@ -654,10 +960,7 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
             title={t("addFieldTitle")}
             closeLabel={t("close")}
           >
-            <FieldTypeList
-              canAdd={canAdd}
-              onAdd={(type) => addField(type, "end")}
-            />
+            <FieldTypeList canAdd={canAdd} onAdd={addField} />
           </ResponsiveFormDialog>
 
           <ResponsiveFormSheet
@@ -750,7 +1053,7 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
   }
 
   return (
-    <BuilderDnd fields={builder.fields} onMove={moveTo} onInsert={addField}>
+    <BuilderDnd fields={builder.fields} onMove={moveTo}>
       <div className="flex flex-col gap-6">
         <header className="sticky top-0 z-20 -mx-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -766,7 +1069,9 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
           </div>
         </header>
 
-        {view === "preview" ? (
+        {view === "schedule" ? (
+          schedulePanel
+        ) : view === "preview" ? (
           <div className="@container rounded-xl bg-muted px-4 py-8">
             <FormPreview
               definition={definition}
@@ -774,47 +1079,25 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
             />
           </div>
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[15rem_minmax(0,1fr)_22rem]">
-            <aside
-              aria-label={t("addFieldTitle")}
-              className="sticky top-20 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto xl:block"
-            >
-              <FieldPalette
-                canAdd={canAdd}
-                onAdd={(type) => addField(type, "below")}
-              />
-            </aside>
-
-            <BuilderCanvas
-              label={t("fieldsLabel")}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,3fr)_minmax(24rem,2fr)]">
+            <section
+              aria-label={t("fieldsLabel")}
               className="flex min-w-0 flex-col gap-4 rounded-xl bg-muted p-4 sm:p-6"
             >
               {formCard}
 
               {builder.fields.map((field, index) => (
-                <Fragment key={field.id}>
-                  <DropSlot index={index} />
-                  <FieldCard
-                    field={field}
-                    index={index}
-                    count={count}
-                    selected={field.id === selected?.id}
-                    issues={shownIssues?.byField[field.id]}
-                    onSelect={() => open({ kind: "field", id: field.id })}
-                    onMove={(delta) => nudge(field.id, delta)}
-                    onDuplicate={() => duplicate(field)}
-                    onRemove={() => remove(field.id)}
-                  />
-                </Fragment>
+                <FieldCard
+                  key={field.id}
+                  field={field}
+                  index={index}
+                  selected={field.id === selected?.id}
+                  issues={shownIssues?.byField[field.id]}
+                  onSelect={() => open({ kind: "field", id: field.id })}
+                />
               ))}
 
-              <DropSlot index={count} />
-
-              <AddFieldRow
-                canAdd={canAdd}
-                count={count}
-                onAdd={(type) => addField(type, "end")}
-              />
+              <AddFieldMenu canAdd={canAdd} count={count} onAdd={addField} />
 
               {shownIssues?.fields === "empty" ? (
                 <p className="flex items-center gap-1.5 text-sm text-destructive">
@@ -824,7 +1107,7 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
               ) : null}
 
               {correctiveStep}
-            </BuilderCanvas>
+            </section>
 
             <aside
               aria-label={t("inspectorLabel")}
@@ -839,6 +1122,7 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
                 issues={shownIssues?.byField[selected?.id ?? ""]}
                 onChange={updateField}
                 parameterLocked={selectedParameterLocked}
+                onMove={(delta) => selected && nudge(selected.id, delta)}
                 onDuplicate={() => selected && duplicate(selected)}
                 onRemove={() => selected && remove(selected.id)}
                 formDetails={formDetails}
@@ -852,4 +1136,10 @@ export function FormBuilder({ mode }: { mode: FormBuilderMode }) {
       </div>
     </BuilderDnd>
   );
+}
+
+function scheduleIndexOf(details: unknown): number | null {
+  if (details === null || typeof details !== "object") return null;
+  const index = (details as { scheduleIndex?: unknown }).scheduleIndex;
+  return typeof index === "number" ? index : null;
 }

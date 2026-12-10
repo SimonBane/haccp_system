@@ -1,22 +1,12 @@
 import { type Locale } from "@/i18n/routing";
-import { listForms } from "@/lib/api-client";
-import { setRequestLocale } from "next-intl/server";
-import { PageContainer } from "@/components/layout/page-container";
-import { FormsManager } from "@/features/forms/forms-manager";
+import { redirect } from "@/i18n/navigation";
+import { CHECKS_PATH } from "@/features/checks/lib/paths";
 
-export default async function FormsPage({
+export default async function FormsRedirect({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  setRequestLocale(locale as Locale);
-
-  const forms = await listForms();
-
-  return (
-    <PageContainer width="content">
-      <FormsManager initialItems={forms.items} />
-    </PageContainer>
-  );
+  redirect({ href: CHECKS_PATH, locale: locale as Locale });
 }

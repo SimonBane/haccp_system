@@ -209,7 +209,7 @@
     "codes": {
       "targetNameExists": "Equipment or an area with this name already exists at this site.",
       "formNameExists": "A form with this name already exists.",
-      "formInUse": "This form is still used by a task.",
+      "formOnDemand": "This check is logged when needed, so it can't have a schedule.",
       "employeeEmailExists": "An employee with this email already exists.",
       "employeeEmailRequired": "This person needs an email before they can be invited.",
       "locationNameExists": "A location with this name already exists.",
@@ -220,8 +220,9 @@
       "taskRecordAlreadyExists": "This task was already recorded. The latest saved value is shown.",
       "targetKindInUse": "This cannot change between equipment and area while tasks check it or items sit inside it.",
       "targetParentNotArea": "Only an area can contain other items.",
-      "formAppliesToInUse": "Tasks using this form check items that would no longer fit. Change those tasks first.",
-      "formVersionChanged": "This form was updated. Open it again to use the latest version."
+      "formAppliesToInUse": "Schedules of this check cover items that would no longer fit. Change those schedules first.",
+      "formVersionChanged": "This form was updated. Open it again to use the latest version.",
+      "checkChanged": "Someone else changed this check while you were editing. Reload the page to see their changes; yours were not saved."
     }
   },
   "ForbiddenPage": {
@@ -540,36 +541,74 @@
       }
     }
   },
-  "FormsPage": {
-    "title": "Forms",
-    "description": "Design the checks staff fill in: measurements, ticks, choices and notes.",
-    "emptyTitle": "No forms yet",
-    "emptyDescription": "Start from a ready-made form or build your own.",
-    "searchPlaceholder": "Search forms",
-    "add": "New form",
+  "ChecksPage": {
+    "title": "Checks",
+    "description": "Build what staff fill in and decide when it's done.",
+    "add": "New check",
+    "searchPlaceholder": "Search checks",
+    "emptyTitle": "No checks yet",
+    "emptyDescription": "Start from a ready-made check or build your own.",
     "edit": "Edit",
     "duplicate": "Duplicate",
     "delete": "Delete",
     "openMenu": "Open menu",
-    "duplicateSuggestedName": "{name} (Copy)",
-    "deleteConfirm": "Delete \"{name}\"? Only forms no task uses can be deleted. Saved records keep their answers.",
+    "columns": {
+      "name": "Name",
+      "when": "When",
+      "version": "Version"
+    },
+    "versionBadge": "v{version}",
+    "mode": {
+      "onDemand": "When needed",
+      "unscheduled": "Not scheduled",
+      "elsewhereOnly": "Scheduled at other locations"
+    },
+    "moreSchedules": "+{count, plural, one {# more schedule} other {# more schedules}}",
+    "checksPerDay": "{count, plural, one {# check a day} other {# checks a day}}",
+    "scheduleCount": "{count, plural, one {# schedule} other {# schedules}}",
+    "deleteConfirm": "Delete “{name}”? Saved records keep their answers.",
+    "deleteConfirmScheduled": "Delete “{name}”? {count, plural, one {Its schedule stops} other {Its # schedules stop}} and upcoming checks leave Today. Saved records keep their answers.",
     "deleteDialog": {
-      "title": "Delete form",
+      "title": "Delete check",
       "cancel": "Cancel",
       "confirm": "Delete"
     },
     "toast": {
-      "deleteSuccess": "Form deleted."
+      "deleteSuccess": "Check deleted."
     },
-    "columns": {
-      "name": "Name",
-      "category": "Category",
-      "fields": "Fields",
-      "version": "Version",
-      "usedBy": "Used by"
+    "views": {
+      "label": "View",
+      "list": "List",
+      "plan": "Day plan"
     },
-    "versionBadge": "v{version}",
-    "fieldCount": "{count, plural, one {# field} other {# fields}}",
+    "schedule": {
+      "modeTitle": "How is it done?",
+      "mode": {
+        "scheduled": "On a schedule",
+        "on_demand": "When needed"
+      },
+      "modeHint": {
+        "scheduled": "Shows up on Today on set days and times",
+        "on_demand": "Logged from Today whenever staff need it"
+      },
+      "onDemandNote": "Staff log this from Today whenever it's needed, at any location.",
+      "listTitle": "Schedules at {location}",
+      "elsewhere": "{count, plural, one {# more schedule} other {# more schedules}} at other locations",
+      "add": "Add schedule",
+      "emptyTitle": "No schedule here yet",
+      "emptyDescription": "Add a schedule so this check shows up on Today at {location}.",
+      "edit": "Edit",
+      "more": "More actions",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "onDemandStops": "When you save, {count, plural, one {its schedule stops} other {its # schedules stop}} at every location and upcoming checks leave Today. Checks already open today stay.",
+      "heldFor": "You have unsaved schedule changes for {location}. Save the check, or discard them to see {current}.",
+      "discardHeld": "Discard those changes",
+      "issue": "Something is missing. Edit it to finish."
+    }
+  },
+  "FormsPage": {
+    "duplicateSuggestedName": "{name} (Copy)",
     "builder": {
       "nameLabel": "Name",
       "namePlaceholder": "Fridge check",
@@ -588,7 +627,6 @@
       "needsAttention": "Needs attention",
       "moveUp": "Move {label} up",
       "moveDown": "Move {label} down",
-      "removeField": "Remove {label}",
       "labelLabel": "Question",
       "labelPlaceholder": {
         "checkbox": "Door seals intact",
@@ -628,22 +666,20 @@
         "appliesTo": "Select what this form is filled in for."
       },
       "toast": {
-        "created": "Form created.",
-        "updated": "Form updated.",
-        "published": "Version {version} published."
+        "updated": "Check saved."
       },
       "appliesToLabel": "Filled in for",
-      "backToForms": "Forms",
+      "backToChecks": "Checks",
       "untitledForm": "Untitled form",
       "fieldCountOf": "{count} of {max} fields",
       "modeLabel": "Mode",
       "modeBuild": "Build",
+      "modeSchedule": "Schedule",
       "modePreview": "Preview",
       "issues": "{count, plural, one {# issue} other {# issues}}",
       "publish": "Publish",
       "save": "Save",
       "addFieldTitle": "Add a field",
-      "addFieldHint": "Click to add below the selected field, or drag it onto the form.",
       "failsWhenTitle": "A record fails when",
       "failsWhenEmpty": "Nothing yet. Add limits to a measurement or mark a choice option as failing.",
       "failRuleRange": "{field} is below {min} or above {max}",
@@ -652,12 +688,12 @@
       "failRuleOptions": "{field}: {options}",
       "inspectorLabel": "Details",
       "selectFieldTitle": "Select a field to edit it",
-      "selectFieldDescription": "Or add one from the list on the left.",
+      "selectFieldDescription": "Or add a new one with Add field.",
       "fieldPosition": "Field {index} of {count}",
-      "fieldActions": "Field actions",
       "duplicate": "Duplicate",
       "deleteField": "Delete field",
-      "duplicateField": "Duplicate {label}",
+      "fieldDeleted": "“{label}” deleted",
+      "undo": "Undo",
       "copyLabel": "{label} (copy)",
       "editField": "Edit field {index}: {label}",
       "passes": "Passes {limits}",
@@ -670,9 +706,9 @@
       "pickDate": "Pick a date",
       "untitledOption": "Untitled option",
       "failingOptions": "{failing} of {total} fail",
-      "emptyCanvas": "No fields yet. Click a type or drag one in.",
+      "emptyCanvas": "No fields yet. Add the first one.",
       "discardTitle": "Discard your changes?",
-      "discardDescription": "You have changes that aren't published. Leaving now loses them.",
+      "discardDescription": "You have changes that aren't saved. Leaving now loses them.",
       "discardCancel": "Keep editing",
       "discardConfirm": "Discard",
       "close": "Close",
@@ -715,7 +751,6 @@
       "nameHint": "Staff see this name on their Today list.",
       "categoryMissing": "Choose a category",
       "appliesToMissing": "Choose what it's filled in for",
-      "addFieldEnd": "Add a field at the end",
       "emptyCanvasMobile": "No fields yet. Tap Add field to start.",
       "reorderHint": "Drag the grip to reorder",
       "dragHandle": "Drag to reorder {label}",
@@ -726,14 +761,18 @@
         "dropped": "{label} dropped at position {position} of {count}.",
         "cancelled": "Moving {label} cancelled."
       },
-      "onDemandLabel": "Log this when needed",
-      "onDemandHint": "Logged from Today, without a schedule",
       "backToStart": "Back",
       "categoryPlaceholder": "Select a category",
       "requiredHint": "Needed to save the check",
       "multilineHint": "A bigger box for long notes",
       "multipleHint": "Staff can pick more than one",
-      "dropHere": "Drop here"
+      "scheduleRemoved": "Schedule removed.",
+      "stopSchedules": {
+        "title": "Save as when needed?",
+        "description": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location and upcoming checks leave Today. Checks already open today stay.",
+        "cancel": "Keep editing",
+        "confirm": "Save"
+      }
     },
     "preview": {
       "hint": "Try it out. Nothing is saved.",
@@ -757,10 +796,10 @@
     },
     "publish": {
       "title": "Publish version {version}?",
-      "description": "Upcoming tasks switch to the new version. Records already saved keep the version they were recorded with.",
+      "description": "Upcoming checks switch to the new version. Records already saved keep the version they were recorded with.",
       "cancel": "Cancel",
       "confirm": "Publish",
-      "createDescription": "Staff can use {name} as soon as a task schedules it.",
+      "createDescription": "Staff can use {name} once it has a schedule or is logged when needed.",
       "summaryFields": "Fields",
       "summaryAppliesTo": "Filled in for",
       "summaryOnFail": "On fail",
@@ -769,13 +808,14 @@
       "noIssues": "No issues found",
       "lockNote": "Published fields don't change. Later edits publish a new version; saved records keep the version they were recorded with.",
       "doneTitle": "{name} is published",
-      "doneDescription": "Version {version} is live. Schedule it in a task so it shows up on staff's Today list.",
-      "backToForms": "Back to forms",
-      "createTask": "Create a task"
+      "doneDescription": "Version {version} is live on staff's Today list.",
+      "doneNeedsSchedule": "Version {version} is live. Add a schedule so it shows up on staff's Today list.",
+      "backToChecks": "Back to checks",
+      "setSchedule": "Add a schedule",
+      "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location, since it is now logged when needed."
     },
-    "usedBy": "{count, plural, =0 {Not used yet} one {# task} other {# tasks}}",
     "create": {
-      "title": "New form",
+      "title": "New check",
       "close": "Close",
       "startTitle": "How do you want to start?",
       "startDescription": "Ready-made forms follow common HACCP checks. You can change every field before you publish.",
@@ -865,7 +905,7 @@
       "location": "Whole location"
     },
     "appliesToHints": {
-      "per_item": "One check per item a task picks",
+      "per_item": "One check per chosen item",
       "location": "One check per time slot"
     },
     "datePlaceholder": "Pick a date",
@@ -1106,53 +1146,13 @@
     }
   },
   "TasksPage": {
-    "title": "Tasks",
-    "description": "Recurring checks your team completes from the Today list.",
-    "emptyTitle": "No tasks yet",
-    "emptyDescription": "Add your first task to build the daily checklist.",
-    "searchPlaceholder": "Search tasks",
-    "add": "Add task",
-    "edit": "Edit",
-    "duplicate": "Duplicate",
-    "delete": "Delete",
-    "openMenu": "Open menu",
     "moreTargets": "+{count}",
-    "deleteConfirm": "Delete \"{title}\"? This cannot be undone.",
-    "bulkDeleteConfirm": "Delete {count, plural, one {# task} other {# tasks}}? This cannot be undone.",
-    "deleteDialog": {
-      "title": "Delete task",
-      "bulkTitle": "Delete tasks",
-      "fallback": "This will permanently delete the task template.",
-      "cancel": "Cancel",
-      "confirm": "Delete"
-    },
-    "toast": {
-      "createSuccess": "Task was added.",
-      "updateSuccess": "Task was updated.",
-      "duplicateSuccess": "Task was copied.",
-      "deleteSuccess": "Task was deleted.",
-      "deleteError": "Could not delete task. Please try again.",
-      "bulkDeleteSuccess": "{count, plural, one {# task was} other {# tasks were}} deleted.",
-      "bulkDeleteError": "Could not delete tasks. Please try again."
-    },
-    "views": {
-      "label": "View",
-      "list": "List",
-      "plan": "Day plan"
-    },
-    "columns": {
-      "title": "Task",
-      "targets": "Checks",
-      "schedule": "Schedule",
-      "window": "Time window"
-    },
     "wholeLocation": "Whole location",
     "oncePerTime": "One check per time",
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "checksPerDay": "{count, plural, one {# check a day} other {# checks a day}}",
     "timesEvery": "{count}× · every {interval}, {from}-{until}",
     "timesMore": "{times} +{count}",
-    "listFooter": "{tasks, plural, one {# task} other {# tasks}} · up to {checks, plural, one {# check} other {# checks}} a day",
     "presets": {
       "everyDay": "Every day",
       "weekdays": "Weekdays",
@@ -1202,57 +1202,35 @@
     },
     "plan": {
       "dayLabel": "Day",
-      "task": "Task",
-      "summary": "{tasks, plural, one {# task} other {# tasks}} · {checks, plural, one {# check} other {# checks}}",
+      "task": "Check",
+      "summary": "{tasks, plural, one {# schedule} other {# schedules}} · {checks, plural, one {# check} other {# checks}}",
       "rowSub": "{checks, plural, one {# check} other {# checks}} · {window}",
       "empty": "Nothing is scheduled on this day.",
       "legendCheck": "Check",
-      "legendWindow": "Time window",
-      "legendAnyTime": "Any time that day"
+      "legendWindow": "Time window"
     },
     "builder": {
-      "newTitle": "New task",
-      "editTitle": "Edit task",
-      "duplicateTitle": "Duplicate task",
-      "breadcrumb": "Tasks · {location}",
-      "back": "Back to tasks",
+      "newTitle": "New schedule",
+      "editTitle": "Edit schedule",
+      "duplicateTitle": "Duplicate schedule",
+      "breadcrumb": "{check} · {location}",
+      "back": "Back to the check",
       "close": "Close without saving",
       "cancel": "Cancel",
-      "save": "Save task",
+      "save": "Done",
       "continue": "Continue",
       "stepDone": "Done",
       "progress": "{done} of {total} done",
       "discard": {
         "title": "Discard changes?",
-        "description": "Your changes to this task have not been saved.",
+        "description": "Your changes to this schedule have not been saved.",
         "cancel": "Keep editing",
         "confirm": "Discard"
-      },
-      "form": {
-        "title": "What do staff fill in?",
-        "mobileTitle": "Form",
-        "description": "Pick the form. It decides what this task can check.",
-        "mobileDescription": "What do staff fill in? It decides what this task can check.",
-        "label": "Form",
-        "questions": "{count, plural, one {# question} other {# questions}}",
-        "noForms": "There are no forms yet.",
-        "createForm": "Create a form",
-        "required": "Choose a form.",
-        "choose": "Choose a form",
-        "change": "Change",
-        "search": "Search {count, plural, one {# form} other {# forms}}",
-        "searchLabel": "Search forms",
-        "noMatch": "No form matches your search.",
-        "createNew": "Create a new form",
-        "sheetTitle": "Choose a form",
-        "close": "Close"
       },
       "targets": {
         "title": "What does it check?",
         "mobileTitle": "What it checks",
-        "descriptionNone": "Choose a form first. It decides what can be checked.",
         "descriptionPick": "Each one you pick gets its own check at every time.",
-        "chooseFormFirst": "Choose a form above to see what it can check.",
         "search": "Search equipment, rooms and components",
         "new": "Add new",
         "required": "Choose at least one item to check.",
@@ -1263,7 +1241,7 @@
         "selectAllIn": "Select all in {group}",
         "clearIn": "Clear all in {group}",
         "noMatch": "Nothing matches “{query}”.",
-        "empty": "Nothing at this location fits this form yet.",
+        "empty": "Nothing at this location fits this check yet.",
         "addQuery": "Add “{query}”",
         "selected": "{items} selected",
         "nothingSelected": "Nothing selected yet",
@@ -1271,7 +1249,7 @@
         "done": "Done",
         "doneCount": "Done · {items}",
         "add": "Add items",
-        "nothingChosenFor": "Nothing chosen yet. Use “{add}” to pick what this task checks.",
+        "nothingChosenFor": "Nothing chosen yet. Use “{add}” to pick what this schedule checks.",
         "kinds": {
           "area": "Whole room",
           "equipment": "Equipment",
@@ -1367,7 +1345,6 @@
       "preview": {
         "label": "Preview",
         "summary": "Summary",
-        "start": "Choose a form to start. This fills in as you go.",
         "checks": "Checks",
         "days": "Days",
         "times": "Times",
@@ -1387,22 +1364,20 @@
         "neverOverdue": "Never marked overdue.",
         "stillNeeded": "Still needed",
         "missing": {
-          "form": "Choose a form",
           "targets": "Choose what it checks",
           "days": "Choose at least one day",
           "times": "Add at least one time"
         },
         "notChosen": "Not chosen yet",
-        "chooseFormFirst": "Choose a form first",
         "noDays": "No days chosen",
         "noTimes": "no times yet",
         "mobilePerDay": "{count, plural, =0 {No checks yet} one {# check a day} other {# checks a day}}",
-        "mobileStart": "Choose a form to start",
         "mobilePick": "Pick what it checks and when",
         "mobilePickWhen": "Pick when it runs",
         "glanceTitle": "Day at a glance",
         "more": "+{count} more"
-      }
+      },
+      "untitledCheck": "Untitled check"
     }
   },
   "Sidebar": {
@@ -1417,8 +1392,7 @@
     "nav": {
       "today": "Today",
       "organization": "Organization",
-      "tasks": "Tasks",
-      "forms": "Forms",
+      "checks": "Checks",
       "targets": "Equipment & areas",
       "locations": "Locations",
       "employees": "Employees",

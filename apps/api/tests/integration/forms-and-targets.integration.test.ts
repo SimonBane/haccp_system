@@ -6,7 +6,7 @@ import {
   targetResponseSchema,
   type FormDefinition,
 } from "@haccp/shared";
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
@@ -731,26 +731,118 @@ describe("Equipment & areas and forms (HTTP)", () => {
       expect(response.status).toBe(400);
     });
 
-    it("refuses to archive a form a template uses, and archives it once unused", async () => {
-      const refused = await apiRequest(
-        `/forms/${world.alpha.forms.cleaning.id}`,
-        asAlpha("DELETE"),
+    async function scheduleFridgeCheck(): Promise<string> {
+      const response = await apiRequest(
+        `/locations/${world.alpha.locations.main.id}/task-templates`,
+        asAlpha("POST", {
+          formId: world.alpha.forms.fridgeCheck.id,
+          weekdays: [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+          ],
+          scheduledTimes: ["23:59"],
+          targets: [{ targetId: world.alpha.targets.fridge.id }],
+        }),
       );
-      expect(refused.status).toBe(409);
-      expect(await refused.json()).toMatchObject({
-        error: API_ERROR_CODE.FORM_IN_USE,
-      });
+      expect(response.status).toBe(201);
+      const { id } = (await response.json()) as { id: string };
+      expect(await upcomingCountOf(id)).toBeGreaterThan(0);
+      return id;
+    }
 
-      await db
-        .update(taskTemplates)
-        .set({ archivedAt: new Date() })
-        .where(eq(taskTemplates.id, world.alpha.templates.cleaning.id));
+    async function activeTemplateIdsOf(formId: string) {
+      const rows = await db
+        .select({ id: taskTemplates.id, archivedAt: taskTemplates.archivedAt })
+        .from(taskTemplates)
+        .where(eq(taskTemplates.formId, formId));
+      return rows.filter((row) => row.archivedAt === null).map((row) => row.id);
+    }
+
+    /** Checks that already opened stay as history, so only ones not yet open count. */
+    async function upcomingCountOf(templateId: string) {
+      const rows = await db
+        .select({ id: taskOccurrences.id })
+        .from(taskOccurrences)
+        .where(
+          and(
+            eq(taskOccurrences.taskTemplateId, templateId),
+            gt(taskOccurrences.availableAt, new Date()),
+          ),
+        );
+      return rows.length;
+    }
+
+    it("archives a form together with its schedules and their upcoming checks", async () => {
+      const scheduled = await scheduleFridgeCheck();
 
       const archived = await apiRequest(
-        `/forms/${world.alpha.forms.cleaning.id}`,
+        `/forms/${world.alpha.forms.fridgeCheck.id}`,
         asAlpha("DELETE"),
       );
+
       expect(archived.status).toBe(204);
+      expect(
+        await activeTemplateIdsOf(world.alpha.forms.fridgeCheck.id),
+      ).toEqual([]);
+      expect(await upcomingCountOf(scheduled)).toBe(0);
+    });
+
+    it("retires every schedule when a form switches to logging when needed", async () => {
+      const scheduled = await scheduleFridgeCheck();
+
+      const response = await apiRequest(
+        `/forms/${world.alpha.forms.fridgeCheck.id}`,
+        asAlpha("PATCH", {
+          name: "Fridge check",
+          category: "temperature",
+          appliesTo: "per_item",
+          onDemand: true,
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(formResponseSchema.parse(await response.json()).onDemand).toBe(
+        true,
+      );
+      expect(
+        await activeTemplateIdsOf(world.alpha.forms.fridgeCheck.id),
+      ).toEqual([]);
+      expect(await upcomingCountOf(scheduled)).toBe(0);
+      expect(
+        await activeTemplateIdsOf(world.alpha.forms.cleaning.id),
+      ).toEqual([world.alpha.templates.cleaning.id]);
+    });
+
+    it("refuses a schedule for a form logged when needed", async () => {
+      await apiRequest(
+        `/forms/${world.alpha.forms.fridgeCheck.id}`,
+        asAlpha("PATCH", {
+          name: "Fridge check",
+          category: "temperature",
+          appliesTo: "per_item",
+          onDemand: true,
+        }),
+      );
+
+      const created = await apiRequest(
+        `/locations/${world.alpha.locations.main.id}/task-templates`,
+        asAlpha("POST", {
+          formId: world.alpha.forms.fridgeCheck.id,
+          weekdays: ["monday"],
+          scheduledTimes: ["08:00"],
+          targets: [{ targetId: world.alpha.targets.fridge.id }],
+        }),
+      );
+
+      expect(created.status).toBe(409);
+      expect(await created.json()).toMatchObject({
+        error: API_ERROR_CODE.FORM_ON_DEMAND,
+      });
     });
 
     it("is admin-only", async () => {

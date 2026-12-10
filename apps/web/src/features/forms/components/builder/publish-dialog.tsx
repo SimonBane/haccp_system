@@ -2,6 +2,7 @@
 
 import {
   CalendarPlusIcon,
+  CalendarX2Icon,
   CheckIcon,
   CircleCheckIcon,
   LockIcon,
@@ -20,6 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { CHECKS_PATH } from "@/features/checks/lib/paths";
 import { Link } from "@/i18n/navigation";
 import type { FailRule } from "../../lib/form-builder";
 import { FailRulesSummary } from "./field-palette";
@@ -34,22 +36,29 @@ export type PublishSummary = {
   appliesToLabel: string;
   rules: FailRule[];
   hasCorrective: boolean;
+  /** Saved schedules everywhere that stop because the check goes on-demand. */
+  stoppingCount: number;
 };
 
 type Props = {
   step: PublishStep | null;
   summary: PublishSummary;
   isPublishing: boolean;
+  /** Nothing puts the check on Today yet: no schedule anywhere and not logged when needed. */
+  needsSchedule: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  onSchedule: () => void;
 };
 
 export function PublishDialog({
   step,
   summary,
   isPublishing,
+  needsSchedule,
   onCancel,
   onConfirm,
+  onSchedule,
 }: Props) {
   const t = useTranslations("FormsPage.publish");
 
@@ -71,24 +80,25 @@ export function PublishDialog({
                 {t("doneTitle", { name: summary.formName })}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {t("doneDescription", { version: step.version })}
+                {t(needsSchedule ? "doneNeedsSchedule" : "doneDescription", {
+                  version: step.version,
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <Button
-                variant="outline"
-                render={<Link href="/dashboard/forms" />}
+                variant={needsSchedule ? "outline" : "default"}
+                render={<Link href={CHECKS_PATH} />}
                 nativeButton={false}
               >
-                {t("backToForms")}
+                {t("backToChecks")}
               </Button>
-              <Button
-                render={<Link href="/dashboard/task-templates" />}
-                nativeButton={false}
-              >
-                <CalendarPlusIcon data-icon="inline-start" />
-                {t("createTask")}
-              </Button>
+              {needsSchedule ? (
+                <Button type="button" onClick={onSchedule}>
+                  <CalendarPlusIcon data-icon="inline-start" />
+                  {t("setSchedule")}
+                </Button>
+              ) : null}
             </AlertDialogFooter>
           </>
         ) : step?.kind === "confirm" ? (
@@ -126,6 +136,12 @@ export function PublishDialog({
               <CheckIcon className="size-4 text-success" aria-hidden />
               {t("noIssues")}
             </p>
+            {summary.stoppingCount > 0 ? (
+              <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm">
+                <CalendarX2Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {t("stopsSchedules", { count: summary.stoppingCount })}
+              </p>
+            ) : null}
             <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">
               <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t("lockNote")}

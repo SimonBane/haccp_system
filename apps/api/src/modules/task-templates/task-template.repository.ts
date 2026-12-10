@@ -81,6 +81,42 @@ export const taskTemplateRepository = {
       .orderBy(asc(forms.name), asc(taskTemplates.createdAt));
   },
 
+  async findManyActiveWithFormByFormAndLocation(
+    db: DbClient,
+    formId: string,
+    locationId: string,
+  ): Promise<TaskTemplateWithFormRow[]> {
+    return db
+      .select(withFormColumns)
+      .from(taskTemplates)
+      .innerJoin(forms, eq(forms.id, taskTemplates.formId))
+      .where(
+        and(
+          eq(taskTemplates.formId, formId),
+          eq(taskTemplates.locationId, locationId),
+          isNull(taskTemplates.archivedAt),
+        ),
+      )
+      .orderBy(asc(taskTemplates.createdAt));
+  },
+
+  async findActiveVersionsByFormAndLocation(
+    db: DbClient,
+    formId: string,
+    locationId: string,
+  ): Promise<{ id: string; updatedAt: Date }[]> {
+    return db
+      .select({ id: taskTemplates.id, updatedAt: taskTemplates.updatedAt })
+      .from(taskTemplates)
+      .where(
+        and(
+          eq(taskTemplates.formId, formId),
+          eq(taskTemplates.locationId, locationId),
+          isNull(taskTemplates.archivedAt),
+        ),
+      );
+  },
+
   async findActiveWithFormById(
     db: DbClient,
     locationId: string,
@@ -125,6 +161,20 @@ export const taskTemplateRepository = {
   },
 
   /** The form a template at this location may use: active, in the location's organisation, with its latest definition. */
+  /** Shares the form row lock, so a concurrent switch to logging when needed waits for this write or sees it. */
+  async lockActiveFormOnDemand(
+    db: DbClient,
+    formId: string,
+  ): Promise<{ onDemand: boolean } | null> {
+    const [form] = await db
+      .select({ onDemand: forms.onDemand })
+      .from(forms)
+      .where(and(eq(forms.id, formId), isNull(forms.archivedAt)))
+      .for("share");
+
+    return form ?? null;
+  },
+
   async findActiveFormForLocation(
     db: DbClient,
     locationId: string,
@@ -243,6 +293,28 @@ export const taskTemplateRepository = {
       .returning({ id: taskTemplates.id });
 
     return archived ?? null;
+  },
+
+  async archiveManyByIdsAndLocation(
+    db: DbClient,
+    locationId: string,
+    taskTemplateIds: string[],
+  ): Promise<string[]> {
+    if (taskTemplateIds.length === 0) return [];
+
+    const rows = await db
+      .update(taskTemplates)
+      .set({ archivedAt: new Date() })
+      .where(
+        and(
+          inArray(taskTemplates.id, taskTemplateIds),
+          eq(taskTemplates.locationId, locationId),
+          isNull(taskTemplates.archivedAt),
+        ),
+      )
+      .returning({ id: taskTemplates.id });
+
+    return rows.map((row) => row.id);
   },
 
   /** Archived templates and archived targets resolve to nothing, so reconciliation retires their future slots. */

@@ -173,12 +173,11 @@ export const formRepository = {
     return updated ?? null;
   },
 
-  /** Archives only when no active template still uses the form, in one conditional write. */
-  async archiveIfUnused(
+  async archiveActive(
     db: DbClient,
     organizationId: string,
     formId: string,
-  ): Promise<"archived" | "in_use" | "not_found"> {
+  ): Promise<boolean> {
     const [archived] = await db
       .update(forms)
       .set({ archivedAt: new Date() })
@@ -187,26 +186,27 @@ export const formRepository = {
           eq(forms.id, formId),
           eq(forms.organizationId, organizationId),
           isNull(forms.archivedAt),
-          sql`NOT EXISTS (SELECT 1 FROM ${taskTemplates} WHERE ${taskTemplates.formId} = ${forms.id} AND ${taskTemplates.archivedAt} IS NULL)`,
         ),
       )
       .returning({ id: forms.id });
 
-    if (archived) return "archived";
+    return Boolean(archived);
+  },
 
-    const [existing] = await db
-      .select({ id: forms.id })
-      .from(forms)
+  /** Retires every schedule of the form, at every location; returns their ids to reconcile. */
+  async archiveActiveTemplatesByForm(
+    db: DbClient,
+    formId: string,
+  ): Promise<string[]> {
+    const rows = await db
+      .update(taskTemplates)
+      .set({ archivedAt: new Date() })
       .where(
-        and(
-          eq(forms.id, formId),
-          eq(forms.organizationId, organizationId),
-          isNull(forms.archivedAt),
-        ),
+        and(eq(taskTemplates.formId, formId), isNull(taskTemplates.archivedAt)),
       )
-      .limit(1);
+      .returning({ id: taskTemplates.id });
 
-    return existing ? "in_use" : "not_found";
+    return rows.map((row) => row.id);
   },
 
   /** Forms no active template uses are absent from the map. */

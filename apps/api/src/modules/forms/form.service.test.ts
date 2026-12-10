@@ -15,7 +15,8 @@ const formRepository = vi.hoisted(() => ({
   insertForm: vi.fn(),
   insertVersion: vi.fn(),
   updateActive: vi.fn(),
-  archiveIfUnused: vi.fn(),
+  archiveActive: vi.fn(),
+  archiveActiveTemplatesByForm: vi.fn(),
   countActiveTemplatesByForm: vi.fn(),
   findActiveTemplateIdsByForm: vi.fn(),
   findTemplateTargetCountsByForm: vi.fn(),
@@ -94,6 +95,7 @@ beforeEach(() => {
     latestVersion: versionRow(VERSION_1_ID, 1, v1),
   });
   formRepository.findActiveTemplateIdsByForm.mockResolvedValue([TEMPLATE_ID]);
+  formRepository.archiveActiveTemplatesByForm.mockResolvedValue([TEMPLATE_ID]);
   formRepository.insertVersion.mockImplementation(async (_db, data) =>
     versionRow(VERSION_2_ID, data.version, data.definition),
   );
@@ -233,6 +235,57 @@ describe("formService.update", () => {
       FORM_ID,
       expect.objectContaining({ onDemand: true }),
     );
+  });
+
+  it("retires every schedule when the check switches to logging when needed", async () => {
+    formRepository.updateActive.mockResolvedValue({ id: FORM_ID });
+
+    await formService.update(db, ORG_ID, TIME_ZONE, FORM_ID, {
+      ...input,
+      appliesTo: "per_item",
+      onDemand: true,
+    });
+
+    expect(formRepository.archiveActiveTemplatesByForm).toHaveBeenCalledWith(
+      db,
+      FORM_ID,
+    );
+    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(db, {
+      templateIds: [TEMPLATE_ID],
+      timeZone: TIME_ZONE,
+    });
+  });
+
+  it("retires the schedules before checking they fit a new applies-to", async () => {
+    formRepository.updateActive.mockResolvedValue({ id: FORM_ID });
+    formRepository.findTemplateTargetCountsByForm.mockResolvedValue([]);
+
+    await formService.update(db, ORG_ID, TIME_ZONE, FORM_ID, {
+      ...input,
+      onDemand: true,
+    });
+
+    expect(
+      formRepository.archiveActiveTemplatesByForm.mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      formRepository.findTemplateTargetCountsByForm.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("keeps the schedules of a check already logged when needed", async () => {
+    formRepository.updateActive.mockResolvedValue({ id: FORM_ID });
+    formRepository.findActiveWithLatestVersion.mockResolvedValueOnce({
+      form: { ...formRow, onDemand: true },
+      latestVersion: versionRow(VERSION_1_ID, 1, v1),
+    });
+
+    await formService.update(db, ORG_ID, TIME_ZONE, FORM_ID, {
+      ...input,
+      appliesTo: "per_item",
+      onDemand: true,
+    });
+
+    expect(formRepository.archiveActiveTemplatesByForm).not.toHaveBeenCalled();
   });
 
   it("skips the check when applies-to is unchanged", async () => {
@@ -384,21 +437,28 @@ describe("formService.createVersion", () => {
 });
 
 describe("formService.delete", () => {
-  it("refuses while active templates use the form", async () => {
-    formRepository.archiveIfUnused.mockResolvedValue("in_use");
+  it("archives the form and retires its schedules", async () => {
+    formRepository.archiveActive.mockResolvedValue(true);
 
-    await expect(formService.delete(db, ORG_ID, FORM_ID)).rejects.toMatchObject(
-      {
-        code: API_ERROR_CODE.FORM_IN_USE,
-      },
+    await formService.delete(db, ORG_ID, TIME_ZONE, FORM_ID);
+
+    expect(formRepository.archiveActive).toHaveBeenCalledWith(
+      db,
+      ORG_ID,
+      FORM_ID,
     );
+    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(db, {
+      templateIds: [TEMPLATE_ID],
+      timeZone: TIME_ZONE,
+    });
   });
 
   it("is not found when there is no active form", async () => {
-    formRepository.archiveIfUnused.mockResolvedValue("not_found");
+    formRepository.archiveActive.mockResolvedValue(false);
 
     await expect(
-      formService.delete(db, ORG_ID, FORM_ID),
+      formService.delete(db, ORG_ID, TIME_ZONE, FORM_ID),
     ).rejects.toBeInstanceOf(NotFoundError);
+    expect(formRepository.archiveActiveTemplatesByForm).not.toHaveBeenCalled();
   });
 });

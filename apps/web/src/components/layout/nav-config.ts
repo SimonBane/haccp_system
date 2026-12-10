@@ -2,7 +2,6 @@ import {
   Building2Icon,
   CalendarDaysIcon,
   ClipboardListIcon,
-  FileTextIcon,
   ListChecksIcon,
   ShapesIcon,
   type LucideIcon,
@@ -26,9 +25,8 @@ export type NavItem = {
 type NavLabels = {
   today: string;
   organization: string;
-  tasks: string;
+  checks: string;
   targets: string;
-  forms: string;
   locations: string;
   employees: string;
   records: string;
@@ -93,16 +91,10 @@ export function getAdminNavItems(
   return [
     organizationNav,
     {
-      title: labels.tasks,
-      url: "/dashboard/task-templates",
+      title: labels.checks,
+      url: "/dashboard/checks",
       icon: ListChecksIcon,
-      isActive: pathname.startsWith("/dashboard/task-templates"),
-    },
-    {
-      title: labels.forms,
-      url: "/dashboard/forms",
-      icon: FileTextIcon,
-      isActive: pathname.startsWith("/dashboard/forms"),
+      isActive: pathname.startsWith("/dashboard/checks"),
     },
     {
       title: labels.targets,

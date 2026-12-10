@@ -7,6 +7,7 @@ import type {
   UpdateTaskTemplateInput,
 } from "@haccp/shared";
 import {
+  API_ERROR_CODE,
   checkTemplateTargets,
   sortScheduledTimes,
   sortWeekdays,
@@ -14,22 +15,25 @@ import {
 import type { Db, DbClient } from "../../core/db/client.js";
 import {
   AppError,
+  ConflictError,
   InternalError,
   NotFoundError,
   ValidationError,
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
 import { taskOccurrenceService } from "../task-occurrences/task-occurrence.service.js";
-import { toTaskTemplateResponse } from "./task-template.mapper.js";
+import {
+  toTaskTemplateResponse,
+  toTaskTemplateResponses,
+} from "./task-template.mapper.js";
 import {
   taskTemplateRepository,
   type FormForTemplateRow,
-  type TemplateTargetRow,
 } from "./task-template.repository.js";
 
 type TemplateInput = CreateTaskTemplateInput | UpdateTaskTemplateInput;
 
-const TARGETS_ISSUE_MESSAGES: Record<TemplateTargetsIssue, string> = {
+export const TARGETS_ISSUE_MESSAGES: Record<TemplateTargetsIssue, string> = {
   targets_required: "Choose at least one item for this form to check",
   targets_not_allowed: "This form is filled in for the whole location",
 };
@@ -69,6 +73,25 @@ async function assertInputUsable(
   }
 
   return form;
+}
+
+/** A check logged when needed has no schedule; the lock keeps that true against a concurrent switch. */
+async function assertFormSchedulable(
+  tx: DbClient,
+  formId: string,
+): Promise<void> {
+  const form = await taskTemplateRepository.lockActiveFormOnDemand(tx, formId);
+
+  if (!form) {
+    throw new NotFoundError("Form not found");
+  }
+
+  if (form.onDemand) {
+    throw new ConflictError(
+      "This form is logged when needed, so it has no schedule",
+      { code: API_ERROR_CODE.FORM_ON_DEMAND },
+    );
+  }
 }
 
 function templateColumns(input: TemplateInput) {
@@ -121,21 +144,7 @@ export const taskTemplateService = {
       rows.map((row) => row.template.id),
     );
 
-    const targetsByTemplate = new Map<string, TemplateTargetRow[]>();
-    for (const target of targets) {
-      const list = targetsByTemplate.get(target.taskTemplateId) ?? [];
-      list.push(target);
-      targetsByTemplate.set(target.taskTemplateId, list);
-    }
-
-    return {
-      items: rows.map((row) =>
-        toTaskTemplateResponse(
-          row,
-          targetsByTemplate.get(row.template.id) ?? [],
-        ),
-      ),
-    };
+    return { items: toTaskTemplateResponses(rows, targets) };
   },
 
   async create(
@@ -147,6 +156,8 @@ export const taskTemplateService = {
 
     try {
       return await db.transaction(async (tx) => {
+        await assertFormSchedulable(tx, input.formId);
+
         const created = await taskTemplateRepository.insert(tx, {
           locationId,
           organizationId: form.organizationId,
@@ -186,6 +197,8 @@ export const taskTemplateService = {
 
     try {
       return await db.transaction(async (tx) => {
+        await assertFormSchedulable(tx, input.formId);
+
         const updated =
           await taskTemplateRepository.updateActiveByIdAndLocation(
             tx,

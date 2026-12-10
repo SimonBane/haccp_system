@@ -244,12 +244,14 @@ export function moveFieldTo(
   return next;
 }
 
-/** Inserts at `index`, clamped to the list, where a field type dragged from the palette was dropped. */
-export function insertFieldAt(
-  fields: readonly BuilderField[],
-  index: number,
+/** Undoes a delete: the field goes back at `index`, unless it is already back or the form filled up meanwhile. */
+export function restoreField(
+  fields: BuilderField[],
   field: BuilderField,
+  index: number,
 ): BuilderField[] {
+  if (fields.length >= BUILDER_LIMITS.maxFields) return fields;
+  if (fields.some((f) => f.id === field.id)) return fields;
   const next = [...fields];
   next.splice(Math.max(0, Math.min(index, next.length)), 0, field);
   return next;
