@@ -5,6 +5,10 @@ packages:
 
 overrides:
   zod: ^4.6.7
+  # @solana/web3.js (via Clerk UI) pins jayson ^4, whose uuid/stream-json carry advisories; v5 keeps the same browser client API.
+  jayson@4: ^5.1.0
+  # drizzle-kit 0.31 lists @esbuild-kit/esm-loader but never imports it; it drags in esbuild 0.18.
+  drizzle-kit>@esbuild-kit/esm-loader: "-"
 
 # Clerk UI's Solana wallet adapter peers on react-native; optional stops pnpm auto-installing it and Metro.
 packageExtensions:
