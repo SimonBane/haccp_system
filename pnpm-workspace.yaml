@@ -4,4 +4,19 @@ packages:
   - e2e
 
 overrides:
-  zod: ^4.4.3
+  zod: ^4.6.7
+
+# Clerk UI's Solana wallet adapter peers on react-native; optional stops pnpm auto-installing it and Metro.
+packageExtensions:
+  "@react-native-async-storage/async-storage":
+    peerDependenciesMeta:
+      react-native:
+        optional: true
+  "@solana-mobile/mobile-wallet-adapter-protocol":
+    peerDependenciesMeta:
+      react-native:
+        optional: true
+  "@solana-mobile/wallet-adapter-mobile":
+    peerDependenciesMeta:
+      react-native:
+        optional: true
