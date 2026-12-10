@@ -114,7 +114,7 @@ describe("paginate", () => {
       table(logDocument({ fields: 4, days: 30, rowsPerDay: 3 })),
       OPTIONS,
     );
-    expect(pages[0]![0]).toEqual({ type: "title" });
+    expect(pages[0][0]).toEqual({ type: "title" });
     for (const page of pages.slice(1))
       expect(page[0]).toEqual({ type: "running" });
   });
@@ -128,7 +128,7 @@ describe("paginate", () => {
     expect(pages).toHaveLength(3);
     for (const page of pages) {
       expect(fragments(page)).toHaveLength(1);
-      expect(fragments(page)[0]!.continued).toBe(false);
+      expect(fragments(page)[0].continued).toBe(false);
     }
   });
 
@@ -139,7 +139,7 @@ describe("paginate", () => {
     );
     const pages = paginate(layout, OPTIONS);
     expect(pages).toHaveLength(1);
-    expect(fragments(pages[0]!)).toHaveLength(3);
+    expect(fragments(pages[0])).toHaveLength(3);
   });
 
   it("keeps a day's rows together", () => {
@@ -149,8 +149,8 @@ describe("paginate", () => {
     );
     expect(pages.length).toBeGreaterThan(1);
     for (const page of pages) {
-      const [first] = fragments(page)[0]!.items;
-      expect(first!.kind === "row" && first.repeat).toBe(false);
+      const [first] = fragments(page)[0].items;
+      expect(first.kind === "row" && first.repeat).toBe(false);
     }
   });
 
@@ -191,10 +191,7 @@ describe("paginate", () => {
   it("repeats the header and marks continued fragments", () => {
     const layout = table(logDocument({ fields: 3, days: 30, rowsPerDay: 3 }));
     const pages = paginate(layout, OPTIONS);
-    const [first, second] = [
-      fragments(pages[0]!)[0]!,
-      fragments(pages[1]!)[0]!,
-    ];
+    const [first, second] = [fragments(pages[0])[0], fragments(pages[1])[0]];
     expect(first.continued).toBe(false);
     expect(second.continued).toBe(true);
     expect(second.section).toBe(first.section);
@@ -209,21 +206,21 @@ describe("paginate", () => {
       logDocument({ fields: 6, days: 1, rowsPerDay: 1, answer: () => long }),
       "landscape",
     );
-    const [original] = layout.sections[0]!.items as LaidRow[];
-    expect(original!.h).toBeGreaterThan(pageBody("landscape").h);
+    const [original] = layout.sections[0].items as LaidRow[];
+    expect(original.h).toBeGreaterThan(pageBody("landscape").h);
 
     const pages = paginate(layout, OPTIONS);
     const parts = rows(pages);
     expect(parts.length).toBeGreaterThan(1);
-    expect(parts[0]!.continuation).toBe(false);
-    expect(parts[0]!.cells).toEqual(original!.cells);
+    expect(parts[0].continuation).toBe(false);
+    expect(parts[0].cells).toEqual(original.cells);
     for (const part of parts.slice(1)) {
       expect(part.continuation).toBe(true);
       expect(part.cells.every((cell) => cell === null)).toBe(true);
     }
     expect(
       parts.flatMap((part) => part.notes.flatMap((note) => note.lines)),
-    ).toEqual(original!.notes.flatMap((note) => note.lines));
+    ).toEqual(original.notes.flatMap((note) => note.lines));
     for (const page of pages) {
       expect(height(page, OPTIONS)).toBeLessThanOrEqual(
         pageBody("landscape").h,
@@ -238,21 +235,21 @@ describe("paginate", () => {
         TEST_LABELS,
       ),
     );
-    const [original] = layout.sections[0]!.items as LaidCard[];
-    expect(original!.h).toBeGreaterThan(pageBody("portrait").h);
+    const [original] = layout.sections[0].items as LaidCard[];
+    expect(original.h).toBeGreaterThan(pageBody("portrait").h);
 
     const pages = paginate(layout, OPTIONS);
     const parts = pages.flatMap((page) =>
       fragments(page).flatMap((fragment) => fragment.items as LaidCard[]),
     );
     expect(parts.length).toBeGreaterThan(1);
-    expect(parts[0]!.lead).toEqual(original!.lead);
+    expect(parts[0].lead).toEqual(original.lead);
     expect(
       parts
         .slice(1)
         .every((part) => part.continuation && part.lead.length === 0),
     ).toBe(true);
-    expect(parts.flatMap((part) => part.grid)).toEqual(original!.grid);
+    expect(parts.flatMap((part) => part.grid)).toEqual(original.grid);
     for (const page of pages) {
       expect(height(page, OPTIONS)).toBeLessThanOrEqual(pageBody("portrait").h);
     }
@@ -322,21 +319,21 @@ describe("paginate", () => {
 
 describe("showsLead", () => {
   const layout = table(logDocument({ fields: 3, days: 1, rowsPerDay: 2 }));
-  const [first, second] = layout.sections[0]!.items as LaidRow[];
+  const [first, second] = layout.sections[0].items as LaidRow[];
 
   it("shows a day's date once", () => {
-    expect(showsLead([first!, second!], 0)).toBe(true);
-    expect(showsLead([first!, second!], 1)).toBe(false);
+    expect(showsLead([first, second], 0)).toBe(true);
+    expect(showsLead([first, second], 1)).toBe(false);
   });
 
   it("shows the date on a continued page whose first entry is only a note's rest", () => {
     const rest: LaidRow = {
-      ...first!,
-      cells: first!.cells.map(() => null),
+      ...first,
+      cells: first.cells.map(() => null),
       repeat: true,
       cellsH: 0,
       continuation: true,
     };
-    expect(showsLead([rest, second!], 1)).toBe(true);
+    expect(showsLead([rest, second], 1)).toBe(true);
   });
 });

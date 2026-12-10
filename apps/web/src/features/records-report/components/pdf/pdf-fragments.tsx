@@ -473,7 +473,7 @@ export function TableFragment({
 }) {
   const { m, widths, columns, headLines } = layout;
   const { section, items } = fragment;
-  const right = (c: number) => columns[c]!.align === "right";
+  const right = (c: number) => columns[c].align === "right";
 
   return (
     <Frame>
@@ -584,7 +584,7 @@ export function TableFragment({
                         cell={cell}
                         m={m}
                         right={right(c)}
-                        color={columns[c]!.muted ? C.muted : C.fg}
+                        color={columns[c].muted ? C.muted : C.fg}
                       />
                     ) : null}
                   </View>

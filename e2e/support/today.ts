@@ -94,7 +94,7 @@ export async function findTodayItem(
     if (matches.length === 0) {
       throw new Error(`Today has no occurrence titled "${title}"`);
     }
-    return matches.find((entry) => entry.recordState === "none") ?? matches[0]!;
+    return matches.find((entry) => entry.recordState === "none") ?? matches[0];
   } finally {
     await api.dispose();
   }

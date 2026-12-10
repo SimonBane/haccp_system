@@ -177,7 +177,7 @@ describe("formDefinitionSchema", () => {
             { id: "a", label: "A", fails: false },
             { id: "a", label: "B", fails: true },
           ],
-        } as FormField,
+        },
       ]),
     );
 
@@ -190,7 +190,7 @@ describe("formDefinitionSchema", () => {
         {
           ...decision,
           options: [{ id: "a", label: "A", fails: false }],
-        } as FormField,
+        },
       ]),
     );
 
@@ -199,7 +199,7 @@ describe("formDefinitionSchema", () => {
 
   it("rejects default limits with min above max", () => {
     const result = formDefinitionSchema.safeParse(
-      definition([{ ...fridge, limits: { min: 8, max: 2 } } as FormField]),
+      definition([{ ...fridge, limits: { min: 8, max: 2 } }]),
     );
 
     expect(result.success).toBe(false);
@@ -231,7 +231,7 @@ describe("formDefinitionSchema", () => {
 
   it("rejects a unit other than the parameter's own", () => {
     const result = formDefinitionSchema.safeParse(
-      definition([{ ...fridge, parameter: "humidity" } as FormField]),
+      definition([{ ...fridge, parameter: "humidity" }]),
     );
 
     expect(result.success).toBe(false);
@@ -240,7 +240,7 @@ describe("formDefinitionSchema", () => {
 
   it("accepts two fields measuring the same thing", () => {
     const result = formDefinitionSchema.safeParse(
-      definition([fridge, { ...fridge, id: "core" } as FormField]),
+      definition([fridge, { ...fridge, id: "core" }]),
     );
 
     expect(result.success).toBe(true);

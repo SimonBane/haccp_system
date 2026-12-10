@@ -87,7 +87,7 @@ export function toReportRow(
       record.values,
       context.format,
     );
-    if (lines.length === 1) row.answers = [lines[0]!.text];
+    if (lines.length === 1) row.answers = [lines[0].text];
     else if (lines.length > 1) {
       row.answers = lines.map((line) => `${line.label}: ${line.text}`);
     }

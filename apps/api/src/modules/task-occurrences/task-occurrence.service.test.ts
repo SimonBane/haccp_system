@@ -157,7 +157,7 @@ describe("reconcileTemplateIds — window and expansion", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
     }[];
     const dates = [
@@ -182,7 +182,7 @@ describe("reconcileTemplateIds — window and expansion", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
       scheduledTime: string;
     }[];
@@ -216,7 +216,7 @@ describe("reconcileTemplateIds — window and expansion", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
     }[];
 
@@ -244,7 +244,7 @@ describe("reconcileTemplateIds — window and expansion", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
     }[];
 
@@ -267,7 +267,7 @@ describe("reconcileTemplateIds — window and expansion", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
       dueAt: Date;
     }[];
@@ -301,7 +301,7 @@ describe("reconcileTemplateIds — completion window derivation", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
       availableAt: Date;
       dueAt: Date | null;
@@ -331,7 +331,7 @@ describe("reconcileTemplateIds — completion window derivation", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
       availableAt: Date;
     }[];
@@ -358,7 +358,7 @@ describe("reconcileTemplateIds — completion window derivation", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
       dueAt: Date | null;
     }[];
@@ -387,7 +387,7 @@ describe("reconcileTemplateIds — completion window derivation", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
     }[];
 
@@ -696,7 +696,7 @@ describe("reconcileTemplateIds — targets and forms", () => {
     });
 
     const inserted = (
-      taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+      taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
         occurrenceDate: string;
         targetId: string;
         targetName: string;
@@ -733,7 +733,7 @@ describe("reconcileTemplateIds — targets and forms", () => {
     });
 
     const today = (
-      taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+      taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
         occurrenceDate: string;
         targetId: string | null;
       }[]
@@ -750,9 +750,9 @@ describe("reconcileTemplateIds — targets and forms", () => {
       fields: [
         ...FRIDGE.fields,
         {
-          ...FRIDGE.fields[0]!,
+          ...FRIDGE.fields[0],
           id: "core",
-        } as FormDefinition["fields"][number],
+        },
       ],
     };
     taskTemplateRepository.findActiveSourcesByIds.mockResolvedValue([
@@ -909,7 +909,7 @@ describe("reconcileTemplateIds — rooms", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       targetAreaId: string;
       targetAreaName: string;
     }[];
@@ -934,7 +934,7 @@ describe("reconcileTemplateIds — rooms", () => {
       timeZone: TZ,
     });
 
-    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0]![1] as {
+    const inserted = taskOccurrenceRepository.insertMany.mock.calls[0][1] as {
       targetAreaId: unknown;
       targetAreaName: unknown;
     }[];

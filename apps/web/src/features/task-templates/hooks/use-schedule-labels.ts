@@ -61,7 +61,7 @@ export function useScheduleLabels() {
         return t("timesEvery", {
           count: sorted.length,
           interval: duration(every),
-          from: sorted[0]!,
+          from: sorted[0],
           until: sorted.at(-1)!,
         });
       }

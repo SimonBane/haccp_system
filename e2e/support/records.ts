@@ -39,7 +39,7 @@ export async function ensureSubmittedRecord(
       locations: { id: string; isDefault: boolean }[];
     }>(api, "get", "/tenant/current");
     const location =
-      tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0]!;
+      tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
 
     // An earlier journey may have voided this occurrence's record; POST would 409,
     // so a retained record is reactivated with PUT instead.

@@ -92,7 +92,7 @@ export function describeAnswers(
 
 /** One line for a grid cell or print row; a single-answer form needs no label. */
 export function summarizeAnswers(lines: readonly AnswerLine[]): string {
-  if (lines.length === 1) return lines[0]!.text;
+  if (lines.length === 1) return lines[0].text;
   return lines.map((line) => `${line.label}: ${line.text}`).join(" · ");
 }
 

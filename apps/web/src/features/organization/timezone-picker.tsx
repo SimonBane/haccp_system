@@ -61,9 +61,7 @@ export function TimezonePicker({
           typeof nextValue === "object" &&
           "value" in nextValue
         ) {
-          onValueChange(
-            resolveTimezoneSelection(value, nextValue as TimezoneOption),
-          );
+          onValueChange(resolveTimezoneSelection(value, nextValue));
         }
       }}
       itemToStringLabel={(item: string | TimezoneOption) => {

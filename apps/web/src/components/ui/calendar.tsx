@@ -36,7 +36,7 @@ function Calendar({
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
   const defaultClassNames = getDefaultClassNames();
-  const appLocale = useLocale() as AppLocale;
+  const appLocale = useLocale();
   const locale = localeProp ?? CALENDAR_LOCALES[appLocale];
 
   return (

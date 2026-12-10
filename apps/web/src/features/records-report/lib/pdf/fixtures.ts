@@ -128,7 +128,7 @@ export type LogFixture = {
 export function logDocument(options: LogFixture): JournalDocument {
   const name = "Входящ контрол на суровини и опаковъчни материали";
   const offset = options.offset ?? 0;
-  const fieldAt = (index: number) => FIELDS[(index + offset) % FIELDS.length]!;
+  const fieldAt = (index: number) => FIELDS[(index + offset) % FIELDS.length];
   const columns: EntryLogColumn[] = Array.from(
     { length: options.fields },
     (_, index) => {
@@ -171,7 +171,7 @@ export function logDocument(options: LogFixture): JournalDocument {
           fails: fails && field === Math.max(firstNumeric, 0),
         })),
         correctiveAction: fails ? ACTION : null,
-        recordedBy: PEOPLE[index % PEOPLE.length]!,
+        recordedBy: PEOPLE[index % PEOPLE.length],
       };
     }),
   }));
@@ -229,7 +229,7 @@ export function gridDocument(options: GridFixture): JournalDocument {
       })),
       correctiveActions: [],
       voidedTimes: [],
-      recordedBy: [PEOPLE[day % 2]!, PEOPLE[(day + 1) % 2]!],
+      recordedBy: [PEOPLE[day % 2], PEOPLE[(day + 1) % 2]],
     })),
   }));
   const statuses = blocks.flatMap((block) =>
@@ -276,7 +276,7 @@ export function checklistDocument(options: ChecklistFixture): JournalDocument {
     { length: options.questions },
     (_, index) => ({
       fieldId: `q${index}`,
-      label: QUESTIONS[index % QUESTIONS.length]!.label,
+      label: QUESTIONS[index % QUESTIONS.length].label,
       numeric: false,
       multiline: false,
     }),
@@ -291,7 +291,7 @@ export function checklistDocument(options: ChecklistFixture): JournalDocument {
       rows: Array.from({ length: options.itemsPerArea }, (_, item) => {
         const index = rowIndex++;
         const itemName =
-          ITEMS[(areaIndex * options.itemsPerArea + item) % ITEMS.length]!;
+          ITEMS[(areaIndex * options.itemsPerArea + item) % ITEMS.length];
         return {
           id: `check-${index}`,
           targetId: `target-${areaIndex}-${item}`,
@@ -304,11 +304,11 @@ export function checklistDocument(options: ChecklistFixture): JournalDocument {
           late: false,
           onDemand: false,
           cells: columns.map((_, field) => ({
-            text: QUESTIONS[field % QUESTIONS.length]!.answer,
+            text: QUESTIONS[field % QUESTIONS.length].answer,
             fails: false,
           })),
           correctiveAction: null,
-          recordedBy: PEOPLE[index % PEOPLE.length]!,
+          recordedBy: PEOPLE[index % PEOPLE.length],
         };
       }),
     }));

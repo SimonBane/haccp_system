@@ -104,7 +104,7 @@ describe("Today occurrences (GET)", () => {
       })
       .returning({ id: taskOccurrences.id });
 
-    return row!.id;
+    return row.id;
   }
 
   function recordPath(locationId: string, occurrenceId: string): string {
@@ -153,7 +153,7 @@ describe("Today occurrences (GET)", () => {
     await db.insert(taskOccurrences).values({
       locationId: org.locations.annex.id,
       organizationId: org.organizationId,
-      taskTemplateId: annexTemplate!.id,
+      taskTemplateId: annexTemplate.id,
       occurrenceDate: today(),
       scheduledTime: "10:00",
       availableAt: new Date(`${today()}T00:00:00Z`),
@@ -262,30 +262,30 @@ describe("Today occurrences (GET)", () => {
           locationId: org.locations.main.id,
           kind: "component",
           name: "Walls",
-          parentId: kitchen!.id,
+          parentId: kitchen.id,
         },
         {
           locationId: org.locations.main.id,
           kind: "equipment",
           name: "Slicer",
-          parentId: kitchen!.id,
+          parentId: kitchen.id,
         },
       ])
       .returning();
     const ids = {
       kitchen: await insertOccurrence({
         type: "cleaning",
-        targetId: kitchen!.id,
+        targetId: kitchen.id,
         targetName: "Kitchen 2",
       }),
       walls: await insertOccurrence({
         type: "cleaning",
-        targetId: walls!.id,
+        targetId: walls.id,
         targetName: "Walls",
       }),
       slicer: await insertOccurrence({
         type: "cleaning",
-        targetId: slicer!.id,
+        targetId: slicer.id,
         targetName: "Slicer",
       }),
       fridge: await insertOccurrence({ type: "temperature" }),
@@ -296,7 +296,7 @@ describe("Today occurrences (GET)", () => {
     const items = flatten(todayResponseSchema.parse(await response.json()));
     const byId = (id: string) =>
       items.find((entry) => entry.occurrenceId === id)!;
-    const room = { id: kitchen!.id, name: "Kitchen 2" };
+    const room = { id: kitchen.id, name: "Kitchen 2" };
 
     expect(byId(ids.kitchen)).toMatchObject({ targetKind: "area", area: room });
     expect(byId(ids.walls)).toMatchObject({

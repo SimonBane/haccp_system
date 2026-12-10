@@ -218,7 +218,7 @@ describe("sameDefinition", () => {
     const [goodsIn] = getStarterForms("en").filter(
       (form) => form.key === "goods_in",
     );
-    const definition = goodsIn!.definition;
+    const definition = goodsIn.definition;
     const reordered = {
       ...definition,
       fields: [...definition.fields].reverse(),

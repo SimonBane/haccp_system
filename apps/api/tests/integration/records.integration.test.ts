@@ -146,7 +146,7 @@ describe("Records list (GET)", () => {
       })
       .returning({ id: taskOccurrences.id });
 
-    return row!.id;
+    return row.id;
   }
 
   async function insertRecord(
@@ -203,13 +203,13 @@ describe("Records list (GET)", () => {
     if (reading?.correctiveNote !== undefined) {
       const [deviation] = await db
         .insert(taskRecordDeviations)
-        .values({ taskRecordId: record!.id, note: reading.correctiveNote })
+        .values({ taskRecordId: record.id, note: reading.correctiveNote })
         .returning({ id: taskRecordDeviations.id });
 
       if (reading.correctiveAnswers?.length) {
         await db.insert(taskRecordDeviationAnswers).values(
           reading.correctiveAnswers.map((answer) => ({
-            deviationId: deviation!.id,
+            deviationId: deviation.id,
             answerId: answer.id,
             label: answer.label,
             position: answer.position,
@@ -218,7 +218,7 @@ describe("Records list (GET)", () => {
       }
     }
 
-    return record!.id;
+    return record.id;
   }
 
   function recordsPath(
@@ -888,7 +888,7 @@ describe("Records list (GET)", () => {
         area: { id: storage.id },
         recordState: "submitted",
       });
-      expect(page.items[0]!.roomKey).not.toBeNull();
+      expect(page.items[0].roomKey).not.toBeNull();
     });
 
     it("leaves the report counting every row", async () => {
@@ -1242,7 +1242,7 @@ describe("Records list (GET)", () => {
       .insert(targets)
       .values({ locationId: org.locations.main.id, ...values })
       .returning({ id: targets.id, name: targets.name });
-    return target!;
+    return target;
   }
 
   async function insertPerItemForm(
@@ -1260,13 +1260,13 @@ describe("Records list (GET)", () => {
     const [version] = await db
       .insert(formVersions)
       .values({
-        formId: form!.id,
+        formId: form.id,
         organizationId: org.organizationId,
         version: 1,
         definition: CLEANING_DEFINITION,
       })
       .returning({ id: formVersions.id });
-    return { id: form!.id, versionId: version!.id };
+    return { id: form.id, versionId: version.id };
   }
 
   function subPath(
@@ -1346,7 +1346,7 @@ describe("Records list (GET)", () => {
       const page = await listRecords({ timing: "late" });
 
       expect(page.items.map((item) => item.occurrenceId)).toEqual([lateId]);
-      expect(page.items[0]!.timing).toBe("late");
+      expect(page.items[0].timing).toBe("late");
       expect(page.total).toBe(1);
     });
 
@@ -1916,7 +1916,7 @@ describe("Records list (GET)", () => {
         locationId: org.locations.main.id,
         kind: "component",
         name: "Walls",
-        parentId: area!.id,
+        parentId: area.id,
       });
       await db.insert(targets).values({
         locationId: org.locations.main.id,
@@ -2409,7 +2409,7 @@ describe("Records list (GET)", () => {
       const report = await getCompleteReport();
 
       expect(report.items.map((item) => item.occurrenceId)).toEqual([earlyId]);
-      expect(report.items[0]!.displayState).toBe("submitted");
+      expect(report.items[0].displayState).toBe("submitted");
     });
 
     it("reports a submitted no-deadline record as having no deadline", async () => {
@@ -2547,7 +2547,7 @@ describe("Records list (GET)", () => {
       await insertOccurrence({ type: "cleaning", scheduledTime: "08:00" });
       await getCompleteReport();
 
-      expect(transaction.mock.calls[0]![1]).toEqual({
+      expect(transaction.mock.calls[0][1]).toEqual({
         isolationLevel: "repeatable read",
         accessMode: "read only",
       });

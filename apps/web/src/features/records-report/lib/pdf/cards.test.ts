@@ -24,7 +24,7 @@ describe("layoutCards", () => {
       (pageBody("portrait").w - 1.5 - 2 * 9 - 2 * 14) / 3,
       5,
     );
-    expect(cardsOf(layout)[0]!.grid.map((row) => row.pairs.length)).toEqual([
+    expect(cardsOf(layout)[0].grid.map((row) => row.pairs.length)).toEqual([
       3, 3, 1,
     ]);
   });
@@ -57,7 +57,7 @@ describe("layoutCards", () => {
         TEST_LABELS,
       ),
     );
-    const pair = cardsOf(layout)[0]!.grid[1]!.pairs[0]!;
+    const pair = cardsOf(layout)[0].grid[1].pairs[0];
     expect(pair.label.join(" ")).toBe("Температура при приемане · ≤ 4 °C");
   });
 
@@ -73,7 +73,7 @@ describe("layoutCards", () => {
         TEST_LABELS,
       ),
     );
-    expect(cardsOf(layout)[0]!.grid[0]!.pairs[1]!.value).toMatchObject({
+    expect(cardsOf(layout)[0].grid[0].pairs[1].value).toMatchObject({
       lines: ["—"],
       tone: "muted",
     });
@@ -86,13 +86,13 @@ describe("layoutCards", () => {
         TEST_LABELS,
       ),
     );
-    const [line] = cardsOf(layout)[0]!.lead;
-    expect(line!.map((segment) => segment.text)).toEqual([
+    const [line] = cardsOf(layout)[0].lead;
+    expect(line.map((segment) => segment.text)).toEqual([
       "01.11.2026",
       "07:00",
       "И. Иванов",
     ]);
-    expect(line![0]).toMatchObject({ weight: 700, size: 9.5 });
+    expect(line[0]).toMatchObject({ weight: 700, size: 9.5 });
   });
 
   it("wraps a long lead inside the card", () => {
@@ -103,10 +103,10 @@ describe("layoutCards", () => {
       itemsPerArea: 1,
     });
     if (document.body.shape !== "checklist") throw new Error("not a checklist");
-    document.body.checklist.sheets[0]!.groups[0]!.rows[0]!.itemName =
+    document.body.checklist.sheets[0].groups[0].rows[0].itemName =
       "Хладилна витрина за охладено месо и колбаси с ".repeat(4).trim();
     const layout = layoutCards(journalTable(document, TEST_LABELS));
-    const card = cardsOf(layout)[0]!;
+    const card = cardsOf(layout)[0];
     const inner = pageBody("portrait").w - 1.5 - 2 * 9;
 
     expect(card.lead.length).toBeGreaterThan(1);
@@ -130,11 +130,11 @@ describe("layoutCards", () => {
         TEST_LABELS,
       ),
     );
-    expect(layout.sections[0]!.items.map((item) => item.kind)).toEqual([
+    expect(layout.sections[0].items.map((item) => item.kind)).toEqual([
       "sub",
       "card",
       "card",
     ]);
-    expect(layout.sections[0]!.headerH).toBe(0);
+    expect(layout.sections[0].headerH).toBe(0);
   });
 });

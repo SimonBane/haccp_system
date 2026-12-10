@@ -2,6 +2,7 @@
   "extends": "@haccp/typescript-config/base.json",
   "compilerOptions": {
     "noEmit": true,
+    "lib": ["ES2022", "DOM"],
     "types": ["node"],
     "moduleResolution": "bundler",
     "module": "ESNext"

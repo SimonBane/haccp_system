@@ -48,8 +48,8 @@ describe("seed catalog", () => {
         for (let index = 1; index < form.versions.length; index += 1) {
           expect(
             changedParameterFieldIds(
-              form.versions[index - 1]!.definition,
-              form.versions[index]!.definition,
+              form.versions[index - 1].definition,
+              form.versions[index].definition,
             ),
           ).toEqual([]);
         }
@@ -127,7 +127,7 @@ describe("seed catalog", () => {
     )!;
     expect(temperature.versions).toHaveLength(1);
     expect(
-      temperature.versions[0]!.definition.fields.map((field) => field.type),
+      temperature.versions[0].definition.fields.map((field) => field.type),
     ).toEqual(["measurement"]);
 
     const scheduled = catalog.templates.flatMap((template) =>

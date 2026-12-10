@@ -203,14 +203,14 @@ describe("journal choices", () => {
     const selection = setJournalItems(
       setAllJournals([withArea], true),
       withArea,
-      area!.targetIds,
+      area.targetIds,
       false,
     );
     const scope = journalScope(withArea, selection);
     expect([
       scope.itemCount,
       scope.selectedCount,
-      scope.isChosen(area!),
+      scope.isChosen(area),
       scope.entries,
     ]).toEqual([2, 1, false, 2]);
   });

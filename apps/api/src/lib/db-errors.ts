@@ -14,7 +14,7 @@ export function isPostgresError(error: unknown, code: string): boolean {
     typeof error === "object" &&
     error !== null &&
     "cause" in error &&
-    isPostgresError((error as { cause: unknown }).cause, code)
+    isPostgresError(error.cause, code)
   ) {
     return true;
   }

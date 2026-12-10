@@ -33,7 +33,7 @@ function searchParamsRecord(
   const record: Record<string, string | string[]> = {};
   for (const key of new Set(search.keys())) {
     const values = search.getAll(key);
-    record[key] = values.length === 1 ? values[0]! : values;
+    record[key] = values.length === 1 ? values[0] : values;
   }
   return record;
 }

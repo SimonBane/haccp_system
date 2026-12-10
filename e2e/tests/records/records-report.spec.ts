@@ -21,8 +21,9 @@ async function defaultLocationId(page: Page): Promise<string> {
   const api = await apiContext(page);
   try {
     const tenant = await json<Tenant>(api, "get", "/tenant/current");
-    return (tenant.locations.find((entry) => entry.isDefault) ??
-      tenant.locations[0]!)!.id;
+    return (
+      tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0]
+    ).id;
   } finally {
     await api.dispose();
   }

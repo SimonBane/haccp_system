@@ -52,7 +52,7 @@ function advance(text: string, weight: PdfFontWeight): number {
         ? runFont
         : (candidates.find((each) =>
             each.hasGlyphForCodePoint(char.codePointAt(0)!),
-          ) ?? candidates[0]!);
+          ) ?? candidates[0]);
     if (font !== runFont) flush();
     runFont = font;
     run += char;

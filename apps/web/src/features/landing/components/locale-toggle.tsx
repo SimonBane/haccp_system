@@ -9,7 +9,7 @@ import { type Locale, routing } from "@/i18n/routing";
 export function LocaleToggle() {
   const t = useTranslations("LocaleSwitcher");
   const router = useRouter();
-  const locale = useLocale() as Locale;
+  const locale = useLocale();
 
   return (
     <ToggleGroup

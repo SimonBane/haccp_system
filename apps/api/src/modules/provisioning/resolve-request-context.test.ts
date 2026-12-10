@@ -135,9 +135,10 @@ beforeEach(() => {
 
   // Stateful: a write during the request is what lets the later read skip SQL.
   let stored: unknown = null;
-  userCache.get.mockImplementation(async () => stored);
-  userCache.set.mockImplementation(async (_key: string, value: unknown) => {
+  userCache.get.mockImplementation(() => Promise.resolve(stored));
+  userCache.set.mockImplementation((_key: string, value: unknown) => {
     stored = value;
+    return Promise.resolve();
   });
 });
 

@@ -50,9 +50,9 @@ export function detectRepeatInterval(times: readonly string[]): number | null {
   const minutes = sortScheduledTimes([...times]).map(
     parseScheduledTimeToMinutes,
   );
-  const gap = minutes[1]! - minutes[0]!;
+  const gap = minutes[1] - minutes[0];
   for (let index = 2; index < minutes.length; index += 1) {
-    if (minutes[index]! - minutes[index - 1]! !== gap) return null;
+    if (minutes[index] - minutes[index - 1] !== gap) return null;
   }
   return (REPEAT_INTERVALS as readonly number[]).includes(gap) ? gap : null;
 }
@@ -64,7 +64,7 @@ export function smallestGap(times: readonly string[]): number | null {
   );
   let gap = Infinity;
   for (let index = 1; index < minutes.length; index += 1) {
-    gap = Math.min(gap, minutes[index]! - minutes[index - 1]!);
+    gap = Math.min(gap, minutes[index] - minutes[index - 1]);
   }
   return gap;
 }

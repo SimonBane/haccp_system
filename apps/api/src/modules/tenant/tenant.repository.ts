@@ -34,7 +34,7 @@ export const tenantRepository = {
       return null;
     }
 
-    const organization = rows[0]!.organization;
+    const organization = rows[0].organization;
     const locationRows = rows
       .map((row) => row.location)
       .filter((location): location is Location => location !== null);

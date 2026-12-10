@@ -44,19 +44,14 @@ describe("response metadata seam", () => {
   });
 
   it("accepts a fetcher that resolves an extended page", () => {
-    const fetcher: ServerGridFetcher<WidgetPage> = async () => ({
-      items: [],
-      total: 0,
-      totalInRange: 0,
-    });
+    const fetcher: ServerGridFetcher<WidgetPage> = () =>
+      Promise.resolve({ items: [], total: 0, totalInRange: 0 });
 
     expectTypeOf(fetcher).toExtend<ServerGridFetcher<WidgetPage>>();
 
     // A base fetcher still satisfies the default parameterization.
-    const baseFetcher: ServerGridFetcher<GridPage<Widget>> = async () => ({
-      items: [],
-      total: 0,
-    });
+    const baseFetcher: ServerGridFetcher<GridPage<Widget>> = () =>
+      Promise.resolve({ items: [], total: 0 });
     expectTypeOf(baseFetcher).toExtend<ServerGridFetcher<GridPage<Widget>>>();
   });
 });

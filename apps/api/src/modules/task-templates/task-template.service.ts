@@ -31,7 +31,7 @@ import {
   type FormForTemplateRow,
 } from "./task-template.repository.js";
 
-type TemplateInput = CreateTaskTemplateInput | UpdateTaskTemplateInput;
+type TemplateInput = CreateTaskTemplateInput;
 
 export const TARGETS_ISSUE_MESSAGES: Record<TemplateTargetsIssue, string> = {
   targets_required: "Choose at least one item for this form to check",

@@ -73,7 +73,10 @@ export function useRecordsList(options: UseRecordsListOptions) {
 
   const pages = useMemo(() => query.data?.pages ?? [], [query.data]);
   const formVersions = useMemo<FormVersionSummaryMap>(
-    () => Object.assign({}, ...pages.map((page) => page.formVersions)),
+    () =>
+      Object.fromEntries(
+        pages.flatMap((page) => Object.entries(page.formVersions)),
+      ),
     [pages],
   );
   const items = useMemo<RecordItem[]>(

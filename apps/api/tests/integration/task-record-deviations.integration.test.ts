@@ -51,7 +51,7 @@ describe("Task record deviations", () => {
         definition: WITH_ANSWERS,
       })
       .returning({ id: formVersions.id });
-    formVersionId = version!.id;
+    formVersionId = version.id;
 
     const [occurrence] = await db
       .insert(taskOccurrences)
@@ -70,7 +70,7 @@ describe("Task record deviations", () => {
         resolvedLimits: { [FRIDGE_FIELD_ID]: { min: 0, max: 5 } },
       })
       .returning({ id: taskOccurrences.id });
-    occurrenceId = occurrence!.id;
+    occurrenceId = occurrence.id;
   });
 
   async function write(
@@ -126,9 +126,9 @@ describe("Task record deviations", () => {
       note: "Door was open",
     });
     expect(answers).toEqual([
-      { deviationId: rows[0]!.id, answerId: "a_moved", label: "Moved product" },
+      { deviationId: rows[0].id, answerId: "a_moved", label: "Moved product" },
       {
-        deviationId: rows[0]!.id,
+        deviationId: rows[0].id,
         answerId: "a_manager",
         label: "Notified manager",
       },

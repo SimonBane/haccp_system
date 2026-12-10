@@ -104,7 +104,7 @@ function detail(
 }
 
 const db = {
-  transaction: async (fn: (tx: unknown) => unknown) => fn(db),
+  transaction: (fn: (tx: unknown) => unknown) => Promise.resolve(fn(db)),
 } as never;
 
 beforeEach(() => {
@@ -600,17 +600,20 @@ describe("employeeService.create", () => {
       CLERK_ORG_ID,
       ACTOR_USER_ID,
       "en",
-      { ...createInput, ...input } as never,
+      { ...createInput, ...input },
       tenantLocations,
     );
   }
 
   beforeEach(() => {
     userService.ensureDraftUser.mockResolvedValue(userRow({ email: null }));
-    employeeRepository.insert.mockImplementation(async (_tx, data) => ({
-      ...membershipRow({ status: MEMBERSHIP_STATUS.DRAFT }),
-      ...data,
-    }));
+    employeeRepository.insert.mockImplementation(
+      (_tx: unknown, data: Record<string, unknown>) =>
+        Promise.resolve({
+          ...membershipRow({ status: MEMBERSHIP_STATUS.DRAFT }),
+          ...data,
+        }),
+    );
   });
 
   it("creates without inviting when there is no email", async () => {

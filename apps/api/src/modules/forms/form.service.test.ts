@@ -93,8 +93,9 @@ beforeEach(() => {
   });
   formRepository.findActiveTemplateIdsByForm.mockResolvedValue([TEMPLATE_ID]);
   formRepository.archiveActiveTemplatesByForm.mockResolvedValue([TEMPLATE_ID]);
-  formRepository.insertVersion.mockImplementation(async (_db, data) =>
-    versionRow(VERSION_2_ID, data.version, data.definition),
+  formRepository.insertVersion.mockImplementation(
+    (_db: unknown, data: { version: number; definition: FormDefinition }) =>
+      Promise.resolve(versionRow(VERSION_2_ID, data.version, data.definition)),
   );
 });
 
@@ -268,8 +269,7 @@ describe("formService.update", () => {
     expect(
       formRepository.archiveActiveTemplatesByForm.mock.invocationCallOrder[0],
     ).toBeLessThan(
-      formRepository.findTemplateTargetCountsByForm.mock
-        .invocationCallOrder[0]!,
+      formRepository.findTemplateTargetCountsByForm.mock.invocationCallOrder[0],
     );
   });
 

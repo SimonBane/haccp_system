@@ -40,7 +40,7 @@ test.describe("Today — per-occurrence completion windows", () => {
 
     const tenant = await json<Tenant>(api, "get", "/tenant/current");
     const location =
-      tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0]!;
+      tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
     const scheduledTime = nearFutureTime(tenant.organization.timezone, 15);
     const taskId = await createTask(api, location.id, {
       formId: forms.scratchTick,
@@ -72,7 +72,7 @@ test.describe("Today — per-occurrence completion windows", () => {
 
     const tenant = await json<Tenant>(api, "get", "/tenant/current");
     const location =
-      tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0]!;
+      tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
     const scheduledTime = nearFutureTime(tenant.organization.timezone, 20);
     // Opens from the start of the day — already available despite the future scheduled time.
     const openTaskId = await createTask(api, location.id, {

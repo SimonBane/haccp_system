@@ -234,7 +234,7 @@ export function toReadingsGrid(
       const log = toEntryLog(ordered, context);
 
       ordered.forEach((item, index) => {
-        const entry = log.rows[index]!;
+        const entry = log.rows[index];
         let row = rows.get(item.entryDate);
         if (!row) {
           row = {
@@ -356,7 +356,7 @@ export function toDailyChecklist(
       };
       sheets.set(key, sheet);
     }
-    sheet.rows.push(log.rows[index]!);
+    sheet.rows.push(log.rows[index]);
   });
 
   return {

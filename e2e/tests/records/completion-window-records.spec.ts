@@ -22,7 +22,7 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
 
   const tenant = await json<Tenant>(api, "get", "/tenant/current");
   const location =
-    tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0]!;
+    tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
   const taskId = await createTask(api, location.id, {
     formId: forms.scratchTick,
     // A future scheduled time with the default (start-of-day) opening window is

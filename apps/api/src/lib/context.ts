@@ -49,7 +49,7 @@ export function requireOrgContext(c: Context<AppEnv>) {
   return {
     clerkOrgId,
     organizationId: tenant.organizationId,
-    userId: c.get("userId")!,
+    userId: c.get("userId"),
     user,
     userDbId: user.id,
   };

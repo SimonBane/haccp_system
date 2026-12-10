@@ -373,9 +373,7 @@ export function TargetsForm({
                     isComponent && field.value === NO_AREA ? null : field.value
                   }
                   disabled={parentLocked}
-                  onValueChange={(value: unknown) =>
-                    field.onChange(value as string)
-                  }
+                  onValueChange={(value: unknown) => field.onChange(value)}
                 >
                   <SelectTrigger
                     id={`${TARGETS_FORM_ID}-parent`}

@@ -64,7 +64,7 @@ describe("wrapText", () => {
   it("breaks a long lot number after its hyphens", () => {
     const lines = wrapText("BG-2026-1104-778812-KR", 50, 8.5, 400);
     expect(lines.join("")).toBe("BG-2026-1104-778812-KR");
-    expect(lines[0]!.endsWith("-")).toBe(true);
+    expect(lines[0].endsWith("-")).toBe(true);
     expect(fits(lines, 50)).toBe(true);
   });
 
@@ -82,8 +82,8 @@ describe("wrapText", () => {
   it("narrows only the first line by the indent", () => {
     const text = "дума ".repeat(30).trim();
     const lines = wrapText(text, 100, 8.5, 400, 60);
-    expect(measureText(lines[0]!, 8.5, 400)).toBeLessThanOrEqual(40);
-    expect(measureText(lines[1]!, 8.5, 400)).toBeGreaterThan(40);
+    expect(measureText(lines[0], 8.5, 400)).toBeLessThanOrEqual(40);
+    expect(measureText(lines[1], 8.5, 400)).toBeGreaterThan(40);
   });
 
   it("moves a word that does not fit after the indent to the next line", () => {

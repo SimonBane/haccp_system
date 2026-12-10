@@ -38,7 +38,7 @@ describe("fitColumns", () => {
       pageBody("portrait").w - 1.5,
       3,
     );
-    expect(widths[2]).toBeGreaterThan(widths[1]!);
+    expect(widths[2]).toBeGreaterThan(widths[1]);
     expect(widths[1]).toBeLessThan(45);
   });
 
@@ -65,7 +65,7 @@ describe("layoutTable", () => {
       row.cells.forEach((cell, c) =>
         cell?.lines.forEach((line) =>
           expect(measureText(line, 8.5, cell.weight)).toBeLessThanOrEqual(
-            layout.widths[c]! - 2 * layout.m.padX,
+            layout.widths[c] - 2 * layout.m.padX,
           ),
         ),
       );
@@ -115,10 +115,10 @@ describe("layoutTable", () => {
     )!;
     const [row] = rowsOf(layout);
 
-    expect(row!.cells[3]!.lines).toEqual(["↓"]);
-    expect(row!.notes[0]!.label).toBe("Продукт");
-    expect(row!.notes[0]!.lines.join(" ")).toBe(long);
-    expect(row!.h).toBeGreaterThan(row!.cellsH);
+    expect(row.cells[3]!.lines).toEqual(["↓"]);
+    expect(row.notes[0].label).toBe("Продукт");
+    expect(row.notes[0].lines.join(" ")).toBe(long);
+    expect(row.h).toBeGreaterThan(row.cellsH);
   });
 
   it("keeps a spilled cell's note before the corrective action", () => {
@@ -131,8 +131,8 @@ describe("layoutTable", () => {
       answer: (field) => (field === 0 ? long : "ок"),
     });
     const [row] = spillOversized(journalTable(document, TEST_LABELS), 8.5)
-      .sections[0]!.items;
-    expect(row!.kind === "row" && row.notes.map((note) => note.kind)).toEqual([
+      .sections[0].items;
+    expect(row.kind === "row" && row.notes.map((note) => note.kind)).toEqual([
       "answer",
       "action",
     ]);
@@ -147,13 +147,13 @@ describe("layoutTable", () => {
       "landscape",
       8.5,
     )!;
-    const normLines = layout.sections[0]!.normLines!;
+    const normLines = layout.sections[0].normLines!;
     expect(normLines[0]).toEqual([]);
-    expect(normLines[5]!.join(" ")).toBe(`${TEST_LABELS.norm} ≤ 4 °C`);
+    expect(normLines[5].join(" ")).toBe(`${TEST_LABELS.norm} ≤ 4 °C`);
     normLines.forEach((lines, c) => {
       for (const line of lines) {
         expect(measureText(line, layout.m.head, 600)).toBeLessThanOrEqual(
-          layout.widths[c]! - 2 * layout.m.padX,
+          layout.widths[c] - 2 * layout.m.padX,
         );
       }
     });
@@ -168,13 +168,13 @@ describe("layoutTable", () => {
       { length: 30 },
       (_, index) => `Отговаря на изискванията ${index + 1}`,
     );
-    table.sections[0]!.norms![5] = options.join(", ");
+    table.sections[0].norms![5] = options.join(", ");
     const spilled = spillOversized(table, 8.5);
-    expect(spilled.sections[0]!.norms![5]).toBeNull();
+    expect(spilled.sections[0].norms![5]).toBeNull();
 
     const layout = layoutTable(table, "landscape", 8.5)!;
-    const entry = layout.sections[0]!.items[0] as LaidRow;
-    const note = entry.notes[0]!;
+    const entry = layout.sections[0].items[0] as LaidRow;
+    const note = entry.notes[0];
     expect(entry.fullWidth).toBe(true);
     expect(note.label).toBe(TEST_LABELS.norm);
     expect(note.lines.join(" ")).toBe(
@@ -185,14 +185,14 @@ describe("layoutTable", () => {
   it("wraps a long heading and grows it, reserving room for the continued label", () => {
     const document = gridDocument({ times: 3, days: 2, blocks: 1 });
     if (document.body.shape !== "grid") throw new Error("not a grid");
-    document.body.grid.blocks[0]!.targetName =
+    document.body.grid.blocks[0].targetName =
       "Хладилна витрина за охладено месо и колбаси ".repeat(4).trim();
     const layout = layoutTable(
       journalTable(document, TEST_LABELS),
       "portrait",
       8.5,
     )!;
-    const section = layout.sections[0]!;
+    const section = layout.sections[0];
 
     expect(section.headingLines.length).toBeGreaterThan(1);
     expect(section.headingH).toBeGreaterThan(24);
@@ -213,8 +213,8 @@ describe("layoutTable", () => {
       "portrait",
       8.5,
     )!;
-    expect(layout.sections[0]!.headingLines).toHaveLength(1);
-    expect(layout.sections[0]!.headingH).toBeCloseTo(24, 5);
+    expect(layout.sections[0].headingLines).toHaveLength(1);
+    expect(layout.sections[0].headingH).toBeCloseTo(24, 5);
   });
 
   it("indents notes to the first data column", () => {
@@ -257,10 +257,10 @@ describe("layoutTable", () => {
       "portrait",
       8.5,
     )!;
-    const [sub, row] = layout.sections[0]!.items;
+    const [sub, row] = layout.sections[0].items;
     const m = layout.m;
-    expect(sub!.h).toBeCloseTo(m.lineH + 7, 5);
-    expect(row!.h).toBeCloseTo(m.lineH + 2 * m.padY + 1, 5);
+    expect(sub.h).toBeCloseTo(m.lineH + 7, 5);
+    expect(row.h).toBeCloseTo(m.lineH + 2 * m.padY + 1, 5);
   });
 
   it("wraps a long area name and grows its row", () => {
@@ -271,7 +271,7 @@ describe("layoutTable", () => {
       itemsPerArea: 1,
     });
     if (document.body.shape !== "checklist") throw new Error("not a checklist");
-    document.body.checklist.sheets[0]!.groups[0]!.area =
+    document.body.checklist.sheets[0].groups[0].area =
       "ЗАЛА ЗА РАЗФАСОВКА И ОПАКОВАНЕ НА ОХЛАДЕНО МЕСО "
         .repeat(3)
         .slice(0, 100);
@@ -280,7 +280,7 @@ describe("layoutTable", () => {
       "portrait",
       8.5,
     )!;
-    const sub = layout.sections[0]!.items[0]!;
+    const sub = layout.sections[0].items[0];
     if (sub.kind !== "sub") throw new Error("not an area row");
 
     expect(sub.lines.length).toBeGreaterThan(1);
@@ -298,20 +298,18 @@ describe("layoutTable", () => {
     const options = Array.from({ length: 29 }, (_, index) =>
       `Вариант ${index + 1} `.repeat(12),
     ).join(", ");
-    document.body.log.groups[0]!.norms = [options, options, null];
+    document.body.log.groups[0].norms = [options, options, null];
     const layout = layoutTable(
       journalTable(document, TEST_LABELS),
       "landscape",
       8.5,
     )!;
-    const section = layout.sections[0]!;
-    const first = section.items[0]!;
+    const section = layout.sections[0];
+    const first = section.items[0];
 
     expect(section.headerH).toBeLessThan(80);
     expect(first.kind === "row" && first.fullWidth).toBe(true);
-    expect(first.kind === "row" && first.notes[0]!.label).toBe(
-      TEST_LABELS.norm,
-    );
+    expect(first.kind === "row" && first.notes[0].label).toBe(TEST_LABELS.norm);
   });
 });
 

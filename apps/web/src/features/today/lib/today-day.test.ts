@@ -21,7 +21,7 @@ const OTHER_TEMPLATE = "00000000-0000-4000-8000-0000000000a2";
 function instant(date: string, localTime: string): string {
   const [year, month, day] = date.split("-").map(Number);
   const [h, m] = localTime.split(":").map(Number);
-  return new Date(Date.UTC(year!, month! - 1, day!, h! - 2, m)).toISOString();
+  return new Date(Date.UTC(year, month - 1, day, h - 2, m)).toISOString();
 }
 
 function at(localTime: string, date = DATE): Date {
@@ -264,7 +264,7 @@ describe("buildTodayDay", () => {
       SOFIA,
     );
 
-    expect(findGroup(day, day.later[0]!.key)).toBe(day.later[0]);
+    expect(findGroup(day, day.later[0].key)).toBe(day.later[0]);
     expect(findGroup(day, "missing")).toBeNull();
   });
 });
@@ -282,7 +282,7 @@ describe("checkShape", () => {
       at("09:00"),
       SOFIA,
     );
-    return checkShape(day.todo[0]!);
+    return checkShape(day.todo[0]);
   }
 
   const tick = {
@@ -323,7 +323,7 @@ describe("groupChecksByArea", () => {
 
   function rowsFor(tasks: TodayTaskItem[]) {
     const day = buildTodayDay(response(tasks), at("09:00"), SOFIA);
-    return groupChecksByArea(day.todo[0]!.checks, labels).map((group) => ({
+    return groupChecksByArea(day.todo[0].checks, labels).map((group) => ({
       heading: group.heading,
       labels: group.rows.map((row) => row.label),
     }));

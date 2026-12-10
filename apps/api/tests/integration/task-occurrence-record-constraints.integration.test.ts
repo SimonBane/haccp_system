@@ -143,7 +143,7 @@ describe("task occurrence and record constraints", () => {
       )
       .returning({ id: taskOccurrences.id });
 
-    return occurrence!.id;
+    return occurrence.id;
   }
 
   it("allows one record per occurrence", async () => {
@@ -255,7 +255,7 @@ describe("task occurrence and record constraints", () => {
       .from(taskRecords)
       .innerJoin(locations, eq(taskRecords.locationId, locations.id))
       .innerJoin(organizations, eq(locations.organizationId, organizations.id))
-      .where(eq(taskRecords.id, record!.id));
+      .where(eq(taskRecords.id, record.id));
 
     expect(row?.organizationId).toBe(world.alpha.organizationId);
   });
@@ -266,7 +266,7 @@ describe("task occurrence and record constraints", () => {
       .insert(taskRecords)
       .values(recordValues(occurrenceId))
       .returning({ id: taskRecords.id });
-    return record!.id;
+    return record.id;
   }
 
   function readingValues(

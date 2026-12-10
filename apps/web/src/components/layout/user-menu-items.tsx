@@ -36,7 +36,7 @@ export function UserMenuDropdownItems({ onNavigate }: UserMenuItemsProps) {
   const { signOut, openUserProfile } = useClerk();
   const t = useTranslations("Sidebar.userMenu");
   const tLocale = useTranslations("LocaleSwitcher");
-  const locale = useLocale() as Locale;
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
@@ -91,6 +91,7 @@ export function UserMenuDropdownItems({ onNavigate }: UserMenuItemsProps) {
             <DropdownMenuRadioGroup
               value={theme ?? "system"}
               onValueChange={(value) => {
+                if (typeof value !== "string") return;
                 onNavigate?.();
                 setTheme(value);
               }}

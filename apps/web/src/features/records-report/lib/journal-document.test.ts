@@ -161,7 +161,7 @@ function reading(
         },
       },
       corrective: options.action ? { answers: [], note: options.action } : null,
-    } as RecordItem["record"],
+    },
     ...overrides,
   });
 }
@@ -198,17 +198,17 @@ function cleaned(label: string, overrides: Partial<RecordItem> = {}) {
         after: { type: "checkbox", value: true },
       },
       corrective: null,
-    } as RecordItem["record"],
+    },
     ...overrides,
   });
 }
 
-const FRIDGE = [FORM_VERSIONS[FRIDGE_V2]!];
-const CLEANING = [FORM_VERSIONS[CLEANING_V1]!];
+const FRIDGE = [FORM_VERSIONS[FRIDGE_V2]];
+const CLEANING = [FORM_VERSIONS[CLEANING_V1]];
 
 describe("journalShape", () => {
   it("logs on-demand checks entry by entry", () => {
-    expect(journalShape([FORM_VERSIONS[COOKING_V1]!], [item()])).toBe(
+    expect(journalShape([FORM_VERSIONS[COOKING_V1]], [item()])).toBe(
       JOURNAL_SHAPE.LOG,
     );
   });
@@ -251,7 +251,7 @@ describe("journalShape", () => {
           },
         ],
       },
-    } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
+    });
 
     expect(journalShape([humidity], [reading(3)])).toBe(JOURNAL_SHAPE.LOG);
   });
@@ -304,20 +304,20 @@ describe("toReadingsGrid", () => {
       "Камера 1",
       "Камера 2",
     ]);
-    const chamber1 = grid.blocks[0]!;
+    const chamber1 = grid.blocks[0];
     expect(chamber1.rows.map((row) => row.date)).toEqual([
       "02.11.2026",
       "03.11.2026",
     ]);
-    expect(chamber1.rows[0]!.cells.map((cell) => cell?.text ?? null)).toEqual([
+    expect(chamber1.rows[0].cells.map((cell) => cell?.text ?? null)).toEqual([
       "2 °C",
       "3 °C",
     ]);
-    expect(chamber1.rows[0]!.recordedBy).toEqual([
+    expect(chamber1.rows[0].recordedBy).toEqual([
       "Борис Оператор",
       "Вера Технолог",
     ]);
-    expect(chamber1.rows[1]!.cells[0]).toBeNull();
+    expect(chamber1.rows[1].cells[0]).toBeNull();
   });
 
   it("marks a missed check in its cell instead of leaving a silent gap", () => {
@@ -326,7 +326,7 @@ describe("toReadingsGrid", () => {
       CONTEXT,
     );
 
-    expect(grid.blocks[0]!.rows[0]!.cells[1]).toMatchObject({
+    expect(grid.blocks[0].rows[0].cells[1]).toMatchObject({
       text: "",
       missed: true,
     });
@@ -345,7 +345,7 @@ describe("toReadingsGrid", () => {
       CONTEXT,
     );
 
-    const row = grid.blocks[0]!.rows[0]!;
+    const row = grid.blocks[0].rows[0];
     expect(row.cells[1]).toMatchObject({ text: "9 °C", fails: true });
     expect(row.correctiveActions).toEqual([
       { time: "14:00", text: "Преместена стока" },
@@ -355,7 +355,7 @@ describe("toReadingsGrid", () => {
   it("keeps a deviation with no corrective action visible on its row", () => {
     const grid = toReadingsGrid([reading(9, {}, { fails: true })], CONTEXT);
 
-    expect(grid.blocks[0]!.rows[0]!.correctiveActions).toEqual([
+    expect(grid.blocks[0].rows[0].correctiveActions).toEqual([
       { time: "08:00", text: null },
     ]);
   });
@@ -366,7 +366,7 @@ describe("toReadingsGrid", () => {
       CONTEXT,
     );
 
-    const row = grid.blocks[0]!.rows[0]!;
+    const row = grid.blocks[0].rows[0];
     expect(row.cells[1]).toMatchObject({ text: "33 °C", voided: true });
     expect(row.voidedTimes).toEqual(["14:00"]);
     expect(row.correctiveActions).toEqual([]);
@@ -405,7 +405,7 @@ describe("toDailyChecklist", () => {
     );
 
     expect(
-      checklist.sheets[0]!.groups.map((group) => ({
+      checklist.sheets[0].groups.map((group) => ({
         area: group.area,
         items: group.rows.map((row) => row.itemName),
       })),
@@ -469,7 +469,7 @@ describe("toDailyChecklist", () => {
       CONTEXT,
     );
 
-    expect(checklist.sheets[0]!.summary).toEqual({
+    expect(checklist.sheets[0].summary).toEqual({
       total: 3,
       done: 1,
       failed: 1,

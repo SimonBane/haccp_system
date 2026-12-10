@@ -53,7 +53,7 @@ describe("calendarDateRange", () => {
     expect(new Set(dates).size).toBe(14);
 
     for (let i = 1; i < dates.length; i += 1) {
-      expect(dates[i]).toBe(addCalendarDays(dates[i - 1]!, 1));
+      expect(dates[i]).toBe(addCalendarDays(dates[i - 1], 1));
     }
   });
 

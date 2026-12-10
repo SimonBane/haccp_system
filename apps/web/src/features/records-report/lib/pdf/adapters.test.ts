@@ -17,7 +17,7 @@ const rowsOf = (table: PdfTable): PdfRow[] =>
 
 function logRows(document: JournalDocument) {
   if (document.body.shape !== "log") throw new Error("not a log");
-  return document.body.log.groups[0]!.days.flatMap((day) => day.rows);
+  return document.body.log.groups[0].days.flatMap((day) => day.rows);
 }
 
 describe("shortName", () => {
@@ -51,7 +51,7 @@ describe("journalTable for a log", () => {
       false,
       true,
     ]);
-    expect(rowsOf(table)[0]!.cells.at(-1)).toEqual({ text: "И. Иванов" });
+    expect(rowsOf(table)[0].cells.at(-1)).toEqual({ text: "И. Иванов" });
   });
 
   it("aligns readings right and carries the norms under their columns", () => {
@@ -59,8 +59,8 @@ describe("journalTable for a log", () => {
       logDocument({ fields: 4, days: 1, rowsPerDay: 1 }),
       TEST_LABELS,
     );
-    expect(table.columns[5]!.align).toBe("right");
-    expect(table.sections[0]!.norms).toEqual([
+    expect(table.columns[5].align).toBe("right");
+    expect(table.sections[0].norms).toEqual([
       null,
       null,
       null,
@@ -69,7 +69,7 @@ describe("journalTable for a log", () => {
       "≤ 4 °C",
       null,
     ]);
-    expect(table.sections[0]!.heading).toBeNull();
+    expect(table.sections[0].heading).toBeNull();
   });
 
   it("prints a corrective action and a missing one as notes", () => {
@@ -79,16 +79,16 @@ describe("journalTable for a log", () => {
       rowsPerDay: 2,
       failEvery: 1,
     });
-    logRows(document)[1]!.correctiveAction = null;
+    logRows(document)[1].correctiveAction = null;
     const [first, second] = rowsOf(journalTable(document, TEST_LABELS));
-    expect(first!.notes).toEqual([
+    expect(first.notes).toEqual([
       {
         kind: "action",
         label: TEST_LABELS.columns.correctiveAction,
-        text: logRows(document)[0]!.correctiveAction,
+        text: logRows(document)[0].correctiveAction,
       },
     ]);
-    expect(second!.notes).toEqual([
+    expect(second.notes).toEqual([
       {
         kind: "action",
         label: TEST_LABELS.columns.correctiveAction,
@@ -96,7 +96,7 @@ describe("journalTable for a log", () => {
         tone: "fail",
       },
     ]);
-    expect(first!.cells[5]).toEqual({ text: "2,5 °C", tone: "fail" });
+    expect(first.cells[5]).toEqual({ text: "2,5 °C", tone: "fail" });
   });
 
   it("moves a multiline text field out of the columns into a note", () => {
@@ -105,39 +105,39 @@ describe("journalTable for a log", () => {
       days: 1,
       rowsPerDay: 3,
       answer: (field, row) =>
-        field === 1 ? ["Смяна на ножа преди партидата.", "-", ""][row]! : "ок",
+        field === 1 ? ["Смяна на ножа преди партидата.", "-", ""][row] : "ок",
     });
     if (document.body.shape !== "log") throw new Error("not a log");
-    document.body.log.columns[1]!.multiline = true;
+    document.body.log.columns[1].multiline = true;
     const table = journalTable(document, TEST_LABELS);
     const rows = rowsOf(table);
 
     expect(table.columns.map((column) => column.header)).not.toContain(
-      document.body.log.columns[1]!.label,
+      document.body.log.columns[1].label,
     );
-    expect(rows[0]!.cells).toHaveLength(table.columns.length);
-    expect(rows[0]!.notes).toEqual([
+    expect(rows[0].cells).toHaveLength(table.columns.length);
+    expect(rows[0].notes).toEqual([
       {
         kind: "answer",
         label: "Продукт",
         text: "Смяна на ножа преди партидата.",
       },
     ]);
-    expect(rows[1]!.notes).toEqual([]);
-    expect(rows[2]!.notes).toEqual([]);
+    expect(rows[1].notes).toEqual([]);
+    expect(rows[2].notes).toEqual([]);
   });
 
   it("tags missed and open log rows in the first field", () => {
     const document = logDocument({ fields: 3, days: 1, rowsPerDay: 2 });
-    logRows(document)[0]!.status = "missed";
-    logRows(document)[1]!.status = "open";
+    logRows(document)[0].status = "missed";
+    logRows(document)[1].status = "open";
     const [missed, open] = rowsOf(journalTable(document, TEST_LABELS));
-    expect(missed!.cells.slice(2, 5)).toEqual([
+    expect(missed.cells.slice(2, 5)).toEqual([
       { text: TEST_LABELS.status.missed, tone: "missed" },
       null,
       null,
     ]);
-    expect(open!.cells[2]).toEqual({
+    expect(open.cells[2]).toEqual({
       text: TEST_LABELS.status.open,
       tone: "open",
     });
@@ -145,13 +145,13 @@ describe("journalTable for a log", () => {
 
   it("strikes a voided row and marks it", () => {
     const document = logDocument({ fields: 2, days: 1, rowsPerDay: 1 });
-    logRows(document)[0]!.status = "voided";
+    logRows(document)[0].status = "voided";
     const [row] = rowsOf(journalTable(document, TEST_LABELS));
-    expect(row!.cells.slice(2, 4).map((cell) => cell?.tone)).toEqual([
+    expect(row.cells.slice(2, 4).map((cell) => cell?.tone)).toEqual([
       "struck",
       "struck",
     ]);
-    expect(row!.notes).toEqual([
+    expect(row.notes).toEqual([
       {
         kind: "marker",
         label: null,
@@ -163,8 +163,8 @@ describe("journalTable for a log", () => {
 
   it("adds the late suffix under the time", () => {
     const document = logDocument({ fields: 2, days: 1, rowsPerDay: 1 });
-    logRows(document)[0]!.late = true;
-    expect(rowsOf(journalTable(document, TEST_LABELS))[0]!.cells[1]).toEqual({
+    logRows(document)[0].late = true;
+    expect(rowsOf(journalTable(document, TEST_LABELS))[0].cells[1]).toEqual({
       text: "07:00",
       sub: TEST_LABELS.lateSuffix,
     });
@@ -172,12 +172,12 @@ describe("journalTable for a log", () => {
 
   it("names an unknown recorder", () => {
     const document = logDocument({ fields: 1, days: 1, rowsPerDay: 1 });
-    logRows(document)[0]!.recordedBy = null;
-    expect(
-      rowsOf(journalTable(document, TEST_LABELS))[0]!.cells.at(-1),
-    ).toEqual({
-      text: TEST_LABELS.unknownUser,
-    });
+    logRows(document)[0].recordedBy = null;
+    expect(rowsOf(journalTable(document, TEST_LABELS))[0].cells.at(-1)).toEqual(
+      {
+        text: TEST_LABELS.unknownUser,
+      },
+    );
   });
 });
 
@@ -185,7 +185,7 @@ describe("journalTable for a grid", () => {
   it("maps a grid to one column per time and lists each recorder once", () => {
     const document = gridDocument({ times: 3, days: 2, blocks: 1 });
     if (document.body.shape !== "grid") throw new Error("not a grid");
-    document.body.grid.blocks[0]!.rows[0]!.recordedBy = [
+    document.body.grid.blocks[0].rows[0].recordedBy = [
       "Иван Иванов",
       "Илия Иванов",
       "Петър Петров",
@@ -199,12 +199,12 @@ describe("journalTable for a grid", () => {
       "field",
       "lead",
     ]);
-    expect(table.columns[1]!.align).toBe("right");
+    expect(table.columns[1].align).toBe("right");
     expect(table.columns.at(-1)!.grows).toBe(true);
-    expect(rowsOf(table)[0]!.cells.at(-1)).toEqual({
+    expect(rowsOf(table)[0].cells.at(-1)).toEqual({
       text: "И. Иванов, П. Петров",
     });
-    expect(table.sections[0]!.heading).toEqual({
+    expect(table.sections[0].heading).toEqual({
       title: "Хладилна витрина за охладено месо №1",
       norm: "Норма ≤ 4 °C",
     });
@@ -213,17 +213,17 @@ describe("journalTable for a grid", () => {
   it("leaves a time still open on a past day blank rather than calling it open", () => {
     const document = gridDocument({ times: 1, days: 1, blocks: 1 });
     if (document.body.shape !== "grid") throw new Error("not a grid");
-    const row = document.body.grid.blocks[0]!.rows[0]!;
+    const row = document.body.grid.blocks[0].rows[0];
     row.cells[0] = { ...row.cells[0]!, text: "", open: true };
     const [mapped] = rowsOf(journalTable(document, TEST_LABELS));
 
-    expect(mapped!.cells[1]).toBeNull();
+    expect(mapped.cells[1]).toBeNull();
   });
 
   it("leaves unanswered times blank, marks late ones and lists actions and voided times", () => {
     const document = gridDocument({ times: 3, days: 1, blocks: 1 });
     if (document.body.shape !== "grid") throw new Error("not a grid");
-    const row = document.body.grid.blocks[0]!.rows[0]!;
+    const row = document.body.grid.blocks[0].rows[0];
     row.cells[0] = { ...row.cells[0]!, text: "", missed: true };
     row.cells[1] = { ...row.cells[1]!, late: true, fails: true };
     row.cells[2] = null;
@@ -231,12 +231,12 @@ describe("journalTable for a grid", () => {
     row.voidedTimes = ["11:50"];
     const [mapped] = rowsOf(journalTable(document, TEST_LABELS));
 
-    expect(mapped!.cells.slice(1, 4)).toEqual([
+    expect(mapped.cells.slice(1, 4)).toEqual([
       null,
       { text: "2,4 °C", tone: "fail", sub: TEST_LABELS.lateSuffix },
       null,
     ]);
-    expect(mapped!.notes).toEqual([
+    expect(mapped.notes).toEqual([
       {
         kind: "action",
         label: `${TEST_LABELS.columns.correctiveAction} (09:25)`,
@@ -254,7 +254,7 @@ describe("journalTable for a checklist", () => {
       checklistDocument({ questions: 2, dates: 1, areas: 2, itemsPerArea: 2 }),
       TEST_LABELS,
     );
-    const section = table.sections[0]!;
+    const section = table.sections[0];
 
     expect(table.columns.map((column) => column.key)).toEqual([
       "item",
@@ -290,8 +290,8 @@ describe("journalTable for a checklist", () => {
       checklistDocument({ questions: 1, dates: 1, areas: 0, itemsPerArea: 1 }),
       TEST_LABELS,
     );
-    expect(table.sections[0]!.items.map((item) => item.kind)).toEqual(["row"]);
-    expect((table.sections[0]!.items[0] as PdfRow).indent ?? 0).toBe(0);
+    expect(table.sections[0].items.map((item) => item.kind)).toEqual(["row"]);
+    expect((table.sections[0].items[0] as PdfRow).indent ?? 0).toBe(0);
   });
 
   it("dashes the answers of a missed check and fails a failed one", () => {
@@ -302,23 +302,23 @@ describe("journalTable for a checklist", () => {
       itemsPerArea: 2,
     });
     if (document.body.shape !== "checklist") throw new Error("not a checklist");
-    const [missed, failed] = document.body.checklist.sheets[0]!.groups[0]!.rows;
-    missed!.status = "missed";
-    failed!.status = "fail";
-    failed!.cells[1] = { text: "Не", fails: true };
-    failed!.correctiveAction = "Повторно измиване";
+    const [missed, failed] = document.body.checklist.sheets[0].groups[0].rows;
+    missed.status = "missed";
+    failed.status = "fail";
+    failed.cells[1] = { text: "Не", fails: true };
+    failed.correctiveAction = "Повторно измиване";
     const [first, second] = rowsOf(journalTable(document, TEST_LABELS));
 
-    expect(first!.cells.slice(1, 4)).toEqual([
+    expect(first.cells.slice(1, 4)).toEqual([
       { text: "—", tone: "muted" },
       { text: "—", tone: "muted" },
       { text: TEST_LABELS.status.missed, tone: "missed" },
     ]);
-    expect(second!.cells.slice(2, 4)).toEqual([
+    expect(second.cells.slice(2, 4)).toEqual([
       { text: "Не", tone: "fail" },
       { text: TEST_LABELS.status.fail, tone: "failed" },
     ]);
-    expect(second!.notes[0]!.text).toBe("Повторно измиване");
+    expect(second.notes[0].text).toBe("Повторно измиване");
   });
 });
 
@@ -348,7 +348,7 @@ describe("deviationsTable", () => {
       "Изпълнил",
     ]);
     const [row] = rowsOf(table);
-    expect(row!.cells).toEqual([
+    expect(row.cells).toEqual([
       { text: "02.11.2026" },
       { text: "13:00" },
       { text: "Температура на хладилни съоръжения · Витрина 2" },
@@ -358,7 +358,7 @@ describe("deviationsTable", () => {
       },
       { text: "М. Георгиева" },
     ]);
-    expect(row!.notes).toEqual([
+    expect(row.notes).toEqual([
       {
         kind: "action",
         label: TEST_LABELS.columns.correctiveAction,

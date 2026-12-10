@@ -153,7 +153,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         completionOpensBeforeMinutes: 30,
         completionDueAfterMinutes: 60,
       });
-      expect(await upcomingCount(body.schedules[0]!.id)).toBeGreaterThan(0);
+      expect(await upcomingCount(body.schedules[0].id)).toBeGreaterThan(0);
     });
 
     it("saves nothing when one schedule is refused, and says which", async () => {
@@ -276,10 +276,10 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       const body = checkResponseSchema.parse(await response.json());
       expect(body.form.latestVersion.version).toBe(1);
       expect(body.schedules).toHaveLength(1);
-      expect(body.schedules[0]!.id).not.toBe(existingId());
+      expect(body.schedules[0].id).not.toBe(existingId());
       expect(await activeTemplates(formId())).toEqual([
         {
-          id: body.schedules[0]!.id,
+          id: body.schedules[0].id,
           locationId: world.alpha.locations.main.id,
         },
       ]);
@@ -292,7 +292,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
           base: await baseOf(formId(), world.alpha.locations.main.id),
           schedules: [
             schedule({
-              id: body.schedules[0]!.id,
+              id: body.schedules[0].id,
               scheduledTimes: ["23:30"],
               targets: [{ targetId: world.alpha.targets.fridge.id }],
             }),
@@ -304,7 +304,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       const after = checkResponseSchema.parse(await edited.json());
       expect(after.schedules).toEqual([
         expect.objectContaining({
-          id: body.schedules[0]!.id,
+          id: body.schedules[0].id,
           scheduledTimes: ["23:30"],
         }),
       ]);

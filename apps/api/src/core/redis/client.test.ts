@@ -27,7 +27,7 @@ afterEach(() => {
 describe("withRedis", () => {
   it("resolves with the command result when the client is ready", async () => {
     mockClient.isReady = true;
-    const fn = vi.fn(async () => "ok");
+    const fn = vi.fn(() => Promise.resolve("ok"));
 
     await expect(withRedis(fn)).resolves.toBe("ok");
     expect(fn).toHaveBeenCalledWith(mockClient);

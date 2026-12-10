@@ -67,7 +67,7 @@ describe("database constraints", () => {
       })
       .returning({ id: taskRecords.id });
 
-    return { id: record!.id, occurrenceId };
+    return { id: record.id, occurrenceId };
   }
 
   it("refuses to assign a membership to another organization's location", async () => {
@@ -188,13 +188,13 @@ describe("database constraints", () => {
         parentId,
       });
 
-    expect(await codeFor(component(kitchen!.id))).toBeNull();
-    expect(await codeFor(component(bar!.id))).toBeNull();
-    expect(await codeFor(component(kitchen!.id))).toBe(
+    expect(await codeFor(component(kitchen.id))).toBeNull();
+    expect(await codeFor(component(bar.id))).toBeNull();
+    expect(await codeFor(component(kitchen.id))).toBe(
       PG_ERROR.UNIQUE_VIOLATION,
     );
     expect(
-      await codeFor(component(kitchen!.id, world.alpha.targets.fridge.name)),
+      await codeFor(component(kitchen.id, world.alpha.targets.fridge.name)),
     ).toBeNull();
   });
 
@@ -315,8 +315,8 @@ describe("database constraints", () => {
         availableAt: new Date("2026-03-02T00:00:00Z"),
         title: world.alpha.templates.temperature.title,
         formVersionId: world.alpha.forms.fridgeCheck.versionId,
-        targetId: second!.id,
-        targetName: second!.name,
+        targetId: second.id,
+        targetName: second.name,
       }),
     );
 
@@ -594,7 +594,7 @@ describe("database constraints", () => {
         locationId: mainId,
         kind: "component",
         name: "Walls",
-        parentId: kitchen!.id,
+        parentId: kitchen.id,
       })
       .returning();
     const insertInside = (parentId: string, name: string) =>
@@ -605,18 +605,18 @@ describe("database constraints", () => {
     expect(
       await codeFor(insertInside(world.alpha.targets.fridge.id, "In fridge")),
     ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
-    expect(await codeFor(insertInside(walls!.id, "On walls"))).toBe(
+    expect(await codeFor(insertInside(walls.id, "On walls"))).toBe(
       PG_ERROR.FOREIGN_KEY_VIOLATION,
     );
     expect(
-      await codeFor(insertInside(kitchen!.id, "Kitchen fridge")),
+      await codeFor(insertInside(kitchen.id, "Kitchen fridge")),
     ).toBeNull();
     expect(
       await codeFor(
         db
           .update(targets)
           .set({ kind: "equipment" })
-          .where(eq(targets.id, kitchen!.id)),
+          .where(eq(targets.id, kitchen.id)),
       ),
     ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
   });
@@ -632,9 +632,9 @@ describe("database constraints", () => {
       await codeFor(
         db.insert(forms).values({
           organizationId: world.alpha.organizationId,
-          name: form!.name.toUpperCase(),
-          category: form!.category,
-          appliesTo: form!.appliesTo,
+          name: form.name.toUpperCase(),
+          category: form.category,
+          appliesTo: form.appliesTo,
         }),
       ),
     ).toBe(PG_ERROR.UNIQUE_VIOLATION);

@@ -212,7 +212,7 @@ export function getRecordsColumns(input: {
         const entry = row.original;
         if (entry.kind === "room") {
           const recorders = roomRecorders(entry.room);
-          if (recorders.length === 1) return person(recorders[0]!);
+          if (recorders.length === 1) return person(recorders[0]);
           return (
             <span
               className={cn(recorders.length === 0 && "text-muted-foreground")}

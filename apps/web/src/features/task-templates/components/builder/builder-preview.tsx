@@ -107,7 +107,7 @@ export function BuilderPreview({
             times.length
               ? t("glanceLabel", {
                   count: times.length,
-                  from: times[0]!,
+                  from: times[0],
                   until: times.at(-1)!,
                 })
               : t("glanceEmptyLabel")

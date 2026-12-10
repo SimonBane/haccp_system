@@ -48,7 +48,7 @@ export function WhenSummary({
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {lines.slice(0, SHOWN_SCHEDULES).map((line, index) => (
-        <span key={row.schedules[index]!.id} className="truncate">
+        <span key={row.schedules[index].id} className="truncate">
           {line}
         </span>
       ))}

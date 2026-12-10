@@ -36,7 +36,7 @@ export function createRng(seed: string): Rng {
 }
 
 export function pick<T>(rng: Rng, items: readonly T[]): T {
-  return items[Math.floor(rng() * items.length)]!;
+  return items[Math.floor(rng() * items.length)];
 }
 
 export function randomInt(rng: Rng, min: number, max: number): number {
@@ -137,13 +137,13 @@ function choiceAnswer(
   if (field.multiple) {
     const chosen = passing.filter(() => rng() < 0.75).map((o) => o.id);
     if (fail) chosen.push(pick(rng, failing).id);
-    if (chosen.length === 0 && field.required) chosen.push(passing[0]!.id);
+    if (chosen.length === 0 && field.required) chosen.push(passing[0].id);
     return chosen;
   }
 
   if (fail) return pick(rng, failing).id;
   if (!field.required && rng() < 0.15) return null;
-  return rng() < 0.8 ? passing[0]!.id : pick(rng, passing).id;
+  return rng() < 0.8 ? passing[0].id : pick(rng, passing).id;
 }
 
 function textAnswer(field: FormField, context: AnswerContext): string {

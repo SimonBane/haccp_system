@@ -462,9 +462,7 @@ export function EmployeeForm({
                         name={field.name}
                         items={roleItems}
                         value={field.value || null}
-                        onValueChange={(value) =>
-                          field.onChange(value as EmployeeFormInput["role"])
-                        }
+                        onValueChange={(value) => field.onChange(value)}
                         onOpenChange={(nextOpen) => {
                           if (!nextOpen) {
                             field.onBlur();

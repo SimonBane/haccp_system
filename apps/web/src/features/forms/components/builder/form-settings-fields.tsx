@@ -107,7 +107,7 @@ export function FormSettingsFields({
           items={categoryItems}
           value={state.category || null}
           onValueChange={(value) => {
-            if (value) onPatch({ category: value as FormCategory });
+            if (value) onPatch({ category: value });
           }}
         >
           <SelectTrigger

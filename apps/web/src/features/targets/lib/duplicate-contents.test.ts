@@ -80,7 +80,7 @@ describe("planContentsCopy", () => {
       { name: "Area 2", parentId: null },
       copyName,
     );
-    expect(only!.name).toHaveLength(TARGET_NAME_MAX_LENGTH);
-    expect(only!.name.endsWith(" (Copy)")).toBe(true);
+    expect(only.name).toHaveLength(TARGET_NAME_MAX_LENGTH);
+    expect(only.name.endsWith(" (Copy)")).toBe(true);
   });
 });

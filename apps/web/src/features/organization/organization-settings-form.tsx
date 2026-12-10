@@ -241,9 +241,7 @@ export function OrganizationSettingsForm({
               {({ field, id }) => (
                 <Select
                   value={field.value}
-                  onValueChange={(value) =>
-                    field.onChange(value as OrganizationResponse["locale"])
-                  }
+                  onValueChange={(value) => field.onChange(value)}
                 >
                   <SelectTrigger id={id}>
                     <SelectValue>{localeLabels[field.value]}</SelectValue>

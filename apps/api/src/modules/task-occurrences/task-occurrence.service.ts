@@ -75,7 +75,7 @@ function limitsKey(limits: ResolvedLimits): string {
   return JSON.stringify(
     Object.keys(limits)
       .sort()
-      .map((fieldId) => [fieldId, limits[fieldId]!.min, limits[fieldId]!.max]),
+      .map((fieldId) => [fieldId, limits[fieldId].min, limits[fieldId].max]),
   );
 }
 
