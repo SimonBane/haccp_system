@@ -8,13 +8,13 @@ import {
   type RecordsReportSearchParams,
 } from "@haccp/shared";
 
-export const REPORT_PARAM_ERROR = {
+const REPORT_PARAM_ERROR = {
   MALFORMED: "malformed",
   UNKNOWN_LOCATION: "unknownLocation",
   FUTURE_RANGE: "futureRange",
 } as const;
 
-export type ReportParamError =
+type ReportParamError =
   (typeof REPORT_PARAM_ERROR)[keyof typeof REPORT_PARAM_ERROR];
 
 export type ReportParamsResult =

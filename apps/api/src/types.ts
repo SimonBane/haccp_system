@@ -1,4 +1,3 @@
-import type { OpenAPIHono } from "@hono/zod-openapi";
 import type {
   LocationResponse,
   OrganizationResponse,
@@ -27,5 +26,3 @@ export type AppEnv = {
     currentLocation: AppLocationContext | undefined;
   };
 };
-
-export type AppHono = OpenAPIHono<AppEnv>;

@@ -133,7 +133,7 @@ export function cellWeight(
 }
 
 /** A norm prints under its column title, so it names itself instead of borrowing the date column. */
-export const labelledNorm = (label: string, norm: string) => `${label} ${norm}`;
+const labelledNorm = (label: string, norm: string) => `${label} ${norm}`;
 
 const rowsOf = (table: PdfTable): PdfRow[] =>
   table.sections.flatMap((section) =>

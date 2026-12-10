@@ -13,7 +13,7 @@ export function unitAllowsNegative(unit: MeasurementUnit): boolean {
   return MEASUREMENT_UNITS[unit].min < 0;
 }
 
-export function unitDecimals(unit: MeasurementUnit): number {
+function unitDecimals(unit: MeasurementUnit): number {
   return MEASUREMENT_UNITS[unit].decimals;
 }
 
@@ -120,10 +120,6 @@ export function measurementVerdict(
   if (value === null) return null;
   if (limits.min === null && limits.max === null) return null;
   return measurementFails(value, limits) ? "fail" : "pass";
-}
-
-export function hasLimits(limits: MeasurementLimits): boolean {
-  return limits.min !== null || limits.max !== null;
 }
 
 export function formatMeasurementNumber(

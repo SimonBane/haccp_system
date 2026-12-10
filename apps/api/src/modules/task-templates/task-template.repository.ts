@@ -14,7 +14,7 @@ import {
   type TargetAreaColumns,
 } from "../targets/target-label.js";
 
-export type TaskTemplateRow = typeof taskTemplates.$inferSelect;
+type TaskTemplateRow = typeof taskTemplates.$inferSelect;
 
 export type TaskTemplateWithFormRow = {
   template: TaskTemplateRow;

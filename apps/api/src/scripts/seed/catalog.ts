@@ -26,7 +26,7 @@ export type SeedTarget = {
   typicalTemperature?: [number, number];
 };
 
-export type SeedFormVersion = {
+type SeedFormVersion = {
   /** Days before the first history day; the first version is published before any history. */
   publishedDaysAgo: number | null;
   definition: FormDefinition;
@@ -47,7 +47,7 @@ export type SeedForm = {
   typicalMeasurements?: Record<string, [number, number]>;
 };
 
-export type SeedTemplate = {
+type SeedTemplate = {
   form: string;
   weekdays: TaskTemplateWeekday[];
   times: string[];
@@ -457,7 +457,7 @@ const CLEANING_TARGETS = SEED_TARGETS.filter(
     ["mincer", "mixer", "filler", "scale"].includes(target.key),
 ).map((target) => target.key);
 
-export const SEED_TEMPLATES: SeedTemplate[] = [
+const SEED_TEMPLATES: SeedTemplate[] = [
   {
     form: "cleaning",
     weekdays: WORK_WEEK,

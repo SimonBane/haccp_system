@@ -4,7 +4,7 @@ import { formatMeasurementNumber } from "./measurement";
 import { EMPTY_VALUE } from "@/lib/empty-value";
 
 /** Dates are always `DD.MM.YYYY`, matching the rest of the records UI. */
-export function formatCalendarDate(value: string): string {
+function formatCalendarDate(value: string): string {
   const [year, month, day] = value.split("-");
   return `${day}.${month}.${year}`;
 }

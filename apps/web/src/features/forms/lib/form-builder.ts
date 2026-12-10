@@ -22,9 +22,9 @@ import {
 import { formatMeasurementDraft, parseMeasurementDraft } from "./measurement";
 
 /** Limits stay as typed text until save, so "-" or "4," can sit in the input mid-edit. */
-export type LimitsDraft = { min: string; max: string };
+type LimitsDraft = { min: string; max: string };
 
-export type BuilderMeasurementField = Omit<MeasurementField, "limits"> & {
+type BuilderMeasurementField = Omit<MeasurementField, "limits"> & {
   limits: LimitsDraft;
 };
 

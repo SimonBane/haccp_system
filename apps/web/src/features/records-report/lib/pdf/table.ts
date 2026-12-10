@@ -46,7 +46,7 @@ export type PdfRow = {
 };
 
 /** An area's name above the items checked in it. */
-export type PdfSub = { kind: "sub"; text: string };
+type PdfSub = { kind: "sub"; text: string };
 
 export type PdfHeading = {
   title: string;

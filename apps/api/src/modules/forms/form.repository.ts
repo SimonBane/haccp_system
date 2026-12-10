@@ -5,7 +5,7 @@ import { forms } from "../../core/db/schema/forms.js";
 import { taskTemplateTargets } from "../../core/db/schema/task-template-targets.js";
 import { taskTemplates } from "../../core/db/schema/task-templates.js";
 
-export type FormRow = typeof forms.$inferSelect;
+type FormRow = typeof forms.$inferSelect;
 export type FormVersionRow = typeof formVersions.$inferSelect;
 
 export type FormWithLatestVersion = {

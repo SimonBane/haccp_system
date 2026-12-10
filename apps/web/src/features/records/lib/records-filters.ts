@@ -37,8 +37,6 @@ export const RECORDS_FACET_KEYS = [
   RECORDS_FILTER_KEY.RECORDED_BY,
 ] as const;
 
-export type RecordsFacetKey = (typeof RECORDS_FACET_KEYS)[number];
-
 export type RecordsFilterLabels = {
   form: string;
   target: string;

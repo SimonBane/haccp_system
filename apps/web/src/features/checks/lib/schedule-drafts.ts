@@ -18,7 +18,7 @@ export type ScheduleState = {
   base: CheckBase["schedules"];
 };
 
-export function scheduleDraftOf(schedule: TaskTemplateResponse): ScheduleDraft {
+function scheduleDraftOf(schedule: TaskTemplateResponse): ScheduleDraft {
   return {
     key: schedule.id,
     id: schedule.id,

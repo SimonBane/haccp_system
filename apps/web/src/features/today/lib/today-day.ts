@@ -226,7 +226,7 @@ export function checkShape(group: TodayGroup): CheckShape {
   return group.checks.length > 1 ? "items" : "single";
 }
 
-export type CheckRow = { check: TodayCheck; label: string };
+type CheckRow = { check: TodayCheck; label: string };
 
 export type CheckAreaGroup = {
   key: string;
