@@ -605,6 +605,74 @@
       "heldFor": "You have unsaved schedule changes for {location}. Save the check, or discard them to see {current}.",
       "discardHeld": "Discard those changes",
       "issue": "Something is missing. Edit it to finish."
+    },
+    "plan": {
+      "divider": "Where and when",
+      "held": "You have unsaved changes for {location}. Save the check, or discard them to see {current}.",
+      "discardHeld": "Discard those changes",
+      "what": {
+        "title": "What it checks",
+        "subtitle": "Who or what the check is filled in for",
+        "edit": "Edit what it checks",
+        "options": {
+          "location": {
+            "title": "The whole location",
+            "hint": "Filled in once, for the location itself"
+          },
+          "per_item": {
+            "title": "Specific equipment or areas",
+            "hint": "Filled in once for each item you choose"
+          }
+        },
+        "itemsLabel": "Items at {location}",
+        "chosen": "{count} chosen",
+        "onDemandNote": "Logged when needed, so staff choose the item each time.",
+        "required": "Choose what this check covers.",
+        "summary": {
+          "undecided": "Choose what this check covers",
+          "location": "The whole location",
+          "items": "{count, plural, one {# item} other {# items}} · {names}",
+          "noItems": "Add the items this check covers",
+          "anyItem": "Any item · staff choose when they log it",
+          "kindOnly": "Specific equipment or areas"
+        }
+      },
+      "when": {
+        "title": "When",
+        "subtitle": "When staff fill it in at {location}",
+        "edit": "Edit when it's done",
+        "options": {
+          "on_demand": {
+            "title": "When needed",
+            "hint": "Logged from Today whenever staff need it"
+          },
+          "scheduled": {
+            "title": "On a schedule",
+            "hint": "Shows up on Today on set days and times"
+          }
+        },
+        "window": "Completion window",
+        "windowOff": "Off · staff can fill it in any time that day",
+        "windowOn": "Staff can fill it in only inside the window",
+        "perDay": "{count, plural, one {# check} other {# checks}} a day at {location}",
+        "nothingYet": "Nothing on Today yet",
+        "remove": "Remove schedule",
+        "removed": "Schedule removed",
+        "required": "Choose when it's done.",
+        "summary": {
+          "undecided": "Choose when it's done",
+          "onDemand": "When needed",
+          "incomplete": "Add days and times",
+          "notScheduled": "Not scheduled at {location}",
+          "perDayChip": "{count} a day"
+        }
+      },
+      "stopExtras": {
+        "title": "Stop the other schedules?",
+        "description": "Saving stops {count, plural, one {# other schedule} other {# other schedules}} of this check at {location}.",
+        "cancel": "Cancel",
+        "confirm": "Save"
+      }
     }
   },
   "FormsPage": {
@@ -1248,7 +1316,7 @@
         "done": "Done",
         "doneCount": "Done · {items}",
         "add": "Add items",
-        "nothingChosenFor": "Nothing chosen yet. Use “{add}” to pick what this schedule checks.",
+        "nothingChosenFor": "Nothing chosen yet. Use “{add}” to pick what this check covers.",
         "kinds": {
           "area": "Whole room",
           "equipment": "Equipment",
