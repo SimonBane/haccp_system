@@ -4,7 +4,6 @@ import {
   AlarmClockIcon,
   Clock3Icon,
   DoorOpenIcon,
-  InfoIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -43,7 +42,7 @@ function withCurrent<T extends number | null>(
   return options.includes(current) ? [...options] : [...options, current];
 }
 
-/** The note shown while the window is off and the choices shown once it is on. */
+/** The choices for a completion window that is on. */
 export function WindowFields({
   idPrefix,
   draft,
@@ -54,19 +53,6 @@ export function WindowFields({
   const t = useTranslations("TasksPage.builder.window");
   const labels = useScheduleLabels();
   const isMobile = layout === "mobile";
-
-  if (!draft.windowOn) {
-    return times.length > 1 ? (
-      <div className="flex items-start gap-2.5 rounded-lg bg-muted px-3.5 py-3">
-        <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span className="text-[13px]">
-          {isMobile
-            ? t("mobileOffNote", { count: times.length })
-            : t("offNote", { count: times.length })}
-        </span>
-      </div>
-    ) : null;
-  }
 
   const optionLabel = (minutes: number | null, forOpens: boolean) => {
     if (minutes === null) return t("never");

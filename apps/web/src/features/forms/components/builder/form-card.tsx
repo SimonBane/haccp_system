@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormAppliesTo, FormCategory } from "@haccp/shared";
+import type { FormCategory } from "@haccp/shared";
 import { ChevronRightIcon, PencilIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -11,9 +11,8 @@ import { FORM_CATEGORY_ICONS } from "../../lib/category-icon";
 type Props = {
   name: string;
   category: FormCategory | "";
-  appliesTo: FormAppliesTo | "";
   selected: boolean;
-  /** Issues are being shown and the name, category or "filled in for" is missing. */
+  /** Issues are being shown and the name or category is missing. */
   hasIssues: boolean;
   /** Phone layout: smaller type and a chevron into the sheet. */
   compact: boolean;
@@ -26,7 +25,6 @@ const TODO_BADGE = "border-dashed border-foreground/25 text-muted-foreground";
 export function FormCard({
   name,
   category,
-  appliesTo,
   selected,
   hasIssues,
   compact,
@@ -77,13 +75,6 @@ export function FormCard({
           ) : (
             <Badge variant="outline" className={todo}>
               {t("categoryMissing")}
-            </Badge>
-          )}
-          {appliesTo ? (
-            <Badge variant="outline">{tForms(`appliesTo.${appliesTo}`)}</Badge>
-          ) : (
-            <Badge variant="outline" className={todo}>
-              {t("appliesToMissing")}
             </Badge>
           )}
         </div>

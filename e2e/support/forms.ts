@@ -53,14 +53,26 @@ const ON_DEMAND_FORM: CreateFormInput = {
   onDemand: true,
 };
 
+// Stored in the builder's shape, or its first save publishes a new version.
+const BUILDER_CORRECTIVE = { answers: [], multiple: false, allowNote: true };
+
 const SCRATCH_TICK_FORM: CreateFormInput = {
   ...CLEANING_FORM,
   name: SCRATCH_TICK_FORM_NAME,
+  definition: {
+    ...CLEANING_FORM.definition,
+    correctiveAction: "required_on_fail",
+    corrective: BUILDER_CORRECTIVE,
+  },
 };
 
 const SCRATCH_READING_FORM: CreateFormInput = {
   ...FRIDGE_FORM,
   name: SCRATCH_READING_FORM_NAME,
+  definition: {
+    ...FRIDGE_FORM.definition,
+    corrective: BUILDER_CORRECTIVE,
+  },
 };
 
 /** The answers that complete a task on the cleaning form, the way a tap on its row does. */

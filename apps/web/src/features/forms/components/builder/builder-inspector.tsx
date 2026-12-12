@@ -24,7 +24,11 @@ import { FieldSettings } from "./field-editor";
 
 /** What the canvas has selected; the inspector shows its settings and nothing else. */
 export type BuilderSelection =
-  { kind: "form" } | { kind: "field"; id: string } | { kind: "corrective" };
+  | { kind: "form" }
+  | { kind: "field"; id: string }
+  | { kind: "corrective" }
+  | { kind: "what" }
+  | { kind: "when" };
 
 type Props = {
   idPrefix: string;
@@ -40,6 +44,8 @@ type Props = {
   onRemove: () => void;
   formDetails: ReactNode;
   corrective: ReactNode;
+  what: ReactNode;
+  when: ReactNode;
 };
 
 function Heading({
@@ -83,6 +89,8 @@ export function BuilderInspector({
   onRemove,
   formDetails,
   corrective,
+  what,
+  when,
 }: Props) {
   const t = useTranslations("FormsPage.builder");
   const tForms = useTranslations("Forms");
@@ -105,6 +113,14 @@ export function BuilderInspector({
 
   if (selection.kind === "corrective") {
     return <div className="p-5">{corrective}</div>;
+  }
+
+  if (selection.kind === "what") {
+    return <div className="p-5">{what}</div>;
+  }
+
+  if (selection.kind === "when") {
+    return <div className="p-5">{when}</div>;
   }
 
   if (!field) {

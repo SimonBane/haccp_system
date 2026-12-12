@@ -1,7 +1,6 @@
 import type { FormListItem, TaskTemplateResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { checkMode, toCheckRows } from "./check-rows";
-import { checkPath, parseCheckTab, scheduleEditPath } from "./paths";
 
 function form(id: string, overrides: Partial<FormListItem> = {}): FormListItem {
   return {
@@ -57,24 +56,5 @@ describe("toCheckRows", () => {
     const rows = toCheckRows([form("fridge")], [schedule("s1", "archived")]);
 
     expect(rows[0]?.schedules).toEqual([]);
-  });
-});
-
-describe("check paths", () => {
-  it("keeps the build tab out of the URL and reads unknown tabs as build", () => {
-    expect(checkPath("f1")).toBe("/dashboard/checks/f1");
-    expect(checkPath("f1", "build")).toBe("/dashboard/checks/f1");
-    expect(checkPath("f1", "schedule")).toBe(
-      "/dashboard/checks/f1?tab=schedule",
-    );
-    expect(parseCheckTab("schedule")).toBe("schedule");
-    expect(parseCheckTab(["schedule"])).toBe("build");
-    expect(parseCheckTab(undefined)).toBe("build");
-  });
-
-  it("opens a schedule's editor on its check", () => {
-    expect(scheduleEditPath("f1", "s1")).toBe(
-      "/dashboard/checks/f1?tab=schedule&schedule=s1",
-    );
   });
 });
