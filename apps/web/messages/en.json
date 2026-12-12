@@ -581,31 +581,6 @@
       "list": "List",
       "plan": "Day plan"
     },
-    "schedule": {
-      "modeTitle": "How is it done?",
-      "mode": {
-        "scheduled": "On a schedule",
-        "on_demand": "When needed"
-      },
-      "modeHint": {
-        "scheduled": "Shows up on Today on set days and times",
-        "on_demand": "Logged from Today whenever staff need it"
-      },
-      "onDemandNote": "Staff log this from Today whenever it's needed, at any location.",
-      "listTitle": "Schedules at {location}",
-      "elsewhere": "{count, plural, one {# more schedule} other {# more schedules}} at other locations",
-      "add": "Add schedule",
-      "emptyTitle": "No schedule here yet",
-      "emptyDescription": "Add a schedule so this check shows up on Today at {location}.",
-      "edit": "Edit",
-      "more": "More actions",
-      "duplicate": "Duplicate",
-      "delete": "Delete",
-      "onDemandStops": "When you save, {count, plural, one {its schedule stops} other {its # schedules stop}} at every location and upcoming checks leave Today. Checks already open today stay.",
-      "heldFor": "You have unsaved schedule changes for {location}. Save the check, or discard them to see {current}.",
-      "discardHeld": "Discard those changes",
-      "issue": "Something is missing. Edit it to finish."
-    },
     "plan": {
       "divider": "Where and when",
       "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
@@ -730,19 +705,16 @@
           "min": "The minimum is outside this unit's range or precision.",
           "max": "The maximum is outside this unit's range or precision.",
           "order": "The minimum must be below the maximum."
-        },
-        "appliesTo": "Select what this form is filled in for."
+        }
       },
       "toast": {
         "updated": "Check saved."
       },
-      "appliesToLabel": "Filled in for",
       "backToChecks": "Checks",
       "untitledForm": "Untitled form",
       "fieldCountOf": "{count} of {max} fields",
       "modeLabel": "Mode",
       "modeBuild": "Build",
-      "modeSchedule": "Schedule",
       "modePreview": "Preview",
       "issues": "{count} to finish",
       "publish": "Publish",
@@ -818,7 +790,6 @@
       "editFormDetails": "Edit form details",
       "nameHint": "Staff see this name on their Today list.",
       "categoryMissing": "Choose a category",
-      "appliesToMissing": "Choose what it's filled in for",
       "emptyCanvasMobile": "No fields yet. Tap Add field to start.",
       "reorderHint": "Drag the grip to reorder",
       "dragHandle": "Drag to reorder {label}",
@@ -834,7 +805,6 @@
       "requiredHint": "Needed to save the check",
       "multilineHint": "A bigger box for long notes",
       "multipleHint": "Staff can pick more than one",
-      "scheduleRemoved": "Schedule removed.",
       "stopSchedules": {
         "title": "Save as when needed?",
         "description": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location and upcoming checks leave Today. Checks already open today stay.",
@@ -1212,10 +1182,7 @@
   },
   "TasksPage": {
     "moreTargets": "+{count}",
-    "wholeLocation": "Whole location",
-    "oncePerTime": "One check per time",
     "itemCount": "{count, plural, one {# item} other {# items}}",
-    "checksPerDay": "{count, plural, one {# check a day} other {# checks a day}}",
     "timesEvery": "{count}× · every {interval}, {from}-{until}",
     "timesMore": "{times} +{count}",
     "presets": {
@@ -1275,27 +1242,8 @@
       "legendWindow": "Time window"
     },
     "builder": {
-      "newTitle": "New schedule",
-      "editTitle": "Edit schedule",
-      "duplicateTitle": "Duplicate schedule",
-      "breadcrumb": "{check} · {location}",
-      "back": "Back to the check",
-      "close": "Close without saving",
-      "cancel": "Cancel",
-      "save": "Done",
-      "continue": "Continue",
-      "stepDone": "Done",
-      "progress": "{done} of {total} done",
-      "discard": {
-        "title": "Discard changes?",
-        "description": "Your changes to this schedule have not been saved.",
-        "cancel": "Keep editing",
-        "confirm": "Discard"
-      },
       "targets": {
         "title": "What does it check?",
-        "mobileTitle": "What it checks",
-        "descriptionPick": "Each one you pick gets its own check at every time.",
         "search": "Search equipment, rooms and components",
         "new": "Add new",
         "required": "Choose at least one item to check.",
@@ -1308,8 +1256,6 @@
         "noMatch": "Nothing matches “{query}”.",
         "empty": "Nothing at this location fits this check yet.",
         "addQuery": "Add “{query}”",
-        "selected": "{items} selected",
-        "nothingSelected": "Nothing selected yet",
         "remove": "Remove {name}",
         "done": "Done",
         "doneCount": "Done · {items}",
@@ -1358,9 +1304,6 @@
         "formDefault": "Form default: {limits}"
       },
       "when": {
-        "title": "When is it done?",
-        "mobileTitle": "Days and times",
-        "description": "Pick the days, then the time of each check.",
         "days": "Days",
         "dayPresets": "Day presets",
         "daysRequired": "Choose at least one day.",
@@ -1370,7 +1313,6 @@
         "clearAll": "Clear all",
         "timesRequired": "Add at least one time.",
         "maxTimes": "You can add up to {max} times a day.",
-        "glance": "Day at a glance",
         "daysDescription": "Which days it repeats on",
         "timesDescription": "When each check is due",
         "timesPlaceholder": "Add a time, e.g. 08:00",
@@ -1380,15 +1322,6 @@
         "removeTime": "Remove {time}"
       },
       "window": {
-        "title": "Time window",
-        "optional": "Optional",
-        "on": "Each check can only be done in a window around its time.",
-        "off": "Off: each check can be done any time on its day and never shows as overdue.",
-        "mobileOn": "Each check can only be done near its time.",
-        "mobileOff": "Off: any time on its day, never overdue.",
-        "switchLabel": "Limit when each check can be done",
-        "mobileSwitch": "Limit when it can be done",
-        "summaryOff": "Off · any time that day",
         "opens": "Opens",
         "overdue": "Overdue",
         "onTime": "On time",
@@ -1406,43 +1339,7 @@
         "opensMobileDescription": "How early, before each time",
         "overdueDescription": "When it shows as late, after each time",
         "overdueMobileDescription": "When late, after each time"
-      },
-      "preview": {
-        "label": "Preview",
-        "summary": "Summary",
-        "checks": "Checks",
-        "days": "Days",
-        "times": "Times",
-        "window": "Window",
-        "perDay": "{count, plural, one {check a day} other {checks a day}}",
-        "perDayDetail": "{times, plural, one {# time} other {# times}} × {items}",
-        "glanceLabel": "{count, plural, one {# check} other {# checks}} between {from} and {until}",
-        "glanceEmptyLabel": "No checks yet",
-        "glanceNoTimes": "Add times to see the day.",
-        "glanceWindow": "Shaded: when each check can be done.",
-        "glanceNoWindow": "Grey band: no window, so every check is open all day.",
-        "today": "On the Today list",
-        "opensAt": "Opens {time}",
-        "todayRows": "Staff get {count, plural, one {# row} other {# rows}} like this on each day it runs.",
-        "todayRowsNone": "Staff get one row per item at each time.",
-        "overdueNote": "Marked overdue once its window closes.",
-        "neverOverdue": "Never marked overdue.",
-        "stillNeeded": "Still needed",
-        "missing": {
-          "targets": "Choose what it checks",
-          "days": "Choose at least one day",
-          "times": "Add at least one time"
-        },
-        "notChosen": "Not chosen yet",
-        "noDays": "No days chosen",
-        "noTimes": "no times yet",
-        "mobilePerDay": "{count, plural, =0 {No checks yet} one {# check a day} other {# checks a day}}",
-        "mobilePick": "Pick what it checks and when",
-        "mobilePickWhen": "Pick when it runs",
-        "glanceTitle": "Day at a glance",
-        "more": "+{count} more"
-      },
-      "untitledCheck": "Untitled check"
+      }
     }
   },
   "Sidebar": {

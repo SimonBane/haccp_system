@@ -48,14 +48,6 @@ export function draftTimes(draft: TaskDraft): string[] {
   return sortScheduledTimes([...draft.times]);
 }
 
-export function draftWindow(
-  draft: TaskDraft,
-): { opensBefore: number; dueAfter: number | null } | null {
-  return draft.windowOn
-    ? { opensBefore: draft.opensBefore, dueAfter: draft.dueAfter }
-    : null;
-}
-
 export function draftWindowFields(draft: TaskDraft): {
   completionOpensBeforeMinutes: number;
   completionDueAfterMinutes: number | null;
@@ -79,46 +71,4 @@ export function scheduleFieldsOf(
     targets: appliesTo === FORM_APPLIES_TO.LOCATION ? [] : draft.targets,
     ...draftWindowFields(draft),
   };
-}
-
-export type MissingStep = "targets" | "days" | "times";
-
-export type BuilderSection = "targets" | "when" | "window";
-
-const ALL_SECTIONS: BuilderSection[] = ["targets", "when", "window"];
-
-/** The schedule's steps; a form that checks nothing specific skips "targets". */
-export function builderSections(
-  appliesTo: FormAppliesTo | null,
-): BuilderSection[] {
-  return appliesTo === FORM_APPLIES_TO.LOCATION
-    ? ALL_SECTIONS.filter((section) => section !== "targets")
-    : ALL_SECTIONS;
-}
-
-export const SECTION_OF: Record<MissingStep, BuilderSection> = {
-  targets: "targets",
-  days: "when",
-  times: "when",
-};
-
-/** What still blocks saving, in the order the sections appear. */
-export function missingSteps(
-  draft: TaskDraft,
-  appliesTo: FormAppliesTo | null,
-  eligibleTargetIds: ReadonlySet<string>,
-): MissingStep[] {
-  const missing: MissingStep[] = [];
-  if (
-    appliesTo &&
-    builderSections(appliesTo).includes("targets") &&
-    !draft.targets.some((selection) =>
-      eligibleTargetIds.has(selection.targetId),
-    )
-  ) {
-    missing.push("targets");
-  }
-  if (draft.weekdays.length === 0) missing.push("days");
-  if (draftTimes(draft).length === 0) missing.push("times");
-  return missing;
 }
