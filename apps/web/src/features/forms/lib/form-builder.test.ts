@@ -499,6 +499,36 @@ describe("corrective settings", () => {
     ).toBe("off");
   });
 
+  it("keeps a duplicate's kind and corrective settings", () => {
+    const state = toBuilderState(
+      {
+        name: "Fridge check",
+        category: "temperature",
+        appliesTo: "per_item",
+        definition: {
+          fields: [],
+          correctiveAction: "required_on_fail",
+          corrective: {
+            answers: [{ id: "a_0", label: "Moved product" }],
+            multiple: false,
+            allowNote: false,
+          },
+        },
+      },
+      ".",
+    );
+
+    expect(state).toMatchObject({
+      appliesTo: "per_item",
+      correctiveAction: "required_on_fail",
+      corrective: {
+        answers: [{ id: "a_0", label: "Moved product" }],
+        multiple: false,
+        allowNote: false,
+      },
+    });
+  });
+
   it("adds answers with fresh ids, up to the limit", () => {
     let corrective = emptyBuilderState().corrective;
     for (let index = 0; index < 10; index += 1) {
