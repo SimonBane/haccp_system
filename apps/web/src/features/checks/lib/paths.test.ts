@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { parseCheckCard, whenCardPath } from "./paths";
+import {
+  checkPath,
+  parseCheckCard,
+  parseCheckTab,
+  whenCardPath,
+} from "./paths";
+
+describe("check paths", () => {
+  it("keeps the build tab out of the URL and reads unknown tabs as build", () => {
+    expect(checkPath("f1")).toBe("/dashboard/checks/f1");
+    expect(checkPath("f1", "build")).toBe("/dashboard/checks/f1");
+    expect(parseCheckTab("preview")).toBe("preview");
+    expect(parseCheckTab(["preview"])).toBe("build");
+    expect(parseCheckTab(undefined)).toBe("build");
+  });
+
+  it("has no schedule tab", () => {
+    expect(parseCheckTab("schedule")).toBe("build");
+    expect(checkPath("f1", "preview")).toBe("/dashboard/checks/f1?tab=preview");
+  });
+});
 
 describe("check card links", () => {
   it("links to a check's When card", () => {

@@ -97,15 +97,20 @@ export function WhatPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-          <LayersIcon className="size-4" aria-hidden />
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="font-medium">{t("title")}</h2>
-          <span className="text-xs text-muted-foreground">{t("subtitle")}</span>
+      {/* The sheet's own title names the panel on a phone. */}
+      {isMobile ? null : (
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <LayersIcon className="size-4" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="font-medium">{t("title")}</h2>
+            <span className="text-xs text-muted-foreground">
+              {t("subtitle")}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <ChoiceCards

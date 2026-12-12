@@ -744,7 +744,7 @@
       "modeBuild": "Build",
       "modeSchedule": "Schedule",
       "modePreview": "Preview",
-      "issues": "{count, plural, one {# issue} other {# issues}}",
+      "issues": "{count} to finish",
       "publish": "Publish",
       "save": "Save",
       "addFieldTitle": "Add a field",
@@ -814,7 +814,7 @@
         "allowNoteHint": "Staff can add their own words"
       },
       "formDetails": "Form details",
-      "formDetailsHint": "Name, category and what it's filled in for",
+      "formDetailsHint": "Name and category",
       "editFormDetails": "Edit form details",
       "nameHint": "Staff see this name on their Today list.",
       "categoryMissing": "Choose a category",
@@ -867,7 +867,7 @@
       "description": "Upcoming checks switch to the new version. Records already saved keep the version they were recorded with.",
       "cancel": "Cancel",
       "confirm": "Publish",
-      "createDescription": "Staff can use {name} once it has a schedule or is logged when needed.",
+      "createDescription": "{name} goes on staff's Today list as soon as it is published.",
       "summaryFields": "Fields",
       "summaryAppliesTo": "Filled in for",
       "summaryOnFail": "On fail",
@@ -877,9 +877,7 @@
       "lockNote": "Published fields don't change. Later edits publish a new version; saved records keep the version they were recorded with.",
       "doneTitle": "{name} is published",
       "doneDescription": "Version {version} is live on staff's Today list.",
-      "doneNeedsSchedule": "Version {version} is live. Add a schedule so it shows up on staff's Today list.",
       "backToChecks": "Back to checks",
-      "setSchedule": "Add a schedule",
       "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location, since it is now logged when needed."
     },
     "create": {

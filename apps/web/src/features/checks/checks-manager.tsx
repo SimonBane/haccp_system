@@ -27,7 +27,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { ChecksData } from "./data-table/data";
 import { toCheckRows, type CheckRow } from "./lib/check-rows";
-import { checkPath, newCheckPath, scheduleEditPath } from "./lib/paths";
+import { checkPath, newCheckPath, whenCardPath } from "./lib/paths";
 
 type View = "list" | "plan";
 
@@ -148,9 +148,7 @@ export function ChecksManager({
         <DayPlan
           items={schedules.data ?? []}
           appliesToOf={(schedule) => appliesToById.get(schedule.formId) ?? null}
-          onEdit={(schedule) =>
-            router.push(scheduleEditPath(schedule.formId, schedule.id))
-          }
+          onEdit={(schedule) => router.push(whenCardPath(schedule.formId))}
         />
       ) : (
         <ChecksData

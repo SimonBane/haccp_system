@@ -548,6 +548,10 @@ describe("new-check defaults", () => {
     expect(state.correctiveAction).toBe(CORRECTIVE_ACTION_MODE.OFF);
   });
 
+  it("leaves when-needed to the check's plan", () => {
+    expect(emptyBuilderState()).not.toHaveProperty("onDemand");
+  });
+
   describe("starterBuilderState", () => {
     const starter = getStarterForms("en")[0];
 

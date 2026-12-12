@@ -36,8 +36,6 @@ export type BuilderState = {
   name: string;
   category: FormCategory | "";
   appliesTo: FormAppliesTo | "";
-  /** Staff can log it from Today whenever it happens. */
-  onDemand: boolean;
   correctiveAction: CorrectiveActionMode;
   /** Answer labels stay as typed until save, so one can be blank mid-edit. */
   corrective: CorrectiveSettings;
@@ -95,7 +93,6 @@ export function emptyBuilderState(): BuilderState {
     name: "",
     category: "",
     appliesTo: "",
-    onDemand: false,
     correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
     corrective: { answers: [], multiple: true, allowNote: true },
     fields: [],
@@ -152,8 +149,6 @@ export function toBuilderState(
     name: string;
     category: FormCategory;
     appliesTo: FormAppliesTo;
-    /** Starter forms leave it out: a new form is scheduled-only until the admin says otherwise. */
-    onDemand?: boolean;
     definition: FormDefinition;
   },
   separator: string,
@@ -162,7 +157,6 @@ export function toBuilderState(
     name: source.name,
     category: source.category,
     appliesTo: source.appliesTo,
-    onDemand: source.onDemand ?? false,
     correctiveAction:
       source.definition.correctiveAction === CORRECTIVE_ACTION_MODE.OFF
         ? CORRECTIVE_ACTION_MODE.OFF
