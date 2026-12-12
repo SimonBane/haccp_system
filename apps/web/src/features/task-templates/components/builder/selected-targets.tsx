@@ -15,7 +15,7 @@ import type { TargetSelection } from "@/features/task-templates/lib/form-helpers
 import { cn } from "@/lib/utils";
 
 /** Past this many rows the list shows a filter and collapses behind "Show all", instead of a scroll box inside the page. */
-export const SELECTED_VISIBLE_ROWS = 8;
+const SELECTED_VISIBLE_ROWS = 8;
 
 type SelectedTargetsProps = {
   idPrefix: string;

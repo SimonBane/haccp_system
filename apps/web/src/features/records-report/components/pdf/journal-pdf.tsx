@@ -34,8 +34,6 @@ import type { PageBlock } from "../../lib/pdf/paginate";
 import { CardFragment, Segments, TableFragment } from "./pdf-fragments";
 import { PDF_COLORS as C } from "./pdf-theme";
 
-export type { JournalPdfLabels };
-
 export type JournalPdfProps = {
   labels: JournalPdfLabels;
   /** "Organization · Location · Period", under every title so a filed sheet stands alone. */

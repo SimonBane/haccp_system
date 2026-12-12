@@ -48,9 +48,7 @@ export function networkRequestError(cause: unknown): ApiRequestError {
   });
 }
 
-export async function parseApiError(
-  response: Response,
-): Promise<ApiError | null> {
+async function parseApiError(response: Response): Promise<ApiError | null> {
   try {
     const body: unknown = await response.json();
     const parsed = apiErrorSchema.safeParse(body);

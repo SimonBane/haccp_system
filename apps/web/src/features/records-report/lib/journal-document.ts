@@ -33,10 +33,10 @@ export const JOURNAL_SHAPE = {
 export type JournalShape = (typeof JOURNAL_SHAPE)[keyof typeof JOURNAL_SHAPE];
 
 /** Check times a readings grid may hold before it reads worse than an entry log. */
-export const GRID_MAX_TIMES = 8;
+const GRID_MAX_TIMES = 8;
 
 /** Above this many check times the grid prints on a landscape page. */
-export const GRID_PORTRAIT_MAX_TIMES = 6;
+const GRID_PORTRAIT_MAX_TIMES = 6;
 
 export type GridCell = {
   text: string;
@@ -101,7 +101,7 @@ export type DailyChecklist = {
   sheets: ChecklistSheet[];
 };
 
-export type JournalBody =
+type JournalBody =
   | { shape: typeof JOURNAL_SHAPE.GRID; grid: ReadingsGrid }
   | { shape: typeof JOURNAL_SHAPE.CHECKLIST; checklist: DailyChecklist }
   | { shape: typeof JOURNAL_SHAPE.LOG; log: EntryLog };
@@ -371,7 +371,7 @@ export function toDailyChecklist(
   };
 }
 
-export function toJournalDocument(
+function toJournalDocument(
   journal: Journal,
   context: JournalDocumentContext,
 ): JournalDocument {

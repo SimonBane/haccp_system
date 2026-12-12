@@ -3,11 +3,12 @@
 import {
   API_ERROR_CODE,
   CORRECTIVE_ACTION_MODE,
+  FORM_APPLIES_TO,
   getMeasurementFields,
   targetDisplayName,
   type FieldType,
   type FormResponse,
-  type ScheduleFieldsInput,
+  type TargetInput,
   type TargetResponse,
   type TaskTemplateResponse,
 } from "@haccp/shared";
@@ -15,10 +16,10 @@ import {
   ArrowDownIcon,
   ArrowLeftIcon,
   ArrowUpIcon,
-  CalendarClockIcon,
   CircleAlertIcon,
   CopyIcon,
   EyeIcon,
+  MapPinIcon,
   PencilIcon,
   PlusIcon,
   SaveIcon,
@@ -29,6 +30,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
@@ -38,25 +40,33 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
-import { CheckSchedule } from "@/features/checks/components/check-schedule";
+import { WhatCard, WhenCard } from "@/features/checks/components/plan-cards";
+import { WhatPanel } from "@/features/checks/components/what-panel";
+import { WhenPanel } from "@/features/checks/components/when-panel";
 import { useCheckSave } from "@/features/checks/hooks/use-check-save";
-import { CHECKS_PATH, type CheckTab } from "@/features/checks/lib/paths";
 import {
-  loadSchedules,
-  sameScheduleDrafts,
-  scheduleHasIssue,
-  toScheduleInput,
-  type ScheduleDraft,
-  type ScheduleState,
-} from "@/features/checks/lib/schedule-drafts";
+  hasPlanIssues,
+  isHeld,
+  loadPlan,
+  planIssues,
+  planSchedules,
+  samePlan,
+  stopsEverywhere,
+  withoutSchedule,
+  type CheckPlan,
+  type PlanState,
+} from "@/features/checks/lib/check-plan";
+import {
+  CHECKS_PATH,
+  type CheckCard,
+  type CheckTab,
+} from "@/features/checks/lib/paths";
+import { useTargetsMutations } from "@/features/targets/hooks/use-targets-mutations";
 import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
-import { TaskBuilder } from "@/features/task-templates/components/builder/task-builder";
+import type { CreateTargetResult } from "@/features/task-templates/components/builder/target-picker";
 import { useTaskTemplatesQuery } from "@/features/task-templates/hooks/use-task-templates-query";
-import {
-  draftFromSchedule,
-  emptyDraft,
-  type TaskDraft,
-} from "@/features/task-templates/lib/task-draft";
+import { applyTargetSelection } from "@/features/task-templates/lib/form-helpers";
+import type { TaskDraft } from "@/features/task-templates/lib/task-draft";
 import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
 import { useFormsQuery } from "../../hooks/use-forms-query";
@@ -99,18 +109,12 @@ const ID_PREFIX = "form-builder";
 const NEAR_FIELD_LIMIT = BUILDER_LIMITS.maxFields - 10;
 const UNDO_TOAST_MS = 10_000;
 
-export type FormBuilderMode =
+type FormBuilderMode =
   | { kind: "create"; initial: BuilderState; onBack?: () => void }
   | { kind: "edit"; form: FormResponse };
 
 type View = CheckTab;
 type Sheet = BuilderSelection["kind"] | "add";
-type Editing = {
-  kind: "new" | "edit" | "duplicate";
-  /** The schedule being changed; null adds one. */
-  key: string | null;
-  initial: TaskDraft;
-};
 
 function initialState(mode: FormBuilderMode, separator: string): BuilderState {
   if (mode.kind === "create") return mode.initial;
@@ -119,7 +123,6 @@ function initialState(mode: FormBuilderMode, separator: string): BuilderState {
       name: mode.form.name,
       category: mode.form.category,
       appliesTo: mode.form.appliesTo,
-      onDemand: mode.form.onDemand,
       definition: mode.form.latestVersion.definition,
     },
     separator,
@@ -132,19 +135,17 @@ type FormBuilderProps = {
   initialSchedules?: TaskTemplateResponse[];
   initialTargets?: TargetResponse[];
   initialLocationId?: string;
-  /** Opens straight into this schedule's editor, as the day plan links to it. */
-  initialEditScheduleId?: string;
+  /** Opens with this card selected, as the day plan and old schedule links do. */
+  initialCard?: CheckCard | null;
 };
 
 const VIEW_ICONS = {
   build: PencilIcon,
-  schedule: CalendarClockIcon,
   preview: EyeIcon,
 } as const;
 
 const VIEW_LABEL_KEYS = {
   build: "modeBuild",
-  schedule: "modeSchedule",
   preview: "modePreview",
 } as const;
 
@@ -154,16 +155,18 @@ export function FormBuilder({
   initialSchedules,
   initialTargets,
   initialLocationId,
-  initialEditScheduleId,
+  initialCard = null,
 }: FormBuilderProps) {
   const t = useTranslations("FormsPage.builder");
   const tForms = useTranslations("Forms");
+  const tPlan = useTranslations("ChecksPage.plan");
   const locale = useLocale();
   const router = useRouter();
   const isMobile = useIsMobile();
   const showApiError = useApiErrorToast();
   const seed = useCorrectiveSeed();
   const checkSave = useCheckSave();
+  const targetMutations = useTargetsMutations();
   const { data: forms } = useFormsQuery();
   const { locations } = useTenant();
   const { locationId, location } = useLocation();
@@ -188,9 +191,10 @@ export function FormBuilder({
   const [formUpdatedAt, setFormUpdatedAt] = useState(
     mode.kind === "edit" ? mode.form.updatedAt : null,
   );
-  const [schedules, setSchedules] = useState<ScheduleState>(() =>
-    loadSchedules(
+  const [plan, setPlan] = useState<PlanState>(() =>
+    loadPlan(
       initialLocationId ?? locationId,
+      mode.kind === "edit" && mode.form.onDemand,
       mode.kind === "edit"
         ? (initialSchedules ?? []).filter(
             (item) => item.formId === mode.form.id,
@@ -198,30 +202,26 @@ export function FormBuilder({
         : [],
     ),
   );
-  const [editing, setEditing] = useState<Editing | null>(() => {
-    const schedule = schedules.draft.find(
-      (item) => item.key === initialEditScheduleId,
-    );
-    return schedule
-      ? {
-          kind: "edit",
-          key: schedule.key,
-          initial: draftFromSchedule(schedule),
-        }
-      : null;
-  });
-  const [scheduleErrorKey, setScheduleErrorKey] = useState<string | null>(null);
+  // Items made from the picker, kept until the targets query refetches with them.
+  const [created, setCreated] = useState<TargetResponse[]>([]);
+  const [confirmExtras, setConfirmExtras] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
-  // Kept once the dialog opens: saving zeroes the live count while the dialog is still closing.
+  // Both counts are kept once their dialog opens: saving zeroes the live ones while it is still closing.
   const [stopCount, setStopCount] = useState(0);
+  const [extraCount, setExtraCount] = useState(0);
   // A blank form opens on its details with the cursor in the name; anything else on its first field.
   const [startsBlank] = useState(() => saved.fields.length === 0);
   const [selection, setSelection] = useState<BuilderSelection>(() =>
-    saved.fields[0]
-      ? { kind: "field", id: saved.fields[0].id }
-      : { kind: "form" },
+    initialCard
+      ? { kind: initialCard }
+      : saved.fields[0]
+        ? { kind: "field", id: saved.fields[0].id }
+        : { kind: "form" },
   );
-  const [sheet, setSheet] = useState<Sheet | null>(startsBlank ? "form" : null);
+  // Only a phone renders sheets, so a desktop ignores this.
+  const [sheet, setSheet] = useState<Sheet | null>(
+    initialCard ?? (startsBlank ? "form" : null),
+  );
   const [view, setViewState] = useState<View>(initialView);
   const [showIssues, setShowIssues] = useState(false);
   const [nameTaken, setNameTaken] = useState(false);
@@ -229,42 +229,41 @@ export function FormBuilder({
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  const schedulesDirty = !sameScheduleDrafts(schedules.draft, schedules.saved);
-  // Another location's draft schedules stay until saved or discarded; clean ones follow the location.
+  // Another location's unsaved plan stays until discarded; a clean one follows the location.
   if (
-    schedules.locationId !== locationId &&
-    !schedulesDirty &&
+    plan.locationId !== locationId &&
+    !isHeld(plan, locationId) &&
     schedulesQuery.data
   ) {
-    setSchedules(
-      loadSchedules(
+    setPlan(
+      loadPlan(
         locationId,
+        plan.saved.when === "on_demand",
         schedulesQuery.data.filter((item) => item.formId === formId),
       ),
     );
   }
-  const heldFor =
-    schedules.locationId === locationId
-      ? null
-      : (locations.find((item) => item.id === schedules.locationId)?.name ??
-        "");
-  const appliesTo = builder.appliesTo === "" ? null : builder.appliesTo;
-  const scheduleIssueKeys = new Set(
-    builder.onDemand
-      ? []
-      : schedules.draft
-          .filter(
-            (schedule) =>
-              schedule.key === scheduleErrorKey ||
-              scheduleHasIssue(schedule, appliesTo),
-          )
-          .map((schedule) => schedule.key),
+  const heldFor = isHeld(plan, locationId)
+    ? (locations.find((item) => item.id === plan.locationId)?.name ?? "")
+    : null;
+  const liveTargets = useMemo(() => {
+    const list = targets ?? [];
+    const known = new Set(list.map((target) => target.id));
+    return [
+      ...list,
+      ...created.filter(
+        (target) => target.locationId === locationId && !known.has(target.id),
+      ),
+    ];
+  }, [targets, created, locationId]);
+  const liveTargetIds = useMemo(
+    () => new Set(liveTargets.map((target) => target.id)),
+    [liveTargets],
   );
   const targetNames = useMemo(() => {
-    const list = targets ?? [];
-    const byId = new Map(list.map((target) => [target.id, target]));
+    const byId = new Map(liveTargets.map((target) => [target.id, target]));
     return new Map(
-      list.map((target) => [
+      liveTargets.map((target) => [
         target.id,
         targetDisplayName(
           target,
@@ -272,35 +271,48 @@ export function FormBuilder({
         ),
       ]),
     );
-  }, [targets]);
+  }, [liveTargets]);
+  const itemNames = plan.draft.draft.targets.flatMap(({ targetId }) => {
+    const name = targetNames.get(targetId);
+    return name === undefined ? [] : [name];
+  });
+  const itemCount =
+    builder.appliesTo === FORM_APPLIES_TO.LOCATION ? 1 : itemNames.length;
 
   const issues = validateBuilder(builder);
-  const hasIssues = hasBuilderIssues(issues) || scheduleIssueKeys.size > 0;
-  const shownIssues = showIssues ? issues : null;
-  const formHasIssues = Boolean(
-    issues.name || issues.category || issues.appliesTo,
+  const planProblems = planIssues(
+    plan.draft,
+    builder.appliesTo,
+    publishedVersion !== null,
+    liveTargetIds,
   );
+  const hasIssues = hasBuilderIssues(issues) || hasPlanIssues(planProblems);
+  const shownIssues = showIssues ? issues : null;
+  const shownPlanProblems = showIssues ? planProblems : null;
+  const formHasIssues = Boolean(issues.name || issues.category);
+  const whatHasIssues = Boolean(issues.appliesTo || planProblems.what);
   const issueCount =
     Object.keys(issues.byField).length +
     (formHasIssues ? 1 : 0) +
     (issues.fields ? 1 : 0) +
     (issues.correctiveLabels ? 1 : 0) +
-    scheduleIssueKeys.size;
-  const isDirty = !sameBuilderState(builder, saved) || schedulesDirty;
+    (whatHasIssues ? 1 : 0) +
+    (planProblems.when ? 1 : 0);
+  const isDirty =
+    !sameBuilderState(builder, saved) || !samePlan(plan.draft, plan.saved);
   const definition = useMemo(() => toDefinition(builder), [builder]);
   const savedDefinition = useMemo(() => toDefinition(saved), [saved]);
+  const measurementFields = useMemo(
+    () => getMeasurementFields(definition),
+    [definition],
+  );
   const definitionChanged =
     publishedVersion === null || !sameDefinition(definition, savedDefinition);
   const rules = useMemo(() => failRules(builder.fields), [builder.fields]);
   const hasCorrective = correctiveOn(builder);
   const scheduleCountEverywhere =
     forms?.find((form) => form.id === formId)?.templateCount ?? 0;
-  const elsewhereCount = Math.max(
-    0,
-    scheduleCountEverywhere - schedules.saved.length,
-  );
-  const stoppingCount =
-    builder.onDemand && !saved.onDemand ? scheduleCountEverywhere : 0;
+  const stoppingCount = stopsEverywhere(plan) ? scheduleCountEverywhere : 0;
 
   const selectedIndex =
     selection.kind === "field"
@@ -376,6 +388,7 @@ export function FormBuilder({
     if (mode.kind !== "edit") return;
     const url = new URL(window.location.href);
     url.searchParams.delete("schedule");
+    url.searchParams.delete("card");
     if (next === "build") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
     window.history.replaceState(window.history.state, "", url);
@@ -469,15 +482,13 @@ export function FormBuilder({
 
   function revealIssues() {
     setShowIssues(true);
-    if (!hasBuilderIssues(issues) && scheduleIssueKeys.size > 0) {
-      setView("schedule");
-      return;
-    }
     setView("build");
     const firstField = builder.fields.find((field) => issues.byField[field.id]);
     if (formHasIssues) open({ kind: "form" });
     else if (firstField) open({ kind: "field", id: firstField.id });
     else if (issues.correctiveLabels) open({ kind: "corrective" });
+    else if (whatHasIssues) open({ kind: "what" });
+    else if (planProblems.when) open({ kind: "when" });
   }
 
   const onBack = mode.kind === "create" ? mode.onBack : undefined;
@@ -493,93 +504,75 @@ export function FormBuilder({
     else exit();
   }
 
-  function setScheduleDrafts(
-    update: (drafts: ScheduleDraft[]) => ScheduleDraft[],
-  ) {
-    setSchedules((current) => ({ ...current, draft: update(current.draft) }));
+  function setPlanDraft(update: (draft: CheckPlan) => CheckPlan) {
+    setPlan((current) => ({ ...current, draft: update(current.draft) }));
   }
 
-  function openEditor(next: Editing) {
-    setEditing(next);
-    window.scrollTo({ top: 0 });
+  function patchSchedule(next: Partial<TaskDraft>) {
+    setPlanDraft((current) => ({
+      ...current,
+      draft: { ...current.draft, ...next },
+    }));
   }
 
-  function closeEditor() {
-    setEditing(null);
-    setView("schedule");
-    window.scrollTo({ top: 0 });
-  }
-
-  function editSchedule(key: string, kind: "edit" | "duplicate") {
-    const schedule = schedules.draft.find((item) => item.key === key);
-    if (!schedule) return;
-    openEditor({
-      kind,
-      key: kind === "edit" ? key : null,
-      initial: draftFromSchedule(schedule),
-    });
-  }
-
-  function applySchedule(fields: ScheduleFieldsInput) {
-    const key = editing?.key ?? null;
-    if (key === null) {
-      setScheduleDrafts((drafts) => [
-        ...drafts,
-        { ...fields, key: crypto.randomUUID() },
-      ]);
-    } else {
-      setScheduleDrafts((drafts) =>
-        drafts.map((item) =>
-          item.key === key ? { ...item, ...fields } : item,
-        ),
-      );
-      if (key === scheduleErrorKey) setScheduleErrorKey(null);
+  async function createTarget(input: TargetInput): Promise<CreateTargetResult> {
+    try {
+      const target = await targetMutations.create.mutateAsync(input);
+      setCreated((current) => [...current, target]);
+      setPlanDraft((current) => ({
+        ...current,
+        draft: {
+          ...current.draft,
+          targets: [...current.draft.targets, { targetId: target.id }],
+        },
+      }));
+      return { kind: "created", target };
+    } catch (error) {
+      if (
+        error instanceof ApiRequestError &&
+        error.code === API_ERROR_CODE.TARGET_NAME_EXISTS
+      ) {
+        return { kind: "taken" };
+      }
+      showApiError(error);
+      return { kind: "failed" };
     }
-    closeEditor();
   }
 
-  function deleteSchedule(key: string) {
-    const index = schedules.draft.findIndex((item) => item.key === key);
-    const schedule = schedules.draft[index];
-    if (!schedule) return;
-    setScheduleDrafts((drafts) => drafts.filter((item) => item.key !== key));
-    toast(t("scheduleRemoved"), {
+  function removeSchedule() {
+    const removedAt = plan.locationId;
+    const previous = plan.draft;
+    setPlanDraft(() => withoutSchedule(plan));
+    toast(tPlan("when.removed"), {
       duration: UNDO_TOAST_MS,
       position: "bottom-center",
       action: {
         label: t("undo"),
         onClick: () =>
-          setScheduleDrafts((drafts) => [
-            ...drafts.slice(0, index),
-            schedule,
-            ...drafts.slice(index),
-          ]),
+          setPlan((current) =>
+            current.locationId === removedAt
+              ? { ...current, draft: previous }
+              : current,
+          ),
       },
     });
   }
 
-  function discardHeldSchedules() {
-    setSchedules(
-      loadSchedules(
-        locationId,
-        (schedulesQuery.data ?? []).filter((item) => item.formId === formId),
-      ),
-    );
+  /** The active location's plan loads once the held one is clean again. */
+  function discardHeldPlan() {
+    setPlan((current) => ({ ...current, draft: current.saved }));
   }
 
   async function save() {
     const { category, appliesTo: savedAppliesTo } = builder;
     if (category === "" || savedAppliesTo === "") return;
-    const sent = builder.onDemand ? [] : schedules.draft;
     const input = {
       name: builder.name.trim(),
       category,
       appliesTo: savedAppliesTo,
-      onDemand: builder.onDemand,
+      onDemand: plan.draft.when === "on_demand",
       definition,
-      schedules: sent.map((schedule) =>
-        toScheduleInput(schedule, savedAppliesTo),
-      ),
+      schedules: planSchedules(plan, savedAppliesTo, liveTargetIds),
     };
 
     setIsSaving(true);
@@ -587,16 +580,16 @@ export function FormBuilder({
       const response =
         formId === null || formUpdatedAt === null
           ? await checkSave.mutateAsync({
-              locationId: schedules.locationId,
+              locationId: plan.locationId,
               formId: null,
               input,
             })
           : await checkSave.mutateAsync({
-              locationId: schedules.locationId,
+              locationId: plan.locationId,
               formId,
               input: {
                 ...input,
-                base: { updatedAt: formUpdatedAt, schedules: schedules.base },
+                base: { updatedAt: formUpdatedAt, schedules: plan.base },
               },
             });
 
@@ -604,8 +597,9 @@ export function FormBuilder({
       setFormId(response.form.id);
       setFormUpdatedAt(response.form.updatedAt);
       setSaved(builder);
-      setSchedules(loadSchedules(schedules.locationId, response.schedules));
-      setScheduleErrorKey(null);
+      setPlan(
+        loadPlan(plan.locationId, response.form.onDemand, response.schedules),
+      );
       setConfirmStop(false);
       if (version === publishedVersion) {
         setPublishStep(null);
@@ -624,11 +618,10 @@ export function FormBuilder({
           open({ kind: "form" });
           return;
         }
-        const index = scheduleIndexOf(error.details);
-        const key = index === null ? undefined : sent[index]?.key;
-        if (key) {
-          setScheduleErrorKey(key);
-          setView("schedule");
+        if (scheduleIndexOf(error.details) !== null) {
+          setShowIssues(true);
+          setView("build");
+          open({ kind: "when" });
         }
       }
       showApiError(error);
@@ -642,6 +635,15 @@ export function FormBuilder({
       revealIssues();
       return;
     }
+    if (plan.extraCount > 0 && plan.draft.when === "scheduled") {
+      setExtraCount(plan.extraCount);
+      setConfirmExtras(true);
+      return;
+    }
+    publish();
+  }
+
+  function publish() {
     if (definitionChanged) {
       setPublishStep({
         kind: "confirm",
@@ -658,7 +660,9 @@ export function FormBuilder({
   const count = builder.fields.length;
   const canAdd = count < BUILDER_LIMITS.maxFields;
   const nearLimit = count >= NEAR_FIELD_LIMIT;
-  const canSubmit = (isDirty || publishedVersion === null) && !heldFor;
+  // Blocked too while a clean plan waits for the new location's schedules to load.
+  const canSubmit =
+    (isDirty || publishedVersion === null) && plan.locationId === locationId;
   const submitLabel = definitionChanged ? t("publish") : t("save");
   const SubmitIcon = definitionChanged ? SendIcon : SaveIcon;
   const fieldCountText = t("fieldCountOf", {
@@ -694,7 +698,6 @@ export function FormBuilder({
     <FormCard
       name={builder.name}
       category={builder.category}
-      appliesTo={builder.appliesTo}
       selected={selection.kind === "form"}
       hasIssues={Boolean(shownIssues) && formHasIssues}
       compact={isMobile}
@@ -704,13 +707,7 @@ export function FormBuilder({
 
   const correctiveStep = (
     <>
-      <div className="flex items-center gap-3 px-1 pt-1">
-        <span className="h-px flex-1 bg-foreground/15" aria-hidden />
-        <span className="text-xs font-medium text-muted-foreground">
-          {t("corrective.divider")}
-        </span>
-        <span className="h-px flex-1 bg-foreground/15" aria-hidden />
-      </div>
+      <StepDivider label={t("corrective.divider")} />
       <CorrectiveCard
         on={hasCorrective}
         corrective={builder.corrective}
@@ -724,19 +721,97 @@ export function FormBuilder({
     </>
   );
 
+  const published = publishedVersion !== null;
+  const planStep = (
+    <>
+      <StepDivider label={tPlan("divider")} />
+      <WhatCard
+        appliesTo={builder.appliesTo}
+        plan={plan.draft}
+        itemNames={itemNames}
+        published={published}
+        selected={selection.kind === "what"}
+        hasIssues={showIssues && whatHasIssues}
+        compact={isMobile}
+        onSelect={() => open({ kind: "what" })}
+      />
+      <WhenCard
+        plan={plan.draft}
+        itemCount={itemCount}
+        needsWhen={planProblems.when === "undecided"}
+        locationName={location.name}
+        selected={selection.kind === "when"}
+        hasIssues={showIssues && Boolean(planProblems.when)}
+        compact={isMobile}
+        onSelect={() => open({ kind: "when" })}
+      />
+    </>
+  );
+
+  const heldNotice =
+    heldFor === null ? null : (
+      <Alert>
+        <MapPinIcon />
+        <AlertDescription className="flex flex-col items-start gap-3">
+          {tPlan("held", { location: heldFor, current: location.name })}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={discardHeldPlan}
+          >
+            {tPlan("discardHeld")}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  const panelLayout = isMobile ? "mobile" : "desktop";
+
+  const whatPanel = heldNotice ?? (
+    <WhatPanel
+      idPrefix={ID_PREFIX}
+      appliesTo={builder.appliesTo}
+      plan={plan.draft}
+      targets={liveTargets}
+      fields={measurementFields}
+      issues={shownPlanProblems}
+      locationName={location.name}
+      layout={panelLayout}
+      onAppliesToChange={(appliesTo) => patch({ appliesTo })}
+      onItemsChange={(ids) =>
+        patchSchedule({ targets: applyTargetSelection(ids) })
+      }
+      onCreateTarget={createTarget}
+    />
+  );
+
+  const whenPanel = heldNotice ?? (
+    <WhenPanel
+      idPrefix={ID_PREFIX}
+      plan={plan.draft}
+      itemCount={itemCount}
+      issues={shownPlanProblems}
+      published={published}
+      locationName={location.name}
+      layout={panelLayout}
+      onWhenChange={(when) => setPlanDraft((current) => ({ ...current, when }))}
+      onDraftChange={patchSchedule}
+      onRemove={removeSchedule}
+    />
+  );
+
   const viewToggle = (
     <ToggleGroup
       aria-label={t("modeLabel")}
       value={[view]}
       onValueChange={(next) => {
         const value = next[0];
-        if (value === "build" || value === "schedule" || value === "preview")
-          setView(value);
+        if (value === "build" || value === "preview") setView(value);
       }}
       spacing={0}
       className="rounded-lg bg-muted p-[3px] max-md:w-full"
     >
-      {(["build", "schedule", "preview"] as const).map((value) => {
+      {(["build", "preview"] as const).map((value) => {
         const Icon = VIEW_ICONS[value];
         return (
           <ToggleGroupItem
@@ -795,17 +870,26 @@ export function FormBuilder({
           stoppingCount,
         }}
         isPublishing={isSaving}
-        needsSchedule={
-          !builder.onDemand && elsewhereCount + schedules.saved.length === 0
-        }
         onCancel={() => {
           if (publishStep?.kind === "done") router.push(CHECKS_PATH);
           setPublishStep(null);
         }}
         onConfirm={() => void save()}
-        onSchedule={() => {
-          setPublishStep(null);
-          setView("schedule");
+      />
+      <ResponsiveAlertDialog
+        open={confirmExtras}
+        onOpenChange={setConfirmExtras}
+        title={tPlan("stopExtras.title")}
+        description={tPlan("stopExtras.description", {
+          count: extraCount,
+          location: location.name,
+        })}
+        cancelLabel={tPlan("stopExtras.cancel")}
+        confirmLabel={tPlan("stopExtras.confirm")}
+        confirmIcon={<SaveIcon data-icon="inline-start" />}
+        onConfirm={() => {
+          setConfirmExtras(false);
+          publish();
         }}
       />
       <ResponsiveAlertDialog
@@ -837,49 +921,6 @@ export function FormBuilder({
       />
     </>
   );
-
-  const schedulePanel = (
-    <CheckSchedule
-      appliesTo={appliesTo}
-      onDemand={builder.onDemand}
-      schedules={schedules.draft}
-      locationName={location.name}
-      elsewhereCount={elsewhereCount}
-      stoppingCount={stoppingCount}
-      issueKeys={showIssues ? scheduleIssueKeys : new Set()}
-      targetNames={targetNames}
-      heldFor={heldFor}
-      onDiscardHeld={discardHeldSchedules}
-      onModeChange={(onDemand) => patch({ onDemand })}
-      onAdd={() =>
-        openEditor({ kind: "new", key: null, initial: emptyDraft() })
-      }
-      onEdit={(key) => editSchedule(key, "edit")}
-      onDuplicate={(key) => editSchedule(key, "duplicate")}
-      onDelete={deleteSchedule}
-    />
-  );
-
-  if (editing) {
-    return (
-      <div className="mx-auto w-full max-w-6xl pt-4 md:pt-6">
-        <TaskBuilder
-          kind={editing.kind}
-          initial={editing.initial}
-          check={{
-            name: builder.name,
-            category: builder.category,
-            appliesTo,
-            definition,
-          }}
-          initialTargets={initialTargets}
-          initialLocationId={initialLocationId}
-          onApply={applySchedule}
-          onClose={closeEditor}
-        />
-      </div>
-    );
-  }
 
   const closeSheet = (next: boolean) => {
     if (!next) setSheet(null);
@@ -913,8 +954,6 @@ export function FormBuilder({
               definition={definition}
               formName={builder.name.trim()}
             />
-          ) : view === "schedule" ? (
-            schedulePanel
           ) : (
             <>
               {formCard}
@@ -948,6 +987,7 @@ export function FormBuilder({
                 </p>
               )}
               {correctiveStep}
+              {planStep}
             </>
           )}
 
@@ -1059,6 +1099,24 @@ export function FormBuilder({
             {correctiveEditor(true)}
           </ResponsiveFormSheet>
 
+          <ResponsiveFormSheet
+            open={sheet === "what"}
+            onOpenChange={closeSheet}
+            title={tPlan("what.title")}
+            closeLabel={t("done")}
+          >
+            {whatPanel}
+          </ResponsiveFormSheet>
+
+          <ResponsiveFormSheet
+            open={sheet === "when"}
+            onOpenChange={closeSheet}
+            title={tPlan("when.title")}
+            closeLabel={t("done")}
+          >
+            {whenPanel}
+          </ResponsiveFormSheet>
+
           {dialogs}
         </div>
       </BuilderDnd>
@@ -1082,9 +1140,7 @@ export function FormBuilder({
           </div>
         </header>
 
-        {view === "schedule" ? (
-          schedulePanel
-        ) : view === "preview" ? (
+        {view === "preview" ? (
           <div className="@container rounded-xl bg-muted px-4 py-8">
             <FormPreview
               definition={definition}
@@ -1120,6 +1176,7 @@ export function FormBuilder({
               ) : null}
 
               {correctiveStep}
+              {planStep}
             </section>
 
             <aside
@@ -1140,6 +1197,8 @@ export function FormBuilder({
                 onRemove={() => selected && remove(selected.id)}
                 formDetails={formDetails}
                 corrective={correctiveEditor(false)}
+                what={whatPanel}
+                when={whenPanel}
               />
             </aside>
           </div>
@@ -1148,6 +1207,16 @@ export function FormBuilder({
         {dialogs}
       </div>
     </BuilderDnd>
+  );
+}
+
+function StepDivider({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-3 px-1 pt-1">
+      <span className="h-px flex-1 bg-foreground/15" aria-hidden />
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="h-px flex-1 bg-foreground/15" aria-hidden />
+    </div>
   );
 }
 

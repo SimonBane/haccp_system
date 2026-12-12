@@ -1,0 +1,332 @@
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
+import { apiContext, json } from "../../support/api.js";
+import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
+import {
+  ensureE2eForms,
+  SCRATCH_READING_FORM_NAME,
+  SCRATCH_TICK_FORM_NAME,
+} from "../../support/forms.js";
+import { createTask } from "../../support/tasks.js";
+
+type Tenant = { locations: { id: string; isDefault: boolean }[] };
+type Named = { id: string; name?: string; formName?: string };
+
+const cardPath = (formId: string, card: "what" | "when") =>
+  `${LOCALE_PREFIX}/dashboard/checks/${formId}?card=${card}`;
+const isCheckSave =
+  (formId: string) => (request: { method(): string; url(): string }) =>
+    request.method() === "PUT" && request.url().endsWith(`/checks/${formId}`);
+
+const INLINE_ITEM_PREFIX = `${E2E_PREFIX} Inline`;
+
+async function defaultLocation(api: APIRequestContext) {
+  const tenant = await json<Tenant>(api, "get", "/tenant/current");
+  const location =
+    tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
+  return { id: location.id, base: `/locations/${location.id}` };
+}
+
+/** The scratch checks keep schedules from earlier runs; saving over several asks to stop the others. */
+async function clearScratchSchedules(api: APIRequestContext) {
+  const { base } = await defaultLocation(api);
+  const scratch = new Set([SCRATCH_TICK_FORM_NAME, SCRATCH_READING_FORM_NAME]);
+  const { items } = await json<{ items: Named[] }>(
+    api,
+    "get",
+    `${base}/task-templates`,
+  );
+  for (const task of items.filter((row) => scratch.has(row.formName ?? ""))) {
+    await json(api, "delete", `${base}/task-templates/${task.id}`);
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(`${LOCALE_PREFIX}/dashboard`);
+  const api = await apiContext(page);
+  try {
+    await clearScratchSchedules(api);
+  } finally {
+    await api.dispose();
+  }
+});
+
+/** The seed counts every E2E-prefixed item, so the items a journey makes inline must not pile up. */
+test.afterEach(async ({ page }) => {
+  await page.goto(`${LOCALE_PREFIX}/dashboard`);
+  const api = await apiContext(page);
+  try {
+    await clearScratchSchedules(api);
+    const { base } = await defaultLocation(api);
+    const { items } = await json<{ items: Named[] }>(
+      api,
+      "get",
+      `${base}/targets`,
+    );
+    for (const item of items.filter((row) =>
+      (row.name ?? "").startsWith(INLINE_ITEM_PREFIX),
+    )) {
+      await json(api, "delete", `${base}/targets/${item.id}`);
+    }
+  } finally {
+    await api.dispose();
+  }
+});
+
+async function scratchFormIds(page: Page) {
+  const api = await apiContext(page);
+  try {
+    const forms = await ensureE2eForms(api);
+    return { tick: forms.scratchTick, reading: forms.scratchReading };
+  } finally {
+    await api.dispose();
+  }
+}
+
+/** Times come from the shared multi-select: pick each from the list, then close it. */
+async function pickTimes(page: Page, times: string[]) {
+  const input = page.getByRole("combobox", { name: "Times", exact: true });
+  for (const time of times) {
+    await input.fill(time);
+    await page.getByRole("option", { name: time, exact: true }).click();
+  }
+  await page.keyboard.press("Escape");
+}
+
+/** The builder's What and When cards: one item list and one schedule per location. */
+test.describe("Check builder where and when", () => {
+  test("a schedule with no window is saved from the When card", async ({
+    page,
+  }) => {
+    const { tick } = await scratchFormIds(page);
+    await page.goto(cardPath(tick, "when"));
+
+    await page.getByRole("button", { name: "On a schedule" }).click();
+    await pickTimes(page, ["08:00"]);
+    await expect(
+      page.getByRole("switch", { name: "Completion window" }),
+    ).not.toBeChecked();
+
+    const saved = page.waitForResponse((response) =>
+      isCheckSave(tick)(response.request()),
+    );
+    await page.getByTestId("form-builder-submit").click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const { schedules } = (await response.json()) as {
+      schedules: { scheduledTimes: string[] }[];
+    };
+
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0].scheduledTimes).toEqual(["08:00"]);
+    await expect(page.getByText("Check saved.")).toBeVisible();
+  });
+
+  test("an incomplete schedule points at the When card instead of saving", async ({
+    page,
+  }) => {
+    const { tick } = await scratchFormIds(page);
+    const saves: string[] = [];
+    page.on("request", (request) => {
+      if (isCheckSave(tick)(request)) saves.push(request.url());
+    });
+    await page.goto(cardPath(tick, "when"));
+
+    await page.getByRole("button", { name: "On a schedule" }).click();
+    await page.getByTestId("form-builder-submit").click();
+
+    await expect(page.getByText("Add at least one time.")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Edit when it's done" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(500);
+    expect(saves).toEqual([]);
+  });
+
+  test("items, eight times and a window survive a reload", async ({ page }) => {
+    const { reading } = await scratchFormIds(page);
+    const equipment = `${INLINE_ITEM_PREFIX} ${Date.now()}`;
+    await page.goto(cardPath(reading, "what"));
+
+    await page.getByRole("button", { name: "Add items" }).click();
+    await page.getByRole("button", { name: "Add new" }).click();
+    await page.getByLabel("Name", { exact: true }).fill(equipment);
+    await page.getByRole("button", { name: "Add and select" }).click();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: `Remove ${equipment}` }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit when it's done" }).click();
+    await page.getByRole("button", { name: "On a schedule" }).click();
+    await pickTimes(page, [
+      "08:00",
+      "10:00",
+      "12:00",
+      "14:00",
+      "16:00",
+      "18:00",
+      "20:00",
+      "22:00",
+    ]);
+    await page.getByRole("switch", { name: "Completion window" }).click();
+    await page
+      .getByRole("group", { name: "Opens" })
+      .getByRole("button", { name: "30 min" })
+      .click();
+    await page
+      .getByRole("group", { name: "Overdue" })
+      .getByRole("button", { name: "1 h" })
+      .click();
+
+    const saved = page.waitForResponse((response) =>
+      isCheckSave(reading)(response.request()),
+    );
+    await page.getByTestId("form-builder-submit").click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const { schedules } = (await response.json()) as {
+      schedules: {
+        completionOpensBeforeMinutes: number;
+        completionDueAfterMinutes: number | null;
+      }[];
+    };
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0].completionOpensBeforeMinutes).toBe(30);
+    expect(schedules[0].completionDueAfterMinutes).toBe(60);
+    await expect(page.getByText("Check saved.")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId("form-builder-when-card")).toContainText(
+      "8× · every 2 h, 08:00-22:00",
+    );
+    await expect(page.getByTestId("form-builder-what-card")).toContainText(
+      equipment,
+    );
+
+    await page.getByRole("button", { name: "Edit when it's done" }).click();
+    await expect(
+      page.getByRole("switch", { name: "Completion window" }),
+    ).toBeChecked();
+    await expect(
+      page
+        .getByRole("group", { name: "Opens" })
+        .getByRole("button", { name: "30 min" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page
+        .getByRole("group", { name: "Overdue" })
+        .getByRole("button", { name: "1 h" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("removing the schedule takes the check off this location", async ({
+    page,
+  }) => {
+    const { tick } = await scratchFormIds(page);
+    const api = await apiContext(page);
+    try {
+      const location = await defaultLocation(api);
+      await createTask(api, location.id, {
+        formId: tick,
+        scheduledTimes: ["09:00"],
+      });
+    } finally {
+      await api.dispose();
+    }
+    await page.goto(cardPath(tick, "when"));
+
+    await page.getByRole("button", { name: "Remove schedule" }).click();
+    await expect(page.getByTestId("form-builder-when-card")).toContainText(
+      "Not scheduled at",
+    );
+
+    const saved = page.waitForResponse((response) =>
+      isCheckSave(tick)(response.request()),
+    );
+    await page.getByTestId("form-builder-submit").click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const body = (await response.json()) as { schedules: unknown[] };
+
+    expect(body.schedules).toEqual([]);
+  });
+
+  test("saving over other schedules asks first, and only a confirm stops them", async ({
+    page,
+  }) => {
+    const { tick } = await scratchFormIds(page);
+    const api = await apiContext(page);
+    try {
+      const location = await defaultLocation(api);
+      for (const time of ["09:00", "11:00"]) {
+        await createTask(api, location.id, {
+          formId: tick,
+          scheduledTimes: [time],
+        });
+      }
+    } finally {
+      await api.dispose();
+    }
+    const saves: string[] = [];
+    page.on("request", (request) => {
+      if (isCheckSave(tick)(request)) saves.push(request.url());
+    });
+    await page.goto(cardPath(tick, "when"));
+
+    await pickTimes(page, ["10:00"]);
+    await page.getByTestId("form-builder-submit").click();
+
+    const dialog = page.getByRole("alertdialog", {
+      name: "Stop the other schedules?",
+    });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await page.waitForTimeout(500);
+    expect(saves).toEqual([]);
+
+    await page.getByTestId("form-builder-submit").click();
+    const saved = page.waitForResponse((response) =>
+      isCheckSave(tick)(response.request()),
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const { schedules } = (await response.json()) as { schedules: unknown[] };
+
+    expect(schedules).toHaveLength(1);
+  });
+
+  test("an old schedule link opens the builder on the When card", async ({
+    page,
+  }) => {
+    const { tick } = await scratchFormIds(page);
+    const api = await apiContext(page);
+    let scheduleId: string;
+    try {
+      const location = await defaultLocation(api);
+      scheduleId = await createTask(api, location.id, {
+        formId: tick,
+        scheduledTimes: ["09:00"],
+      });
+    } finally {
+      await api.dispose();
+    }
+    await page.goto(
+      `${LOCALE_PREFIX}/dashboard/checks/${tick}?tab=schedule&schedule=${scheduleId}`,
+    );
+
+    await expect(
+      page.getByRole("button", { name: "Edit when it's done" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Build" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+});

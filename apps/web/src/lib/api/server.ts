@@ -4,7 +4,6 @@ import {
   employeeListResponseSchema,
   formListResponseSchema,
   formResponseSchema,
-  locationListResponseSchema,
   recordsListResponseSchema,
   recordsReportResponseSchema,
   targetListResponseSchema,
@@ -14,7 +13,6 @@ import {
   type EmployeeListResponse,
   type FormListResponse,
   type FormResponse,
-  type LocationListResponse,
   type RecordsListResponse,
   type RecordsReportResponse,
   type TargetListResponse,
@@ -36,10 +34,7 @@ import {
   throwIfApiError,
 } from "./api-utils";
 
-export async function fetchApi(
-  path: string,
-  init?: RequestInit,
-): Promise<Response> {
+async function fetchApi(path: string, init?: RequestInit): Promise<Response> {
   try {
     const { getToken } = await auth();
     const token = await getToken();
@@ -85,10 +80,6 @@ export async function resolveActiveLocationId(
   const cookieLocationId = cookieStore.get(LOCATION_COOKIE)?.value;
 
   return resolveLocationId(tenant.locations, cookieLocationId);
-}
-
-export async function listLocations(): Promise<LocationListResponse> {
-  return fetchJson("/locations", locationListResponseSchema);
 }
 
 export async function listEmployees(): Promise<EmployeeListResponse> {

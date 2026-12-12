@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  CalendarPlusIcon,
   CalendarX2Icon,
   CheckIcon,
   CircleCheckIcon,
@@ -29,7 +28,7 @@ import { FailRulesSummary } from "./field-palette";
 export type PublishStep =
   { kind: "confirm"; nextVersion: number } | { kind: "done"; version: number };
 
-export type PublishSummary = {
+type PublishSummary = {
   formName: string;
   fieldCount: number;
   appliesToLabel: string;
@@ -43,21 +42,16 @@ type Props = {
   step: PublishStep | null;
   summary: PublishSummary;
   isPublishing: boolean;
-  /** Nothing puts the check on Today yet: no schedule anywhere and not logged when needed. */
-  needsSchedule: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-  onSchedule: () => void;
 };
 
 export function PublishDialog({
   step,
   summary,
   isPublishing,
-  needsSchedule,
   onCancel,
   onConfirm,
-  onSchedule,
 }: Props) {
   const t = useTranslations("FormsPage.publish");
 
@@ -79,25 +73,13 @@ export function PublishDialog({
                 {t("doneTitle", { name: summary.formName })}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {t(needsSchedule ? "doneNeedsSchedule" : "doneDescription", {
-                  version: step.version,
-                })}
+                {t("doneDescription", { version: step.version })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <Button
-                variant={needsSchedule ? "outline" : "default"}
-                render={<Link href={CHECKS_PATH} />}
-                nativeButton={false}
-              >
+              <Button render={<Link href={CHECKS_PATH} />} nativeButton={false}>
                 {t("backToChecks")}
               </Button>
-              {needsSchedule ? (
-                <Button type="button" onClick={onSchedule}>
-                  <CalendarPlusIcon data-icon="inline-start" />
-                  {t("setSchedule")}
-                </Button>
-              ) : null}
             </AlertDialogFooter>
           </>
         ) : step?.kind === "confirm" ? (

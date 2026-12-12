@@ -59,7 +59,7 @@ export type RecordsScope = {
   now: Date;
 };
 
-export type RecordsTimingFilter = (typeof RECORDS_TIMING_FILTER_VALUES)[number];
+type RecordsTimingFilter = (typeof RECORDS_TIMING_FILTER_VALUES)[number];
 
 export type RecordsFilters = {
   search?: string;

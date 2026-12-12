@@ -78,7 +78,7 @@ export async function revokeClerkInvitation(
   });
 }
 
-export async function removeClerkOrganizationMembership(
+async function removeClerkOrganizationMembership(
   clerkOrgId: string,
   clerkUserId: string,
 ): Promise<void> {

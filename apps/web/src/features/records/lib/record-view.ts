@@ -136,7 +136,7 @@ export const RECORD_EVENT = {
   MISSED: "missed",
 } as const;
 
-export type RecordEventKind = (typeof RECORD_EVENT)[keyof typeof RECORD_EVENT];
+type RecordEventKind = (typeof RECORD_EVENT)[keyof typeof RECORD_EVENT];
 
 export type RecordEvent = {
   kind: RecordEventKind;

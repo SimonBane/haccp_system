@@ -1,6 +1,6 @@
 import { SEED_VARIANT, type SeedVariant } from "./catalog.js";
 
-export const SEED_MAX_DAYS = 365;
+const SEED_MAX_DAYS = 365;
 
 const VARIANTS = new Set<string>(Object.values(SEED_VARIANT));
 

@@ -67,7 +67,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
-export function assertOrgAdmin(c: Context<AppEnv>): void {
+function assertOrgAdmin(c: Context<AppEnv>): void {
   if (c.get("orgRole") !== "org:admin") {
     throw new ForbiddenError("Admin access required");
   }

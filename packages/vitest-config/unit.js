@@ -31,6 +31,13 @@ export function defineUnitConfig(overrides = {}) {
         include: UNIT_INCLUDE,
         exclude: UNIT_EXCLUDE,
         passWithNoTests: false,
+        // Collected only under `--coverage`; `include` lists untested files too, not just imported ones.
+        coverage: {
+          provider: "v8",
+          include: ["src/**/*.{ts,tsx}"],
+          exclude: ["src/**/*.test.{ts,tsx}", "src/**/*.d.ts"],
+          reporter: ["text-summary", "html"],
+        },
       },
     }),
     defineConfig(overrides),

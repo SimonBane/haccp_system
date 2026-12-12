@@ -63,7 +63,7 @@ function smallestHead(item: Entry, m: Metrics, leadLineH: number): number {
 }
 
 /** The part of an entry that fits `room`, and the rest as a continuation without its lead. */
-export function splitEntry(
+function splitEntry(
   item: Entry,
   room: number,
   layout: JournalLayout,

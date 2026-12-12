@@ -176,7 +176,11 @@ function TimesCombobox({
         <ComboboxValue>
           {(times: string[]) =>
             times.map((time) => (
-              <ComboboxChip key={time} className="tabular-nums">
+              <ComboboxChip
+                key={time}
+                className="tabular-nums"
+                removeLabel={tw("removeTime", { time })}
+              >
                 {time}
               </ComboboxChip>
             ))

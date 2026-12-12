@@ -18,13 +18,14 @@ import {
   type FormField,
   type MeasurementField,
   type MeasurementUnit,
+  type StarterForm,
 } from "@haccp/shared";
 import { formatMeasurementDraft, parseMeasurementDraft } from "./measurement";
 
 /** Limits stay as typed text until save, so "-" or "4," can sit in the input mid-edit. */
-export type LimitsDraft = { min: string; max: string };
+type LimitsDraft = { min: string; max: string };
 
-export type BuilderMeasurementField = Omit<MeasurementField, "limits"> & {
+type BuilderMeasurementField = Omit<MeasurementField, "limits"> & {
   limits: LimitsDraft;
 };
 
@@ -35,8 +36,6 @@ export type BuilderState = {
   name: string;
   category: FormCategory | "";
   appliesTo: FormAppliesTo | "";
-  /** Staff can log it from Today whenever it happens. */
-  onDemand: boolean;
   correctiveAction: CorrectiveActionMode;
   /** Answer labels stay as typed until save, so one can be blank mid-edit. */
   corrective: CorrectiveSettings;
@@ -94,8 +93,7 @@ export function emptyBuilderState(): BuilderState {
     name: "",
     category: "",
     appliesTo: "",
-    onDemand: false,
-    correctiveAction: CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL,
+    correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
     corrective: { answers: [], multiple: true, allowNote: true },
     fields: [],
   };
@@ -151,8 +149,6 @@ export function toBuilderState(
     name: string;
     category: FormCategory;
     appliesTo: FormAppliesTo;
-    /** Starter forms leave it out: a new form is scheduled-only until the admin says otherwise. */
-    onDemand?: boolean;
     definition: FormDefinition;
   },
   separator: string,
@@ -161,7 +157,6 @@ export function toBuilderState(
     name: source.name,
     category: source.category,
     appliesTo: source.appliesTo,
-    onDemand: source.onDemand ?? false,
     correctiveAction:
       source.definition.correctiveAction === CORRECTIVE_ACTION_MODE.OFF
         ? CORRECTIVE_ACTION_MODE.OFF
@@ -172,6 +167,17 @@ export function toBuilderState(
         ? { ...field, limits: limitsToDraft(field, separator) }
         : field,
     ),
+  };
+}
+
+export function starterBuilderState(
+  starter: StarterForm,
+  separator: string,
+  seedLabels: readonly string[],
+): BuilderState {
+  return {
+    ...seedCorrectiveAnswers(toBuilderState(starter, separator), seedLabels),
+    correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
   };
 }
 

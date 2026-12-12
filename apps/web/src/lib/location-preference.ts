@@ -1,7 +1,7 @@
 import { pickDefaultLocation, type LocationResponse } from "@haccp/shared";
 
 export const LOCATION_COOKIE = "haccp_location_id";
-export const LOCATION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+const LOCATION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 export function resolveLocationId(
   locations: LocationResponse[],

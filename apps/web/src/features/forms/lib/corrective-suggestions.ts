@@ -1,18 +1,14 @@
 import { FORM_CATEGORY, type FormCategory } from "@haccp/shared";
 
-export const CORRECTIVE_SUGGESTION_KEYS = [
-  "movedProduct",
-  "adjustedThermostat",
-  "calledService",
-  "rejectedDelivery",
-  "discardedProduct",
-  "recleaned",
-  "rechecked",
-  "notifiedManager",
-] as const;
-
 export type CorrectiveSuggestionKey =
-  (typeof CORRECTIVE_SUGGESTION_KEYS)[number];
+  | "movedProduct"
+  | "adjustedThermostat"
+  | "calledService"
+  | "rejectedDelivery"
+  | "discardedProduct"
+  | "recleaned"
+  | "rechecked"
+  | "notifiedManager";
 
 const SUGGESTIONS_BY_CATEGORY: Record<
   FormCategory,

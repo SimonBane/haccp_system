@@ -15,7 +15,7 @@ import {
 import type { TodayCheck } from "./today-day";
 
 /** More buttons than this no longer fit beside the item's name on a phone, so a single choice becomes a select. */
-export const INLINE_MAX_BUTTONS = 3;
+const INLINE_MAX_BUTTONS = 3;
 
 /** The id a lone checkbox answers with, since it has no options of its own. */
 export const TICK_OPTION_ID = "tick";
@@ -23,7 +23,7 @@ export const TICK_OPTION_ID = "tick";
 export type InlineOption = { id: string; label: string; fails: boolean };
 
 /** What the user has changed on a row and not saved yet. */
-export type InlineDraft = {
+type InlineDraft = {
   value: FieldDraft;
   answerIds: string[];
   note: string;

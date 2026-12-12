@@ -12,7 +12,7 @@ const REPEAT_INTERVALS = [30, 60, 120, 180, 240, 360] as const;
 
 export type DayPreset = "every" | "weekdays" | "weekends";
 
-export const WEEKEND_DAYS: TaskTemplateWeekday[] = ["saturday", "sunday"];
+const WEEKEND_DAYS: TaskTemplateWeekday[] = ["saturday", "sunday"];
 
 const PRESET_DAYS: Record<DayPreset, readonly TaskTemplateWeekday[]> = {
   every: TASK_TEMPLATE_ALL_WEEKDAYS,

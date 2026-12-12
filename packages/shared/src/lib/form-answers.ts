@@ -41,12 +41,12 @@ export type AnswersInput = z.infer<typeof answersInputSchema>;
 export type ParsedAnswer = boolean | number | string | string[] | null;
 export type ParsedAnswers = Record<string, ParsedAnswer>;
 
-export const storedCheckboxAnswerSchema = z.object({
+const storedCheckboxAnswerSchema = z.object({
   type: z.literal(FIELD_TYPE.CHECKBOX),
   value: z.boolean(),
 });
 
-export const storedMeasurementAnswerSchema = z.object({
+const storedMeasurementAnswerSchema = z.object({
   type: z.literal(FIELD_TYPE.MEASUREMENT),
   value: z.number().nullable(),
   unit: measurementUnitSchema,
@@ -55,18 +55,18 @@ export const storedMeasurementAnswerSchema = z.object({
   fails: z.boolean(),
 });
 
-export const storedChoiceAnswerSchema = z.object({
+const storedChoiceAnswerSchema = z.object({
   type: z.literal(FIELD_TYPE.CHOICE),
   value: z.array(formElementIdSchema),
   fails: z.boolean(),
 });
 
-export const storedTextAnswerSchema = z.object({
+const storedTextAnswerSchema = z.object({
   type: z.literal(FIELD_TYPE.TEXT),
   value: z.string(),
 });
 
-export const storedDateAnswerSchema = z.object({
+const storedDateAnswerSchema = z.object({
   type: z.literal(FIELD_TYPE.DATE),
   value: z.string().nullable(),
 });

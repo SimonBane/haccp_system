@@ -18,13 +18,13 @@ import {
 import { MEMBERSHIP_STATUS } from "../../../src/core/db/schema/organization-memberships.js";
 import { clerkFake } from "./clerk-fake.js";
 
-export type SeededLocation = {
+type SeededLocation = {
   id: string;
   name: string;
   isDefault: boolean;
 };
 
-export type SeededActor = {
+type SeededActor = {
   /** `users.id` — the internal row. */
   userId: string;
   clerkUserId: string;

@@ -31,5 +31,3 @@ export function useAnswerFormat() {
     };
   }, [locale, t]);
 }
-
-export type AnswerFormat = ReturnType<typeof useAnswerFormat>;

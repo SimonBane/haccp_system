@@ -1,6 +1,6 @@
 import { TARGET_KIND, type TargetResponse } from "@haccp/shared";
 
-export type AreaNode = {
+type AreaNode = {
   area: TargetResponse;
   equipment: TargetResponse[];
   /** Parts of the room itself (walls, floor); they never exist outside an area. */

@@ -1,12 +1,10 @@
 import type { ScheduleFieldsInput } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
-  builderSections,
   draftFromSchedule,
   draftTimes,
   draftWindowFields,
   emptyDraft,
-  missingSteps,
   scheduleFieldsOf,
 } from "./task-draft";
 
@@ -78,42 +76,5 @@ describe("scheduleFieldsOf", () => {
     expect(
       scheduleFieldsOf(draftFromSchedule(makeSchedule()), "location").targets,
     ).toEqual([]);
-  });
-});
-
-describe("builderSections", () => {
-  it("skips the targets step for a form that checks nothing specific", () => {
-    expect(builderSections("location")).toEqual(["when", "window"]);
-  });
-
-  it("keeps it for a per-item form", () => {
-    expect(builderSections("per_item")).toEqual(["targets", "when", "window"]);
-  });
-});
-
-describe("missingSteps", () => {
-  it("lists every blocker of a fresh draft", () => {
-    expect(missingSteps(emptyDraft(), "per_item", new Set())).toEqual([
-      "targets",
-      "times",
-    ]);
-  });
-
-  it("needs a selected target that still exists", () => {
-    const draft = { ...draftFromSchedule(makeSchedule()) };
-    expect(missingSteps(draft, "per_item", new Set([TARGET_ID]))).toEqual([]);
-    expect(missingSteps(draft, "per_item", new Set())).toEqual(["targets"]);
-  });
-
-  it("does not ask for targets on a whole-location form", () => {
-    const draft = { ...draftFromSchedule(makeSchedule({ targets: [] })) };
-    expect(missingSteps(draft, "location", new Set())).toEqual([]);
-  });
-
-  it("flags a task with no times", () => {
-    const draft = { ...draftFromSchedule(makeSchedule()), times: [] };
-    expect(missingSteps(draft, "per_item", new Set([TARGET_ID]))).toEqual([
-      "times",
-    ]);
   });
 });

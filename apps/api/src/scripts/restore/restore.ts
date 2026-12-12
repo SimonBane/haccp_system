@@ -11,7 +11,7 @@ import { AlreadySeededError, seedOrganization } from "../seed/seed.js";
 
 export const CLERK_PAGE_SIZE = 100;
 
-export type RestoreSeedOptions = {
+type RestoreSeedOptions = {
   days: number;
   variant: SeedVariant;
   reset: boolean;

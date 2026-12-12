@@ -1,7 +1,7 @@
 import type * as Sentry from "@sentry/nextjs";
 import { isSentryEnabled } from "@/lib/sentry";
 
-export const sentryInitOptions: Sentry.NodeOptions = {
+const sentryInitOptions: Sentry.NodeOptions = {
   environment: "production",
   // Left unset, v11 sends bodies, cookies and user info; this is v10's restrictive default.
   dataCollection: {

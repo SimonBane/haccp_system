@@ -10,7 +10,7 @@ import type { GridFilterState } from "@/components/ui/data-table/server-grid/typ
 import { RECORDS_REPORT_FILTER_KEYS } from "./records-filters";
 import type { RecordsDateRange } from "./records-grid-config";
 
-export const RECORDS_REPORT_PATH = "/records/print";
+const RECORDS_REPORT_PATH = "/records/print";
 
 /**
  * The report covers the full filtered dataset, so paging and the interactive grid sort

@@ -1,6 +1,6 @@
 import { AppError, ConflictError } from "../core/errors/app-errors.js";
 
-export function isPostgresError(error: unknown, code: string): boolean {
+function isPostgresError(error: unknown, code: string): boolean {
   if (
     typeof error === "object" &&
     error !== null &&
@@ -26,7 +26,7 @@ export function isUniqueViolation(error: unknown): boolean {
   return isPostgresError(error, "23505");
 }
 
-export function isForeignKeyViolation(error: unknown): boolean {
+function isForeignKeyViolation(error: unknown): boolean {
   return isPostgresError(error, "23503");
 }
 

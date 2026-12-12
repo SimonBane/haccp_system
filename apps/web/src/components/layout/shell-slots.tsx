@@ -73,10 +73,6 @@ export function MobileHeaderTitle({ children }: { children: ReactNode }) {
   return <ShellSlot name="title">{children}</ShellSlot>;
 }
 
-export function MobileHeaderCenter({ children }: { children: ReactNode }) {
-  return <ShellSlot name="center">{children}</ShellSlot>;
-}
-
 export function MobileHeaderActions({ children }: { children: ReactNode }) {
   return <ShellSlot name="actions">{children}</ShellSlot>;
 }

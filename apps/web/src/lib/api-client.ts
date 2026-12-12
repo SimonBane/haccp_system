@@ -1,5 +1,4 @@
 export {
-  fetchApi,
   getForm,
   getRecordsPage,
   getRecordsReport,
@@ -7,7 +6,6 @@ export {
   getToday,
   listEmployees,
   listForms,
-  listLocations,
   listTargets,
   listTaskTemplates,
   resolveActiveLocationId,

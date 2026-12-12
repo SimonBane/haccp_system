@@ -194,7 +194,7 @@ function NormLine({
   );
 }
 
-export function Cell({
+function Cell({
   cell,
   m,
   right,
@@ -235,7 +235,7 @@ export function Cell({
 }
 
 /** Blocks under a row, ruled on the left: red for what was done about a failure. */
-export function Notes({
+function Notes({
   notes,
   m,
   left,

@@ -1,6 +1,6 @@
 import type { CellTone } from "./table";
 
-export const A4 = { w: 595.28, h: 841.89 };
+const A4 = { w: 595.28, h: 841.89 };
 
 /** No top header, so the top margin matches the gap under the footer. */
 export const PAGE_PAD = { top: 20, bottom: 42, x: 40 };

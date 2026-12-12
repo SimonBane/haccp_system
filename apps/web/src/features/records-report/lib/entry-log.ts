@@ -33,7 +33,7 @@ export type EntryLogColumn = {
   multiline: boolean;
 };
 
-export type EntryLogCell = { text: string; fails: boolean };
+type EntryLogCell = { text: string; fails: boolean };
 
 export type EntryLogRow = {
   id: string;
@@ -57,7 +57,7 @@ export type EntryLogRow = {
 };
 
 /** A day's checks, so the date prints once beside them. */
-export type EntryLogDay = { date: string; rows: EntryLogRow[] };
+type EntryLogDay = { date: string; rows: EntryLogRow[] };
 
 /** One item's rows; a form logged for the whole location has a single group with no item. */
 export type EntryLogGroup = {
@@ -175,7 +175,7 @@ export function entryLogNorms(
 }
 
 /** Rows arrive in date order, so a day's checks sit next to each other. */
-export function byDay(rows: readonly EntryLogRow[]): EntryLogDay[] {
+function byDay(rows: readonly EntryLogRow[]): EntryLogDay[] {
   const days: EntryLogDay[] = [];
   for (const row of rows) {
     const day = days.at(-1);
@@ -246,7 +246,7 @@ export function toEntryLog(
 }
 
 /** Items in name order, rows in API order; an item is named as its latest row snapshotted it. */
-export function groupByTarget(
+function groupByTarget(
   rows: readonly EntryLogRow[],
 ): Omit<EntryLogGroup, "norms">[] {
   const groups = new Map<string, Omit<EntryLogGroup, "norms" | "days">>();
