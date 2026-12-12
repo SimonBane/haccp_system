@@ -13,7 +13,7 @@ const TONE_CLASS: Record<LimitChipTone, string> = {
   pass: "border-success bg-success text-success-foreground",
 };
 
-/** The allowed-range chip, shared by the task builder's limit editor and the checks staff fill in. */
+/** The allowed-range chip, shared by the item limit editor and the checks staff fill in. */
 export function limitChipClass(
   tone: LimitChipTone,
   { interactive = false }: { interactive?: boolean } = {},

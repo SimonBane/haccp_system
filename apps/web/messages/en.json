@@ -940,10 +940,6 @@
       "per_item": "Each item it checks",
       "location": "Whole location"
     },
-    "appliesToHints": {
-      "per_item": "One check per chosen item",
-      "location": "One check per time slot"
-    },
     "datePlaceholder": "Pick a date",
     "dateClear": "Clear date"
   },
@@ -1327,8 +1323,6 @@
         "onTime": "On time",
         "startOfDay": "Start of day",
         "never": "Never",
-        "offNote": "All {count} checks open at the start of the day, so they can be done back to back. Turn on a window to keep them apart.",
-        "mobileOffNote": "All {count} checks open at the start of the day. Turn this on to keep them apart.",
         "example": "The {time} check opens at {opens} and is overdue after {overdue}.",
         "exampleNoDeadline": "The {time} check opens at {opens} and never shows as overdue.",
         "exampleEmpty": "Add a time to see an example.",

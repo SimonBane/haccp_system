@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** A titled part of a section card (days, times, opens, overdue), so each reads as its own step. */
+/** A titled part of a section card (days, times, opens, overdue). */
 export function SubPanel({
   icon: Icon,
   title,
