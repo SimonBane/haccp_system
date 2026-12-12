@@ -18,6 +18,7 @@ import {
   type FormField,
   type MeasurementField,
   type MeasurementUnit,
+  type StarterForm,
 } from "@haccp/shared";
 import { formatMeasurementDraft, parseMeasurementDraft } from "./measurement";
 
@@ -95,7 +96,7 @@ export function emptyBuilderState(): BuilderState {
     category: "",
     appliesTo: "",
     onDemand: false,
-    correctiveAction: CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL,
+    correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
     corrective: { answers: [], multiple: true, allowNote: true },
     fields: [],
   };
@@ -172,6 +173,17 @@ export function toBuilderState(
         ? { ...field, limits: limitsToDraft(field, separator) }
         : field,
     ),
+  };
+}
+
+export function starterBuilderState(
+  starter: StarterForm,
+  separator: string,
+  seedLabels: readonly string[],
+): BuilderState {
+  return {
+    ...seedCorrectiveAnswers(toBuilderState(starter, separator), seedLabels),
+    correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
   };
 }
 

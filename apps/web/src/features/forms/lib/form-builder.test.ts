@@ -1,4 +1,8 @@
-import { formDefinitionSchema, getStarterForms } from "@haccp/shared";
+import {
+  CORRECTIVE_ACTION_MODE,
+  formDefinitionSchema,
+  getStarterForms,
+} from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   addCorrectiveAnswer,
@@ -18,6 +22,7 @@ import {
   sameBuilderState,
   sameDefinition,
   seedCorrectiveAnswers,
+  starterBuilderState,
   toBuilderState,
   toDefinition,
   validateBuilder,
@@ -407,6 +412,7 @@ describe("sameBuilderState", () => {
 describe("corrective settings", () => {
   const withAnswers = (labels: string[], allowNote = true): BuilderState => ({
     ...emptyBuilderState(),
+    correctiveAction: CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL,
     corrective: {
       answers: labels.map((label, index) => ({ id: `a_${index}`, label })),
       multiple: false,
@@ -532,5 +538,30 @@ describe("corrective settings", () => {
     const switched = chooseCategory(cleared, "cleaning", ["Cleaned again"]);
     expect(switched.category).toBe("cleaning");
     expect(switched.corrective.answers).toEqual([]);
+  });
+});
+
+describe("new-check defaults", () => {
+  it("starts a blank check with nothing chosen and corrective action off", () => {
+    const state = emptyBuilderState();
+    expect(state.appliesTo).toBe("");
+    expect(state.correctiveAction).toBe(CORRECTIVE_ACTION_MODE.OFF);
+  });
+
+  describe("starterBuilderState", () => {
+    const starter = getStarterForms("en")[0];
+
+    it("keeps the starter's kind, turns corrective action off, and seeds its answers", () => {
+      const state = starterBuilderState(starter, ".", [
+        "Adjusted",
+        "Discarded",
+      ]);
+      expect(state.appliesTo).toBe(starter.appliesTo);
+      expect(state.correctiveAction).toBe(CORRECTIVE_ACTION_MODE.OFF);
+      expect(state.corrective.answers.map((answer) => answer.label)).toEqual([
+        "Adjusted",
+        "Discarded",
+      ]);
+    });
   });
 });

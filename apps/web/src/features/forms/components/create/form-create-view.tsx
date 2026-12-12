@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
 import {
   emptyBuilderState,
-  seedCorrectiveAnswers,
+  starterBuilderState,
   toBuilderState,
   type BuilderState,
 } from "../../lib/form-builder";
@@ -58,10 +58,7 @@ export function FormCreateView({
         onPick={(picked) =>
           setInitial(
             picked
-              ? seedCorrectiveAnswers(
-                  toBuilderState(picked, separator),
-                  seed(picked.category),
-                )
+              ? starterBuilderState(picked, separator, seed(picked.category))
               : emptyBuilderState(),
           )
         }
