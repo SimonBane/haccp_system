@@ -167,7 +167,6 @@ export function WhatCard({
 }
 
 type WhenCardProps = CardProps & {
-  appliesTo: FormAppliesTo | "";
   plan: CheckPlan;
   /** Live items, or 1 for a whole-location check. */
   itemCount: number;
@@ -201,7 +200,7 @@ export function WhenCard({
           line: {
             text: `${labels.days(draft.weekdays)} · ${labels.times(times, 3)}`,
           },
-          perDay: times.length * itemCount,
+          perDay: times.length * itemCount || null,
         };
       }
       return {

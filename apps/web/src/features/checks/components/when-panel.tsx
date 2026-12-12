@@ -3,7 +3,8 @@
 import { CalendarIcon, Clock3Icon, MousePointerClickIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { FieldError } from "@/components/ui/field";
+import { SwitchCard } from "@/features/forms/components/builder/switch-card";
 import { WhenFields } from "@/features/task-templates/components/builder/when-fields";
 import { WindowFields } from "@/features/task-templates/components/builder/window-fields";
 import {
@@ -83,9 +84,7 @@ export function WhenPanel({
           onChange={onWhenChange}
         />
         {issues?.when === "undecided" ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t("required")}
-          </p>
+          <FieldError errors={[{ message: t("required") }]} />
         ) : null}
       </div>
 
@@ -100,22 +99,13 @@ export function WhenPanel({
             layout="mobile"
           />
 
-          <div className="flex items-center gap-3 rounded-xl border px-3.5 py-3">
-            <label
-              htmlFor={`${idPrefix}-window`}
-              className="flex flex-1 cursor-pointer flex-col gap-0.5"
-            >
-              <span className="text-sm font-medium">{t("window")}</span>
-              <span className="text-[13px] text-muted-foreground">
-                {draft.windowOn ? t("windowOn") : t("windowOff")}
-              </span>
-            </label>
-            <Switch
-              id={`${idPrefix}-window`}
-              checked={draft.windowOn}
-              onCheckedChange={(windowOn) => onDraftChange({ windowOn })}
-            />
-          </div>
+          <SwitchCard
+            id={`${idPrefix}-window`}
+            label={t("window")}
+            description={draft.windowOn ? t("windowOn") : t("windowOff")}
+            checked={draft.windowOn}
+            onCheckedChange={(windowOn) => onDraftChange({ windowOn })}
+          />
           {draft.windowOn ? (
             <WindowFields
               idPrefix={idPrefix}

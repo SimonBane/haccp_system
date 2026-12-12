@@ -11,6 +11,7 @@ import { BuildingIcon, LayersIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import {
   Popover,
   PopoverContent,
@@ -128,9 +129,7 @@ export function WhatPanel({
           onChange={onAppliesToChange}
         />
         {issues?.what === "undecided" ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t("required")}
-          </p>
+          <FieldError errors={[{ message: t("required") }]} />
         ) : null}
       </div>
 
@@ -193,9 +192,7 @@ export function WhatPanel({
             </Popover>
           )}
           {issues?.what === "items" ? (
-            <p role="alert" className="text-sm text-destructive">
-              {tb("targets.required")}
-            </p>
+            <FieldError errors={[{ message: tb("targets.required") }]} />
           ) : null}
         </div>
       ) : null}
