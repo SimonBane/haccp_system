@@ -5,7 +5,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { LOCALE_PREFIX } from "../../support/env.js";
+import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 import {
   ensureE2eForms,
   SCRATCH_READING_FORM_NAME,
@@ -22,7 +22,7 @@ const isCheckSave =
   (formId: string) => (request: { method(): string; url(): string }) =>
     request.method() === "PUT" && request.url().endsWith(`/checks/${formId}`);
 
-const INLINE_ITEM_PREFIX = "E2E Inline";
+const INLINE_ITEM_PREFIX = `${E2E_PREFIX} Inline`;
 
 async function defaultLocation(api: APIRequestContext) {
   const tenant = await json<Tenant>(api, "get", "/tenant/current");
@@ -97,10 +97,7 @@ async function pickTimes(page: Page, times: string[]) {
   await page.keyboard.press("Escape");
 }
 
-/**
- * The check builder's "What it checks" and "When" cards: one item list and one schedule per
- * location, edited in the side panel and saved with the check.
- */
+/** The builder's What and When cards: one item list and one schedule per location. */
 test.describe("Check builder where and when", () => {
   test("a schedule with no window is saved from the When card", async ({
     page,
@@ -118,7 +115,9 @@ test.describe("Check builder where and when", () => {
       isCheckSave(tick)(response.request()),
     );
     await page.getByTestId("form-builder-submit").click();
-    const { schedules } = (await (await saved).json()) as {
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const { schedules } = (await response.json()) as {
       schedules: { scheduledTimes: string[] }[];
     };
 
@@ -141,6 +140,10 @@ test.describe("Check builder where and when", () => {
     await page.getByTestId("form-builder-submit").click();
 
     await expect(page.getByText("Add at least one time.")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Edit when it's done" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(500);
     expect(saves).toEqual([]);
   });
 
@@ -184,7 +187,17 @@ test.describe("Check builder where and when", () => {
       isCheckSave(reading)(response.request()),
     );
     await page.getByTestId("form-builder-submit").click();
-    await saved;
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const { schedules } = (await response.json()) as {
+      schedules: {
+        completionOpensBeforeMinutes: number;
+        completionDueAfterMinutes: number | null;
+      }[];
+    };
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0].completionOpensBeforeMinutes).toBe(30);
+    expect(schedules[0].completionDueAfterMinutes).toBe(60);
     await expect(page.getByText("Check saved.")).toBeVisible();
 
     await page.reload();
@@ -194,6 +207,21 @@ test.describe("Check builder where and when", () => {
     await expect(page.getByTestId("form-builder-what-card")).toContainText(
       equipment,
     );
+
+    await page.getByRole("button", { name: "Edit when it's done" }).click();
+    await expect(
+      page.getByRole("switch", { name: "Completion window" }),
+    ).toBeChecked();
+    await expect(
+      page
+        .getByRole("group", { name: "Opens" })
+        .getByRole("button", { name: "30 min" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page
+        .getByRole("group", { name: "Overdue" })
+        .getByRole("button", { name: "1 h" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   test("removing the schedule takes the check off this location", async ({
@@ -221,7 +249,9 @@ test.describe("Check builder where and when", () => {
       isCheckSave(tick)(response.request()),
     );
     await page.getByTestId("form-builder-submit").click();
-    const body = (await (await saved).json()) as { schedules: unknown[] };
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const body = (await response.json()) as { schedules: unknown[] };
 
     expect(body.schedules).toEqual([]);
   });

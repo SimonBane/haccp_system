@@ -53,8 +53,7 @@ const ON_DEMAND_FORM: CreateFormInput = {
   onDemand: true,
 };
 
-// The builder sends corrective settings and folds every non-off mode into required_on_fail, so a
-// scratch form stored otherwise publishes a new version on its first save instead of just saving.
+// Stored in the builder's shape, or its first save publishes a new version.
 const BUILDER_CORRECTIVE = { answers: [], multiple: false, allowNote: true };
 
 const SCRATCH_TICK_FORM: CreateFormInput = {
