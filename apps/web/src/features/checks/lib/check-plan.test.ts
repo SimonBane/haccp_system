@@ -53,6 +53,13 @@ describe("loadPlan", () => {
 
   it("is when-needed for an on-demand form, whatever the schedules", () => {
     expect(loadPlan("loc", true, []).draft.when).toBe("on_demand");
+
+    const state = loadPlan("loc", true, [makeSchedule({ id: S1 })]);
+    expect(state.draft.when).toBe("on_demand");
+    expect(state.scheduleId).toBe(S1);
+    expect(state.base).toEqual([
+      { id: S1, updatedAt: "2026-01-02T00:00:00.000Z" },
+    ]);
   });
 
   it("loads the one schedule's items, days, times and window", () => {
@@ -256,17 +263,30 @@ describe("planSchedules", () => {
 });
 
 describe("draft state", () => {
+  const picked = (state: PlanState): PlanState => ({
+    ...state,
+    draft: {
+      when: "scheduled",
+      draft: {
+        ...emptyDraft(),
+        times: ["08:00"],
+        targets: [{ targetId: T1 }],
+      },
+    },
+  });
+
   it("withoutSchedule clears the schedule and the items", () => {
-    expect(
-      withoutSchedule({
-        when: "scheduled",
-        draft: {
-          ...emptyDraft(),
-          times: ["08:00"],
-          targets: [{ targetId: T1 }],
-        },
-      }),
-    ).toEqual({ when: "", draft: emptyDraft() });
+    expect(withoutSchedule(picked(loadPlan("a", false, [])))).toEqual({
+      when: "",
+      draft: emptyDraft(),
+    });
+  });
+
+  it("withoutSchedule returns a saved when-needed check to when-needed", () => {
+    expect(withoutSchedule(picked(loadPlan("a", true, [])))).toEqual({
+      when: "on_demand",
+      draft: emptyDraft(),
+    });
   });
 
   it("is held only for another location with unsaved changes", () => {

@@ -206,8 +206,9 @@ export function FormBuilder({
   const [created, setCreated] = useState<TargetResponse[]>([]);
   const [confirmExtras, setConfirmExtras] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
-  // Kept once the dialog opens: saving zeroes the live count while the dialog is still closing.
+  // Both counts are kept once their dialog opens: saving zeroes the live ones while it is still closing.
   const [stopCount, setStopCount] = useState(0);
+  const [extraCount, setExtraCount] = useState(0);
   // A blank form opens on its details with the cursor in the name; anything else on its first field.
   const [startsBlank] = useState(() => saved.fields.length === 0);
   const [selection, setSelection] = useState<BuilderSelection>(() =>
@@ -228,7 +229,7 @@ export function FormBuilder({
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  // Another location's unsaved plan stays until saved or discarded; a clean one follows the location.
+  // Another location's unsaved plan stays until discarded; a clean one follows the location.
   if (
     plan.locationId !== locationId &&
     !isHeld(plan, locationId) &&
@@ -541,7 +542,7 @@ export function FormBuilder({
   function removeSchedule() {
     const removedAt = plan.locationId;
     const previous = plan.draft;
-    setPlanDraft(withoutSchedule);
+    setPlanDraft(() => withoutSchedule(plan));
     toast(tPlan("when.removed"), {
       duration: UNDO_TOAST_MS,
       position: "bottom-center",
@@ -635,6 +636,7 @@ export function FormBuilder({
       return;
     }
     if (plan.extraCount > 0 && plan.draft.when === "scheduled") {
+      setExtraCount(plan.extraCount);
       setConfirmExtras(true);
       return;
     }
@@ -736,7 +738,7 @@ export function FormBuilder({
       <WhenCard
         plan={plan.draft}
         itemCount={itemCount}
-        published={published}
+        needsWhen={planProblems.when === "undecided"}
         locationName={location.name}
         selected={selection.kind === "when"}
         hasIssues={showIssues && Boolean(planProblems.when)}
@@ -879,7 +881,7 @@ export function FormBuilder({
         onOpenChange={setConfirmExtras}
         title={tPlan("stopExtras.title")}
         description={tPlan("stopExtras.description", {
-          count: plan.extraCount,
+          count: extraCount,
           location: location.name,
         })}
         cancelLabel={tPlan("stopExtras.cancel")}

@@ -79,8 +79,12 @@ export function stopsEverywhere(state: PlanState): boolean {
   return state.draft.when === "on_demand" && state.saved.when !== "on_demand";
 }
 
-export function withoutSchedule(plan: CheckPlan): CheckPlan {
-  return { ...plan, when: "", draft: emptyDraft() };
+/** Removing a schedule undoes the pick; a saved when-needed check stays so rather than ending everywhere. */
+export function withoutSchedule(state: PlanState): CheckPlan {
+  return {
+    when: state.saved.when === "on_demand" ? "on_demand" : "",
+    draft: emptyDraft(),
+  };
 }
 
 /** Items deleted on the Equipment page are not the check's items any more. */

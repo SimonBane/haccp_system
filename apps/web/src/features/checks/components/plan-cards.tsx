@@ -170,7 +170,8 @@ type WhenCardProps = CardProps & {
   plan: CheckPlan;
   /** Live items, or 1 for a whole-location check. */
   itemCount: number;
-  published: boolean;
+  /** Nothing is decided yet and the check still needs a "when". */
+  needsWhen: boolean;
   locationName: string;
 };
 
@@ -178,7 +179,7 @@ type WhenCardProps = CardProps & {
 export function WhenCard({
   plan,
   itemCount,
-  published,
+  needsWhen,
   locationName,
   selected,
   hasIssues,
@@ -208,7 +209,7 @@ export function WhenCard({
         perDay: null,
       };
     }
-    if (!published) {
+    if (needsWhen) {
       return {
         line: { text: t("summary.undecided"), tone: "todo" },
         perDay: null,
