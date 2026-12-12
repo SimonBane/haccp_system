@@ -53,14 +53,27 @@ const ON_DEMAND_FORM: CreateFormInput = {
   onDemand: true,
 };
 
+// The builder sends corrective settings and folds every non-off mode into required_on_fail, so a
+// scratch form stored otherwise publishes a new version on its first save instead of just saving.
+const BUILDER_CORRECTIVE = { answers: [], multiple: false, allowNote: true };
+
 const SCRATCH_TICK_FORM: CreateFormInput = {
   ...CLEANING_FORM,
   name: SCRATCH_TICK_FORM_NAME,
+  definition: {
+    ...CLEANING_FORM.definition,
+    correctiveAction: "required_on_fail",
+    corrective: BUILDER_CORRECTIVE,
+  },
 };
 
 const SCRATCH_READING_FORM: CreateFormInput = {
   ...FRIDGE_FORM,
   name: SCRATCH_READING_FORM_NAME,
+  definition: {
+    ...FRIDGE_FORM.definition,
+    corrective: BUILDER_CORRECTIVE,
+  },
 };
 
 /** The answers that complete a task on the cleaning form, the way a tap on its row does. */
