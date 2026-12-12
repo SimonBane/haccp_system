@@ -608,7 +608,7 @@
     },
     "plan": {
       "divider": "Where and when",
-      "held": "You have unsaved changes for {location}. Save the check, or discard them to see {current}.",
+      "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
       "discardHeld": "Discard those changes",
       "what": {
         "title": "What it checks",

@@ -634,7 +634,7 @@ export function FormBuilder({
       revealIssues();
       return;
     }
-    if (plan.extraCount > 0) {
+    if (plan.extraCount > 0 && plan.draft.when === "scheduled") {
       setConfirmExtras(true);
       return;
     }
