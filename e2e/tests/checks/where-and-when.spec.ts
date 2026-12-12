@@ -255,4 +255,78 @@ test.describe("Check builder where and when", () => {
 
     expect(body.schedules).toEqual([]);
   });
+
+  test("saving over other schedules asks first, and only a confirm stops them", async ({
+    page,
+  }) => {
+    const { tick } = await scratchFormIds(page);
+    const api = await apiContext(page);
+    try {
+      const location = await defaultLocation(api);
+      for (const time of ["09:00", "11:00"]) {
+        await createTask(api, location.id, {
+          formId: tick,
+          scheduledTimes: [time],
+        });
+      }
+    } finally {
+      await api.dispose();
+    }
+    const saves: string[] = [];
+    page.on("request", (request) => {
+      if (isCheckSave(tick)(request)) saves.push(request.url());
+    });
+    await page.goto(cardPath(tick, "when"));
+
+    await pickTimes(page, ["10:00"]);
+    await page.getByTestId("form-builder-submit").click();
+
+    const dialog = page.getByRole("alertdialog", {
+      name: "Stop the other schedules?",
+    });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await page.waitForTimeout(500);
+    expect(saves).toEqual([]);
+
+    await page.getByTestId("form-builder-submit").click();
+    const saved = page.waitForResponse((response) =>
+      isCheckSave(tick)(response.request()),
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const { schedules } = (await response.json()) as { schedules: unknown[] };
+
+    expect(schedules).toHaveLength(1);
+  });
+
+  test("an old schedule link opens the builder on the When card", async ({
+    page,
+  }) => {
+    const { tick } = await scratchFormIds(page);
+    const api = await apiContext(page);
+    let scheduleId: string;
+    try {
+      const location = await defaultLocation(api);
+      scheduleId = await createTask(api, location.id, {
+        formId: tick,
+        scheduledTimes: ["09:00"],
+      });
+    } finally {
+      await api.dispose();
+    }
+    await page.goto(
+      `${LOCALE_PREFIX}/dashboard/checks/${tick}?tab=schedule&schedule=${scheduleId}`,
+    );
+
+    await expect(
+      page.getByRole("button", { name: "Edit when it's done" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Build" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 });
