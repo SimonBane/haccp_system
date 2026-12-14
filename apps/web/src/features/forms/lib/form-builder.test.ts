@@ -1,5 +1,6 @@
 import {
   CORRECTIVE_ACTION_MODE,
+  CORRECTIVE_MAX_ANSWERS,
   formDefinitionSchema,
   getStarterForms,
 } from "@haccp/shared";
@@ -587,12 +588,14 @@ describe("corrective settings", () => {
 
   it("adds answers with fresh ids, up to the limit", () => {
     let corrective = emptyBuilderState().corrective;
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 0; index < CORRECTIVE_MAX_ANSWERS + 2; index += 1) {
       corrective = addCorrectiveAnswer(corrective, `Answer ${index}`);
     }
 
-    expect(corrective.answers).toHaveLength(8);
-    expect(new Set(corrective.answers.map((answer) => answer.id)).size).toBe(8);
+    expect(corrective.answers).toHaveLength(CORRECTIVE_MAX_ANSWERS);
+    expect(new Set(corrective.answers.map((answer) => answer.id)).size).toBe(
+      CORRECTIVE_MAX_ANSWERS,
+    );
   });
 
   it("seeds a new form's answers and leaves existing ones alone", () => {

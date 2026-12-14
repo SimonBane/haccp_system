@@ -47,7 +47,7 @@ export const TASK_TEMPLATE_HOURS = Array.from({ length: 24 }, (_, hour) =>
   String(hour).padStart(2, "0"),
 );
 
-export const TASK_TEMPLATE_MAX_SCHEDULED_TIMES = 48;
+export const TASK_TEMPLATE_MAX_SCHEDULED_TIMES = 12;
 
 export const TASK_TEMPLATE_SLOT_THRESHOLDS = {
   morningStart: 5 * 60,

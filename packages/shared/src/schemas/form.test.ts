@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHOICE_MAX_OPTIONS,
   CHOICE_OPTION_LABEL_MAX_LENGTH,
+  CORRECTIVE_ACTION_MAX_LENGTH,
+  CORRECTIVE_ANSWER_LABEL_MAX_LENGTH,
+  CORRECTIVE_MAX_ANSWERS,
   FORM_FIELD_HELP_MAX_LENGTH,
   FORM_FIELD_LABEL_MAX_LENGTH,
+  FORM_MAX_FIELDS,
   FORM_NAME_MAX_LENGTH,
+  TEXT_ANSWER_MAX_LENGTH,
   checkMeasurementLimits,
   createFormSchema,
   updateFormSchema,
@@ -399,6 +405,73 @@ describe("form text limits", () => {
     expect(
       parse("Form", choice("Clean?", "Yes", over(FORM_FIELD_HELP_MAX_LENGTH))),
     ).toBe(false);
+  });
+});
+
+describe("builder limits", () => {
+  it("keeps forms small enough to print as a readable journal", () => {
+    expect({
+      FORM_MAX_FIELDS,
+      CHOICE_MAX_OPTIONS,
+      FORM_NAME_MAX_LENGTH,
+      FORM_FIELD_LABEL_MAX_LENGTH,
+      FORM_FIELD_HELP_MAX_LENGTH,
+      CHOICE_OPTION_LABEL_MAX_LENGTH,
+      CORRECTIVE_MAX_ANSWERS,
+      CORRECTIVE_ANSWER_LABEL_MAX_LENGTH,
+      TEXT_ANSWER_MAX_LENGTH,
+      CORRECTIVE_ACTION_MAX_LENGTH,
+    }).toEqual({
+      FORM_MAX_FIELDS: 10,
+      CHOICE_MAX_OPTIONS: 10,
+      FORM_NAME_MAX_LENGTH: 100,
+      FORM_FIELD_LABEL_MAX_LENGTH: 60,
+      FORM_FIELD_HELP_MAX_LENGTH: 200,
+      CHOICE_OPTION_LABEL_MAX_LENGTH: 60,
+      CORRECTIVE_MAX_ANSWERS: 5,
+      CORRECTIVE_ANSWER_LABEL_MAX_LENGTH: 80,
+      TEXT_ANSWER_MAX_LENGTH: 500,
+      CORRECTIVE_ACTION_MAX_LENGTH: 500,
+    });
+  });
+
+  const checkboxes = (count: number): FormField[] =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `f${i}`,
+      type: "checkbox",
+      label: `Step ${i}`,
+      required: true,
+    }));
+
+  it("accepts the maximum number of fields and refuses one more", () => {
+    const parses = (count: number) =>
+      formDefinitionSchema.safeParse(definition(checkboxes(count))).success;
+
+    expect(parses(FORM_MAX_FIELDS)).toBe(true);
+    expect(parses(FORM_MAX_FIELDS + 1)).toBe(false);
+  });
+
+  it("accepts the maximum number of options and refuses one more", () => {
+    const parses = (count: number) =>
+      formDefinitionSchema.safeParse(
+        definition([
+          {
+            id: "pick",
+            type: "choice",
+            label: "Supplier",
+            required: true,
+            multiple: false,
+            options: Array.from({ length: count }, (_, i) => ({
+              id: `o${i}`,
+              label: `Option ${i}`,
+              fails: false,
+            })),
+          },
+        ]),
+      ).success;
+
+    expect(parses(CHOICE_MAX_OPTIONS)).toBe(true);
+    expect(parses(CHOICE_MAX_OPTIONS + 1)).toBe(false);
   });
 });
 

@@ -44,7 +44,7 @@ export const forms = pgTable(
     // Same limit as FORM_NAME_MAX_LENGTH in @haccp/shared.
     check(
       "forms_name_length",
-      sql`char_length(${table.name}) BETWEEN 1 AND 200`,
+      sql`char_length(${table.name}) BETWEEN 1 AND 100`,
     ),
     check(
       "forms_applies_to_valid",
