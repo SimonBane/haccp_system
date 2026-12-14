@@ -1,13 +1,12 @@
 "use client";
 
 import { FORM_APPLIES_TO, type FormAppliesTo } from "@haccp/shared";
-import { ChevronRightIcon, CircleAlertIcon, MapPinIcon } from "lucide-react";
+import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
-import { summarizeTargetNames } from "@/features/task-templates/lib/format-targets";
 import { draftTimes } from "@/features/task-templates/lib/task-draft";
 import { cn } from "@/lib/utils";
 import type { CheckPlan } from "../lib/check-plan";
@@ -104,40 +103,12 @@ function PlanRow({
   );
 }
 
-/** Marks the rows below as this location's, for an organisation with several. */
-export function LocationStrip({
-  locationName,
-  elsewhere,
-  compact,
-}: {
-  locationName: string;
-  /** The check also has schedules at other locations. */
-  elsewhere: boolean;
-  compact: boolean;
-}) {
-  const t = useTranslations("ChecksPage.plan");
-
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-1.5 border-t bg-muted/50 py-2 text-xs text-muted-foreground",
-        compact ? "px-4" : "px-6",
-      )}
-    >
-      <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
-      <span className="truncate">
-        {locationName}
-        {elsewhere ? ` · ${t("elsewhere")}` : null}
-      </span>
-    </div>
-  );
-}
-
 type WhatRowProps = RowProps & {
   appliesTo: FormAppliesTo | "";
   plan: CheckPlan;
   /** Names of the items that still exist. */
-  itemNames: string[];
+  /** Chosen items that still exist at this location. */
+  itemCount: number;
   published: boolean;
 };
 
@@ -145,7 +116,7 @@ type WhatRowProps = RowProps & {
 export function WhatRow({
   appliesTo,
   plan,
-  itemNames,
+  itemCount,
   published,
   selected,
   hasIssues,
@@ -153,7 +124,6 @@ export function WhatRow({
   onSelect,
 }: WhatRowProps) {
   const t = useTranslations("ChecksPage.plan.what");
-  const tTasks = useTranslations("TasksPage");
 
   function summarize(): Line {
     if (appliesTo === "") {
@@ -163,16 +133,8 @@ export function WhatRow({
       return { text: t("summary.location") };
     }
     if (plan.when === "on_demand") return { text: t("summary.anyItem") };
-    if (itemNames.length > 0) {
-      return {
-        text: t("summary.items", {
-          count: itemNames.length,
-          names:
-            summarizeTargetNames(itemNames, (count) =>
-              tTasks("moreTargets", { count }),
-            ) ?? "",
-        }),
-      };
+    if (itemCount > 0) {
+      return { text: t("summary.items", { count: itemCount }) };
     }
     if (plan.when === "scheduled" || !published) {
       return { text: t("summary.noItems"), tone: "todo" };

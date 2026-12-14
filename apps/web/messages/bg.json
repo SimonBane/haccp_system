@@ -580,7 +580,6 @@
       "plan": "План на деня"
     },
     "plan": {
-      "elsewhere": "Планирана и в други обекти",
       "held": "Имате незапазени промени за {location}. Върнете се към {location}, за да ги запазите, или ги отхвърлете, за да видите {current}.",
       "discardHeld": "Отхвърли тези промени",
       "what": {
@@ -595,18 +594,32 @@
             "title": "Оборудване"
           }
         },
-        "itemsLabel": "Елементи",
-        "itemsLabelAt": "Елементи в {location}",
-        "chosen": "{count, plural, one {# избран} other {# избрани}}",
         "onDemandNote": "Записва се при нужда, затова служителите избират елемента всеки път.",
         "required": "Изберете какво обхваща тази проверка.",
         "summary": {
           "undecided": "Още не е избрано",
           "location": "Обект",
-          "items": "{count, plural, one {# елемент} other {# елемента}} · {names}",
-          "noItems": "Добавете елементи",
+          "items": "{count, plural, one {# елемент} other {# елемента}}",
+          "noItems": "Изберете елементи",
           "anyItem": "Всеки елемент · служителите го избират при записване",
           "kindOnly": "Оборудване"
+        },
+        "items": {
+          "label": "Елементи за проверка",
+          "results": "Резултати от търсенето",
+          "search": "Търсене на оборудване и помещения",
+          "expandAll": "Разгъни всички помещения",
+          "collapseAll": "Свий всички помещения",
+          "expandRoom": "Покажи какво има в {name}",
+          "collapseRoom": "Скрий какво има в {name}",
+          "selectAll": "Избери всички",
+          "clear": "Изчисти",
+          "selectAllIn": "Избери {name} и всичко в него",
+          "clearIn": "Изчисти {name} и всичко в него",
+          "ownRange": "Собствен диапазон: {limits}",
+          "noMatch": "Няма съвпадения за „{query}“.",
+          "empty": "В тази локация още няма нищо. Добавете оборудване и помещения от страницата „Оборудване и зони“.",
+          "required": "Изберете поне един елемент за проверка."
         }
       },
       "when": {
@@ -1163,7 +1176,6 @@
     }
   },
   "TasksPage": {
-    "moreTargets": "+{count}",
     "itemCount": "{count, plural, one {# елемент} other {# елемента}}",
     "timesEvery": "{count}× · на всеки {interval}, {from}-{until}",
     "timesMore": "{times} +{count}",
@@ -1225,67 +1237,6 @@
       "legendWindow": "Времеви прозорец"
     },
     "builder": {
-      "targets": {
-        "title": "Какво проверява?",
-        "search": "Търсене на оборудване, помещения и елементи",
-        "new": "Добави нов",
-        "required": "Изберете поне един елемент за проверка.",
-        "standalone": "Самостоятелно",
-        "groupSelected": "{selected} от {total} избрани",
-        "selectAll": "Избери всички",
-        "clear": "Изчисти",
-        "selectAllIn": "Избери всички в {group}",
-        "clearIn": "Изчисти всички в {group}",
-        "noMatch": "Няма съвпадения за „{query}“.",
-        "empty": "В тази локация още няма нищо подходящо за тази проверка.",
-        "addQuery": "Добави „{query}“",
-        "remove": "Премахни {name}",
-        "done": "Готово",
-        "doneCount": "Готово · {items}",
-        "add": "Добави елементи",
-        "nothingChosenFor": "Още нищо не е избрано. Използвайте „{add}“, за да изберете какво обхваща проверката.",
-        "kinds": {
-          "area": "Цялото помещение",
-          "equipment": "Оборудване",
-          "component": "Елемент"
-        },
-        "filterSelected": "Филтрирай {count} избрани",
-        "itemsCount": "{count, plural, one {# елемент} other {# елемента}}",
-        "showAll": "Покажи всички {count} (още {hidden})",
-        "showLess": "Покажи по-малко"
-      },
-      "create": {
-        "titleEquipment": "Ново оборудване",
-        "titleArea": "Нова зона",
-        "type": "Вид",
-        "kinds": {
-          "equipment": "Оборудване",
-          "area": "Зона",
-          "component": "Елемент"
-        },
-        "name": "Име",
-        "placeholderEquipment": "напр. Шоков охладител",
-        "placeholderArea": "напр. Сладкарски цех",
-        "where": "Къде се намира?",
-        "standalone": "Самостоятелно",
-        "submit": "Добави и избери",
-        "cancel": "Отказ",
-        "close": "Затвори",
-        "alsoIn": "Появява се и в „Оборудване и зони“.",
-        "nameRequired": "Въведете име.",
-        "nameTaken": "{name} вече съществува тук. Изберете го от списъка.",
-        "addedTo": "{name} е добавено в {area} и избрано.",
-        "added": "{name} е добавено и избрано.",
-        "titleComponent": "Нов елемент",
-        "placeholderComponent": "напр. Стени",
-        "whereComponent": "В кое помещение е?",
-        "needsArea": "Първо добавете помещение в „Оборудване и помещения“, защото елементите принадлежат към помещение."
-      },
-      "limits": {
-        "noLimits": "без граници",
-        "own": "Собствен диапазон: {limits}",
-        "formDefault": "По подразбиране от проверката: {limits}"
-      },
       "when": {
         "days": "Дни",
         "customDays": "Дни от седмицата",

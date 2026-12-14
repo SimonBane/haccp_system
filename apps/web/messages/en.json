@@ -580,7 +580,6 @@
       "plan": "Day plan"
     },
     "plan": {
-      "elsewhere": "Also scheduled at other locations",
       "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
       "discardHeld": "Discard those changes",
       "what": {
@@ -595,18 +594,32 @@
             "title": "Equipment"
           }
         },
-        "itemsLabel": "Items",
-        "itemsLabelAt": "Items at {location}",
-        "chosen": "{count} chosen",
         "onDemandNote": "Logged when needed, so staff choose the item each time.",
         "required": "Choose what this check covers.",
         "summary": {
           "undecided": "Not chosen yet",
           "location": "Location",
-          "items": "{count, plural, one {# item} other {# items}} · {names}",
-          "noItems": "Add items",
+          "items": "{count, plural, one {# item} other {# items}}",
+          "noItems": "Choose items",
           "anyItem": "Any item · staff choose when they log it",
           "kindOnly": "Equipment"
+        },
+        "items": {
+          "label": "Items to check",
+          "results": "Search results",
+          "search": "Search equipment and rooms",
+          "expandAll": "Expand all rooms",
+          "collapseAll": "Collapse all rooms",
+          "expandRoom": "Show what is in {name}",
+          "collapseRoom": "Hide what is in {name}",
+          "selectAll": "Select all",
+          "clear": "Clear",
+          "selectAllIn": "Select {name} and everything in it",
+          "clearIn": "Clear {name} and everything in it",
+          "ownRange": "Own range: {limits}",
+          "noMatch": "Nothing matches “{query}”.",
+          "empty": "Nothing at this location yet. Add equipment and rooms on the Equipment & areas page.",
+          "required": "Choose at least one item to check."
         }
       },
       "when": {
@@ -1163,7 +1176,6 @@
     }
   },
   "TasksPage": {
-    "moreTargets": "+{count}",
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "timesEvery": "{count}× · every {interval}, {from}-{until}",
     "timesMore": "{times} +{count}",
@@ -1225,67 +1237,6 @@
       "legendWindow": "Time window"
     },
     "builder": {
-      "targets": {
-        "title": "What does it check?",
-        "search": "Search equipment, rooms and components",
-        "new": "Add new",
-        "required": "Choose at least one item to check.",
-        "standalone": "Standalone",
-        "groupSelected": "{selected} of {total} selected",
-        "selectAll": "Select all",
-        "clear": "Clear",
-        "selectAllIn": "Select all in {group}",
-        "clearIn": "Clear all in {group}",
-        "noMatch": "Nothing matches “{query}”.",
-        "empty": "Nothing at this location fits this check yet.",
-        "addQuery": "Add “{query}”",
-        "remove": "Remove {name}",
-        "done": "Done",
-        "doneCount": "Done · {items}",
-        "add": "Add items",
-        "nothingChosenFor": "Nothing chosen yet. Use “{add}” to pick what this check covers.",
-        "kinds": {
-          "area": "Whole room",
-          "equipment": "Equipment",
-          "component": "Component"
-        },
-        "filterSelected": "Filter {count} selected",
-        "itemsCount": "{count, plural, one {# item} other {# items}}",
-        "showAll": "Show all {count} ({hidden} more)",
-        "showLess": "Show less"
-      },
-      "create": {
-        "titleEquipment": "New equipment",
-        "titleArea": "New area",
-        "type": "Type",
-        "kinds": {
-          "equipment": "Equipment",
-          "area": "Area",
-          "component": "Component"
-        },
-        "name": "Name",
-        "placeholderEquipment": "e.g. Blast chiller",
-        "placeholderArea": "e.g. Pastry room",
-        "where": "Where is it?",
-        "standalone": "Standalone",
-        "submit": "Add and select",
-        "cancel": "Cancel",
-        "close": "Close",
-        "alsoIn": "It also appears in Equipment & areas.",
-        "nameRequired": "Enter a name.",
-        "nameTaken": "{name} already exists here. Pick it from the list.",
-        "addedTo": "{name} was added to {area} and selected.",
-        "added": "{name} was added and selected.",
-        "titleComponent": "New component",
-        "placeholderComponent": "e.g. Walls",
-        "whereComponent": "Which room is it part of?",
-        "needsArea": "Add a room on the Equipment & areas page first, since components belong to one."
-      },
-      "limits": {
-        "noLimits": "no limits",
-        "own": "Own range: {limits}",
-        "formDefault": "Check default: {limits}"
-      },
       "when": {
         "days": "Days",
         "customDays": "Days of the week",

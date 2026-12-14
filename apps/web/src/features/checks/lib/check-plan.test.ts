@@ -6,7 +6,6 @@ import {
 } from "@/features/task-templates/lib/task-draft";
 import {
   hasPlanIssues,
-  hasSchedulesElsewhere,
   isHeld,
   loadPlan,
   planIssues,
@@ -111,23 +110,6 @@ describe("shownLocationName", () => {
 
   it("names the active location once there are several", () => {
     expect(shownLocationName(2, "Main site")).toBe("Main site");
-  });
-});
-
-describe("hasSchedulesElsewhere", () => {
-  it("is false when every schedule of the check is at this location", () => {
-    const state = loadPlan("loc-1", false, [makeSchedule()]);
-    expect(hasSchedulesElsewhere(state, 1)).toBe(false);
-  });
-
-  it("is true when the organisation holds more schedules than this location", () => {
-    const state = loadPlan("loc-1", false, [makeSchedule()]);
-    expect(hasSchedulesElsewhere(state, 3)).toBe(true);
-  });
-
-  it("is true for a check scheduled only at other locations", () => {
-    const state = loadPlan("loc-1", false, []);
-    expect(hasSchedulesElsewhere(state, 1)).toBe(true);
   });
 });
 

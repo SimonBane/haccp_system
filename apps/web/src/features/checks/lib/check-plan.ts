@@ -77,14 +77,6 @@ export function shownLocationName(
   return locationCount > 1 ? name : null;
 }
 
-/** `countEverywhere` is the check's schedule count across the organisation. */
-export function hasSchedulesElsewhere(
-  state: PlanState,
-  countEverywhere: number,
-): boolean {
-  return countEverywhere > state.base.length;
-}
-
 export function samePlan(a: CheckPlan, b: CheckPlan): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }

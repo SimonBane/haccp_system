@@ -14,7 +14,7 @@ import {
 import { createTask } from "../../support/tasks.js";
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
-type Named = { id: string; name?: string; formName?: string };
+type Named = { id: string; name?: string; formName?: string; kind?: string };
 
 const cardPath = (formId: string, card: "what" | "when") =>
   `${LOCALE_PREFIX}/dashboard/checks/${formId}?card=${card}`;
@@ -55,7 +55,7 @@ test.beforeEach(async ({ page }) => {
   }
 });
 
-/** The seed counts every E2E-prefixed item, so the items a journey makes inline must not pile up. */
+/** The seed counts every E2E-prefixed item, so the items a journey makes must not pile up. */
 test.afterEach(async ({ page }) => {
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
   const api = await apiContext(page);
@@ -67,9 +67,15 @@ test.afterEach(async ({ page }) => {
       "get",
       `${base}/targets`,
     );
-    for (const item of items.filter((row) =>
+    const made = items.filter((row) =>
       (row.name ?? "").startsWith(INLINE_ITEM_PREFIX),
-    )) {
+    );
+    // The API refuses to delete a room that still holds anything.
+    const roomsLast = [
+      ...made.filter((row) => row.kind !== "area"),
+      ...made.filter((row) => row.kind === "area"),
+    ];
+    for (const item of roomsLast) {
       await json(api, "delete", `${base}/targets/${item.id}`);
     }
   } finally {
@@ -150,17 +156,38 @@ test.describe("Check builder where and when", () => {
 
   test("items, eight times and a window survive a reload", async ({ page }) => {
     const { reading } = await scratchFormIds(page);
-    const equipment = `${INLINE_ITEM_PREFIX} ${Date.now()}`;
+    const stamp = Date.now();
+    const equipment = `${INLINE_ITEM_PREFIX} ${stamp}`;
+    const room = `${INLINE_ITEM_PREFIX} Room ${stamp}`;
+    const walls = `${INLINE_ITEM_PREFIX} Walls ${stamp}`;
+    const api = await apiContext(page);
+    try {
+      const { base } = await defaultLocation(api);
+      const made = await json<Named>(api, "post", `${base}/targets`, {
+        name: room,
+        kind: "area",
+      });
+      await json(api, "post", `${base}/targets`, {
+        name: walls,
+        kind: "component",
+        parentId: made.id,
+      });
+      await json(api, "post", `${base}/targets`, {
+        name: equipment,
+        kind: "equipment",
+      });
+    } finally {
+      await api.dispose();
+    }
     await page.goto(cardPath(reading, "what"));
 
-    await page.getByRole("button", { name: "Add items" }).click();
-    await page.getByRole("button", { name: "Add new" }).click();
-    await page.getByLabel("Name", { exact: true }).fill(equipment);
-    await page.getByRole("button", { name: "Add and select" }).click();
-    await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("button", { name: `Remove ${equipment}` }),
-    ).toBeVisible();
+    // Rooms start folded; ticking one chooses the room alone, not what is in it.
+    await expect(page.getByRole("checkbox", { name: walls })).toBeHidden();
+    await page.getByRole("checkbox", { name: room }).click();
+    await page.getByRole("button", { name: `Show what is in ${room}` }).click();
+    await expect(page.getByRole("checkbox", { name: room })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: walls })).not.toBeChecked();
+    await page.getByRole("checkbox", { name: equipment }).click();
 
     await page.getByRole("button", { name: "Edit when it's done" }).click();
     await page.getByRole("button", { name: "Scheduled", exact: true }).click();
@@ -194,9 +221,13 @@ test.describe("Check builder where and when", () => {
       schedules: {
         completionOpensBeforeMinutes: number;
         completionDueAfterMinutes: number | null;
+        targets: { targetName: string }[];
       }[];
     };
     expect(schedules).toHaveLength(1);
+    expect(schedules[0].targets.map((item) => item.targetName).sort()).toEqual(
+      [equipment, room].sort(),
+    );
     expect(schedules[0].completionOpensBeforeMinutes).toBe(30);
     expect(schedules[0].completionDueAfterMinutes).toBe(60);
     await expect(page.getByText("Check saved.")).toBeVisible();
@@ -207,9 +238,9 @@ test.describe("Check builder where and when", () => {
     await expect(card.getByTestId("form-builder-when-row")).toContainText(
       "8× · every 2 h, 08:00-22:00",
     );
-    await expect(card.getByTestId("form-builder-what-row")).toContainText(
-      equipment,
-    );
+    const what = card.getByTestId("form-builder-what-row");
+    await expect(what).toContainText("2 items");
+    await expect(what).not.toContainText(room);
 
     await page.getByRole("button", { name: "Edit when it's done" }).click();
     await expect(

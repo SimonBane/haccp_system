@@ -5,10 +5,8 @@ import {
   CORRECTIVE_ACTION_MODE,
   FORM_APPLIES_TO,
   getMeasurementFields,
-  targetDisplayName,
   type FieldType,
   type FormResponse,
-  type TargetInput,
   type TargetResponse,
   type TaskTemplateResponse,
 } from "@haccp/shared";
@@ -39,17 +37,12 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
-import {
-  LocationStrip,
-  WhatRow,
-  WhenRow,
-} from "@/features/checks/components/plan-rows";
+import { WhatRow, WhenRow } from "@/features/checks/components/plan-rows";
 import { WhatPanel } from "@/features/checks/components/what-panel";
 import { WhenPanel } from "@/features/checks/components/when-panel";
 import { useCheckSave } from "@/features/checks/hooks/use-check-save";
 import {
   hasPlanIssues,
-  hasSchedulesElsewhere,
   isHeld,
   loadPlan,
   planIssues,
@@ -67,9 +60,7 @@ import {
   type CheckCard,
   type CheckTab,
 } from "@/features/checks/lib/paths";
-import { useTargetsMutations } from "@/features/targets/hooks/use-targets-mutations";
 import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
-import type { CreateTargetResult } from "@/features/task-templates/components/builder/target-picker";
 import { useTaskTemplatesQuery } from "@/features/task-templates/hooks/use-task-templates-query";
 import { applyTargetSelection } from "@/features/task-templates/lib/form-helpers";
 import type { TaskDraft } from "@/features/task-templates/lib/task-draft";
@@ -173,7 +164,6 @@ export function FormBuilder({
   const showApiError = useApiErrorToast();
   const seed = useCorrectiveSeed();
   const checkSave = useCheckSave();
-  const targetMutations = useTargetsMutations();
   const { data: forms } = useFormsQuery();
   const { locations } = useTenant();
   const { locationId, location } = useLocation();
@@ -209,8 +199,6 @@ export function FormBuilder({
         : [],
     ),
   );
-  // Items made from the picker, kept until the targets query refetches with them.
-  const [created, setCreated] = useState<TargetResponse[]>([]);
   const [confirmExtras, setConfirmExtras] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
   const [confirmFields, setConfirmFields] = useState(false);
@@ -254,38 +242,16 @@ export function FormBuilder({
   const heldFor = isHeld(plan, locationId)
     ? (locations.find((item) => item.id === plan.locationId)?.name ?? "")
     : null;
-  const liveTargets = useMemo(() => {
-    const list = targets ?? [];
-    const known = new Set(list.map((target) => target.id));
-    return [
-      ...list,
-      ...created.filter(
-        (target) => target.locationId === locationId && !known.has(target.id),
-      ),
-    ];
-  }, [targets, created, locationId]);
+  const liveTargets = useMemo(() => targets ?? [], [targets]);
   const liveTargetIds = useMemo(
     () => new Set(liveTargets.map((target) => target.id)),
     [liveTargets],
   );
-  const targetNames = useMemo(() => {
-    const byId = new Map(liveTargets.map((target) => [target.id, target]));
-    return new Map(
-      liveTargets.map((target) => [
-        target.id,
-        targetDisplayName(
-          target,
-          target.parentId ? byId.get(target.parentId)?.name : null,
-        ),
-      ]),
-    );
-  }, [liveTargets]);
-  const itemNames = plan.draft.draft.targets.flatMap(({ targetId }) => {
-    const name = targetNames.get(targetId);
-    return name === undefined ? [] : [name];
-  });
+  const chosenCount = plan.draft.draft.targets.filter(({ targetId }) =>
+    liveTargetIds.has(targetId),
+  ).length;
   const itemCount =
-    builder.appliesTo === FORM_APPLIES_TO.LOCATION ? 1 : itemNames.length;
+    builder.appliesTo === FORM_APPLIES_TO.LOCATION ? 1 : chosenCount;
 
   const issues = validateBuilder(builder);
   const planProblems = planIssues(
@@ -545,30 +511,6 @@ export function FormBuilder({
     }));
   }
 
-  async function createTarget(input: TargetInput): Promise<CreateTargetResult> {
-    try {
-      const target = await targetMutations.create.mutateAsync(input);
-      setCreated((current) => [...current, target]);
-      setPlanDraft((current) => ({
-        ...current,
-        draft: {
-          ...current.draft,
-          targets: [...current.draft.targets, { targetId: target.id }],
-        },
-      }));
-      return { kind: "created", target };
-    } catch (error) {
-      if (
-        error instanceof ApiRequestError &&
-        error.code === API_ERROR_CODE.TARGET_NAME_EXISTS
-      ) {
-        return { kind: "taken" };
-      }
-      showApiError(error);
-      return { kind: "failed" };
-    }
-  }
-
   function removeSchedule() {
     const removedAt = plan.locationId;
     const previous = plan.draft;
@@ -731,17 +673,10 @@ export function FormBuilder({
       compact={isMobile}
       onSelect={() => open({ kind: "form" })}
     >
-      {locationName === null ? null : (
-        <LocationStrip
-          locationName={locationName}
-          elsewhere={hasSchedulesElsewhere(plan, scheduleCountEverywhere)}
-          compact={isMobile}
-        />
-      )}
       <WhatRow
         appliesTo={builder.appliesTo}
         plan={plan.draft}
-        itemNames={itemNames}
+        itemCount={chosenCount}
         published={published}
         selected={selection.kind === "what"}
         hasIssues={showIssues && whatHasIssues}
@@ -801,19 +736,16 @@ export function FormBuilder({
 
   const whatPanel = heldNotice ?? (
     <WhatPanel
-      idPrefix={ID_PREFIX}
       appliesTo={builder.appliesTo}
       plan={plan.draft}
       targets={liveTargets}
       fields={measurementFields}
       issues={shownPlanProblems}
-      locationName={locationName}
       layout={panelLayout}
       onAppliesToChange={(appliesTo) => patch({ appliesTo })}
       onItemsChange={(ids) =>
         patchSchedule({ targets: applyTargetSelection(ids) })
       }
-      onCreateTarget={createTarget}
     />
   );
 
