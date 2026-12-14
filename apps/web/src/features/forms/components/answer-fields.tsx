@@ -123,10 +123,12 @@ function AnswerField({
       <Field data-invalid={Boolean(issue)}>
         <FieldLabel
           htmlFor={id}
-          className="w-full items-center gap-3 rounded-lg border px-3 py-3"
+          className="min-h-(--control-h) w-full cursor-pointer items-center gap-2.5 rounded-md border border-input px-2.5 py-1.5 shadow-xs transition-[color,box-shadow] has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
         >
+          {/* The row shows keyboard focus; a click must not ring the box. */}
           <Checkbox
             id={id}
+            className="focus:border-input focus:ring-0 aria-invalid:focus:border-destructive aria-invalid:focus:ring-3 data-checked:focus:border-primary"
             checked={checked}
             aria-invalid={Boolean(issue)}
             onCheckedChange={(next) =>
@@ -139,7 +141,6 @@ function AnswerField({
             {field.label}
           </span>
         </FieldLabel>
-        {help}
         {error}
       </Field>
     );

@@ -104,25 +104,29 @@ export function FieldSettings({
         ) : null}
       </Field>
 
-      <Field>
-        <div className="flex items-baseline justify-between gap-3">
-          <FieldLabel htmlFor={`${id}-help`}>{t("helpLabel")}</FieldLabel>
-          <CharacterCount
+      {field.type === FIELD_TYPE.CHECKBOX ? null : (
+        <Field>
+          <div className="flex items-baseline justify-between gap-3">
+            <FieldLabel htmlFor={`${id}-help`}>{t("helpLabel")}</FieldLabel>
+            <CharacterCount
+              value={field.help ?? ""}
+              max={FORM_FIELD_HELP_MAX_LENGTH}
+              showFrom={0.8}
+            />
+          </div>
+          <Textarea
+            id={`${id}-help`}
             value={field.help ?? ""}
-            max={FORM_FIELD_HELP_MAX_LENGTH}
-            showFrom={0.8}
+            maxLength={FORM_FIELD_HELP_MAX_LENGTH}
+            rows={2}
+            className="min-h-16"
+            placeholder={t("helpPlaceholder")}
+            onChange={(event) =>
+              onChange({ ...field, help: event.target.value })
+            }
           />
-        </div>
-        <Textarea
-          id={`${id}-help`}
-          value={field.help ?? ""}
-          maxLength={FORM_FIELD_HELP_MAX_LENGTH}
-          rows={2}
-          className="min-h-16"
-          placeholder={t("helpPlaceholder")}
-          onChange={(event) => onChange({ ...field, help: event.target.value })}
-        />
-      </Field>
+        </Field>
+      )}
 
       {field.type === FIELD_TYPE.MEASUREMENT ? (
         <MeasurementSettings

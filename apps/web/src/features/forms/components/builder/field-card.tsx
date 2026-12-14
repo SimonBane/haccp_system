@@ -95,7 +95,7 @@ export function FieldCard({ field, index, selected, issues, onSelect }: Props) {
               {title}
             </span>
           </span>
-          {field.help?.trim() ? (
+          {field.type !== FIELD_TYPE.CHECKBOX && field.help?.trim() ? (
             <span className="pl-[2.125rem] text-sm text-muted-foreground">
               {field.help}
             </span>
