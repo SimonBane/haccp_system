@@ -26,7 +26,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -347,6 +347,24 @@ export function FormBuilder({
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
 
+  // Only a keyboard opening moves focus into the panel; a click leaves it on the canvas.
+  const keyboardRef = useRef(false);
+  const inspectorRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const onKey = () => {
+      keyboardRef.current = true;
+    };
+    const onPointer = () => {
+      keyboardRef.current = false;
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", onPointer, true);
+    };
+  }, []);
+
   // Arrow keys move the selected field, unless focus is in a control that uses them itself.
   useEffect(() => {
     if (isMobile || view !== "build" || selection.kind !== "field") return;
@@ -406,6 +424,9 @@ export function FormBuilder({
   function open(next: BuilderSelection) {
     setSelection(next);
     if (isMobile) setSheet(next.kind);
+    else if (keyboardRef.current) {
+      requestAnimationFrame(() => inspectorRef.current?.focus());
+    }
   }
 
   function addField(type: FieldType) {
@@ -694,7 +715,9 @@ export function FormBuilder({
       inSheet={inSheet}
       canTurnOn={rules.length > 0}
       onChange={(corrective) => patch({ corrective })}
-      onModeChange={(correctiveAction) => patch({ correctiveAction })}
+      onModeChange={(mode) =>
+        toggleCorrective(mode !== CORRECTIVE_ACTION_MODE.OFF)
+      }
     />
   );
 
@@ -747,14 +770,12 @@ export function FormBuilder({
         on={hasCorrective}
         corrective={builder.corrective}
         rules={rules}
-        canTurnOn={rules.length > 0}
         selected={selection.kind === "corrective"}
         hasIssues={Boolean(
           shownIssues?.correctiveLabels || shownIssues?.correctiveEmpty,
         )}
         compact={isMobile}
         onSelect={() => open({ kind: "corrective" })}
-        onToggle={toggleCorrective}
       />
     </>
   );
@@ -828,7 +849,7 @@ export function FormBuilder({
           <ToggleGroupItem
             key={value}
             value={value}
-            className="h-8 gap-1.5 rounded-md! px-3 text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-10 max-md:flex-1"
+            className="h-8 gap-1.5 rounded-md! px-3 text-foreground/70 hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-11 max-md:flex-1"
           >
             <Icon aria-hidden />
             {t(VIEW_LABEL_KEYS[value])}
@@ -961,7 +982,7 @@ export function FormBuilder({
               type="button"
               variant="ghost"
               size="sm"
-              className="-ml-2"
+              className="-ml-2 h-11"
               onClick={leave}
             >
               <ArrowLeftIcon data-icon="inline-start" />
@@ -1207,8 +1228,10 @@ export function FormBuilder({
             </section>
 
             <aside
+              ref={inspectorRef}
+              tabIndex={-1}
               aria-label={t("inspectorLabel")}
-              className="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl bg-card shadow-xs ring-1 ring-foreground/10"
+              className="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 outline-none"
             >
               <BuilderInspector
                 idPrefix={ID_PREFIX}
@@ -1241,7 +1264,7 @@ function StepDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 px-1 pt-1">
       <span className="h-px flex-1 bg-foreground/15" aria-hidden />
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium text-foreground/70">{label}</span>
       <span className="h-px flex-1 bg-foreground/15" aria-hidden />
     </div>
   );

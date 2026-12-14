@@ -475,7 +475,6 @@ export function DataTable<TData, TValue>({
                           getRowClassName?.(row),
                         )}
                         tabIndex={isRowClickable ? 0 : undefined}
-                        role={isRowClickable ? "button" : undefined}
                         onKeyDown={(event) => {
                           if (!onRowClick) return;
                           if (event.key === "Enter" || event.key === " ") {

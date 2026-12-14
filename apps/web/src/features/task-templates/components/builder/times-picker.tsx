@@ -58,6 +58,8 @@ export function TimesPicker({
             <InputGroupAddon align="inline-end">
               <InputGroupButton
                 size="icon-xs"
+                // Phones get a 44 px tap area around the small icon.
+                className="relative max-md:after:absolute max-md:after:-inset-2.5"
                 aria-label={
                   time
                     ? tw("removeTime", { time })

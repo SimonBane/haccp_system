@@ -204,7 +204,6 @@ export function FormPreview({ definition, formName }: Props) {
       <Card className="w-[40rem] max-w-full gap-0 py-0 shadow-lg">
         <div className="flex flex-col gap-1 px-6 pt-5 pb-4">
           <h2 className="truncate text-base font-medium">{formName}</h2>
-          <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex flex-col gap-5 px-6 pb-5">
           {fields}

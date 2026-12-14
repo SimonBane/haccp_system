@@ -71,7 +71,7 @@ export function MobileHeaderAddAction({
         type="button"
         variant="outline"
         size="icon-lg"
-        className="shrink-0 rounded-lg border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
+        className="size-11 shrink-0 rounded-lg border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
         aria-label={label}
         onClick={onClick}
       >

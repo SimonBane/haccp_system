@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarIcon } from "lucide-react";
+import { CalendarClockIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Reveal } from "@/components/reveal";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ export function WhenPanel({
         {layout === "mobile" ? null : (
           <div className="flex items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-              <CalendarIcon className="size-4" aria-hidden />
+              <CalendarClockIcon className="size-4" aria-hidden />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <h2 className="font-medium">{t("title")}</h2>

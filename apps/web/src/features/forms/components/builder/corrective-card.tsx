@@ -5,7 +5,6 @@ import { ChevronRightIcon, CircleAlertIcon, WrenchIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Reveal } from "@/components/reveal";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { FailRule } from "../../lib/form-builder";
 import { CorrectiveAnswers } from "../corrective-answers";
@@ -17,12 +16,9 @@ type Props = {
   rules: FailRule[];
   selected: boolean;
   hasIssues: boolean;
-  /** Something in the form can fail, so corrective action can be switched on. */
-  canTurnOn: boolean;
   /** Phone layout: a summary line instead of the inert preview, and a chevron into the sheet. */
   compact: boolean;
   onSelect: () => void;
-  onToggle: (on: boolean) => void;
 };
 
 /** The last step of every form: what makes a record fail, and what staff then record. Always shown, on or off. */
@@ -32,10 +28,8 @@ export function CorrectiveCard({
   rules,
   selected,
   hasIssues,
-  canTurnOn,
   compact,
   onSelect,
-  onToggle,
 }: Props) {
   const t = useTranslations("FormsPage.builder");
   const tToday = useTranslations("TodayPage");
@@ -86,13 +80,6 @@ export function CorrectiveCard({
               aria-label={t("needsAttention")}
             />
           ) : null}
-          <Switch
-            className="relative z-[2]"
-            checked={on}
-            disabled={!on && !canTurnOn}
-            onCheckedChange={onToggle}
-            aria-label={t("corrective.heading")}
-          />
           {compact ? (
             <ChevronRightIcon
               className="size-4 shrink-0 text-muted-foreground"

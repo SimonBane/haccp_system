@@ -51,7 +51,6 @@ function PlanRow({
         "relative flex min-h-12 items-center gap-3 border-t transition-colors last:rounded-b-xl hover:bg-muted/50",
         compact ? "px-4 py-3" : "px-6 py-3",
         selected && "bg-primary/[0.04] ring-2 ring-primary ring-inset",
-        hasIssues && "ring-2 ring-destructive ring-inset",
       )}
       data-testid={testId}
     >

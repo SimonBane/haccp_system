@@ -106,7 +106,7 @@ test.describe("Check builder where and when", () => {
     const { tick } = await scratchFormIds(page);
     await page.goto(cardPath(tick, "when"));
 
-    await page.getByRole("button", { name: "On a schedule" }).click();
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
     await pickTimes(page, ["08:00"]);
     await expect(
       page.getByRole("switch", { name: "Completion window" }),
@@ -137,7 +137,7 @@ test.describe("Check builder where and when", () => {
     });
     await page.goto(cardPath(tick, "when"));
 
-    await page.getByRole("button", { name: "On a schedule" }).click();
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
     await page.getByTestId("form-builder-submit").click();
 
     await expect(page.getByText("Add at least one time.")).toBeVisible();
@@ -163,7 +163,7 @@ test.describe("Check builder where and when", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Edit when it's done" }).click();
-    await page.getByRole("button", { name: "On a schedule" }).click();
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
     await pickTimes(page, [
       "08:00",
       "10:00",

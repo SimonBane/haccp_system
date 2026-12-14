@@ -52,7 +52,6 @@ export function FormCard({
           "relative flex items-center gap-4 rounded-t-xl transition-colors last:rounded-b-xl hover:bg-muted/50",
           compact ? "py-3.5 pr-3 pl-4" : "px-6 py-5",
           selected && "bg-primary/[0.04] ring-2 ring-primary ring-inset",
-          hasIssues && "ring-2 ring-destructive ring-inset",
         )}
       >
         <Button
@@ -68,7 +67,8 @@ export function FormCard({
             className={cn(
               "truncate font-medium",
               compact ? "text-base" : "text-lg",
-              !name.trim() && "text-muted-foreground",
+              !name.trim() &&
+                (hasIssues ? "text-destructive" : "text-muted-foreground"),
             )}
           >
             {name.trim() || t("untitledForm")}

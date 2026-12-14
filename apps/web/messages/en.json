@@ -557,7 +557,7 @@
       "when": "When"
     },
     "mode": {
-      "onDemand": "When needed",
+      "onDemand": "Anytime",
       "unscheduled": "Not scheduled",
       "elsewhereOnly": "Scheduled at other locations"
     },
@@ -589,10 +589,10 @@
         "edit": "Edit what it checks",
         "options": {
           "location": {
-            "title": "The whole location"
+            "title": "Location"
           },
           "per_item": {
-            "title": "Equipment or areas"
+            "title": "Equipment"
           }
         },
         "itemsLabel": "Items",
@@ -602,11 +602,11 @@
         "required": "Choose what this check covers.",
         "summary": {
           "undecided": "Not chosen yet",
-          "location": "The whole location",
+          "location": "Location",
           "items": "{count, plural, one {# item} other {# items}} · {names}",
           "noItems": "Add items",
           "anyItem": "Any item · staff choose when they log it",
-          "kindOnly": "Equipment or areas"
+          "kindOnly": "Equipment"
         }
       },
       "when": {
@@ -616,10 +616,10 @@
         "edit": "Edit when it's done",
         "options": {
           "on_demand": {
-            "title": "When needed"
+            "title": "Anytime"
           },
           "scheduled": {
-            "title": "On a schedule"
+            "title": "Scheduled"
           }
         },
         "window": "Completion window",
@@ -633,7 +633,7 @@
         "required": "Choose when it's done.",
         "summary": {
           "undecided": "Not chosen yet",
-          "onDemand": "When needed",
+          "onDemand": "Anytime",
           "incomplete": "Add days and times",
           "notScheduled": "Not scheduled",
           "notScheduledAt": "Not scheduled at {location}",
@@ -846,8 +846,6 @@
       "blank": "Blank check",
       "blankDescription": "Add your own fields one by one.",
       "starters": "Ready-made checks",
-      "filterLabel": "Filter by category",
-      "all": "All",
       "fieldCount": "{count, plural, one {# field} other {# fields}}"
     }
   },
@@ -1009,7 +1007,7 @@
       "category": "Category",
       "type": "Type",
       "scheduled": "Scheduled",
-      "onDemand": "On demand",
+      "onDemand": "Anytime",
       "location": "Location",
       "onTime": "On time",
       "late": "Late",
