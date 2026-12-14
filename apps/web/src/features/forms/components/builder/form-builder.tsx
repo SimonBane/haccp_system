@@ -23,7 +23,6 @@ import {
   PencilIcon,
   PlusIcon,
   SaveIcon,
-  SendIcon,
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -56,6 +55,7 @@ import {
   planIssues,
   planSchedules,
   samePlan,
+  saveConfirmation,
   shownLocationName,
   stopsEverywhere,
   withoutSchedule,
@@ -109,12 +109,11 @@ import { FormCard } from "./form-card";
 import { FormPreview } from "./form-preview";
 import { FormSettingsFields } from "./form-settings-fields";
 import { MobileFieldList } from "./mobile-field-list";
-import { PublishDialog, type PublishStep } from "./publish-dialog";
 
 const ID_PREFIX = "form-builder";
 // The count only earns header space once the limit is close enough to matter.
-const NEAR_FIELD_LIMIT = BUILDER_LIMITS.maxFields - 10;
-const UNDO_TOAST_MS = 10_000;
+const NEAR_FIELD_LIMIT = BUILDER_LIMITS.maxFields - 3;
+const UNDO_TOAST_MS = 4_000;
 
 type FormBuilderMode =
   | { kind: "create"; initial: BuilderState; onBack?: () => void }
@@ -167,6 +166,7 @@ export function FormBuilder({
   const t = useTranslations("FormsPage.builder");
   const tForms = useTranslations("Forms");
   const tPlan = useTranslations("ChecksPage.plan");
+  const tPublish = useTranslations("FormsPage.publish");
   const locale = useLocale();
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -213,6 +213,7 @@ export function FormBuilder({
   const [created, setCreated] = useState<TargetResponse[]>([]);
   const [confirmExtras, setConfirmExtras] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
+  const [confirmFields, setConfirmFields] = useState(false);
   // Both counts are kept once their dialog opens: saving zeroes the live ones while it is still closing.
   const [stopCount, setStopCount] = useState(0);
   const [extraCount, setExtraCount] = useState(0);
@@ -232,7 +233,6 @@ export function FormBuilder({
   const [view, setViewState] = useState<View>(initialView);
   const [showIssues, setShowIssues] = useState(false);
   const [nameTaken, setNameTaken] = useState(false);
-  const [publishStep, setPublishStep] = useState<PublishStep | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
@@ -602,24 +602,21 @@ export function FormBuilder({
               },
             });
 
-      const version = response.form.latestVersion.version;
       setFormId(response.form.id);
       setFormUpdatedAt(response.form.updatedAt);
+      setPublishedVersion(response.form.latestVersion.version);
       setSaved(builder);
       setPlan(
         loadPlan(plan.locationId, response.form.onDemand, response.schedules),
       );
       setConfirmStop(false);
-      if (version === publishedVersion) {
-        setPublishStep(null);
-        toast.success(t("toast.updated"));
-      } else {
-        setPublishedVersion(version);
-        setPublishStep({ kind: "done", version });
-      }
+      setConfirmFields(false);
+      toast.success(t("toast.updated"));
+      // A new check's page has no id to reload into, so it goes back to the list.
+      if (formId === null) router.push(CHECKS_PATH);
     } catch (error) {
-      setPublishStep(null);
       setConfirmStop(false);
+      setConfirmFields(false);
       if (error instanceof ApiRequestError) {
         if (error.code === API_ERROR_CODE.FORM_NAME_EXISTS) {
           setNameTaken(true);
@@ -653,17 +650,15 @@ export function FormBuilder({
   }
 
   function publish() {
-    if (definitionChanged) {
-      setPublishStep({
-        kind: "confirm",
-        nextVersion: (publishedVersion ?? 0) + 1,
-      });
-    } else if (stoppingCount > 0) {
-      setStopCount(stoppingCount);
-      setConfirmStop(true);
-    } else {
-      void save();
-    }
+    const ask = saveConfirmation({
+      published: publishedVersion !== null,
+      fieldsChanged: definitionChanged,
+      stoppingCount,
+    });
+    setStopCount(stoppingCount);
+    if (ask === "fields") setConfirmFields(true);
+    else if (ask === "stops") setConfirmStop(true);
+    else void save();
   }
 
   const count = builder.fields.length;
@@ -672,8 +667,6 @@ export function FormBuilder({
   // Blocked too while a clean plan waits for the new location's schedules to load.
   const canSubmit =
     (isDirty || publishedVersion === null) && plan.locationId === locationId;
-  const submitLabel = definitionChanged ? t("publish") : t("save");
-  const SubmitIcon = definitionChanged ? SendIcon : SaveIcon;
   const fieldCountText = t("fieldCountOf", {
     count,
     max: BUILDER_LIMITS.maxFields,
@@ -699,6 +692,7 @@ export function FormBuilder({
       blankAnswers={shownIssues?.correctiveLabels}
       empty={Boolean(shownIssues?.correctiveEmpty)}
       inSheet={inSheet}
+      canTurnOn={rules.length > 0}
       onChange={(corrective) => patch({ corrective })}
       onModeChange={(correctiveAction) => patch({ correctiveAction })}
     />
@@ -753,6 +747,7 @@ export function FormBuilder({
         on={hasCorrective}
         corrective={builder.corrective}
         rules={rules}
+        canTurnOn={rules.length > 0}
         selected={selection.kind === "corrective"}
         hasIssues={Boolean(
           shownIssues?.correctiveLabels || shownIssues?.correctiveEmpty,
@@ -848,12 +843,12 @@ export function FormBuilder({
       type="button"
       className="max-md:h-11 max-md:flex-1"
       disabled={!canSubmit}
-      isLoading={isSaving && publishStep === null}
+      isLoading={isSaving && !confirmFields && !confirmStop}
       onClick={handlePublish}
       data-testid="form-builder-submit"
     >
-      <SubmitIcon data-icon="inline-start" />
-      {submitLabel}
+      <SaveIcon data-icon="inline-start" />
+      {t("save")}
     </Button>
   );
 
@@ -873,23 +868,23 @@ export function FormBuilder({
 
   const dialogs = (
     <>
-      <PublishDialog
-        step={publishStep}
-        summary={{
-          formName: builder.name.trim(),
-          fieldCount: count,
-          appliesToLabel: builder.appliesTo
-            ? tForms(`appliesTo.${builder.appliesTo}`)
-            : "",
-          rules,
-          hasCorrective,
-          stoppingCount,
+      <ResponsiveAlertDialog
+        open={confirmFields}
+        onOpenChange={(next) => {
+          if (!next && !isSaving) setConfirmFields(false);
         }}
-        isPublishing={isSaving}
-        onCancel={() => {
-          if (publishStep?.kind === "done") router.push(CHECKS_PATH);
-          setPublishStep(null);
-        }}
+        title={tPublish("title")}
+        description={
+          stopCount > 0
+            ? `${tPublish("description")} ${tPublish("stopsSchedules", { count: stopCount })}`
+            : tPublish("description")
+        }
+        cancelLabel={tPublish("cancel")}
+        confirmLabel={tPublish("confirm")}
+        confirmIcon={<SaveIcon data-icon="inline-start" />}
+        confirmVariant="default"
+        isLoading={isSaving}
+        cancelDisabled={isSaving}
         onConfirm={() => void save()}
       />
       <ResponsiveAlertDialog
@@ -941,6 +936,17 @@ export function FormBuilder({
   const closeSheet = (next: boolean) => {
     if (!next) setSheet(null);
   };
+
+  // Edits apply as they are made, so the sheet's only exit is Done, never a cancel.
+  const doneButton = (
+    <Button
+      type="button"
+      className="h-11 w-full"
+      onClick={() => setSheet(null)}
+    >
+      {t("done")}
+    </Button>
+  );
 
   if (isMobile) {
     return (
@@ -1035,52 +1041,55 @@ export function FormBuilder({
             open={sheet === "field" && selected !== null}
             onOpenChange={closeSheet}
             title={selected ? tForms(`fieldTypes.${selected.type}`) : ""}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
             footer={
               selected ? (
-                <div className="flex w-full items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-lg"
-                    aria-label={t("moveUp", {
-                      label: selected.label || t("untitled"),
-                    })}
-                    disabled={selectedIndex === 0}
-                    onClick={() => nudge(selected.id, -1)}
-                  >
-                    <ArrowUpIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-lg"
-                    aria-label={t("moveDown", {
-                      label: selected.label || t("untitled"),
-                    })}
-                    disabled={selectedIndex === count - 1}
-                    onClick={() => nudge(selected.id, 1)}
-                  >
-                    <ArrowDownIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 flex-1"
-                    onClick={() => duplicate(selected)}
-                  >
-                    <CopyIcon data-icon="inline-start" />
-                    {t("duplicate")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    className="h-10 flex-1"
-                    onClick={() => remove(selected.id)}
-                  >
-                    <Trash2Icon data-icon="inline-start" />
-                    {t("deleteField")}
-                  </Button>
+                <div className="flex w-full flex-col gap-2">
+                  <div className="flex w-full items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-lg"
+                      aria-label={t("moveUp", {
+                        label: selected.label || t("untitled"),
+                      })}
+                      disabled={selectedIndex === 0}
+                      onClick={() => nudge(selected.id, -1)}
+                    >
+                      <ArrowUpIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-lg"
+                      aria-label={t("moveDown", {
+                        label: selected.label || t("untitled"),
+                      })}
+                      disabled={selectedIndex === count - 1}
+                      onClick={() => nudge(selected.id, 1)}
+                    >
+                      <ArrowDownIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 flex-1"
+                      onClick={() => duplicate(selected)}
+                    >
+                      <CopyIcon data-icon="inline-start" />
+                      {t("duplicate")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="h-10 flex-1"
+                      onClick={() => remove(selected.id)}
+                    >
+                      <Trash2Icon data-icon="inline-start" />
+                      {t("deleteField")}
+                    </Button>
+                  </div>
+                  {doneButton}
                 </div>
               ) : null
             }
@@ -1100,7 +1109,8 @@ export function FormBuilder({
             open={sheet === "form"}
             onOpenChange={closeSheet}
             title={t("formDetails")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {formDetails}
           </ResponsiveFormSheet>
@@ -1109,7 +1119,8 @@ export function FormBuilder({
             open={sheet === "corrective"}
             onOpenChange={closeSheet}
             title={t("corrective.heading")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {correctiveEditor(true)}
           </ResponsiveFormSheet>
@@ -1118,7 +1129,8 @@ export function FormBuilder({
             open={sheet === "what"}
             onOpenChange={closeSheet}
             title={tPlan("what.title")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {whatPanel}
           </ResponsiveFormSheet>
@@ -1127,7 +1139,8 @@ export function FormBuilder({
             open={sheet === "when"}
             onOpenChange={closeSheet}
             title={tPlan("when.title")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {whenPanel}
           </ResponsiveFormSheet>

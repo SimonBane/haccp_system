@@ -39,6 +39,8 @@ type Props = {
   empty: boolean;
   /** In a sheet titled "Corrective actions" the switch row drops the repeated heading. */
   inSheet?: boolean;
+  /** Something in the form can fail, so corrective action can be switched on. */
+  canTurnOn: boolean;
   onChange: (next: CorrectiveSettings) => void;
   onModeChange: (mode: CorrectiveActionMode) => void;
 };
@@ -52,6 +54,7 @@ export function CorrectiveEditor({
   blankAnswers,
   empty,
   inSheet = false,
+  canTurnOn,
   onChange,
   onModeChange,
 }: Props) {
@@ -84,11 +87,13 @@ export function CorrectiveEditor({
             {inSheet ? t("corrective.subheading") : t("corrective.heading")}
           </FieldTitle>
           <FieldDescription id={`${id}-on-description`}>
-            {inSheet
-              ? on
-                ? t("corrective.onDescription")
-                : t("corrective.offDescription")
-              : t("corrective.subheading")}
+            {!on && !canTurnOn
+              ? t("corrective.needsRule")
+              : inSheet
+                ? on
+                  ? t("corrective.onDescription")
+                  : t("corrective.offDescription")
+                : t("corrective.subheading")}
           </FieldDescription>
         </FieldContent>
         <Switch
@@ -97,6 +102,7 @@ export function CorrectiveEditor({
           aria-labelledby={`${id}-on-title`}
           aria-describedby={`${id}-on-description`}
           checked={on}
+          disabled={!on && !canTurnOn}
           onCheckedChange={(checked) =>
             onModeChange(
               checked

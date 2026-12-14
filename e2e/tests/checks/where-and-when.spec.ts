@@ -87,14 +87,15 @@ async function scratchFormIds(page: Page) {
   }
 }
 
-/** Times come from the shared multi-select: pick each from the list, then close it. */
+/** Each time gets its own input: add one, then type into it. */
 async function pickTimes(page: Page, times: string[]) {
-  const input = page.getByRole("combobox", { name: "Times", exact: true });
   for (const time of times) {
-    await input.fill(time);
-    await page.getByRole("option", { name: time, exact: true }).click();
+    await page.getByRole("button", { name: "Add time" }).click();
+    await page
+      .getByRole("textbox", { name: /^Time \d+$/ })
+      .last()
+      .fill(time);
   }
-  await page.keyboard.press("Escape");
 }
 
 /** The builder's What and When cards: one item list and one schedule per location. */
@@ -179,9 +180,9 @@ test.describe("Check builder where and when", () => {
     await expect(page.getByText("Choose when it opens.")).toBeVisible();
     await expect(page.getByText("Choose when it is overdue.")).toBeVisible();
     await page.getByRole("combobox", { name: "Opens" }).click();
-    await page.getByRole("option", { name: "30 min" }).click();
+    await page.getByRole("option", { name: "30 min before" }).click();
     await page.getByRole("combobox", { name: "Overdue" }).click();
-    await page.getByRole("option", { name: "1 h" }).click();
+    await page.getByRole("option", { name: "1 h after" }).click();
 
     const saved = page.waitForResponse((response) =>
       isCheckSave(reading)(response.request()),
@@ -215,10 +216,10 @@ test.describe("Check builder where and when", () => {
       page.getByRole("switch", { name: "Completion window" }),
     ).toBeChecked();
     await expect(page.getByRole("combobox", { name: "Opens" })).toContainText(
-      "30 min",
+      "30 min before",
     );
     await expect(page.getByRole("combobox", { name: "Overdue" })).toContainText(
-      "1 h",
+      "1 h after",
     );
   });
 

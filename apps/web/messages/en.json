@@ -554,10 +554,8 @@
     "openMenu": "Open menu",
     "columns": {
       "name": "Name",
-      "when": "When",
-      "version": "Version"
+      "when": "When"
     },
-    "versionBadge": "v{version}",
     "mode": {
       "onDemand": "When needed",
       "unscheduled": "Not scheduled",
@@ -582,7 +580,6 @@
       "plan": "Day plan"
     },
     "plan": {
-      "at": "At {location}",
       "elsewhere": "Also scheduled at other locations",
       "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
       "discardHeld": "Discard those changes",
@@ -684,7 +681,7 @@
       "requiredLabel": "Answer required",
       "multiline": "Allow several lines",
       "parameterLabel": "What's measured",
-      "parameterLocked": "Published fields keep what they measure. Add a new field to measure something else.",
+      "parameterLocked": "Saved fields keep what they measure. Add a new field to measure something else.",
       "limitsLabel": "Limits",
       "limitMin": "Minimum",
       "limitMax": "Maximum",
@@ -697,7 +694,7 @@
       "addOption": "Add option",
       "errors": {
         "name": "Name is required.",
-        "nameTaken": "A form with this name already exists.",
+        "nameTaken": "A check with this name already exists.",
         "category": "Select a category.",
         "noFields": "Add at least one field.",
         "label": "Enter the question.",
@@ -712,13 +709,12 @@
         "updated": "Check saved."
       },
       "backToChecks": "Checks",
-      "untitledForm": "Untitled form",
+      "untitledForm": "Untitled check",
       "fieldCountOf": "{count} of {max} fields",
       "modeLabel": "Mode",
       "modeBuild": "Build",
       "modePreview": "Preview",
       "issues": "{count} to finish",
-      "publish": "Publish",
       "save": "Save",
       "addFieldTitle": "Add a field",
       "failsWhenTitle": "A record fails when",
@@ -783,13 +779,14 @@
           "notifiedManager": "Notified manager"
         },
         "onDescription": "Staff record what they did",
-        "offDescription": "Off for this form",
+        "offDescription": "Off for this check",
+        "needsRule": "Add limits or a failing option first",
         "multipleHint": "Staff can pick more than one",
         "allowNoteHint": "Staff can add their own words"
       },
-      "formDetails": "Form details",
+      "formDetails": "Details",
       "formDetailsHint": "Name and category",
-      "editFormDetails": "Edit form details",
+      "editFormDetails": "Edit details",
       "nameHint": "Staff see this name on their Today list.",
       "categoryMissing": "Choose a category",
       "emptyCanvasMobile": "No fields yet. Tap Add field to start.",
@@ -817,7 +814,7 @@
     "preview": {
       "hint": "Try it out. Nothing is saved.",
       "emptyTitle": "Nothing to preview yet",
-      "emptyDescription": "Add a field to see the form as staff will.",
+      "emptyDescription": "Add a field to see the check as staff will.",
       "tryTitle": "Try it out",
       "tryDescription": "Fill it in as staff would. Nothing is saved.",
       "resultTitle": "Result",
@@ -835,31 +832,20 @@
       "recordToast": "Preview only. Nothing was recorded."
     },
     "publish": {
-      "title": "Publish version {version}?",
-      "description": "Upcoming checks switch to the new version. Records already saved keep the version they were recorded with.",
-      "cancel": "Cancel",
-      "confirm": "Publish",
-      "createDescription": "{name} goes on staff's Today list as soon as it is published.",
-      "summaryFields": "Fields",
-      "summaryAppliesTo": "Filled in for",
-      "summaryOnFail": "On fail",
-      "onFailRequired": "Corrective action required",
-      "onFailOff": "No corrective action",
-      "noIssues": "No issues found",
-      "lockNote": "Published fields don't change. Later edits publish a new version; saved records keep the version they were recorded with.",
-      "doneTitle": "{name} is published",
-      "doneDescription": "Version {version} is live on staff's Today list.",
-      "backToChecks": "Back to checks",
+      "title": "Save the new fields?",
+      "description": "Staff use them from their next check. Records already saved keep the fields they were filled in with.",
+      "cancel": "Keep editing",
+      "confirm": "Save",
       "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location, since it is now logged when needed."
     },
     "create": {
       "title": "New check",
       "close": "Close",
       "startTitle": "How do you want to start?",
-      "startDescription": "Ready-made forms follow common HACCP checks. You can change every field before you publish.",
-      "blank": "Blank form",
+      "startDescription": "Ready-made checks follow common HACCP practice. You can change every field before you save.",
+      "blank": "Blank check",
       "blankDescription": "Add your own fields one by one.",
-      "starters": "Ready-made forms",
+      "starters": "Ready-made checks",
       "filterLabel": "Filter by category",
       "all": "All",
       "fieldCount": "{count, plural, one {# field} other {# fields}}"
@@ -1300,7 +1286,7 @@
       "limits": {
         "noLimits": "no limits",
         "own": "Own range: {limits}",
-        "formDefault": "Form default: {limits}"
+        "formDefault": "Check default: {limits}"
       },
       "when": {
         "days": "Days",
@@ -1322,6 +1308,8 @@
         "overdue": "Overdue",
         "onTime": "On time",
         "startOfDay": "Start of day",
+        "before": "{duration} before",
+        "after": "{duration} after",
         "never": "Never",
         "example": "The {time} check opens at {opens} and is overdue after {overdue}.",
         "exampleNoDeadline": "The {time} check opens at {opens} and never shows as overdue.",

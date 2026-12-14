@@ -1,7 +1,7 @@
 "use client";
 
 import { type MeasurementField, type TargetResponse } from "@haccp/shared";
-import { ChevronRightIcon, Trash2Icon } from "lucide-react";
+import { ChevronRightIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -157,7 +157,7 @@ export function SelectedTargets({
             aria-label={t("remove", { name: target.name })}
             onClick={() => onRemove(target.id)}
           >
-            <Trash2Icon />
+            <XIcon />
           </Button>
         </div>
       </li>

@@ -17,6 +17,8 @@ type Props = {
   rules: FailRule[];
   selected: boolean;
   hasIssues: boolean;
+  /** Something in the form can fail, so corrective action can be switched on. */
+  canTurnOn: boolean;
   /** Phone layout: a summary line instead of the inert preview, and a chevron into the sheet. */
   compact: boolean;
   onSelect: () => void;
@@ -30,6 +32,7 @@ export function CorrectiveCard({
   rules,
   selected,
   hasIssues,
+  canTurnOn,
   compact,
   onSelect,
   onToggle,
@@ -86,6 +89,7 @@ export function CorrectiveCard({
           <Switch
             className="relative z-[2]"
             checked={on}
+            disabled={!on && !canTurnOn}
             onCheckedChange={onToggle}
             aria-label={t("corrective.heading")}
           />

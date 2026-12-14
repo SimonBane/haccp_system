@@ -5,6 +5,7 @@ import {
   sortScheduledTimes,
   type TaskTemplateWeekday,
 } from "@haccp/shared";
+import { isStartOfDay } from "./completion-window";
 
 const MINUTES_PER_DAY = 1440;
 
@@ -120,17 +121,23 @@ export function buildTimeline(
   }));
   if (!window) return { marks, bars: [] };
 
-  const bars = times.map((time) => {
+  const bars = times.flatMap((time) => {
     const minute = parseScheduledTimeToMinutes(time);
-    const start = Math.max(0, minute - window.opensBefore);
+    // Open since midnight is the default, so only the time after the check earns a bar.
+    const start = isStartOfDay(window.opensBefore)
+      ? minute
+      : Math.max(0, minute - window.opensBefore);
     const end =
       window.dueAfter === null
         ? MINUTES_PER_DAY
         : Math.min(MINUTES_PER_DAY, minute + window.dueAfter);
-    return {
-      left: (start / MINUTES_PER_DAY) * 100,
-      width: Math.max(0.5, ((end - start) / MINUTES_PER_DAY) * 100),
-    };
+    if (end <= start) return [];
+    return [
+      {
+        left: (start / MINUTES_PER_DAY) * 100,
+        width: Math.max(0.5, ((end - start) / MINUTES_PER_DAY) * 100),
+      },
+    ];
   });
   return { marks, bars };
 }

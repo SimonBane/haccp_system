@@ -59,7 +59,8 @@ export function WindowFields({
     if (minutes === "never") return t("never");
     if (minutes === 0) return t("onTime");
     if (forOpens && isStartOfDay(minutes)) return t("startOfDay");
-    return labels.duration(minutes);
+    const duration = labels.duration(minutes);
+    return forOpens ? t("before", { duration }) : t("after", { duration });
   };
 
   const opensItems = withCurrent<number>(OPENS_OPTIONS, draft.opensBefore).map(

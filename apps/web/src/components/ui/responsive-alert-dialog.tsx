@@ -20,6 +20,7 @@ type ResponsiveAlertDialogProps = {
   confirmLabel: ReactNode;
   onConfirm: () => void;
   confirmIcon?: ReactNode;
+  confirmVariant?: "destructive" | "default";
   isLoading?: boolean;
   cancelDisabled?: boolean;
 };
@@ -33,6 +34,7 @@ export function ResponsiveAlertDialog({
   confirmLabel,
   onConfirm,
   confirmIcon,
+  confirmVariant = "destructive",
   isLoading = false,
   cancelDisabled = false,
 }: ResponsiveAlertDialogProps) {
@@ -48,7 +50,7 @@ export function ResponsiveAlertDialog({
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
+            variant={confirmVariant}
             isLoading={isLoading}
             onClick={onConfirm}
           >

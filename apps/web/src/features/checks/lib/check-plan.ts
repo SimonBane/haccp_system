@@ -98,6 +98,23 @@ export function stopsEverywhere(state: PlanState): boolean {
   return state.draft.when === "on_demand" && state.saved.when !== "on_demand";
 }
 
+export type SaveConfirmation = "fields" | "stops" | null;
+
+/** A save asks first only when staff would notice: new fields on a saved check, or schedules stopping. */
+export function saveConfirmation({
+  published,
+  fieldsChanged,
+  stoppingCount,
+}: {
+  published: boolean;
+  fieldsChanged: boolean;
+  stoppingCount: number;
+}): SaveConfirmation {
+  if (published && fieldsChanged) return "fields";
+  if (stoppingCount > 0) return "stops";
+  return null;
+}
+
 /** Removing a schedule undoes the pick; a saved when-needed check stays so rather than ending everywhere. */
 export function withoutSchedule(state: PlanState): CheckPlan {
   return {

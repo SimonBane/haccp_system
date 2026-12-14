@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
+import { DataTableAddButton } from "@/components/ui/data-table/data-table-add-button";
 import {
   MobileHeaderAddAction,
   PageHeader,
@@ -118,22 +119,21 @@ export function ChecksManager({
       <PageHeader title={t("title")} description={t("description")} />
 
       {/* The day plan's timeline needs a wide screen, so phones get the list alone. */}
-      <Tabs
-        value={view}
-        onValueChange={(next) => setView(next as View)}
-        className="max-md:hidden"
-      >
-        <TabsList variant="line" aria-label={t("views.label")}>
-          <TabsTrigger value="list">
-            <ListIcon aria-hidden />
-            {t("views.list")}
-          </TabsTrigger>
-          <TabsTrigger value="plan">
-            <ChartGanttIcon aria-hidden />
-            {t("views.plan")}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <div className="flex items-center justify-between gap-4 max-md:hidden">
+        <Tabs value={view} onValueChange={(next) => setView(next as View)}>
+          <TabsList variant="line" aria-label={t("views.label")}>
+            <TabsTrigger value="list">
+              <ListIcon aria-hidden />
+              {t("views.list")}
+            </TabsTrigger>
+            <TabsTrigger value="plan">
+              <ChartGanttIcon aria-hidden />
+              {t("views.plan")}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <DataTableAddButton onClick={handleAdd} label={t("add")} />
+      </div>
 
       {isLoading ? (
         <div className="flex items-center justify-center py-24">

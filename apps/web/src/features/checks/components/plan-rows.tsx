@@ -64,18 +64,31 @@ function PlanRow({
         aria-pressed={compact ? undefined : selected}
         onClick={onSelect}
       />
-      <span className="min-w-32 shrink-0 text-sm whitespace-nowrap text-muted-foreground">
-        {label}
-      </span>
+      {/* A phone stacks the label so the value keeps the row's full width. */}
       <span
-        id={valueId}
         className={cn(
-          "min-w-0 flex-1 truncate text-sm tabular-nums",
-          line.tone === "todo" &&
-            (hasIssues ? "text-destructive" : "text-primary"),
+          "flex min-w-0 flex-1",
+          compact ? "flex-col gap-0.5" : "items-center gap-3",
         )}
       >
-        {line.text}
+        <span
+          className={cn(
+            "shrink-0 whitespace-nowrap text-muted-foreground",
+            compact ? "text-xs" : "min-w-32 text-sm",
+          )}
+        >
+          {label}
+        </span>
+        <span
+          id={valueId}
+          className={cn(
+            "min-w-0 truncate text-sm tabular-nums",
+            line.tone === "todo" &&
+              (hasIssues ? "text-destructive" : "text-primary"),
+          )}
+        >
+          {line.text}
+        </span>
       </span>
       {chip}
       {hasIssues ? (
@@ -114,7 +127,7 @@ export function LocationStrip({
     >
       <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
       <span className="truncate">
-        {t("at", { location: locationName })}
+        {locationName}
         {elsewhere ? ` · ${t("elsewhere")}` : null}
       </span>
     </div>

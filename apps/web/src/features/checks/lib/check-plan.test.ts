@@ -12,6 +12,7 @@ import {
   planIssues,
   planSchedules,
   samePlan,
+  saveConfirmation,
   shownLocationName,
   stopsEverywhere,
   withoutSchedule,
@@ -373,5 +374,55 @@ describe("draft state", () => {
       }),
     ).toBe(true);
     expect(stopsEverywhere(loadPlan("a", true, []))).toBe(false);
+  });
+});
+
+describe("saveConfirmation", () => {
+  it("saves a new check without asking", () => {
+    expect(
+      saveConfirmation({
+        published: false,
+        fieldsChanged: true,
+        stoppingCount: 0,
+      }),
+    ).toBeNull();
+  });
+
+  it("asks before changing the fields staff already fill in", () => {
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: true,
+        stoppingCount: 0,
+      }),
+    ).toBe("fields");
+    // The fields question carries the stopping schedules too, so one dialog is enough.
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: true,
+        stoppingCount: 2,
+      }),
+    ).toBe("fields");
+  });
+
+  it("asks before stopping schedules when the fields stay", () => {
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: false,
+        stoppingCount: 1,
+      }),
+    ).toBe("stops");
+  });
+
+  it("saves a schedule-only edit without asking", () => {
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: false,
+        stoppingCount: 0,
+      }),
+    ).toBeNull();
   });
 });

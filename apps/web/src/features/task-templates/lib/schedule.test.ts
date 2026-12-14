@@ -114,4 +114,19 @@ describe("buildTimeline", () => {
     });
     expect(bars[0]?.left + bars[0].width).toBeCloseTo(100);
   });
+
+  it("draws a start-of-day window from the check, not from midnight", () => {
+    const { bars } = buildTimeline(["18:00"], {
+      opensBefore: 1440,
+      dueAfter: 60,
+    });
+    expect(bars[0]?.left).toBeCloseTo((18 / 24) * 100);
+    expect(bars[0]?.width).toBeCloseTo((1 / 24) * 100);
+  });
+
+  it("draws no bar for a start-of-day window that is due on time", () => {
+    expect(
+      buildTimeline(["18:00"], { opensBefore: 1440, dueAfter: 0 }).bars,
+    ).toEqual([]);
+  });
 });
