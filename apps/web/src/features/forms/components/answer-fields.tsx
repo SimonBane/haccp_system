@@ -111,7 +111,7 @@ function AnswerField({
       : t(`answerValidation.invalid.${field.type}`)
     : null;
   const help = field.help ? (
-    <FieldDescription>{field.help}</FieldDescription>
+    <FieldDescription className="-mt-1.5">{field.help}</FieldDescription>
   ) : null;
   const error = errorMessage ? (
     <FieldError errors={[{ message: errorMessage }]} />
@@ -189,6 +189,7 @@ function AnswerField({
       >
         {field.label}
       </FieldLabel>
+      {help}
       {field.type === FIELD_TYPE.TEXT && field.multiline ? (
         <Textarea
           id={id}
@@ -220,7 +221,6 @@ function AnswerField({
           onChange={(next) => onChange({ type: FIELD_TYPE.DATE, value: next })}
         />
       )}
-      {help}
       {error}
     </Field>
   );
@@ -276,6 +276,7 @@ function MeasurementAnswer({
           />
         ) : null}
       </div>
+      {help}
       <MeasurementInput
         id={id}
         unit={field.unit}
@@ -295,7 +296,6 @@ function MeasurementAnswer({
             ? t("measurement.outsideLimits")
             : null}
       </div>
-      {help}
       {error}
     </Field>
   );
@@ -325,6 +325,7 @@ function ChoiceAnswer({
     return (
       <Field data-invalid={invalid}>
         <FieldTitle className={labelClass}>{field.label}</FieldTitle>
+        {help}
         <div className="flex flex-col gap-2">
           {field.options.map((option) => {
             const optionId = `${id}-${option.id}`;
@@ -352,7 +353,6 @@ function ChoiceAnswer({
             );
           })}
         </div>
-        {help}
         {error}
       </Field>
     );
@@ -364,6 +364,7 @@ function ChoiceAnswer({
         <FieldLabel htmlFor={id} className={labelClass}>
           {field.label}
         </FieldLabel>
+        {help}
         <Select
           items={field.options.map((option) => ({
             label: option.label,
@@ -387,7 +388,6 @@ function ChoiceAnswer({
             </SelectGroup>
           </SelectContent>
         </Select>
-        {help}
         {error}
       </Field>
     );
@@ -398,6 +398,7 @@ function ChoiceAnswer({
       <FieldTitle id={`${id}-label`} className={labelClass}>
         {field.label}
       </FieldTitle>
+      {help}
       <ChoiceToggles
         labelledBy={`${id}-label`}
         options={field.options}
@@ -405,7 +406,6 @@ function ChoiceAnswer({
         invalid={invalid}
         onChange={(next) => onChange(next.slice(-1))}
       />
-      {help}
       {error}
     </Field>
   );
