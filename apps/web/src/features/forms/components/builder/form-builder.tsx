@@ -781,7 +781,7 @@ export function FormBuilder({
           <ToggleGroupItem
             key={value}
             value={value}
-            className="h-8 gap-1.5 rounded-md! px-3 text-foreground/70 hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-11 max-md:flex-1"
+            className="h-8 cursor-pointer gap-1.5 rounded-md! px-3 text-foreground/70 hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-11 max-md:flex-1"
           >
             <Icon aria-hidden />
             {t(VIEW_LABEL_KEYS[value])}
