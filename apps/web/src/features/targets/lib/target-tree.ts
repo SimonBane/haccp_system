@@ -14,10 +14,7 @@ export type TargetTree = {
   loose: TargetResponse[];
 };
 
-export type TargetListRow =
-  | { type: "item"; target: TargetResponse; depth: number }
-  /** Heads the equipment that stands in no room, after the rooms. */
-  | { type: "standalone"; count: number };
+export type TargetListRow = { target: TargetResponse; depth: number };
 
 type TreeEntry = { target: TargetResponse; node?: AreaNode };
 
@@ -96,7 +93,7 @@ function childEntries(node: AreaNode): TreeEntry[] {
   ];
 }
 
-/** The rows the list shows: rooms as groups, then standalone equipment. */
+/** The rows the list shows: rooms with their contents, then equipment in no room, all at one top level. */
 export function buildTargetRows(
   items: readonly TargetResponse[],
   options: {
@@ -113,7 +110,7 @@ export function buildTargetRows(
 
   const walk = (entries: TreeEntry[], depth: number) => {
     for (const { target, node } of entries) {
-      rows.push({ type: "item", target, depth });
+      rows.push({ target, depth });
       if (node && (searching || options.isOpen(target.id))) {
         walk(childEntries(node), depth + 1);
       }
@@ -122,11 +119,8 @@ export function buildTargetRows(
 
   walk(sortEntries(tree.areas.map((node) => ({ target: node.area, node }))), 0);
 
-  if (tree.loose.length > 0) {
-    rows.push({ type: "standalone", count: tree.loose.length });
-    for (const target of [...tree.loose].sort(byName)) {
-      rows.push({ type: "item", target, depth: 0 });
-    }
+  for (const target of [...tree.loose].sort(byName)) {
+    rows.push({ target, depth: 0 });
   }
   return rows;
 }
@@ -154,10 +148,7 @@ export function anyAreaOpen(
   isOpen: (areaId: string) => boolean,
 ): boolean {
   return rows.some(
-    (row) =>
-      row.type === "item" &&
-      expandable.has(row.target.id) &&
-      isOpen(row.target.id),
+    (row) => expandable.has(row.target.id) && isOpen(row.target.id),
   );
 }
 

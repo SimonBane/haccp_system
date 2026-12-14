@@ -9,6 +9,7 @@ import {
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
   PlusIcon,
+  SearchXIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -21,6 +22,12 @@ import {
   PageHeader,
 } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { SearchInput } from "@/components/ui/search-input";
 import { Spinner } from "@/components/ui/spinner";
@@ -149,9 +156,7 @@ export function TargetsManager({
     });
   }, []);
 
-  const visibleIds = rows.flatMap((row) =>
-    row.type === "item" ? [row.target.id] : [],
-  );
+  const visibleIds = rows.map((row) => row.target.id);
   const toggleAll = () =>
     setSelected((current) =>
       visibleIds.every((id) => current.has(id))
@@ -438,23 +443,26 @@ export function TargetsManager({
           </div>
 
           {rows.length === 0 ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">
-              {query.trim() ? t("noResults") : t("emptyEquipment")}
-            </p>
+            <Empty className="flex-none rounded-xl bg-card ring-1 ring-foreground/10">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SearchXIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {query.trim() ? t("noResults") : t("emptyEquipment")}
+                </EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <TargetList
-              rows={
-                mobileSelecting
-                  ? rows.filter((row) => row.type === "item")
-                  : rows
-              }
+              rows={rows}
               childCounts={childCounts}
               isMobile={isMobile}
               showCheckboxes={!isMobile || mobileSelecting}
               selected={selectedIds}
               onToggleSelected={toggleSelected}
               onToggleAll={toggleAll}
-              onLongPress={(id) => setSelected(new Set([id]))}
+              onStartSelecting={(id) => setSelected(new Set([id]))}
               isOpen={isOpen}
               onOpenChange={setAreaOpen}
               onAddToArea={addToArea}

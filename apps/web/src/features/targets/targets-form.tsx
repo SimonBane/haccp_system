@@ -23,6 +23,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   REQUIRED_LABEL_CLASS,
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -115,6 +116,10 @@ export function TargetsForm({
   const isEditing = Boolean(target);
   const isDuplicating = Boolean(duplicateSource) && !isEditing;
   const parentLocked = !isEditing && !isDuplicating && defaults.inArea;
+  // The API refuses to change an area that still holds items into anything else.
+  const kindLocked =
+    target?.kind === TARGET_KIND.AREA &&
+    items.some((item) => item.parentId === target.id);
   // A component needs an area, so it is offered only where one is already set.
   const kinds: readonly TargetKind[] =
     parentLocked || (target ?? duplicateSource)?.kind === TARGET_KIND.COMPONENT
@@ -310,14 +315,20 @@ export function TargetsForm({
             name="kind"
             control={form.control}
             render={({ field }) => (
-              <Field>
-                <FieldTitle id={kindLabelId}>{t("form.kindLabel")}</FieldTitle>
+              <Field data-disabled={kindLocked}>
+                <FieldTitle id={kindLabelId}>
+                  {t(isEditing ? "form.kindLabelEdit" : "form.kindLabel")}
+                </FieldTitle>
                 <KindPicker
                   labelledBy={kindLabelId}
                   kinds={kinds}
                   value={field.value}
                   onChange={field.onChange}
+                  disabled={kindLocked}
                 />
+                {kindLocked ? (
+                  <FieldDescription>{t("form.kindLocked")}</FieldDescription>
+                ) : null}
               </Field>
             )}
           />

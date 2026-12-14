@@ -149,17 +149,13 @@ describe("filterTargetTree", () => {
 });
 
 function describeRows(rows: TargetListRow[]) {
-  return rows.map((row) =>
-    row.type === "item"
-      ? `${row.target.id}:${row.depth}`
-      : `standalone(${row.count})`,
-  );
+  return rows.map((row) => `${row.target.id}:${row.depth}`);
 }
 
 describe("buildTargetRows", () => {
   const allOpen = () => true;
 
-  it("groups by room, then lists standalone equipment", () => {
+  it("lists rooms, then equipment in no room, at the same top level", () => {
     const rows = buildTargetRows(items, {
       query: "",
       isOpen: allOpen,
@@ -171,7 +167,6 @@ describe("buildTargetRows", () => {
       "cold:1",
       "fridge:2",
       "mincer:1",
-      "standalone(1)",
       "probe:0",
     ]);
   });

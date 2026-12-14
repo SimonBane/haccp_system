@@ -1,10 +1,14 @@
 "use client";
 
 import { TARGET_KIND, type TargetResponse } from "@haccp/shared";
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -12,13 +16,14 @@ import {
   type TargetActions,
 } from "@/features/targets/components/target-actions-menu";
 import { ItemRange } from "@/features/targets/components/item-range";
+import { storedRanges } from "@/features/targets/lib/item-limits";
 import { TARGET_KIND_ICONS } from "@/features/targets/lib/target-kinds";
 import type { TargetListRow } from "@/features/targets/lib/target-tree";
 import { useLongPress } from "@/hooks/use-long-press";
 import { cn } from "@/lib/utils";
 
-// One nesting step puts a child's expand slot under its parent's icon.
-const DEPTH_REM = { desktop: 2, mobile: 1.5 };
+// Desktop: a child's expand slot sits under its parent's icon; phones fold on the trailing edge.
+const DEPTH_REM = { desktop: 2, mobile: 1.25 };
 
 type TargetListProps = {
   rows: TargetListRow[];
@@ -28,7 +33,7 @@ type TargetListProps = {
   selected: ReadonlySet<string>;
   onToggleSelected: (id: string) => void;
   onToggleAll: () => void;
-  onLongPress: (id: string) => void;
+  onStartSelecting: (id: string) => void;
   isOpen: (areaId: string) => boolean;
   onOpenChange: (areaId: string, open: boolean) => void;
   onAddToArea: (area: TargetResponse) => void;
@@ -43,18 +48,15 @@ export function TargetList({
   selected,
   onToggleSelected,
   onToggleAll,
-  onLongPress,
+  onStartSelecting,
   isOpen,
   onOpenChange,
   onAddToArea,
   actions,
 }: TargetListProps) {
   const t = useTranslations("TargetsPage");
-  const itemRows = rows.filter((row) => row.type === "item");
-  const selectedCount = itemRows.filter((row) =>
-    selected.has(row.target.id),
-  ).length;
-  const allSelected = itemRows.length > 0 && selectedCount === itemRows.length;
+  const allSelected =
+    rows.length > 0 && rows.every((row) => selected.has(row.target.id));
 
   return (
     <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
@@ -68,41 +70,30 @@ export function TargetList({
             />
           </span>
           <span className="min-w-0 flex-1">{t("columns.name")}</span>
-          <span className="w-48">{t("columns.range")}</span>
-          <span className="w-28">{t("columns.tasks")}</span>
-          <span className="w-20" />
+          <span className="hidden w-32 shrink-0 lg:block">
+            {t("columns.type")}
+          </span>
+          <span aria-hidden className="w-20 shrink-0" />
         </div>
       )}
       <ul aria-label={t("title")} className="divide-y border-t md:border-t-0">
-        {rows.map((row) =>
-          row.type === "standalone" ? (
-            <li
-              key="standalone"
-              className="flex h-10 items-center gap-2 bg-muted/40 px-4 text-xs font-medium text-muted-foreground"
-            >
-              <span>{t("standaloneGroup")}</span>
-              <span className="font-normal tabular-nums">
-                {t("summary.equipment", { count: row.count })}
-              </span>
-            </li>
-          ) : (
-            <TargetListItem
-              key={row.target.id}
-              target={row.target}
-              depth={row.depth}
-              childCount={childCounts.get(row.target.id) ?? 0}
-              isMobile={isMobile}
-              showCheckbox={showCheckboxes}
-              selected={selected.has(row.target.id)}
-              onToggleSelected={onToggleSelected}
-              onLongPress={onLongPress}
-              open={isOpen(row.target.id)}
-              onOpenChange={onOpenChange}
-              onAddToArea={onAddToArea}
-              actions={actions}
-            />
-          ),
-        )}
+        {rows.map((row) => (
+          <TargetListItem
+            key={row.target.id}
+            target={row.target}
+            depth={row.depth}
+            childCount={childCounts.get(row.target.id) ?? 0}
+            isMobile={isMobile}
+            showCheckbox={showCheckboxes}
+            selected={selected.has(row.target.id)}
+            onToggleSelected={onToggleSelected}
+            onStartSelecting={onStartSelecting}
+            open={isOpen(row.target.id)}
+            onOpenChange={onOpenChange}
+            onAddToArea={onAddToArea}
+            actions={actions}
+          />
+        ))}
       </ul>
     </div>
   );
@@ -116,7 +107,7 @@ type TargetListItemProps = {
   showCheckbox: boolean;
   selected: boolean;
   onToggleSelected: (id: string) => void;
-  onLongPress: (id: string) => void;
+  onStartSelecting: (id: string) => void;
   open: boolean;
   onOpenChange: (areaId: string, open: boolean) => void;
   onAddToArea: (area: TargetResponse) => void;
@@ -131,7 +122,7 @@ function TargetListItem({
   showCheckbox,
   selected,
   onToggleSelected,
-  onLongPress,
+  onStartSelecting,
   open,
   onOpenChange,
   onAddToArea,
@@ -140,37 +131,24 @@ function TargetListItem({
   const t = useTranslations("TargetsPage");
   const checkboxId = useId();
   const isArea = target.kind === TARGET_KIND.AREA;
+  const canFold = isArea && childCount > 0;
   const KindIcon = TARGET_KIND_ICONS[target.kind];
   const selecting = isMobile && showCheckbox;
   const { ref } = useLongPress(
-    () => onLongPress(target.id),
+    () => onStartSelecting(target.id),
     isMobile && !showCheckbox,
   );
 
-  const tasks =
-    target.taskCount === 0 ? (
-      <Badge variant="warning">{t("noTasks")}</Badge>
-    ) : (
-      <span className="text-muted-foreground">
-        {t("taskCount", { count: target.taskCount })}
+  const hasRange =
+    target.kind !== TARGET_KIND.COMPONENT &&
+    storedRanges(target.limits).length > 0;
+  const meta =
+    isArea || hasRange ? (
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        {isArea ? <span>{t("itemsInside", { count: childCount })}</span> : null}
+        <ItemRange target={target} />
       </span>
-    );
-
-  const meta = isArea ? (
-    <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-      <span className="truncate">
-        {t("itemsInside", { count: childCount })}
-      </span>
-      {isMobile ? <ItemRange target={target} variant="inline" /> : null}
-    </span>
-  ) : isMobile ? (
-    <span className="flex min-w-0 items-center gap-1.5 text-xs">
-      {tasks}
-      <span className="text-muted-foreground">
-        <ItemRange target={target} variant="inline" />
-      </span>
-    </span>
-  ) : null;
+    ) : null;
 
   const nameBlock = (
     <>
@@ -183,8 +161,13 @@ function TargetListItem({
       >
         <KindIcon className="size-4" />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("truncate", isArea && "font-medium")}>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span
+          className={cn(
+            "line-clamp-2 wrap-break-word",
+            (isArea || depth === 0) && "font-medium",
+          )}
+        >
           {target.name}
         </span>
         {meta}
@@ -192,12 +175,41 @@ function TargetListItem({
     </>
   );
 
+  const foldButton = canFold ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size={isMobile ? "icon" : "icon-xs"}
+      className={cn(
+        "text-foreground aria-expanded:bg-transparent aria-expanded:text-foreground aria-expanded:hover:bg-muted",
+        isMobile && "size-11",
+      )}
+      aria-expanded={open}
+      aria-label={t(open ? "collapseArea" : "expandArea", {
+        name: target.name,
+      })}
+      onClick={() => onOpenChange(target.id, !open)}
+    >
+      {isMobile ? (
+        open ? (
+          <ChevronUpIcon />
+        ) : (
+          <ChevronDownIcon />
+        )
+      ) : open ? (
+        <ChevronDownIcon />
+      ) : (
+        <ChevronRightIcon />
+      )}
+    </Button>
+  ) : null;
+
   return (
     <li
       ref={ref}
       className={cn(
         "flex items-center gap-2 px-2 text-sm",
-        isMobile ? "min-h-15 ps-4" : "min-h-13",
+        isMobile ? "min-h-15" : "min-h-13",
         depth > 0 && "bg-muted/30",
         !selecting && "cursor-pointer hover:bg-muted/50",
         selected && "bg-primary/5",
@@ -218,7 +230,7 @@ function TargetListItem({
       {showCheckbox ? (
         <span
           data-row-ignore
-          className="flex w-8 shrink-0 justify-center self-stretch items-center"
+          className="flex w-8 shrink-0 items-center justify-center self-stretch"
         >
           <Checkbox
             id={checkboxId}
@@ -228,33 +240,18 @@ function TargetListItem({
           />
         </span>
       ) : null}
-      <span
-        aria-hidden
-        className="shrink-0"
-        style={{
-          width: `${depth * (isMobile ? DEPTH_REM.mobile : DEPTH_REM.desktop)}rem`,
-        }}
-      />
-      {selecting ? null : !isArea || childCount === 0 ? (
+      {isMobile && depth === 0 ? null : (
         <span
           aria-hidden
-          className={cn("shrink-0", isMobile ? "size-9" : "size-6")}
+          className="shrink-0"
+          style={{
+            width: `${depth * (isMobile ? DEPTH_REM.mobile : DEPTH_REM.desktop)}rem`,
+          }}
         />
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          size={isMobile ? "icon" : "icon-xs"}
-          className="text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted"
-          aria-expanded={open}
-          aria-label={t(open ? "collapseArea" : "expandArea", {
-            name: target.name,
-          })}
-          onClick={() => onOpenChange(target.id, !open)}
-        >
-          {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
-        </Button>
       )}
+      {isMobile
+        ? null
+        : (foldButton ?? <span aria-hidden className="size-6 shrink-0" />)}
       {selecting ? (
         <label
           htmlFor={checkboxId}
@@ -272,12 +269,24 @@ function TargetListItem({
         </button>
       )}
       {isMobile ? null : (
-        <span className="flex w-48 min-w-0">
-          <ItemRange target={target} variant="chip" />
+        <span className="hidden w-32 shrink-0 text-muted-foreground lg:block">
+          {t(`kinds.${target.kind}`)}
         </span>
       )}
-      {isMobile ? null : <span className="flex w-28">{tasks}</span>}
-      {selecting ? null : (
+      {selecting ? null : isMobile ? (
+        <span
+          data-row-ignore
+          className="flex shrink-0 items-center self-stretch"
+        >
+          {foldButton}
+          <TargetActionsMenu
+            target={target}
+            actions={actions}
+            onAddInside={isArea ? () => onAddToArea(target) : undefined}
+            onSelect={() => onStartSelecting(target.id)}
+          />
+        </span>
+      ) : (
         <span
           data-row-ignore
           className="flex w-20 shrink-0 items-center justify-end gap-1 self-stretch"
@@ -286,7 +295,7 @@ function TargetListItem({
             <Button
               type="button"
               variant="ghost"
-              size={isMobile ? "icon-lg" : "icon-sm"}
+              size="icon-sm"
               className="text-muted-foreground"
               aria-label={t("addTo", { name: target.name })}
               onClick={() => onAddToArea(target)}
