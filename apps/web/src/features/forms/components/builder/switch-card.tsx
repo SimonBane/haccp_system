@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Reveal } from "@/components/reveal";
 import {
   Field,
   FieldContent,
@@ -17,7 +18,7 @@ type Props = {
   checked: boolean;
   disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
-  /** Settings that belong to the switch, shown inside the card under it. */
+  /** Settings that belong to the switch, revealed inside the card under it while it is on. */
   children?: ReactNode;
 };
 
@@ -34,7 +35,7 @@ export function SwitchCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-lg border bg-card px-3.5 py-3",
+        "flex flex-col rounded-lg border bg-card px-3.5 py-3",
         disabled && "opacity-60",
       )}
     >
@@ -60,7 +61,11 @@ export function SwitchCard({
           onCheckedChange={onCheckedChange}
         />
       </Field>
-      {children}
+      {children === undefined ? null : (
+        <Reveal open={checked} className="pt-3">
+          {children}
+        </Reveal>
+      )}
     </div>
   );
 }

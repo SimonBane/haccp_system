@@ -2,6 +2,7 @@
 
 import { CalendarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Reveal } from "@/components/reveal";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { SwitchCard } from "@/features/forms/components/builder/switch-card";
@@ -50,99 +51,100 @@ export function WhenPanel({
   const perDay = times.length * itemCount;
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* The sheet's own title names the panel on a phone. */}
-      {layout === "mobile" ? null : (
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <CalendarIcon className="size-4" aria-hidden />
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="font-medium">{t("title")}</h2>
-            <span className="text-xs text-muted-foreground">
-              {locationName === null
-                ? t("subtitle")
-                : t("subtitleAt", { location: locationName })}
+    <div className="flex flex-col">
+      <div className="flex flex-col gap-5">
+        {/* The sheet's own title names the panel on a phone. */}
+        {layout === "mobile" ? null : (
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <CalendarIcon className="size-4" aria-hidden />
             </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 className="font-medium">{t("title")}</h2>
+              <span className="text-xs text-muted-foreground">
+                {locationName === null
+                  ? t("subtitle")
+                  : t("subtitleAt", { location: locationName })}
+              </span>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="flex flex-col gap-2">
-        <ChoiceRow
-          label={t("title")}
-          value={plan.when}
-          invalid={issues?.when === "undecided"}
-          compact={layout === "mobile"}
-          options={[
-            {
-              value: "on_demand",
-              title: t("options.on_demand.title"),
-            },
-            {
-              value: "scheduled",
-              title: t("options.scheduled.title"),
-            },
-          ]}
-          onChange={onWhenChange}
-        />
-        {issues?.when === "undecided" ? (
-          <FieldError errors={[{ message: t("required") }]} />
-        ) : null}
+        <div className="flex flex-col gap-2">
+          <ChoiceRow
+            label={t("title")}
+            value={plan.when}
+            invalid={issues?.when === "undecided"}
+            compact={layout === "mobile"}
+            options={[
+              {
+                value: "on_demand",
+                title: t("options.on_demand.title"),
+              },
+              {
+                value: "scheduled",
+                title: t("options.scheduled.title"),
+              },
+            ]}
+            onChange={onWhenChange}
+          />
+          {issues?.when === "undecided" ? (
+            <FieldError errors={[{ message: t("required") }]} />
+          ) : null}
+        </div>
       </div>
 
-      {plan.when === "scheduled" ? (
-        <>
-          <WhenFields
+      <Reveal
+        open={plan.when === "scheduled"}
+        className="flex flex-col gap-5 pt-5"
+      >
+        <WhenFields
+          idPrefix={idPrefix}
+          draft={draft}
+          onChange={onDraftChange}
+          daysError={issues?.when === "days"}
+          timesError={issues?.when === "times"}
+          layout="mobile"
+        />
+
+        <SwitchCard
+          id={`${idPrefix}-window`}
+          label={t("window")}
+          description={draft.windowOn ? t("windowOn") : t("windowOff")}
+          checked={draft.windowOn}
+          onCheckedChange={(windowOn) =>
+            onDraftChange({ windowOn, opensBefore: null, dueAfter: null })
+          }
+        >
+          <WindowFields
             idPrefix={idPrefix}
             draft={draft}
+            times={times}
+            showErrors={issues?.window !== undefined}
             onChange={onDraftChange}
-            daysError={issues?.when === "days"}
-            timesError={issues?.when === "times"}
-            layout="mobile"
           />
+        </SwitchCard>
 
-          <SwitchCard
-            id={`${idPrefix}-window`}
-            label={t("window")}
-            description={draft.windowOn ? t("windowOn") : t("windowOff")}
-            checked={draft.windowOn}
-            onCheckedChange={(windowOn) =>
-              onDraftChange({ windowOn, opensBefore: null, dueAfter: null })
-            }
-          >
-            {draft.windowOn ? (
-              <WindowFields
-                idPrefix={idPrefix}
-                draft={draft}
-                times={times}
-                showErrors={issues?.window !== undefined}
-                onChange={onDraftChange}
-              />
-            ) : null}
-          </SwitchCard>
-
-          <div className="flex items-center justify-between gap-3 border-t pt-4 text-sm">
-            <span className="text-muted-foreground tabular-nums">
-              {perDay > 0
-                ? locationName === null
-                  ? t("perDay", { count: perDay })
-                  : t("perDayAt", { count: perDay, location: locationName })
-                : t("nothingYet")}
-            </span>
-            {published ? (
-              <Button
-                type="button"
-                variant="link"
-                className={cn("h-auto p-0", layout === "mobile" && "min-h-11")}
-                onClick={onRemove}
-              >
-                {t("remove")}
-              </Button>
-            ) : null}
-          </div>
-        </>
-      ) : null}
+        <div className="flex items-center justify-between gap-3 border-t pt-4 text-sm">
+          <span className="text-muted-foreground tabular-nums">
+            {perDay > 0
+              ? locationName === null
+                ? t("perDay", { count: perDay })
+                : t("perDayAt", { count: perDay, location: locationName })
+              : t("nothingYet")}
+          </span>
+          {published ? (
+            <Button
+              type="button"
+              variant="link"
+              className={cn("h-auto p-0", layout === "mobile" && "min-h-11")}
+              onClick={onRemove}
+            >
+              {t("remove")}
+            </Button>
+          ) : null}
+        </div>
+      </Reveal>
     </div>
   );
 }

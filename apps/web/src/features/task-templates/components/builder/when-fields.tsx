@@ -8,6 +8,7 @@ import {
 import { CalendarIcon, Clock3Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { Reveal } from "@/components/reveal";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SubPanel } from "@/features/task-templates/components/builder/builder-section";
@@ -68,60 +69,62 @@ export function WhenFields({
         description={tw("daysDescription")}
         compact={isMobile}
       >
-        <ToggleGroup
-          aria-labelledby={daysLabelId}
-          variant="outline"
-          spacing={2}
-          className="grid w-full grid-cols-3"
-          value={[daysMode]}
-          onValueChange={(next) => {
-            const value = next.at(-1) as DaysMode | undefined;
-            if (!value) return;
-            setCustomPicked(value === "custom");
-            if (value !== "custom")
-              onChange({ weekdays: daysForPreset(value) });
-          }}
-        >
-          {DAYS_MODES.map((value) => (
-            <ToggleGroupItem
-              key={value}
-              value={value}
-              className={cn("w-full", isMobile && "h-11")}
-            >
-              {t(`presets.${MODE_LABEL[value]}`)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        {daysMode === "custom" ? (
+        <div className="flex flex-col">
           <ToggleGroup
-            aria-label={tw("customDays")}
-            multiple
+            aria-labelledby={daysLabelId}
             variant="outline"
-            spacing={isMobile ? 1 : 2}
-            className={cn(isMobile && "w-full")}
-            value={draft.weekdays}
-            onValueChange={(next) =>
-              onChange({
-                weekdays: TASK_TEMPLATE_ALL_WEEKDAYS.filter((day) =>
-                  (next as TaskTemplateWeekday[]).includes(day),
-                ),
-              })
-            }
+            spacing={2}
+            className="grid w-full grid-cols-3"
+            value={[daysMode]}
+            onValueChange={(next) => {
+              const value = next.at(-1) as DaysMode | undefined;
+              if (!value) return;
+              setCustomPicked(value === "custom");
+              if (value !== "custom")
+                onChange({ weekdays: daysForPreset(value) });
+            }}
           >
-            {TASK_TEMPLATE_ALL_WEEKDAYS.map((day) => (
+            {DAYS_MODES.map((value) => (
               <ToggleGroupItem
-                key={day}
-                value={day}
-                aria-label={t(`weekdaysFull.${day}`)}
-                className={cn(isMobile && "h-11 flex-1")}
+                key={value}
+                value={value}
+                className={cn("w-full", isMobile && "h-11")}
               >
-                {isMobile
-                  ? t(`weekdaysLetter.${day}`)
-                  : t(`weekdaysShort.${day}`)}
+                {t(`presets.${MODE_LABEL[value]}`)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        ) : null}
+          <Reveal open={daysMode === "custom"} className="pt-3">
+            <ToggleGroup
+              aria-label={tw("customDays")}
+              multiple
+              variant="outline"
+              spacing={isMobile ? 1 : 2}
+              className={cn(isMobile && "w-full")}
+              value={draft.weekdays}
+              onValueChange={(next) =>
+                onChange({
+                  weekdays: TASK_TEMPLATE_ALL_WEEKDAYS.filter((day) =>
+                    (next as TaskTemplateWeekday[]).includes(day),
+                  ),
+                })
+              }
+            >
+              {TASK_TEMPLATE_ALL_WEEKDAYS.map((day) => (
+                <ToggleGroupItem
+                  key={day}
+                  value={day}
+                  aria-label={t(`weekdaysFull.${day}`)}
+                  className={cn(isMobile && "h-11 flex-1")}
+                >
+                  {isMobile
+                    ? t(`weekdaysLetter.${day}`)
+                    : t(`weekdaysShort.${day}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </Reveal>
+        </div>
         {daysError ? (
           <p role="alert" className="text-sm text-destructive">
             {tw("daysRequired")}
