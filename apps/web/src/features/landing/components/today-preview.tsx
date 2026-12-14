@@ -89,7 +89,7 @@ export function TodayPreview() {
           <span className="font-medium">
             {t("progress", { completed: COMPLETED, total: TOTAL })}
           </span>
-          <span className="text-warning">
+          <span className="text-warning-strong">
             {t("attention", { count: NEEDS_ATTENTION })}
           </span>
         </div>

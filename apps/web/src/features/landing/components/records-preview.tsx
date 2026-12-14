@@ -29,7 +29,7 @@ const records: {
 
 const timingClass: Record<Timing, string> = {
   onTime: "text-muted-foreground",
-  late: "text-warning",
+  late: "text-warning-strong",
   missed: "text-destructive",
 };
 
