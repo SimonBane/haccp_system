@@ -28,7 +28,7 @@ const SUGGESTED_AREAS = [
   "dispatch",
 ] as const;
 
-const STEPS = ["areas", "equipment", "tasks"] as const;
+const STEPS = ["areas", "equipment", "checks"] as const;
 
 type TargetsOnboardingProps = {
   onAddArea: () => void;

@@ -399,10 +399,10 @@
     "add": "Add",
     "columns": {
       "name": "Name",
-      "tasks": "Tasks",
-      "range": "Allowed range"
+      "type": "Type"
     },
-    "noTasks": "No tasks",
+    "addInside": "Add inside",
+    "selectItem": "Select",
     "itemsInside": "{count, plural, =0 {Empty} one {# item inside} other {# items inside}}",
     "emptyEquipment": "No equipment yet.",
     "selection": {
@@ -417,7 +417,7 @@
       "delete": "Delete",
       "deleteCount": "{count, plural, one {Delete # item} other {Delete # items}}",
       "deleteTitle": "{count, plural, one {Delete # item} other {Delete # items}}",
-      "deleteDescription": "Tasks stop being scheduled for them. Saved records are kept.",
+      "deleteDescription": "Checks stop being scheduled for them. Saved records are kept.",
       "deleteKept": "{count, plural, one {{names} still holds other items and will be kept.} other {{names} still hold other items and will be kept.}}",
       "moved": "{count, plural, one {# item moved.} other {# items moved.}}",
       "madeStandalone": "{count, plural, one {# item is now standalone.} other {# items are now standalone.}}",
@@ -428,12 +428,6 @@
     "collapseArea": "Hide what is in {name}",
     "expandAll": "Expand",
     "collapseAll": "Collapse",
-    "summary": {
-      "equipment": "{count, plural, =0 {No equipment} one {# equipment} other {# equipment}}",
-      "areas": "{count, plural, one {# area} other {# areas}}",
-      "components": "{count, plural, one {# component} other {# components}}"
-    },
-    "taskCount": "{count, plural, =0 {Not used in any task} one {In # task} other {In # tasks}}",
     "noResults": "Nothing matches your search.",
     "kinds": {
       "equipment": "Equipment",
@@ -442,8 +436,10 @@
     },
     "form": {
       "kindLabel": "What are you adding?",
+      "kindLabelEdit": "Type",
+      "kindLocked": "Move what is inside out of this area to change its type.",
       "addTitle": "Add item",
-      "addDescription": "Tasks can then check it on a schedule.",
+      "addDescription": "Then add it to a check to inspect it on a schedule.",
       "editTitle": "Edit item",
       "editDescription": "Rename it, move it or change its allowed range.",
       "duplicateTitle": "Duplicate item",
@@ -468,11 +464,11 @@
     "duplicate": "Duplicate",
     "delete": "Delete",
     "openMenu": "Actions for {name}",
-    "deleteConfirm": "Delete \"{name}\"? Tasks stop being scheduled for it. Saved records are kept.",
+    "deleteConfirm": "Delete \"{name}\"? Checks stop being scheduled for it. Saved records are kept.",
     "deleteDialog": {
       "equipmentTitle": "Delete equipment",
       "areaTitle": "Delete area",
-      "fallback": "This removes the item from future tasks.",
+      "fallback": "This removes the item from future checks.",
       "cancel": "Cancel",
       "confirm": "Delete",
       "componentTitle": "Delete component"
@@ -489,7 +485,7 @@
     },
     "onboarding": {
       "title": "Start with your rooms",
-      "description": "Add the rooms you keep clean, then the equipment inside them. Tasks can then check them on a schedule.",
+      "description": "Add the rooms you keep clean, then the equipment inside them. Checks can then inspect them on a schedule.",
       "step": "Step {number}",
       "steps": {
         "areas": {
@@ -500,9 +496,9 @@
           "title": "Add equipment",
           "hint": "Fridges, tables, slicers, sinks"
         },
-        "tasks": {
-          "title": "Check them in tasks",
-          "hint": "A task picks a form and what it checks"
+        "checks": {
+          "title": "Add them to checks",
+          "hint": "A check sets what to inspect and when"
         }
       },
       "quickAdd": "Quick add",
@@ -520,7 +516,6 @@
     },
     "nameTakenComponent": "This room already has a component with this name.",
     "addTo": "Add to {name}",
-    "standaloneGroup": "Standalone equipment",
     "range": {
       "label": "Allowed range",
       "unit": "Measurement",
