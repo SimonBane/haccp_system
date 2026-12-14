@@ -1309,15 +1309,12 @@
         "times": "Часове",
         "timesCount": "{count, plural, one {# път на ден} other {# пъти на ден}}",
         "timesUpTo": "До {max} на ден",
-        "clearAll": "Изчисти всички",
         "timesRequired": "Добавете поне един час.",
-        "maxTimes": "Можете да добавите до {max} часа на ден.",
         "daysDescription": "В кои дни се повтаря",
         "timesDescription": "Кога е всяка проверка",
-        "timesPlaceholder": "Добавете час, напр. 08:00",
-        "noTimeMatch": "Няма такъв час",
-        "timeToAdd": "Час за добавяне",
-        "add": "Добави",
+        "addTime": "Добави час",
+        "timeLabel": "Час {number}",
+        "removeBlankTime": "Премахни час {number}",
         "removeTime": "Премахни {time}"
       },
       "window": {

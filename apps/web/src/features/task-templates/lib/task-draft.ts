@@ -1,6 +1,7 @@
 import {
   FORM_APPLIES_TO,
   TASK_TEMPLATE_ALL_WEEKDAYS,
+  scheduledTimeSchema,
   sortScheduledTimes,
   sortWeekdays,
   type FormAppliesTo,
@@ -13,6 +14,7 @@ import type { TargetSelection } from "./form-helpers";
 export type TaskDraft = {
   targets: TargetSelection[];
   weekdays: TaskTemplateWeekday[];
+  /** One per time input, in the order added; "" while an input is still blank. */
   times: string[];
   windowOn: boolean;
   /** Null until picked: turning the window on asks for both choices. */
@@ -46,8 +48,12 @@ export function draftFromSchedule(schedule: ScheduleFieldsInput): TaskDraft {
   };
 }
 
+/** Time inputs still blank and times entered twice are left out of what saves. */
 export function draftTimes(draft: TaskDraft): string[] {
-  return sortScheduledTimes([...draft.times]);
+  const times = draft.times.filter(
+    (time) => scheduledTimeSchema.safeParse(time).success,
+  );
+  return sortScheduledTimes([...new Set(times)]);
 }
 
 /** Both window choices, or null while either is still to pick. */

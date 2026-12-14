@@ -1309,15 +1309,12 @@
         "times": "Times",
         "timesCount": "{count, plural, one {# time a day} other {# times a day}}",
         "timesUpTo": "Up to {max} a day",
-        "clearAll": "Clear all",
         "timesRequired": "Add at least one time.",
-        "maxTimes": "You can add up to {max} times a day.",
         "daysDescription": "Which days it repeats on",
         "timesDescription": "When each check is due",
-        "timesPlaceholder": "Add a time, e.g. 08:00",
-        "noTimeMatch": "No matching time",
-        "timeToAdd": "Time to add",
-        "add": "Add",
+        "addTime": "Add time",
+        "timeLabel": "Time {number}",
+        "removeBlankTime": "Remove time {number}",
         "removeTime": "Remove {time}"
       },
       "window": {

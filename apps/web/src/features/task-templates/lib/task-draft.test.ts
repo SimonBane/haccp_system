@@ -36,6 +36,13 @@ describe("emptyDraft", () => {
   });
 });
 
+describe("draftTimes", () => {
+  it("leaves out inputs still blank and times entered twice", () => {
+    const draft = { ...emptyDraft(), times: ["14:00", "", "08:00", "14:00"] };
+    expect(draftTimes(draft)).toEqual(["08:00", "14:00"]);
+  });
+});
+
 describe("draftFromSchedule", () => {
   it("reopens the times in order and keeps the window", () => {
     const draft = draftFromSchedule(makeSchedule());
