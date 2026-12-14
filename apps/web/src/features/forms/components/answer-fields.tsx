@@ -45,6 +45,9 @@ import { ChoiceToggles } from "./choice-toggles";
 import { LimitChip } from "./limit-chip";
 import { MeasurementInput } from "./measurement-input";
 
+/** A question and its hint read as one block, so the hint never pushes the control away. */
+const HINTED_LABEL_CLASS = "flex min-w-0 flex-col gap-0.5";
+
 /** Above this a row of toggles wraps badly on a phone, so a single choice becomes a select. */
 const CHOICE_TOGGLE_MAX_OPTIONS = 5;
 
@@ -111,7 +114,7 @@ function AnswerField({
       : t(`answerValidation.invalid.${field.type}`)
     : null;
   const help = field.help ? (
-    <FieldDescription className="-mt-1.5">{field.help}</FieldDescription>
+    <FieldDescription className="leading-snug">{field.help}</FieldDescription>
   ) : null;
   const error = errorMessage ? (
     <FieldError errors={[{ message: errorMessage }]} />
@@ -183,13 +186,15 @@ function AnswerField({
 
   return (
     <Field data-invalid={Boolean(issue)}>
-      <FieldLabel
-        htmlFor={id}
-        className={field.required ? REQUIRED_LABEL_CLASS : undefined}
-      >
-        {field.label}
-      </FieldLabel>
-      {help}
+      <div className={HINTED_LABEL_CLASS}>
+        <FieldLabel
+          htmlFor={id}
+          className={field.required ? REQUIRED_LABEL_CLASS : undefined}
+        >
+          {field.label}
+        </FieldLabel>
+        {help}
+      </div>
       {field.type === FIELD_TYPE.TEXT && field.multiline ? (
         <Textarea
           id={id}
@@ -261,12 +266,15 @@ function MeasurementAnswer({
   return (
     <Field data-invalid={invalid}>
       <div className="flex items-center justify-between gap-3">
-        <FieldLabel
-          htmlFor={id}
-          className={field.required ? REQUIRED_LABEL_CLASS : undefined}
-        >
-          {field.label}
-        </FieldLabel>
+        <div className={HINTED_LABEL_CLASS}>
+          <FieldLabel
+            htmlFor={id}
+            className={field.required ? REQUIRED_LABEL_CLASS : undefined}
+          >
+            {field.label}
+          </FieldLabel>
+          {help}
+        </div>
         {limitsText ? (
           <LimitChip
             limits={limitsText}
@@ -276,7 +284,6 @@ function MeasurementAnswer({
           />
         ) : null}
       </div>
-      {help}
       <MeasurementInput
         id={id}
         unit={field.unit}
@@ -324,8 +331,10 @@ function ChoiceAnswer({
   if (field.multiple) {
     return (
       <Field data-invalid={invalid}>
-        <FieldTitle className={labelClass}>{field.label}</FieldTitle>
-        {help}
+        <div className={HINTED_LABEL_CLASS}>
+          <FieldTitle className={labelClass}>{field.label}</FieldTitle>
+          {help}
+        </div>
         <div className="flex flex-col gap-2">
           {field.options.map((option) => {
             const optionId = `${id}-${option.id}`;
@@ -361,10 +370,12 @@ function ChoiceAnswer({
   if (field.options.length > CHOICE_TOGGLE_MAX_OPTIONS) {
     return (
       <Field data-invalid={invalid}>
-        <FieldLabel htmlFor={id} className={labelClass}>
-          {field.label}
-        </FieldLabel>
-        {help}
+        <div className={HINTED_LABEL_CLASS}>
+          <FieldLabel htmlFor={id} className={labelClass}>
+            {field.label}
+          </FieldLabel>
+          {help}
+        </div>
         <Select
           items={field.options.map((option) => ({
             label: option.label,
@@ -395,10 +406,12 @@ function ChoiceAnswer({
 
   return (
     <Field data-invalid={invalid}>
-      <FieldTitle id={`${id}-label`} className={labelClass}>
-        {field.label}
-      </FieldTitle>
-      {help}
+      <div className={HINTED_LABEL_CLASS}>
+        <FieldTitle id={`${id}-label`} className={labelClass}>
+          {field.label}
+        </FieldTitle>
+        {help}
+      </div>
       <ChoiceToggles
         labelledBy={`${id}-label`}
         options={field.options}
