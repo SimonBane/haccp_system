@@ -57,6 +57,8 @@ export type BuilderIssues = {
   fields?: "empty";
   /** Indexes of corrective answers with an empty label. */
   correctiveLabels?: number[];
+  /** Corrective action is on with no answers and no note: staff would have nothing to record. */
+  correctiveEmpty?: true;
   byField: Record<string, FieldIssues>;
 };
 
@@ -94,7 +96,7 @@ export function emptyBuilderState(): BuilderState {
     category: "",
     appliesTo: "",
     correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
-    corrective: { answers: [], multiple: true, allowNote: true },
+    corrective: { answers: [], multiple: false, allowNote: false },
     fields: [],
   };
 }
@@ -140,6 +142,16 @@ export function correctiveOn(
 }
 
 /** With no answers the note is all there is to fill in, so it cannot be turned off. */
+/** Turning corrective action on asks again whether staff pick several answers and add a note. */
+export function withCorrectiveOn(
+  state: BuilderState,
+): Pick<BuilderState, "correctiveAction" | "corrective"> {
+  return {
+    correctiveAction: CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL,
+    corrective: { ...state.corrective, multiple: false, allowNote: false },
+  };
+}
+
 export function correctiveNoteShown(corrective: CorrectiveSettings): boolean {
   return corrective.allowNote || corrective.answers.length === 0;
 }
@@ -410,6 +422,9 @@ export function validateBuilder(state: BuilderState): BuilderIssues {
       answer.label.trim() === "" ? [index] : [],
     );
     if (blankAnswers.length > 0) issues.correctiveLabels = blankAnswers;
+    if (state.corrective.answers.length === 0 && !state.corrective.allowNote) {
+      issues.correctiveEmpty = true;
+    }
   }
 
   for (const field of state.fields) {
@@ -427,7 +442,8 @@ export function hasBuilderIssues(issues: BuilderIssues): boolean {
       issues.category ||
       issues.appliesTo ||
       issues.fields ||
-      issues.correctiveLabels,
+      issues.correctiveLabels ||
+      issues.correctiveEmpty,
     ) || Object.keys(issues.byField).length > 0
   );
 }
@@ -442,16 +458,18 @@ function withLabelAndHelp<T extends BuilderField>(field: T): T {
 
 /** Only call on a state that passed validateBuilder. */
 export function toDefinition(state: BuilderState): FormDefinition {
+  // Blank answers can only be left behind while corrective action is off.
+  const answers = state.corrective.answers.flatMap((answer) => {
+    const label = answer.label.trim();
+    return label ? [{ ...answer, label }] : [];
+  });
   return {
     correctiveAction: state.correctiveAction,
     corrective: {
-      // Blank answers can only be left behind while corrective action is off.
-      answers: state.corrective.answers.flatMap((answer) => {
-        const label = answer.label.trim();
-        return label ? [{ ...answer, label }] : [];
-      }),
+      answers,
       multiple: state.corrective.multiple,
-      allowNote: correctiveNoteShown(state.corrective),
+      // With corrective action off nothing is undecided; the schema needs an answer or the note.
+      allowNote: state.corrective.allowNote || answers.length === 0,
     },
     fields: state.fields.map((field): FormField => {
       const tidy = withLabelAndHelp(field);

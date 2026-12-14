@@ -3,7 +3,6 @@
 import type { FormCategory } from "@haccp/shared";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableRowActions } from "@/components/ui/data-table/data-table-row-actions";
 import type { GetRowActions } from "@/components/ui/data-table/row-action";
@@ -67,20 +66,6 @@ export function getColumns({
         <DataTableColumnHeader column={column} title={t("columns.when")} />
       ),
       cell: ({ row }) => <WhenSummary row={row.original} labels={labels} />,
-    },
-    {
-      id: "version",
-      accessorFn: (row) => row.form.latestVersion.version,
-      enableSorting: false,
-      meta: { view_label: t("columns.version") },
-      header: () => t("columns.version"),
-      cell: ({ row }) => (
-        <Badge variant="outline" className="tabular-nums">
-          {t("versionBadge", {
-            version: row.original.form.latestVersion.version,
-          })}
-        </Badge>
-      ),
     },
     {
       id: "actions",

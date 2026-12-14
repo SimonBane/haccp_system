@@ -32,7 +32,7 @@ export function WhenSummary({
 
   if (row.mode === "unscheduled") {
     return (
-      <span className="text-muted-foreground">
+      <span>
         {row.elsewhereCount > 0
           ? t("mode.elsewhereOnly")
           : t("mode.unscheduled")}

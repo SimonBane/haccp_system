@@ -68,7 +68,6 @@ export function ChecksData({
       pageSize={10}
       enableColumnVisibility
       getRowId={(row) => row.form.id}
-      toolbar={<DataTableAddButton onClick={onAdd} label={t("add")} />}
       onRowClick={(row) => onEdit(row.original)}
       renderMobileRow={renderMobileRow}
       getRowActions={(row) => getRowActions(row.original)}

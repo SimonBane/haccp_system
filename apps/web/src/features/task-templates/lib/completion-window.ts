@@ -1,11 +1,9 @@
 import { TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES } from "@haccp/shared";
 
-/** "Opens" choices; 1440 (start of the day) keeps windows saved before the redesign editable. */
-export const OPENS_OPTIONS = [0, 15, 30, 60, 120, 1440] as const;
-/** "Overdue" choices; null is "Never". */
-export const DUE_OPTIONS = [0, 15, 30, 60, 120, null] as const;
-
-export const DEFAULT_WINDOW = { opensBefore: 30, dueAfter: 60 } as const;
+/** "Opens" choices in minutes before each time; 1440 is the start of the day. */
+export const OPENS_OPTIONS = [0, 30, 60, 1440] as const;
+/** "Overdue" choices in minutes after each time; a saved 0 ("on time") still shows, but is no longer offered. */
+export const DUE_OPTIONS = [30, 60, "never"] as const;
 
 /** No window is stored as opening at the start of the day with no deadline — the API's own "always available". */
 export const NO_WINDOW = {

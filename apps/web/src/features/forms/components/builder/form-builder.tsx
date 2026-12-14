@@ -5,10 +5,8 @@ import {
   CORRECTIVE_ACTION_MODE,
   FORM_APPLIES_TO,
   getMeasurementFields,
-  targetDisplayName,
   type FieldType,
   type FormResponse,
-  type TargetInput,
   type TargetResponse,
   type TaskTemplateResponse,
 } from "@haccp/shared";
@@ -23,11 +21,10 @@ import {
   PencilIcon,
   PlusIcon,
   SaveIcon,
-  SendIcon,
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -40,7 +37,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
-import { WhatCard, WhenCard } from "@/features/checks/components/plan-cards";
+import { WhatRow, WhenRow } from "@/features/checks/components/plan-rows";
 import { WhatPanel } from "@/features/checks/components/what-panel";
 import { WhenPanel } from "@/features/checks/components/when-panel";
 import { useCheckSave } from "@/features/checks/hooks/use-check-save";
@@ -51,6 +48,8 @@ import {
   planIssues,
   planSchedules,
   samePlan,
+  saveConfirmation,
+  shownLocationName,
   stopsEverywhere,
   withoutSchedule,
   type CheckPlan,
@@ -61,9 +60,7 @@ import {
   type CheckCard,
   type CheckTab,
 } from "@/features/checks/lib/paths";
-import { useTargetsMutations } from "@/features/targets/hooks/use-targets-mutations";
 import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
-import type { CreateTargetResult } from "@/features/task-templates/components/builder/target-picker";
 import { useTaskTemplatesQuery } from "@/features/task-templates/hooks/use-task-templates-query";
 import { applyTargetSelection } from "@/features/task-templates/lib/form-helpers";
 import type { TaskDraft } from "@/features/task-templates/lib/task-draft";
@@ -87,6 +84,7 @@ import {
   toBuilderState,
   toDefinition,
   validateBuilder,
+  withCorrectiveOn,
   type BuilderField,
   type BuilderState,
 } from "../../lib/form-builder";
@@ -102,12 +100,11 @@ import { FormCard } from "./form-card";
 import { FormPreview } from "./form-preview";
 import { FormSettingsFields } from "./form-settings-fields";
 import { MobileFieldList } from "./mobile-field-list";
-import { PublishDialog, type PublishStep } from "./publish-dialog";
 
 const ID_PREFIX = "form-builder";
 // The count only earns header space once the limit is close enough to matter.
-const NEAR_FIELD_LIMIT = BUILDER_LIMITS.maxFields - 10;
-const UNDO_TOAST_MS = 10_000;
+const NEAR_FIELD_LIMIT = BUILDER_LIMITS.maxFields - 3;
+const UNDO_TOAST_MS = 4_000;
 
 type FormBuilderMode =
   | { kind: "create"; initial: BuilderState; onBack?: () => void }
@@ -160,13 +157,13 @@ export function FormBuilder({
   const t = useTranslations("FormsPage.builder");
   const tForms = useTranslations("Forms");
   const tPlan = useTranslations("ChecksPage.plan");
+  const tPublish = useTranslations("FormsPage.publish");
   const locale = useLocale();
   const router = useRouter();
   const isMobile = useIsMobile();
   const showApiError = useApiErrorToast();
   const seed = useCorrectiveSeed();
   const checkSave = useCheckSave();
-  const targetMutations = useTargetsMutations();
   const { data: forms } = useFormsQuery();
   const { locations } = useTenant();
   const { locationId, location } = useLocation();
@@ -202,10 +199,9 @@ export function FormBuilder({
         : [],
     ),
   );
-  // Items made from the picker, kept until the targets query refetches with them.
-  const [created, setCreated] = useState<TargetResponse[]>([]);
   const [confirmExtras, setConfirmExtras] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
+  const [confirmFields, setConfirmFields] = useState(false);
   // Both counts are kept once their dialog opens: saving zeroes the live ones while it is still closing.
   const [stopCount, setStopCount] = useState(0);
   const [extraCount, setExtraCount] = useState(0);
@@ -225,7 +221,6 @@ export function FormBuilder({
   const [view, setViewState] = useState<View>(initialView);
   const [showIssues, setShowIssues] = useState(false);
   const [nameTaken, setNameTaken] = useState(false);
-  const [publishStep, setPublishStep] = useState<PublishStep | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
@@ -243,41 +238,20 @@ export function FormBuilder({
       ),
     );
   }
+  const locationName = shownLocationName(locations.length, location.name);
   const heldFor = isHeld(plan, locationId)
     ? (locations.find((item) => item.id === plan.locationId)?.name ?? "")
     : null;
-  const liveTargets = useMemo(() => {
-    const list = targets ?? [];
-    const known = new Set(list.map((target) => target.id));
-    return [
-      ...list,
-      ...created.filter(
-        (target) => target.locationId === locationId && !known.has(target.id),
-      ),
-    ];
-  }, [targets, created, locationId]);
+  const liveTargets = useMemo(() => targets ?? [], [targets]);
   const liveTargetIds = useMemo(
     () => new Set(liveTargets.map((target) => target.id)),
     [liveTargets],
   );
-  const targetNames = useMemo(() => {
-    const byId = new Map(liveTargets.map((target) => [target.id, target]));
-    return new Map(
-      liveTargets.map((target) => [
-        target.id,
-        targetDisplayName(
-          target,
-          target.parentId ? byId.get(target.parentId)?.name : null,
-        ),
-      ]),
-    );
-  }, [liveTargets]);
-  const itemNames = plan.draft.draft.targets.flatMap(({ targetId }) => {
-    const name = targetNames.get(targetId);
-    return name === undefined ? [] : [name];
-  });
+  const chosenCount = plan.draft.draft.targets.filter(({ targetId }) =>
+    liveTargetIds.has(targetId),
+  ).length;
   const itemCount =
-    builder.appliesTo === FORM_APPLIES_TO.LOCATION ? 1 : itemNames.length;
+    builder.appliesTo === FORM_APPLIES_TO.LOCATION ? 1 : chosenCount;
 
   const issues = validateBuilder(builder);
   const planProblems = planIssues(
@@ -295,9 +269,9 @@ export function FormBuilder({
     Object.keys(issues.byField).length +
     (formHasIssues ? 1 : 0) +
     (issues.fields ? 1 : 0) +
-    (issues.correctiveLabels ? 1 : 0) +
+    (issues.correctiveLabels || issues.correctiveEmpty ? 1 : 0) +
     (whatHasIssues ? 1 : 0) +
-    (planProblems.when ? 1 : 0);
+    (planProblems.when || planProblems.window ? 1 : 0);
   const isDirty =
     !sameBuilderState(builder, saved) || !samePlan(plan.draft, plan.saved);
   const definition = useMemo(() => toDefinition(builder), [builder]);
@@ -338,6 +312,24 @@ export function FormBuilder({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
+
+  // Only a keyboard opening moves focus into the panel; a click leaves it on the canvas.
+  const keyboardRef = useRef(false);
+  const inspectorRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const onKey = () => {
+      keyboardRef.current = true;
+    };
+    const onPointer = () => {
+      keyboardRef.current = false;
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", onPointer, true);
+    };
+  }, []);
 
   // Arrow keys move the selected field, unless focus is in a control that uses them itself.
   useEffect(() => {
@@ -398,6 +390,9 @@ export function FormBuilder({
   function open(next: BuilderSelection) {
     setSelection(next);
     if (isMobile) setSheet(next.kind);
+    else if (keyboardRef.current) {
+      requestAnimationFrame(() => inspectorRef.current?.focus());
+    }
   }
 
   function addField(type: FieldType) {
@@ -472,11 +467,11 @@ export function FormBuilder({
   }
 
   function toggleCorrective(on: boolean) {
-    patch({
-      correctiveAction: on
-        ? CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL
-        : CORRECTIVE_ACTION_MODE.OFF,
-    });
+    patch(
+      on
+        ? withCorrectiveOn(builder)
+        : { correctiveAction: CORRECTIVE_ACTION_MODE.OFF },
+    );
     if (!isMobile) setSelection({ kind: "corrective" });
   }
 
@@ -486,9 +481,10 @@ export function FormBuilder({
     const firstField = builder.fields.find((field) => issues.byField[field.id]);
     if (formHasIssues) open({ kind: "form" });
     else if (firstField) open({ kind: "field", id: firstField.id });
-    else if (issues.correctiveLabels) open({ kind: "corrective" });
-    else if (whatHasIssues) open({ kind: "what" });
-    else if (planProblems.when) open({ kind: "when" });
+    else if (issues.correctiveLabels || issues.correctiveEmpty) {
+      open({ kind: "corrective" });
+    } else if (whatHasIssues) open({ kind: "what" });
+    else if (planProblems.when || planProblems.window) open({ kind: "when" });
   }
 
   const onBack = mode.kind === "create" ? mode.onBack : undefined;
@@ -513,30 +509,6 @@ export function FormBuilder({
       ...current,
       draft: { ...current.draft, ...next },
     }));
-  }
-
-  async function createTarget(input: TargetInput): Promise<CreateTargetResult> {
-    try {
-      const target = await targetMutations.create.mutateAsync(input);
-      setCreated((current) => [...current, target]);
-      setPlanDraft((current) => ({
-        ...current,
-        draft: {
-          ...current.draft,
-          targets: [...current.draft.targets, { targetId: target.id }],
-        },
-      }));
-      return { kind: "created", target };
-    } catch (error) {
-      if (
-        error instanceof ApiRequestError &&
-        error.code === API_ERROR_CODE.TARGET_NAME_EXISTS
-      ) {
-        return { kind: "taken" };
-      }
-      showApiError(error);
-      return { kind: "failed" };
-    }
   }
 
   function removeSchedule() {
@@ -593,24 +565,21 @@ export function FormBuilder({
               },
             });
 
-      const version = response.form.latestVersion.version;
       setFormId(response.form.id);
       setFormUpdatedAt(response.form.updatedAt);
+      setPublishedVersion(response.form.latestVersion.version);
       setSaved(builder);
       setPlan(
         loadPlan(plan.locationId, response.form.onDemand, response.schedules),
       );
       setConfirmStop(false);
-      if (version === publishedVersion) {
-        setPublishStep(null);
-        toast.success(t("toast.updated"));
-      } else {
-        setPublishedVersion(version);
-        setPublishStep({ kind: "done", version });
-      }
+      setConfirmFields(false);
+      toast.success(t("toast.updated"));
+      // A new check's page has no id to reload into, so it goes back to the list.
+      if (formId === null) router.push(CHECKS_PATH);
     } catch (error) {
-      setPublishStep(null);
       setConfirmStop(false);
+      setConfirmFields(false);
       if (error instanceof ApiRequestError) {
         if (error.code === API_ERROR_CODE.FORM_NAME_EXISTS) {
           setNameTaken(true);
@@ -644,17 +613,15 @@ export function FormBuilder({
   }
 
   function publish() {
-    if (definitionChanged) {
-      setPublishStep({
-        kind: "confirm",
-        nextVersion: (publishedVersion ?? 0) + 1,
-      });
-    } else if (stoppingCount > 0) {
-      setStopCount(stoppingCount);
-      setConfirmStop(true);
-    } else {
-      void save();
-    }
+    const ask = saveConfirmation({
+      published: publishedVersion !== null,
+      fieldsChanged: definitionChanged,
+      stoppingCount,
+    });
+    setStopCount(stoppingCount);
+    if (ask === "fields") setConfirmFields(true);
+    else if (ask === "stops") setConfirmStop(true);
+    else void save();
   }
 
   const count = builder.fields.length;
@@ -663,8 +630,6 @@ export function FormBuilder({
   // Blocked too while a clean plan waits for the new location's schedules to load.
   const canSubmit =
     (isDirty || publishedVersion === null) && plan.locationId === locationId;
-  const submitLabel = definitionChanged ? t("publish") : t("save");
-  const SubmitIcon = definitionChanged ? SendIcon : SaveIcon;
   const fieldCountText = t("fieldCountOf", {
     count,
     max: BUILDER_LIMITS.maxFields,
@@ -688,12 +653,17 @@ export function FormBuilder({
       corrective={builder.corrective}
       mode={builder.correctiveAction}
       blankAnswers={shownIssues?.correctiveLabels}
+      empty={Boolean(shownIssues?.correctiveEmpty)}
       inSheet={inSheet}
+      canTurnOn={rules.length > 0}
       onChange={(corrective) => patch({ corrective })}
-      onModeChange={(correctiveAction) => patch({ correctiveAction })}
+      onModeChange={(mode) =>
+        toggleCorrective(mode !== CORRECTIVE_ACTION_MODE.OFF)
+      }
     />
   );
 
+  const published = publishedVersion !== null;
   const formCard = (
     <FormCard
       name={builder.name}
@@ -702,7 +672,30 @@ export function FormBuilder({
       hasIssues={Boolean(shownIssues) && formHasIssues}
       compact={isMobile}
       onSelect={() => open({ kind: "form" })}
-    />
+    >
+      <WhatRow
+        appliesTo={builder.appliesTo}
+        plan={plan.draft}
+        itemCount={chosenCount}
+        published={published}
+        selected={selection.kind === "what"}
+        hasIssues={showIssues && whatHasIssues}
+        compact={isMobile}
+        onSelect={() => open({ kind: "what" })}
+      />
+      <WhenRow
+        plan={plan.draft}
+        itemCount={itemCount}
+        needsWhen={planProblems.when === "undecided"}
+        locationName={locationName}
+        selected={selection.kind === "when"}
+        hasIssues={
+          showIssues && Boolean(planProblems.when || planProblems.window)
+        }
+        compact={isMobile}
+        onSelect={() => open({ kind: "when" })}
+      />
+    </FormCard>
   );
 
   const correctiveStep = (
@@ -713,37 +706,11 @@ export function FormBuilder({
         corrective={builder.corrective}
         rules={rules}
         selected={selection.kind === "corrective"}
-        hasIssues={Boolean(shownIssues?.correctiveLabels)}
+        hasIssues={Boolean(
+          shownIssues?.correctiveLabels || shownIssues?.correctiveEmpty,
+        )}
         compact={isMobile}
         onSelect={() => open({ kind: "corrective" })}
-        onToggle={toggleCorrective}
-      />
-    </>
-  );
-
-  const published = publishedVersion !== null;
-  const planStep = (
-    <>
-      <StepDivider label={tPlan("divider")} />
-      <WhatCard
-        appliesTo={builder.appliesTo}
-        plan={plan.draft}
-        itemNames={itemNames}
-        published={published}
-        selected={selection.kind === "what"}
-        hasIssues={showIssues && whatHasIssues}
-        compact={isMobile}
-        onSelect={() => open({ kind: "what" })}
-      />
-      <WhenCard
-        plan={plan.draft}
-        itemCount={itemCount}
-        needsWhen={planProblems.when === "undecided"}
-        locationName={location.name}
-        selected={selection.kind === "when"}
-        hasIssues={showIssues && Boolean(planProblems.when)}
-        compact={isMobile}
-        onSelect={() => open({ kind: "when" })}
       />
     </>
   );
@@ -769,19 +736,16 @@ export function FormBuilder({
 
   const whatPanel = heldNotice ?? (
     <WhatPanel
-      idPrefix={ID_PREFIX}
       appliesTo={builder.appliesTo}
       plan={plan.draft}
       targets={liveTargets}
       fields={measurementFields}
       issues={shownPlanProblems}
-      locationName={location.name}
       layout={panelLayout}
       onAppliesToChange={(appliesTo) => patch({ appliesTo })}
       onItemsChange={(ids) =>
         patchSchedule({ targets: applyTargetSelection(ids) })
       }
-      onCreateTarget={createTarget}
     />
   );
 
@@ -792,7 +756,7 @@ export function FormBuilder({
       itemCount={itemCount}
       issues={shownPlanProblems}
       published={published}
-      locationName={location.name}
+      locationName={locationName}
       layout={panelLayout}
       onWhenChange={(when) => setPlanDraft((current) => ({ ...current, when }))}
       onDraftChange={patchSchedule}
@@ -817,7 +781,7 @@ export function FormBuilder({
           <ToggleGroupItem
             key={value}
             value={value}
-            className="h-8 gap-1.5 rounded-md! px-3 text-muted-foreground hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-10 max-md:flex-1"
+            className="h-8 cursor-pointer gap-1.5 rounded-md! px-3 text-foreground/70 hover:bg-transparent aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-11 max-md:flex-1"
           >
             <Icon aria-hidden />
             {t(VIEW_LABEL_KEYS[value])}
@@ -832,12 +796,12 @@ export function FormBuilder({
       type="button"
       className="max-md:h-11 max-md:flex-1"
       disabled={!canSubmit}
-      isLoading={isSaving && publishStep === null}
+      isLoading={isSaving && !confirmFields && !confirmStop}
       onClick={handlePublish}
       data-testid="form-builder-submit"
     >
-      <SubmitIcon data-icon="inline-start" />
-      {submitLabel}
+      <SaveIcon data-icon="inline-start" />
+      {t("save")}
     </Button>
   );
 
@@ -857,23 +821,23 @@ export function FormBuilder({
 
   const dialogs = (
     <>
-      <PublishDialog
-        step={publishStep}
-        summary={{
-          formName: builder.name.trim(),
-          fieldCount: count,
-          appliesToLabel: builder.appliesTo
-            ? tForms(`appliesTo.${builder.appliesTo}`)
-            : "",
-          rules,
-          hasCorrective,
-          stoppingCount,
+      <ResponsiveAlertDialog
+        open={confirmFields}
+        onOpenChange={(next) => {
+          if (!next && !isSaving) setConfirmFields(false);
         }}
-        isPublishing={isSaving}
-        onCancel={() => {
-          if (publishStep?.kind === "done") router.push(CHECKS_PATH);
-          setPublishStep(null);
-        }}
+        title={tPublish("title")}
+        description={
+          stopCount > 0
+            ? `${tPublish("description")} ${tPublish("stopsSchedules", { count: stopCount })}`
+            : tPublish("description")
+        }
+        cancelLabel={tPublish("cancel")}
+        confirmLabel={tPublish("confirm")}
+        confirmIcon={<SaveIcon data-icon="inline-start" />}
+        confirmVariant="default"
+        isLoading={isSaving}
+        cancelDisabled={isSaving}
         onConfirm={() => void save()}
       />
       <ResponsiveAlertDialog
@@ -926,6 +890,17 @@ export function FormBuilder({
     if (!next) setSheet(null);
   };
 
+  // Edits apply as they are made, so the sheet's only exit is Done, never a cancel.
+  const doneButton = (
+    <Button
+      type="button"
+      className="h-11 w-full"
+      onClick={() => setSheet(null)}
+    >
+      {t("done")}
+    </Button>
+  );
+
   if (isMobile) {
     return (
       <BuilderDnd fields={builder.fields} onMove={moveTo}>
@@ -939,7 +914,7 @@ export function FormBuilder({
               type="button"
               variant="ghost"
               size="sm"
-              className="-ml-2"
+              className="-ml-2 h-11"
               onClick={leave}
             >
               <ArrowLeftIcon data-icon="inline-start" />
@@ -987,7 +962,6 @@ export function FormBuilder({
                 </p>
               )}
               {correctiveStep}
-              {planStep}
             </>
           )}
 
@@ -1020,52 +994,55 @@ export function FormBuilder({
             open={sheet === "field" && selected !== null}
             onOpenChange={closeSheet}
             title={selected ? tForms(`fieldTypes.${selected.type}`) : ""}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
             footer={
               selected ? (
-                <div className="flex w-full items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-lg"
-                    aria-label={t("moveUp", {
-                      label: selected.label || t("untitled"),
-                    })}
-                    disabled={selectedIndex === 0}
-                    onClick={() => nudge(selected.id, -1)}
-                  >
-                    <ArrowUpIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-lg"
-                    aria-label={t("moveDown", {
-                      label: selected.label || t("untitled"),
-                    })}
-                    disabled={selectedIndex === count - 1}
-                    onClick={() => nudge(selected.id, 1)}
-                  >
-                    <ArrowDownIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 flex-1"
-                    onClick={() => duplicate(selected)}
-                  >
-                    <CopyIcon data-icon="inline-start" />
-                    {t("duplicate")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    className="h-10 flex-1"
-                    onClick={() => remove(selected.id)}
-                  >
-                    <Trash2Icon data-icon="inline-start" />
-                    {t("deleteField")}
-                  </Button>
+                <div className="flex w-full flex-col gap-2">
+                  <div className="flex w-full items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-lg"
+                      aria-label={t("moveUp", {
+                        label: selected.label || t("untitled"),
+                      })}
+                      disabled={selectedIndex === 0}
+                      onClick={() => nudge(selected.id, -1)}
+                    >
+                      <ArrowUpIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-lg"
+                      aria-label={t("moveDown", {
+                        label: selected.label || t("untitled"),
+                      })}
+                      disabled={selectedIndex === count - 1}
+                      onClick={() => nudge(selected.id, 1)}
+                    >
+                      <ArrowDownIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 flex-1"
+                      onClick={() => duplicate(selected)}
+                    >
+                      <CopyIcon data-icon="inline-start" />
+                      {t("duplicate")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="h-10 flex-1"
+                      onClick={() => remove(selected.id)}
+                    >
+                      <Trash2Icon data-icon="inline-start" />
+                      {t("deleteField")}
+                    </Button>
+                  </div>
+                  {doneButton}
                 </div>
               ) : null
             }
@@ -1085,7 +1062,8 @@ export function FormBuilder({
             open={sheet === "form"}
             onOpenChange={closeSheet}
             title={t("formDetails")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {formDetails}
           </ResponsiveFormSheet>
@@ -1094,7 +1072,8 @@ export function FormBuilder({
             open={sheet === "corrective"}
             onOpenChange={closeSheet}
             title={t("corrective.heading")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {correctiveEditor(true)}
           </ResponsiveFormSheet>
@@ -1103,7 +1082,8 @@ export function FormBuilder({
             open={sheet === "what"}
             onOpenChange={closeSheet}
             title={tPlan("what.title")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {whatPanel}
           </ResponsiveFormSheet>
@@ -1112,7 +1092,8 @@ export function FormBuilder({
             open={sheet === "when"}
             onOpenChange={closeSheet}
             title={tPlan("when.title")}
-            closeLabel={t("done")}
+            closeLabel={t("close")}
+            footer={doneButton}
           >
             {whenPanel}
           </ResponsiveFormSheet>
@@ -1176,12 +1157,13 @@ export function FormBuilder({
               ) : null}
 
               {correctiveStep}
-              {planStep}
             </section>
 
             <aside
+              ref={inspectorRef}
+              tabIndex={-1}
               aria-label={t("inspectorLabel")}
-              className="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl bg-card shadow-xs ring-1 ring-foreground/10"
+              className="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 outline-none"
             >
               <BuilderInspector
                 idPrefix={ID_PREFIX}
@@ -1214,7 +1196,7 @@ function StepDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 px-1 pt-1">
       <span className="h-px flex-1 bg-foreground/15" aria-hidden />
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium text-foreground/70">{label}</span>
       <span className="h-px flex-1 bg-foreground/15" aria-hidden />
     </div>
   );

@@ -200,11 +200,10 @@ export function FormPreview({ definition, formName }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap items-start justify-center gap-6 @min-[66rem]:grid @min-[66rem]:grid-cols-[minmax(0,1fr)_25rem_minmax(0,1fr)]">
-      <Card className="w-[25rem] max-w-full gap-0 py-0 shadow-lg @min-[66rem]:col-start-2">
+    <div className="flex flex-wrap items-start justify-center gap-6 @min-[62rem]:grid @min-[62rem]:grid-cols-[minmax(0,40rem)_20rem]">
+      <Card className="w-[40rem] max-w-full gap-0 py-0 shadow-lg">
         <div className="flex flex-col gap-1 px-6 pt-5 pb-4">
           <h2 className="truncate text-base font-medium">{formName}</h2>
-          <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex flex-col gap-5 px-6 pb-5">
           {fields}
@@ -217,7 +216,7 @@ export function FormPreview({ definition, formName }: Props) {
         </div>
       </Card>
 
-      <aside className="flex w-80 max-w-full flex-col gap-4 @min-[66rem]:w-full @min-[66rem]:max-w-80">
+      <aside className="flex w-80 max-w-full flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-medium">{t("tryTitle")}</h2>
           <p className="text-sm text-muted-foreground">{t("tryDescription")}</p>

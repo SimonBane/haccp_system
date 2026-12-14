@@ -40,11 +40,6 @@ export function ChecksMobileCard({
       leading={<Icon className="size-5 text-muted-foreground" aria-hidden />}
       title={check.form.name}
       subtitle={`${categoryLabels[check.form.category]} · ${when}`}
-      trailing={
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {t("versionBadge", { version: check.form.latestVersion.version })}
-        </span>
-      }
     />
   );
 }

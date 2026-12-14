@@ -8,16 +8,19 @@ import {
 import { CalendarIcon, Clock3Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/reveal";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SubPanel } from "@/features/task-templates/components/builder/builder-section";
 import { TimesPicker } from "@/features/task-templates/components/builder/times-picker";
 import {
-  daysForPreset,
-  matchDayPreset,
-  type DayPreset,
+  daysForMode,
+  daysModeOf,
+  type DaysMode,
 } from "@/features/task-templates/lib/schedule";
-import type { TaskDraft } from "@/features/task-templates/lib/task-draft";
+import {
+  draftTimes,
+  type TaskDraft,
+} from "@/features/task-templates/lib/task-draft";
 import { cn } from "@/lib/utils";
 
 type WhenFieldsProps = {
@@ -29,11 +32,11 @@ type WhenFieldsProps = {
   layout: "desktop" | "mobile";
 };
 
-const DAY_PRESETS: DayPreset[] = ["every", "weekdays", "weekends"];
-const PRESET_LABEL = {
+const DAYS_MODES: DaysMode[] = ["every", "weekdays", "custom"];
+const MODE_LABEL = {
   every: "everyDay",
   weekdays: "weekdays",
-  weekends: "weekends",
+  custom: "custom",
 } as const;
 
 export function WhenFields({
@@ -46,11 +49,14 @@ export function WhenFields({
 }: WhenFieldsProps) {
   const t = useTranslations("TasksPage");
   const tw = useTranslations("TasksPage.builder.when");
-  const [atMax, setAtMax] = useState(false);
   const isMobile = layout === "mobile";
 
-  const preset = matchDayPreset(draft.weekdays);
-  const times = draft.times;
+  // Custom stays picked while its days are edited, even when they add up to a preset.
+  const [customPicked, setCustomPicked] = useState(
+    () => daysModeOf(draft.weekdays) === "custom",
+  );
+  const daysMode = customPicked ? "custom" : daysModeOf(draft.weekdays);
+  const times = draftTimes(draft);
   const max = TASK_TEMPLATE_MAX_SCHEDULED_TIMES;
 
   const daysLabelId = `${idPrefix}-days-label`;
@@ -63,58 +69,62 @@ export function WhenFields({
         titleId={daysLabelId}
         description={tw("daysDescription")}
         compact={isMobile}
-        aside={
+      >
+        <div className="flex flex-col">
           <ToggleGroup
-            aria-label={tw("dayPresets")}
+            aria-labelledby={daysLabelId}
             variant="outline"
             spacing={2}
-            className={cn(isMobile && "w-full")}
-            value={preset ? [preset] : []}
+            className="grid w-full grid-cols-3"
+            value={[daysMode]}
             onValueChange={(next) => {
-              const value = next.at(-1) as DayPreset | undefined;
-              if (value) onChange({ weekdays: daysForPreset(value) });
+              const value = next.at(-1) as DaysMode | undefined;
+              if (!value) return;
+              setCustomPicked(value === "custom");
+              onChange({ weekdays: daysForMode(value) });
             }}
           >
-            {DAY_PRESETS.map((value) => (
+            {DAYS_MODES.map((value) => (
               <ToggleGroupItem
                 key={value}
                 value={value}
-                className={cn(isMobile && "flex-1")}
+                className="h-(--control-h) w-full"
               >
-                {t(`presets.${PRESET_LABEL[value]}`)}
+                {t(`presets.${MODE_LABEL[value]}`)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        }
-      >
-        <ToggleGroup
-          aria-labelledby={daysLabelId}
-          multiple
-          variant="outline"
-          spacing={isMobile ? 1 : 2}
-          className={cn(isMobile && "w-full")}
-          value={draft.weekdays}
-          onValueChange={(next) =>
-            onChange({
-              weekdays: TASK_TEMPLATE_ALL_WEEKDAYS.filter((day) =>
-                (next as TaskTemplateWeekday[]).includes(day),
-              ),
-            })
-          }
-        >
-          {TASK_TEMPLATE_ALL_WEEKDAYS.map((day) => (
-            <ToggleGroupItem
-              key={day}
-              value={day}
-              aria-label={t(`weekdaysFull.${day}`)}
-              className={cn(isMobile && "h-11 flex-1")}
+          <Reveal open={daysMode === "custom"} className="pt-3">
+            <ToggleGroup
+              aria-label={tw("customDays")}
+              multiple
+              variant="outline"
+              spacing={isMobile ? 1 : 2}
+              className={cn(isMobile && "w-full")}
+              value={draft.weekdays}
+              onValueChange={(next) =>
+                onChange({
+                  weekdays: TASK_TEMPLATE_ALL_WEEKDAYS.filter((day) =>
+                    (next as TaskTemplateWeekday[]).includes(day),
+                  ),
+                })
+              }
             >
-              {isMobile
-                ? t(`weekdaysLetter.${day}`)
-                : t(`weekdaysShort.${day}`)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+              {TASK_TEMPLATE_ALL_WEEKDAYS.map((day) => (
+                <ToggleGroupItem
+                  key={day}
+                  value={day}
+                  aria-label={t(`weekdaysFull.${day}`)}
+                  className={cn("h-(--control-h)", isMobile && "flex-1")}
+                >
+                  {isMobile
+                    ? t(`weekdaysLetter.${day}`)
+                    : t(`weekdaysShort.${day}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </Reveal>
+        </div>
         {daysError ? (
           <p role="alert" className="text-sm text-destructive">
             {tw("daysRequired")}
@@ -135,35 +145,13 @@ export function WhenFields({
           </span>
         }
       >
-        <div className="flex flex-col gap-3">
-          <TimesPicker
-            id={`${idPrefix}-times`}
-            value={draft.times}
-            max={max}
-            invalid={timesError}
-            onChange={(next) => {
-              setAtMax(false);
-              onChange({ times: next });
-            }}
-            onMaxReached={() => setAtMax(true)}
-          />
-          {!isMobile && draft.times.length > 0 ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="self-start"
-              onClick={() => onChange({ times: [] })}
-            >
-              {tw("clearAll")}
-            </Button>
-          ) : null}
-          {atMax ? (
-            <p role="alert" className="text-[13px] text-destructive">
-              {tw("maxTimes", { max })}
-            </p>
-          ) : null}
-        </div>
+        <TimesPicker
+          id={`${idPrefix}-times`}
+          value={draft.times}
+          max={max}
+          invalid={timesError}
+          onChange={(next) => onChange({ times: next })}
+        />
         {timesError ? (
           <p role="alert" className="text-sm text-destructive">
             {tw("timesRequired")}

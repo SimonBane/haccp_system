@@ -1,14 +1,16 @@
 "use client";
 
-import {
-  AlarmClockIcon,
-  Clock3Icon,
-  DoorOpenIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { Clock3Icon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { SubPanel } from "@/features/task-templates/components/builder/builder-section";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
 import {
   DUE_OPTIONS,
@@ -21,120 +23,141 @@ import {
   smallestGap,
   windowsOverlap,
 } from "@/features/task-templates/lib/schedule";
-import type { TaskDraft } from "@/features/task-templates/lib/task-draft";
-import { cn } from "@/lib/utils";
-
-const NEVER = "never";
+import {
+  draftWindow,
+  type TaskDraft,
+} from "@/features/task-templates/lib/task-draft";
 
 type WindowFieldsProps = {
   idPrefix: string;
   draft: TaskDraft;
   times: string[];
+  /** Issues are shown, so an empty choice says it is needed. */
+  showErrors: boolean;
   onChange: (patch: Partial<TaskDraft>) => void;
-  layout: "desktop" | "mobile";
 };
 
 /** Saved values outside the offered choices stay selectable instead of silently changing. */
-function withCurrent<T extends number | null>(
-  options: readonly T[],
-  current: T,
-): T[] {
-  return options.includes(current) ? [...options] : [...options, current];
+function withCurrent<T>(options: readonly T[], current: T | null): T[] {
+  return current === null || options.includes(current)
+    ? [...options]
+    : [...options, current];
 }
 
-/** The choices for a completion window that is on. */
+/** The two choices of a completion window that is on; both start empty. */
 export function WindowFields({
   idPrefix,
   draft,
   times,
+  showErrors,
   onChange,
-  layout,
 }: WindowFieldsProps) {
   const t = useTranslations("TasksPage.builder.window");
   const labels = useScheduleLabels();
-  const isMobile = layout === "mobile";
 
-  const optionLabel = (minutes: number | null, forOpens: boolean) => {
-    if (minutes === null) return t("never");
+  const label = (minutes: number | "never", forOpens: boolean) => {
+    if (minutes === "never") return t("never");
     if (minutes === 0) return t("onTime");
     if (forOpens && isStartOfDay(minutes)) return t("startOfDay");
-    return labels.duration(minutes);
+    const duration = labels.duration(minutes);
+    return forOpens ? t("before", { duration }) : t("after", { duration });
   };
-  const toValue = (minutes: number | null) =>
-    minutes === null ? NEVER : String(minutes);
 
-  const first = times[0];
-  const example = first
-    ? draft.dueAfter === null
-      ? t("exampleNoDeadline", {
-          time: first,
-          opens: opensAt(first, draft.opensBefore),
-        })
-      : t("example", {
-          time: first,
-          opens: opensAt(first, draft.opensBefore),
-          overdue: overdueAt(first, draft.dueAfter),
-        })
-    : t("exampleEmpty");
-  const overlap = windowsOverlap(times, draft.opensBefore, draft.dueAfter);
-  const gap = smallestGap(times);
-
-  const group = (
-    key: "opens" | "overdue",
-    options: (number | null)[],
-    value: number | null,
-    apply: (minutes: number | null) => void,
-  ) => (
-    <SubPanel
-      icon={key === "opens" ? DoorOpenIcon : AlarmClockIcon}
-      title={t(key)}
-      titleId={`${idPrefix}-${key}`}
-      description={t(
-        isMobile ? `${key}MobileDescription` : `${key}Description`,
-      )}
-      compact={isMobile}
-    >
-      <ToggleGroup
-        aria-labelledby={`${idPrefix}-${key}`}
-        variant="outline"
-        spacing={isMobile ? 1 : 2}
-        className="flex-wrap"
-        value={[toValue(value)]}
-        onValueChange={(next) => {
-          const picked = next.at(-1);
-          if (picked) apply(picked === NEVER ? null : Number(picked));
-        }}
-      >
-        {options.map((minutes) => (
-          <ToggleGroupItem key={toValue(minutes)} value={toValue(minutes)}>
-            {optionLabel(minutes, key === "opens")}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </SubPanel>
+  const opensItems = withCurrent<number>(OPENS_OPTIONS, draft.opensBefore).map(
+    (minutes) => ({ value: String(minutes), label: label(minutes, true) }),
   );
+  const dueItems = withCurrent<number | "never">(
+    DUE_OPTIONS,
+    draft.dueAfter,
+  ).map((minutes) => ({
+    value: String(minutes),
+    label: label(minutes, false),
+  }));
+
+  const window = draftWindow(draft);
+  const first = times[0];
+  const example =
+    window && first
+      ? window.dueAfter === null
+        ? t("exampleNoDeadline", {
+            time: first,
+            opens: opensAt(first, window.opensBefore),
+          })
+        : t("example", {
+            time: first,
+            opens: opensAt(first, window.opensBefore),
+            overdue: overdueAt(first, window.dueAfter),
+          })
+      : null;
+  const gap = smallestGap(times);
+  const overlap =
+    window !== null &&
+    window.dueAfter !== null &&
+    gap !== null &&
+    windowsOverlap(times, window.opensBefore, window.dueAfter);
+
+  const select = (
+    key: "opens" | "overdue",
+    items: { value: string; label: string }[],
+    value: string | null,
+    apply: (value: string) => void,
+  ) => {
+    const missing = showErrors && value === null;
+    const id = `${idPrefix}-${key}`;
+    return (
+      <Field data-invalid={missing}>
+        <FieldLabel htmlFor={id}>{t(key)}</FieldLabel>
+        <Select
+          items={items}
+          value={value}
+          onValueChange={(next) => {
+            if (next) apply(next);
+          }}
+        >
+          <SelectTrigger id={id} aria-invalid={missing} className="w-full">
+            <SelectValue placeholder={t("choose")} />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false}>
+            <SelectGroup>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        {missing ? (
+          <FieldError errors={[{ message: t(`${key}Required`) }]} />
+        ) : null}
+      </Field>
+    );
+  };
 
   return (
-    <div className={cn("flex flex-col gap-3", !isMobile && "pl-10")}>
-      {group(
-        "opens",
-        withCurrent<number | null>(OPENS_OPTIONS, draft.opensBefore),
-        draft.opensBefore,
-        (minutes) => onChange({ opensBefore: minutes ?? 0 }),
-      )}
-      {group(
-        "overdue",
-        withCurrent<number | null>(DUE_OPTIONS, draft.dueAfter),
-        draft.dueAfter,
-        (minutes) => onChange({ dueAfter: minutes }),
-      )}
-      <p className="flex items-center gap-2 text-[13px]">
-        {isMobile ? null : (
-          <Clock3Icon className="size-4 shrink-0" aria-hidden />
+    <div className="flex flex-col gap-3 border-t pt-3">
+      <div className="grid grid-cols-2 gap-3">
+        {select(
+          "opens",
+          opensItems,
+          draft.opensBefore === null ? null : String(draft.opensBefore),
+          (value) => onChange({ opensBefore: Number(value) }),
         )}
-        {example}
-      </p>
-      {overlap && gap !== null && draft.dueAfter !== null ? (
+        {select(
+          "overdue",
+          dueItems,
+          draft.dueAfter === null ? null : String(draft.dueAfter),
+          (value) =>
+            onChange({ dueAfter: value === "never" ? "never" : Number(value) }),
+        )}
+      </div>
+      {example ? (
+        <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <Clock3Icon className="size-4 shrink-0" aria-hidden />
+          {example}
+        </p>
+      ) : null}
+      {overlap && window?.dueAfter != null && gap !== null ? (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-lg bg-warning/15 px-3.5 py-3"
@@ -145,9 +168,9 @@ export function WindowFields({
           />
           <span className="text-[13px]">
             <strong className="font-semibold">{t("overlapTitle")}</strong>{" "}
-            {t(isMobile ? "mobileOverlap" : "overlap", {
+            {t("mobileOverlap", {
               gap: labels.duration(gap),
-              length: labels.duration(draft.opensBefore + draft.dueAfter),
+              length: labels.duration(window.opensBefore + window.dueAfter),
             })}
           </span>
         </div>

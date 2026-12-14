@@ -6,7 +6,7 @@ import {
 } from "./task-template.js";
 
 /** A check's schedules at one location; more than this is a sign of a mistake, not a plan. */
-export const CHECK_MAX_SCHEDULES = 50;
+export const CHECK_MAX_SCHEDULES = 10;
 
 /** A schedule in a check's draft: with `id` it changes that schedule, without it adds one. */
 export const checkScheduleInputSchema = scheduleFieldsSchema.extend({

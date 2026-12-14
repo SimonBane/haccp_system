@@ -15,6 +15,13 @@
       "when": 1796408606118,
       "tag": "0001_allow_staff_without_email",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797252321152,
+      "tag": "0002_tighten_form_name_length",
+      "breakpoints": true
     }
   ]
 }

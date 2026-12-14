@@ -8,6 +8,7 @@ import {
 import {
   draftFromSchedule,
   draftTimes,
+  draftWindow,
   emptyDraft,
   scheduleFieldsOf,
   type TaskDraft,
@@ -33,6 +34,8 @@ export type PlanState = {
 export type PlanIssues = {
   what?: "undecided" | "items";
   when?: "undecided" | "days" | "times";
+  /** The completion window is on but a choice is still empty; reported beside days and times. */
+  window?: "missing";
 };
 
 export function loadPlan(
@@ -66,6 +69,14 @@ export function loadPlan(
   };
 }
 
+/** A single-location organisation never sees a location named on its checks. */
+export function shownLocationName(
+  locationCount: number,
+  name: string,
+): string | null {
+  return locationCount > 1 ? name : null;
+}
+
 export function samePlan(a: CheckPlan, b: CheckPlan): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -77,6 +88,23 @@ export function isHeld(state: PlanState, locationId: string): boolean {
 
 export function stopsEverywhere(state: PlanState): boolean {
   return state.draft.when === "on_demand" && state.saved.when !== "on_demand";
+}
+
+export type SaveConfirmation = "fields" | "stops" | null;
+
+/** A save asks first only when staff would notice: new fields on a saved check, or schedules stopping. */
+export function saveConfirmation({
+  published,
+  fieldsChanged,
+  stoppingCount,
+}: {
+  published: boolean;
+  fieldsChanged: boolean;
+  stoppingCount: number;
+}): SaveConfirmation {
+  if (published && fieldsChanged) return "fields";
+  if (stoppingCount > 0) return "stops";
+  return null;
 }
 
 /** Removing a schedule undoes the pick; a saved when-needed check stays so rather than ending everywhere. */
@@ -119,13 +147,20 @@ export function planIssues(
   } else if (plan.when === "scheduled") {
     if (plan.draft.weekdays.length === 0) issues.when = "days";
     else if (draftTimes(plan.draft).length === 0) issues.when = "times";
+    if (plan.draft.windowOn && draftWindow(plan.draft) === null) {
+      issues.window = "missing";
+    }
   }
 
   return issues;
 }
 
 export function hasPlanIssues(issues: PlanIssues): boolean {
-  return issues.what !== undefined || issues.when !== undefined;
+  return (
+    issues.what !== undefined ||
+    issues.when !== undefined ||
+    issues.window !== undefined
+  );
 }
 
 export function planSchedules(

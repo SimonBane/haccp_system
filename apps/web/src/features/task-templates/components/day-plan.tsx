@@ -2,7 +2,9 @@
 
 import {
   TASK_TEMPLATE_ALL_WEEKDAYS,
+  getWeekdayFromDate,
   sortScheduledTimes,
+  zonedDateString,
   type FormAppliesTo,
   type TaskTemplateResponse,
   type TaskTemplateWeekday,
@@ -19,6 +21,8 @@ import {
 import { checksPerDay } from "@/features/task-templates/lib/task-summary";
 import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
 import { windowOf } from "@/features/task-templates/lib/completion-window";
+import { buildTimeline } from "@/features/task-templates/lib/schedule";
+import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 
 type DayPlanProps = {
   items: TaskTemplateResponse[];
@@ -30,14 +34,21 @@ type DayPlanProps = {
 export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
   const t = useTranslations("TasksPage");
   const labels = useScheduleLabels();
-  const [day, setDay] = useState<TaskTemplateWeekday>("monday");
+  const timeZone = useOrgTimeZone();
+  const [day, setDay] = useState<TaskTemplateWeekday>(() =>
+    getWeekdayFromDate(zonedDateString(new Date(), timeZone)),
+  );
 
   const tasks = items.filter((task) => task.weekdays.includes(day));
   const checks = tasks.reduce(
     (sum, task) => sum + checksPerDay(task, appliesToOf(task)),
     0,
   );
-  const hasWindow = tasks.some((task) => windowOf(task) !== null);
+  // A start-of-day window due on time draws no bar, so the legend only names bars that show.
+  const hasWindow = tasks.some(
+    (task) =>
+      buildTimeline(task.scheduledTimes, windowOf(task)).bars.length > 0,
+  );
 
   return (
     <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-xs ring-1 ring-foreground/10">
@@ -93,7 +104,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
                   <span className="truncate text-sm font-medium">
                     {task.formName}
                   </span>
-                  <span className="truncate text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {t("plan.rowSub", {
                       checks: checksPerDay(task, appliesToOf(task)),
                       window: labels.window(window),

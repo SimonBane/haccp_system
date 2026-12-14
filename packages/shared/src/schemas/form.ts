@@ -168,18 +168,18 @@ export const recordResultSchema = z.enum([
 
 export type RecordResult = z.infer<typeof recordResultSchema>;
 
-export const FORM_MAX_FIELDS = 50;
+export const FORM_MAX_FIELDS = 10;
 export const CHOICE_MIN_OPTIONS = 2;
-export const CHOICE_MAX_OPTIONS = 30;
-export const TEXT_ANSWER_MAX_LENGTH = 2000;
-export const CORRECTIVE_ACTION_MAX_LENGTH = 1000;
-export const CORRECTIVE_MAX_ANSWERS = 8;
+export const CHOICE_MAX_OPTIONS = 10;
+export const TEXT_ANSWER_MAX_LENGTH = 500;
+export const CORRECTIVE_ACTION_MAX_LENGTH = 500;
+export const CORRECTIVE_MAX_ANSWERS = 5;
 export const CORRECTIVE_ANSWER_LABEL_MAX_LENGTH = 80;
 /** Mirrored by the `forms_name_length` check in the database. */
-export const FORM_NAME_MAX_LENGTH = 200;
-export const FORM_FIELD_LABEL_MAX_LENGTH = 200;
-export const FORM_FIELD_HELP_MAX_LENGTH = 500;
-export const CHOICE_OPTION_LABEL_MAX_LENGTH = 200;
+export const FORM_NAME_MAX_LENGTH = 100;
+export const FORM_FIELD_LABEL_MAX_LENGTH = 60;
+export const FORM_FIELD_HELP_MAX_LENGTH = 200;
+export const CHOICE_OPTION_LABEL_MAX_LENGTH = 60;
 
 /** Builders mint these once and keep them across versions; answers are keyed by them. */
 export const formElementIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, {

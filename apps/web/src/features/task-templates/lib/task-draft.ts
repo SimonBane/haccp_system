@@ -1,22 +1,26 @@
 import {
   FORM_APPLIES_TO,
   TASK_TEMPLATE_ALL_WEEKDAYS,
+  scheduledTimeSchema,
   sortScheduledTimes,
   sortWeekdays,
   type FormAppliesTo,
   type ScheduleFieldsInput,
   type TaskTemplateWeekday,
 } from "@haccp/shared";
-import { DEFAULT_WINDOW, NO_WINDOW, windowOf } from "./completion-window";
+import { NO_WINDOW, windowOf } from "./completion-window";
 import type { TargetSelection } from "./form-helpers";
 
 export type TaskDraft = {
   targets: TargetSelection[];
   weekdays: TaskTemplateWeekday[];
+  /** One per time input, in the order added; "" while an input is still blank. */
   times: string[];
   windowOn: boolean;
-  opensBefore: number;
-  dueAfter: number | null;
+  /** Null until picked: turning the window on asks for both choices. */
+  opensBefore: number | null;
+  /** "never" has no deadline; null until picked. */
+  dueAfter: number | "never" | null;
 };
 
 export function emptyDraft(): TaskDraft {
@@ -25,8 +29,8 @@ export function emptyDraft(): TaskDraft {
     weekdays: [...TASK_TEMPLATE_ALL_WEEKDAYS],
     times: [],
     windowOn: false,
-    opensBefore: DEFAULT_WINDOW.opensBefore,
-    dueAfter: DEFAULT_WINDOW.dueAfter,
+    opensBefore: null,
+    dueAfter: null,
   };
 }
 
@@ -39,23 +43,40 @@ export function draftFromSchedule(schedule: ScheduleFieldsInput): TaskDraft {
     weekdays: sortWeekdays(schedule.weekdays),
     times: sortScheduledTimes([...schedule.scheduledTimes]),
     windowOn: window !== null,
-    opensBefore: window?.opensBefore ?? DEFAULT_WINDOW.opensBefore,
-    dueAfter: window ? window.dueAfter : DEFAULT_WINDOW.dueAfter,
+    opensBefore: window?.opensBefore ?? null,
+    dueAfter: window ? (window.dueAfter ?? "never") : null,
   };
 }
 
+/** Time inputs still blank and times entered twice are left out of what saves. */
 export function draftTimes(draft: TaskDraft): string[] {
-  return sortScheduledTimes([...draft.times]);
+  const times = draft.times.filter(
+    (time) => scheduledTimeSchema.safeParse(time).success,
+  );
+  return sortScheduledTimes([...new Set(times)]);
 }
 
+/** Both window choices, or null while either is still to pick. */
+export function draftWindow(
+  draft: TaskDraft,
+): { opensBefore: number; dueAfter: number | null } | null {
+  if (draft.opensBefore === null || draft.dueAfter === null) return null;
+  return {
+    opensBefore: draft.opensBefore,
+    dueAfter: draft.dueAfter === "never" ? null : draft.dueAfter,
+  };
+}
+
+/** A window still missing a choice never saves; planIssues blocks it first. */
 export function draftWindowFields(draft: TaskDraft): {
   completionOpensBeforeMinutes: number;
   completionDueAfterMinutes: number | null;
 } {
-  return draft.windowOn
+  const window = draft.windowOn ? draftWindow(draft) : null;
+  return window
     ? {
-        completionOpensBeforeMinutes: draft.opensBefore,
-        completionDueAfterMinutes: draft.dueAfter,
+        completionOpensBeforeMinutes: window.opensBefore,
+        completionDueAfterMinutes: window.dueAfter,
       }
     : { ...NO_WINDOW };
 }

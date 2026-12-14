@@ -14,7 +14,7 @@ import {
 import { createTask } from "../../support/tasks.js";
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
-type Named = { id: string; name?: string; formName?: string };
+type Named = { id: string; name?: string; formName?: string; kind?: string };
 
 const cardPath = (formId: string, card: "what" | "when") =>
   `${LOCALE_PREFIX}/dashboard/checks/${formId}?card=${card}`;
@@ -55,7 +55,7 @@ test.beforeEach(async ({ page }) => {
   }
 });
 
-/** The seed counts every E2E-prefixed item, so the items a journey makes inline must not pile up. */
+/** The seed counts every E2E-prefixed item, so the items a journey makes must not pile up. */
 test.afterEach(async ({ page }) => {
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
   const api = await apiContext(page);
@@ -67,9 +67,15 @@ test.afterEach(async ({ page }) => {
       "get",
       `${base}/targets`,
     );
-    for (const item of items.filter((row) =>
+    const made = items.filter((row) =>
       (row.name ?? "").startsWith(INLINE_ITEM_PREFIX),
-    )) {
+    );
+    // The API refuses to delete a room that still holds anything.
+    const roomsLast = [
+      ...made.filter((row) => row.kind !== "area"),
+      ...made.filter((row) => row.kind === "area"),
+    ];
+    for (const item of roomsLast) {
       await json(api, "delete", `${base}/targets/${item.id}`);
     }
   } finally {
@@ -87,14 +93,15 @@ async function scratchFormIds(page: Page) {
   }
 }
 
-/** Times come from the shared multi-select: pick each from the list, then close it. */
+/** Each time gets its own input: add one, then type into it. */
 async function pickTimes(page: Page, times: string[]) {
-  const input = page.getByRole("combobox", { name: "Times", exact: true });
   for (const time of times) {
-    await input.fill(time);
-    await page.getByRole("option", { name: time, exact: true }).click();
+    await page.getByRole("button", { name: "Add time" }).click();
+    await page
+      .getByRole("textbox", { name: /^Time \d+$/ })
+      .last()
+      .fill(time);
   }
-  await page.keyboard.press("Escape");
 }
 
 /** The builder's What and When cards: one item list and one schedule per location. */
@@ -105,7 +112,7 @@ test.describe("Check builder where and when", () => {
     const { tick } = await scratchFormIds(page);
     await page.goto(cardPath(tick, "when"));
 
-    await page.getByRole("button", { name: "On a schedule" }).click();
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
     await pickTimes(page, ["08:00"]);
     await expect(
       page.getByRole("switch", { name: "Completion window" }),
@@ -136,7 +143,7 @@ test.describe("Check builder where and when", () => {
     });
     await page.goto(cardPath(tick, "when"));
 
-    await page.getByRole("button", { name: "On a schedule" }).click();
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
     await page.getByTestId("form-builder-submit").click();
 
     await expect(page.getByText("Add at least one time.")).toBeVisible();
@@ -149,20 +156,41 @@ test.describe("Check builder where and when", () => {
 
   test("items, eight times and a window survive a reload", async ({ page }) => {
     const { reading } = await scratchFormIds(page);
-    const equipment = `${INLINE_ITEM_PREFIX} ${Date.now()}`;
+    const stamp = Date.now();
+    const equipment = `${INLINE_ITEM_PREFIX} ${stamp}`;
+    const room = `${INLINE_ITEM_PREFIX} Room ${stamp}`;
+    const walls = `${INLINE_ITEM_PREFIX} Walls ${stamp}`;
+    const api = await apiContext(page);
+    try {
+      const { base } = await defaultLocation(api);
+      const made = await json<Named>(api, "post", `${base}/targets`, {
+        name: room,
+        kind: "area",
+      });
+      await json(api, "post", `${base}/targets`, {
+        name: walls,
+        kind: "component",
+        parentId: made.id,
+      });
+      await json(api, "post", `${base}/targets`, {
+        name: equipment,
+        kind: "equipment",
+      });
+    } finally {
+      await api.dispose();
+    }
     await page.goto(cardPath(reading, "what"));
 
-    await page.getByRole("button", { name: "Add items" }).click();
-    await page.getByRole("button", { name: "Add new" }).click();
-    await page.getByLabel("Name", { exact: true }).fill(equipment);
-    await page.getByRole("button", { name: "Add and select" }).click();
-    await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("button", { name: `Remove ${equipment}` }),
-    ).toBeVisible();
+    // Rooms start folded; ticking one chooses the room alone, not what is in it.
+    await expect(page.getByRole("checkbox", { name: walls })).toBeHidden();
+    await page.getByRole("checkbox", { name: room }).click();
+    await page.getByRole("button", { name: `Show what is in ${room}` }).click();
+    await expect(page.getByRole("checkbox", { name: room })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: walls })).not.toBeChecked();
+    await page.getByRole("checkbox", { name: equipment }).click();
 
     await page.getByRole("button", { name: "Edit when it's done" }).click();
-    await page.getByRole("button", { name: "On a schedule" }).click();
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
     await pickTimes(page, [
       "08:00",
       "10:00",
@@ -174,14 +202,14 @@ test.describe("Check builder where and when", () => {
       "22:00",
     ]);
     await page.getByRole("switch", { name: "Completion window" }).click();
-    await page
-      .getByRole("group", { name: "Opens" })
-      .getByRole("button", { name: "30 min" })
-      .click();
-    await page
-      .getByRole("group", { name: "Overdue" })
-      .getByRole("button", { name: "1 h" })
-      .click();
+    // Turning the window on asks for both choices before it can save.
+    await page.getByTestId("form-builder-submit").click();
+    await expect(page.getByText("Choose when it opens.")).toBeVisible();
+    await expect(page.getByText("Choose when it is overdue.")).toBeVisible();
+    await page.getByRole("combobox", { name: "Opens" }).click();
+    await page.getByRole("option", { name: "30 min before" }).click();
+    await page.getByRole("combobox", { name: "Overdue" }).click();
+    await page.getByRole("option", { name: "1 h after" }).click();
 
     const saved = page.waitForResponse((response) =>
       isCheckSave(reading)(response.request()),
@@ -193,35 +221,37 @@ test.describe("Check builder where and when", () => {
       schedules: {
         completionOpensBeforeMinutes: number;
         completionDueAfterMinutes: number | null;
+        targets: { targetName: string }[];
       }[];
     };
     expect(schedules).toHaveLength(1);
+    expect(schedules[0].targets.map((item) => item.targetName).sort()).toEqual(
+      [equipment, room].sort(),
+    );
     expect(schedules[0].completionOpensBeforeMinutes).toBe(30);
     expect(schedules[0].completionDueAfterMinutes).toBe(60);
     await expect(page.getByText("Check saved.")).toBeVisible();
 
     await page.reload();
-    await expect(page.getByTestId("form-builder-when-card")).toContainText(
+    // What and when are rows of the check's own card, not cards of their own.
+    const card = page.getByTestId("form-builder-form-card");
+    await expect(card.getByTestId("form-builder-when-row")).toContainText(
       "8× · every 2 h, 08:00-22:00",
     );
-    await expect(page.getByTestId("form-builder-what-card")).toContainText(
-      equipment,
-    );
+    const what = card.getByTestId("form-builder-what-row");
+    await expect(what).toContainText("2 items");
+    await expect(what).not.toContainText(room);
 
     await page.getByRole("button", { name: "Edit when it's done" }).click();
     await expect(
       page.getByRole("switch", { name: "Completion window" }),
     ).toBeChecked();
-    await expect(
-      page
-        .getByRole("group", { name: "Opens" })
-        .getByRole("button", { name: "30 min" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      page
-        .getByRole("group", { name: "Overdue" })
-        .getByRole("button", { name: "1 h" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("combobox", { name: "Opens" })).toContainText(
+      "30 min before",
+    );
+    await expect(page.getByRole("combobox", { name: "Overdue" })).toContainText(
+      "1 h after",
+    );
   });
 
   test("removing the schedule takes the check off this location", async ({
@@ -241,8 +271,8 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await page.getByRole("button", { name: "Remove schedule" }).click();
-    await expect(page.getByTestId("form-builder-when-card")).toContainText(
-      "Not scheduled at",
+    await expect(page.getByTestId("form-builder-when-row")).toContainText(
+      "Not scheduled",
     );
 
     const saved = page.waitForResponse((response) =>

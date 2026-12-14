@@ -11,6 +11,8 @@ import {
   planIssues,
   planSchedules,
   samePlan,
+  saveConfirmation,
+  shownLocationName,
   stopsEverywhere,
   withoutSchedule,
   type CheckPlan,
@@ -101,6 +103,16 @@ describe("loadPlan", () => {
   });
 });
 
+describe("shownLocationName", () => {
+  it("names no location for an organisation with one", () => {
+    expect(shownLocationName(1, "Main site")).toBeNull();
+  });
+
+  it("names the active location once there are several", () => {
+    expect(shownLocationName(2, "Main site")).toBe("Main site");
+  });
+});
+
 describe("samePlan", () => {
   it("notices a change of when, items or times", () => {
     const { saved } = loadPlan("loc", false, []);
@@ -175,6 +187,41 @@ describe("planIssues", () => {
       planIssues(scheduled({ weekdays: [], times: [] }), "location", true, live)
         .when,
     ).toBe("days");
+  });
+
+  it("needs both window choices once the window is on", () => {
+    expect(
+      planIssues(scheduled({ windowOn: true }), "location", true, live).window,
+    ).toBe("missing");
+    expect(
+      planIssues(
+        scheduled({ windowOn: true, opensBefore: 0 }),
+        "location",
+        true,
+        live,
+      ).window,
+    ).toBe("missing");
+    // Reported alongside missing times, so both show at once.
+    expect(
+      planIssues(
+        scheduled({ windowOn: true, times: [] }),
+        "location",
+        true,
+        live,
+      ),
+    ).toEqual({ when: "times", window: "missing" });
+    expect(hasPlanIssues({ window: "missing" })).toBe(true);
+    expect(
+      planIssues(
+        scheduled({ windowOn: true, opensBefore: 0, dueAfter: "never" }),
+        "location",
+        true,
+        live,
+      ),
+    ).toEqual({});
+    expect(
+      planIssues(scheduled({ windowOn: false }), "location", true, live),
+    ).toEqual({});
   });
 
   it("needs a live item on a scheduled per-item check", () => {
@@ -309,5 +356,55 @@ describe("draft state", () => {
       }),
     ).toBe(true);
     expect(stopsEverywhere(loadPlan("a", true, []))).toBe(false);
+  });
+});
+
+describe("saveConfirmation", () => {
+  it("saves a new check without asking", () => {
+    expect(
+      saveConfirmation({
+        published: false,
+        fieldsChanged: true,
+        stoppingCount: 0,
+      }),
+    ).toBeNull();
+  });
+
+  it("asks before changing the fields staff already fill in", () => {
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: true,
+        stoppingCount: 0,
+      }),
+    ).toBe("fields");
+    // The fields question carries the stopping schedules too, so one dialog is enough.
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: true,
+        stoppingCount: 2,
+      }),
+    ).toBe("fields");
+  });
+
+  it("asks before stopping schedules when the fields stay", () => {
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: false,
+        stoppingCount: 1,
+      }),
+    ).toBe("stops");
+  });
+
+  it("saves a schedule-only edit without asking", () => {
+    expect(
+      saveConfirmation({
+        published: true,
+        fieldsChanged: false,
+        stoppingCount: 0,
+      }),
+    ).toBeNull();
   });
 });

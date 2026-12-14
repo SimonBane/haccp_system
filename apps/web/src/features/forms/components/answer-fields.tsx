@@ -45,6 +45,9 @@ import { ChoiceToggles } from "./choice-toggles";
 import { LimitChip } from "./limit-chip";
 import { MeasurementInput } from "./measurement-input";
 
+/** A question and its hint read as one block, so the hint never pushes the control away. */
+const HINTED_LABEL_CLASS = "flex min-w-0 flex-col gap-0.5";
+
 /** Above this a row of toggles wraps badly on a phone, so a single choice becomes a select. */
 const CHOICE_TOGGLE_MAX_OPTIONS = 5;
 
@@ -111,7 +114,7 @@ function AnswerField({
       : t(`answerValidation.invalid.${field.type}`)
     : null;
   const help = field.help ? (
-    <FieldDescription>{field.help}</FieldDescription>
+    <FieldDescription className="leading-snug">{field.help}</FieldDescription>
   ) : null;
   const error = errorMessage ? (
     <FieldError errors={[{ message: errorMessage }]} />
@@ -123,10 +126,12 @@ function AnswerField({
       <Field data-invalid={Boolean(issue)}>
         <FieldLabel
           htmlFor={id}
-          className="w-full items-center gap-3 rounded-lg border px-3 py-3"
+          className="min-h-(--control-h) w-full cursor-pointer items-center gap-2.5 rounded-md border border-input px-2.5 py-1.5 shadow-xs transition-[color,box-shadow] has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
         >
+          {/* The row shows keyboard focus; a click must not ring the box. */}
           <Checkbox
             id={id}
+            className="focus:border-input focus:ring-0 aria-invalid:focus:border-destructive aria-invalid:focus:ring-3 data-checked:focus:border-primary"
             checked={checked}
             aria-invalid={Boolean(issue)}
             onCheckedChange={(next) =>
@@ -139,7 +144,6 @@ function AnswerField({
             {field.label}
           </span>
         </FieldLabel>
-        {help}
         {error}
       </Field>
     );
@@ -182,12 +186,15 @@ function AnswerField({
 
   return (
     <Field data-invalid={Boolean(issue)}>
-      <FieldLabel
-        htmlFor={id}
-        className={field.required ? REQUIRED_LABEL_CLASS : undefined}
-      >
-        {field.label}
-      </FieldLabel>
+      <div className={HINTED_LABEL_CLASS}>
+        <FieldLabel
+          htmlFor={id}
+          className={field.required ? REQUIRED_LABEL_CLASS : undefined}
+        >
+          {field.label}
+        </FieldLabel>
+        {help}
+      </div>
       {field.type === FIELD_TYPE.TEXT && field.multiline ? (
         <Textarea
           id={id}
@@ -219,7 +226,6 @@ function AnswerField({
           onChange={(next) => onChange({ type: FIELD_TYPE.DATE, value: next })}
         />
       )}
-      {help}
       {error}
     </Field>
   );
@@ -260,12 +266,15 @@ function MeasurementAnswer({
   return (
     <Field data-invalid={invalid}>
       <div className="flex items-center justify-between gap-3">
-        <FieldLabel
-          htmlFor={id}
-          className={field.required ? REQUIRED_LABEL_CLASS : undefined}
-        >
-          {field.label}
-        </FieldLabel>
+        <div className={HINTED_LABEL_CLASS}>
+          <FieldLabel
+            htmlFor={id}
+            className={field.required ? REQUIRED_LABEL_CLASS : undefined}
+          >
+            {field.label}
+          </FieldLabel>
+          {help}
+        </div>
         {limitsText ? (
           <LimitChip
             limits={limitsText}
@@ -294,7 +303,6 @@ function MeasurementAnswer({
             ? t("measurement.outsideLimits")
             : null}
       </div>
-      {help}
       {error}
     </Field>
   );
@@ -323,7 +331,10 @@ function ChoiceAnswer({
   if (field.multiple) {
     return (
       <Field data-invalid={invalid}>
-        <FieldTitle className={labelClass}>{field.label}</FieldTitle>
+        <div className={HINTED_LABEL_CLASS}>
+          <FieldTitle className={labelClass}>{field.label}</FieldTitle>
+          {help}
+        </div>
         <div className="flex flex-col gap-2">
           {field.options.map((option) => {
             const optionId = `${id}-${option.id}`;
@@ -351,7 +362,6 @@ function ChoiceAnswer({
             );
           })}
         </div>
-        {help}
         {error}
       </Field>
     );
@@ -360,9 +370,12 @@ function ChoiceAnswer({
   if (field.options.length > CHOICE_TOGGLE_MAX_OPTIONS) {
     return (
       <Field data-invalid={invalid}>
-        <FieldLabel htmlFor={id} className={labelClass}>
-          {field.label}
-        </FieldLabel>
+        <div className={HINTED_LABEL_CLASS}>
+          <FieldLabel htmlFor={id} className={labelClass}>
+            {field.label}
+          </FieldLabel>
+          {help}
+        </div>
         <Select
           items={field.options.map((option) => ({
             label: option.label,
@@ -386,7 +399,6 @@ function ChoiceAnswer({
             </SelectGroup>
           </SelectContent>
         </Select>
-        {help}
         {error}
       </Field>
     );
@@ -394,9 +406,12 @@ function ChoiceAnswer({
 
   return (
     <Field data-invalid={invalid}>
-      <FieldTitle id={`${id}-label`} className={labelClass}>
-        {field.label}
-      </FieldTitle>
+      <div className={HINTED_LABEL_CLASS}>
+        <FieldTitle id={`${id}-label`} className={labelClass}>
+          {field.label}
+        </FieldTitle>
+        {help}
+      </div>
       <ChoiceToggles
         labelledBy={`${id}-label`}
         options={field.options}
@@ -404,7 +419,6 @@ function ChoiceAnswer({
         invalid={invalid}
         onChange={(next) => onChange(next.slice(-1))}
       />
-      {help}
       {error}
     </Field>
   );

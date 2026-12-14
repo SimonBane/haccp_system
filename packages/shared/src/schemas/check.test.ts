@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createCheckSchema, updateCheckSchema } from "./check.js";
+import {
+  CHECK_MAX_SCHEDULES,
+  createCheckSchema,
+  updateCheckSchema,
+} from "./check.js";
 
 const SCHEDULE_ID = "33333333-3333-4333-8333-333333333333";
 
@@ -36,6 +40,18 @@ describe("check save", () => {
 
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["schedules"]);
+  });
+
+  it("accepts up to the maximum number of schedules", () => {
+    const parses = (count: number) =>
+      createCheckSchema.safeParse({
+        ...check,
+        schedules: Array.from({ length: count }, () => schedule()),
+      }).success;
+
+    expect(CHECK_MAX_SCHEDULES).toBe(10);
+    expect(parses(CHECK_MAX_SCHEDULES)).toBe(true);
+    expect(parses(CHECK_MAX_SCHEDULES + 1)).toBe(false);
   });
 
   it("refuses the same schedule twice", () => {

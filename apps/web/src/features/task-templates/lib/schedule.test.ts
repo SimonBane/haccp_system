@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTimeline,
+  daysForMode,
   daysForPreset,
+  daysModeOf,
   detectRepeatInterval,
   matchDayPreset,
   minutesToTime,
@@ -31,6 +33,45 @@ describe("day presets", () => {
     ).toBe("weekdays");
     expect(matchDayPreset(["sunday", "saturday"])).toBe("weekends");
     expect(matchDayPreset(["monday"])).toBeNull();
+  });
+});
+
+describe("daysForMode", () => {
+  it("gives a preset its days", () => {
+    expect(daysForMode("every")).toEqual(daysForPreset("every"));
+    expect(daysForMode("weekdays")).toEqual(daysForPreset("weekdays"));
+  });
+
+  it("starts custom with no days picked", () => {
+    expect(daysForMode("custom")).toEqual([]);
+  });
+});
+
+describe("daysModeOf", () => {
+  it("reads all seven custom days as every day", () => {
+    expect(
+      daysModeOf([
+        "sunday",
+        "saturday",
+        "friday",
+        "thursday",
+        "wednesday",
+        "tuesday",
+        "monday",
+      ]),
+    ).toBe("every");
+  });
+
+  it("reads Monday to Friday as weekdays", () => {
+    expect(
+      daysModeOf(["friday", "monday", "tuesday", "wednesday", "thursday"]),
+    ).toBe("weekdays");
+  });
+
+  it("reads weekends, single days and no days as custom", () => {
+    expect(daysModeOf(["saturday", "sunday"])).toBe("custom");
+    expect(daysModeOf(["monday", "wednesday"])).toBe("custom");
+    expect(daysModeOf([])).toBe("custom");
   });
 });
 
@@ -72,5 +113,20 @@ describe("buildTimeline", () => {
       dueAfter: null,
     });
     expect(bars[0]?.left + bars[0].width).toBeCloseTo(100);
+  });
+
+  it("draws a start-of-day window from the check, not from midnight", () => {
+    const { bars } = buildTimeline(["18:00"], {
+      opensBefore: 1440,
+      dueAfter: 60,
+    });
+    expect(bars[0]?.left).toBeCloseTo((18 / 24) * 100);
+    expect(bars[0]?.width).toBeCloseTo((1 / 24) * 100);
+  });
+
+  it("draws no bar for a start-of-day window that is due on time", () => {
+    expect(
+      buildTimeline(["18:00"], { opensBefore: 1440, dueAfter: 0 }).bars,
+    ).toEqual([]);
   });
 });

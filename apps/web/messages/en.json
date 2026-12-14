@@ -554,12 +554,10 @@
     "openMenu": "Open menu",
     "columns": {
       "name": "Name",
-      "when": "When",
-      "version": "Version"
+      "when": "When"
     },
-    "versionBadge": "v{version}",
     "mode": {
-      "onDemand": "When needed",
+      "onDemand": "Anytime",
       "unscheduled": "Not scheduled",
       "elsewhereOnly": "Scheduled at other locations"
     },
@@ -582,7 +580,6 @@
       "plan": "Day plan"
     },
     "plan": {
-      "divider": "Where and when",
       "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
       "discardHeld": "Discard those changes",
       "what": {
@@ -591,54 +588,68 @@
         "edit": "Edit what it checks",
         "options": {
           "location": {
-            "title": "The whole location",
-            "hint": "Filled in once, for the location itself"
+            "title": "Location"
           },
           "per_item": {
-            "title": "Specific equipment or areas",
-            "hint": "Filled in once for each item you choose"
+            "title": "Equipment"
           }
         },
-        "itemsLabel": "Items at {location}",
-        "chosen": "{count} chosen",
         "onDemandNote": "Logged when needed, so staff choose the item each time.",
         "required": "Choose what this check covers.",
         "summary": {
-          "undecided": "Choose what this check covers",
-          "location": "The whole location",
-          "items": "{count, plural, one {# item} other {# items}} · {names}",
-          "noItems": "Add the items this check covers",
+          "undecided": "Not chosen yet",
+          "location": "Location",
+          "items": "{count, plural, one {# item} other {# items}}",
+          "noItems": "Choose items",
           "anyItem": "Any item · staff choose when they log it",
-          "kindOnly": "Specific equipment or areas"
+          "kindOnly": "Equipment"
+        },
+        "items": {
+          "label": "Items to check",
+          "results": "Search results",
+          "search": "Search equipment and rooms",
+          "expandAll": "Expand all rooms",
+          "collapseAll": "Collapse all rooms",
+          "expandRoom": "Show what is in {name}",
+          "collapseRoom": "Hide what is in {name}",
+          "selectAll": "Select all",
+          "clear": "Clear",
+          "selectAllIn": "Select {name} and everything in it",
+          "clearIn": "Clear {name} and everything in it",
+          "ownRange": "Own range: {limits}",
+          "noMatch": "Nothing matches “{query}”.",
+          "empty": "Nothing at this location yet. Add equipment and rooms on the Equipment & areas page.",
+          "required": "Choose at least one item to check."
         }
       },
       "when": {
         "title": "When",
-        "subtitle": "When staff fill it in at {location}",
+        "subtitle": "When staff fill it in",
+        "subtitleAt": "When staff fill it in at {location}",
         "edit": "Edit when it's done",
         "options": {
           "on_demand": {
-            "title": "When needed",
-            "hint": "Logged from Today whenever staff need it"
+            "title": "Anytime"
           },
           "scheduled": {
-            "title": "On a schedule",
-            "hint": "Shows up on Today on set days and times"
+            "title": "Scheduled"
           }
         },
         "window": "Completion window",
         "windowOff": "Off · staff can fill it in any time that day",
         "windowOn": "Staff can fill it in only inside the window",
-        "perDay": "{count, plural, one {# check} other {# checks}} a day at {location}",
+        "perDay": "{count, plural, one {# check} other {# checks}} a day",
+        "perDayAt": "{count, plural, one {# check} other {# checks}} a day at {location}",
         "nothingYet": "Nothing on Today yet",
         "remove": "Remove schedule",
         "removed": "Schedule removed",
         "required": "Choose when it's done.",
         "summary": {
-          "undecided": "Choose when it's done",
-          "onDemand": "When needed",
+          "undecided": "Not chosen yet",
+          "onDemand": "Anytime",
           "incomplete": "Add days and times",
-          "notScheduled": "Not scheduled at {location}",
+          "notScheduled": "Not scheduled",
+          "notScheduledAt": "Not scheduled at {location}",
           "perDayChip": "{count} a day"
         }
       },
@@ -683,7 +694,7 @@
       "requiredLabel": "Answer required",
       "multiline": "Allow several lines",
       "parameterLabel": "What's measured",
-      "parameterLocked": "Published fields keep what they measure. Add a new field to measure something else.",
+      "parameterLocked": "Saved fields keep what they measure. Add a new field to measure something else.",
       "limitsLabel": "Limits",
       "limitMin": "Minimum",
       "limitMax": "Maximum",
@@ -696,7 +707,7 @@
       "addOption": "Add option",
       "errors": {
         "name": "Name is required.",
-        "nameTaken": "A form with this name already exists.",
+        "nameTaken": "A check with this name already exists.",
         "category": "Select a category.",
         "noFields": "Add at least one field.",
         "label": "Enter the question.",
@@ -711,13 +722,12 @@
         "updated": "Check saved."
       },
       "backToChecks": "Checks",
-      "untitledForm": "Untitled form",
+      "untitledForm": "Untitled check",
       "fieldCountOf": "{count} of {max} fields",
       "modeLabel": "Mode",
       "modeBuild": "Build",
       "modePreview": "Preview",
       "issues": "{count} to finish",
-      "publish": "Publish",
       "save": "Save",
       "addFieldTitle": "Add a field",
       "failsWhenTitle": "A record fails when",
@@ -762,7 +772,7 @@
         "answerPlaceholder": "Describe the action",
         "removeAnswer": "Remove answer {index}",
         "addAnswer": "Add answer",
-        "empty": "No answers yet. Staff write a note instead.",
+        "empty": "No answers yet.",
         "suggestionsLabel": "Common for this category",
         "allowNote": "Allow a note",
         "divider": "When a check fails",
@@ -770,6 +780,7 @@
         "untitledAnswer": "Untitled answer",
         "meta": "{count, plural, =0 {Note only} one {# answer} other {# answers}}",
         "answerLabelError": "Every answer needs a label.",
+        "emptyError": "Add an answer or allow a note.",
         "suggestions": {
           "movedProduct": "Moved product",
           "adjustedThermostat": "Adjusted thermostat",
@@ -781,13 +792,14 @@
           "notifiedManager": "Notified manager"
         },
         "onDescription": "Staff record what they did",
-        "offDescription": "Off for this form",
+        "offDescription": "Off for this check",
+        "needsRule": "Add limits or a failing option first",
         "multipleHint": "Staff can pick more than one",
         "allowNoteHint": "Staff can add their own words"
       },
-      "formDetails": "Form details",
+      "formDetails": "Details",
       "formDetailsHint": "Name and category",
-      "editFormDetails": "Edit form details",
+      "editFormDetails": "Edit details",
       "nameHint": "Staff see this name on their Today list.",
       "categoryMissing": "Choose a category",
       "emptyCanvasMobile": "No fields yet. Tap Add field to start.",
@@ -815,7 +827,7 @@
     "preview": {
       "hint": "Try it out. Nothing is saved.",
       "emptyTitle": "Nothing to preview yet",
-      "emptyDescription": "Add a field to see the form as staff will.",
+      "emptyDescription": "Add a field to see the check as staff will.",
       "tryTitle": "Try it out",
       "tryDescription": "Fill it in as staff would. Nothing is saved.",
       "resultTitle": "Result",
@@ -833,33 +845,20 @@
       "recordToast": "Preview only. Nothing was recorded."
     },
     "publish": {
-      "title": "Publish version {version}?",
-      "description": "Upcoming checks switch to the new version. Records already saved keep the version they were recorded with.",
-      "cancel": "Cancel",
-      "confirm": "Publish",
-      "createDescription": "{name} goes on staff's Today list as soon as it is published.",
-      "summaryFields": "Fields",
-      "summaryAppliesTo": "Filled in for",
-      "summaryOnFail": "On fail",
-      "onFailRequired": "Corrective action required",
-      "onFailOff": "No corrective action",
-      "noIssues": "No issues found",
-      "lockNote": "Published fields don't change. Later edits publish a new version; saved records keep the version they were recorded with.",
-      "doneTitle": "{name} is published",
-      "doneDescription": "Version {version} is live on staff's Today list.",
-      "backToChecks": "Back to checks",
+      "title": "Save the new fields?",
+      "description": "Staff use them from their next check. Records already saved keep the fields they were filled in with.",
+      "cancel": "Keep editing",
+      "confirm": "Save",
       "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location, since it is now logged when needed."
     },
     "create": {
       "title": "New check",
       "close": "Close",
       "startTitle": "How do you want to start?",
-      "startDescription": "Ready-made forms follow common HACCP checks. You can change every field before you publish.",
-      "blank": "Blank form",
+      "startDescription": "Ready-made checks follow common HACCP practice. You can change every field before you save.",
+      "blank": "Blank check",
       "blankDescription": "Add your own fields one by one.",
-      "starters": "Ready-made forms",
-      "filterLabel": "Filter by category",
-      "all": "All",
+      "starters": "Ready-made checks",
       "fieldCount": "{count, plural, one {# field} other {# fields}}"
     }
   },
@@ -1021,7 +1020,7 @@
       "category": "Category",
       "type": "Type",
       "scheduled": "Scheduled",
-      "onDemand": "On demand",
+      "onDemand": "Anytime",
       "location": "Location",
       "onTime": "On time",
       "late": "Late",
@@ -1177,14 +1176,14 @@
     }
   },
   "TasksPage": {
-    "moreTargets": "+{count}",
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "timesEvery": "{count}× · every {interval}, {from}-{until}",
     "timesMore": "{times} +{count}",
     "presets": {
       "everyDay": "Every day",
       "weekdays": "Weekdays",
-      "weekends": "Weekends"
+      "weekends": "Weekends",
+      "custom": "Custom"
     },
     "weekdaysShort": {
       "monday": "Mon",
@@ -1238,83 +1237,19 @@
       "legendWindow": "Time window"
     },
     "builder": {
-      "targets": {
-        "title": "What does it check?",
-        "search": "Search equipment, rooms and components",
-        "new": "Add new",
-        "required": "Choose at least one item to check.",
-        "standalone": "Standalone",
-        "groupSelected": "{selected} of {total} selected",
-        "selectAll": "Select all",
-        "clear": "Clear",
-        "selectAllIn": "Select all in {group}",
-        "clearIn": "Clear all in {group}",
-        "noMatch": "Nothing matches “{query}”.",
-        "empty": "Nothing at this location fits this check yet.",
-        "addQuery": "Add “{query}”",
-        "remove": "Remove {name}",
-        "done": "Done",
-        "doneCount": "Done · {items}",
-        "add": "Add items",
-        "nothingChosenFor": "Nothing chosen yet. Use “{add}” to pick what this check covers.",
-        "kinds": {
-          "area": "Whole room",
-          "equipment": "Equipment",
-          "component": "Component"
-        },
-        "filterSelected": "Filter {count} selected",
-        "itemsCount": "{count, plural, one {# item} other {# items}}",
-        "showAll": "Show all {count} ({hidden} more)",
-        "showLess": "Show less"
-      },
-      "create": {
-        "titleEquipment": "New equipment",
-        "titleArea": "New area",
-        "type": "Type",
-        "kinds": {
-          "equipment": "Equipment",
-          "area": "Area",
-          "component": "Component"
-        },
-        "name": "Name",
-        "placeholderEquipment": "e.g. Blast chiller",
-        "placeholderArea": "e.g. Pastry room",
-        "where": "Where is it?",
-        "standalone": "Standalone",
-        "submit": "Add and select",
-        "cancel": "Cancel",
-        "close": "Close",
-        "alsoIn": "It also appears in Equipment & areas.",
-        "nameRequired": "Enter a name.",
-        "nameTaken": "{name} already exists here. Pick it from the list.",
-        "addedTo": "{name} was added to {area} and selected.",
-        "added": "{name} was added and selected.",
-        "titleComponent": "New component",
-        "placeholderComponent": "e.g. Walls",
-        "whereComponent": "Which room is it part of?",
-        "needsArea": "Add a room on the Equipment & areas page first, since components belong to one."
-      },
-      "limits": {
-        "noLimits": "no limits",
-        "own": "Own range: {limits}",
-        "formDefault": "Form default: {limits}"
-      },
       "when": {
         "days": "Days",
-        "dayPresets": "Day presets",
+        "customDays": "Days of the week",
         "daysRequired": "Choose at least one day.",
         "times": "Times",
         "timesCount": "{count, plural, one {# time a day} other {# times a day}}",
         "timesUpTo": "Up to {max} a day",
-        "clearAll": "Clear all",
         "timesRequired": "Add at least one time.",
-        "maxTimes": "You can add up to {max} times a day.",
         "daysDescription": "Which days it repeats on",
         "timesDescription": "When each check is due",
-        "timesPlaceholder": "Add a time, e.g. 08:00",
-        "noTimeMatch": "No matching time",
-        "timeToAdd": "Time to add",
-        "add": "Add",
+        "addTime": "Add time",
+        "timeLabel": "Time {number}",
+        "removeBlankTime": "Remove time {number}",
         "removeTime": "Remove {time}"
       },
       "window": {
@@ -1322,17 +1257,16 @@
         "overdue": "Overdue",
         "onTime": "On time",
         "startOfDay": "Start of day",
+        "before": "{duration} before",
+        "after": "{duration} after",
         "never": "Never",
         "example": "The {time} check opens at {opens} and is overdue after {overdue}.",
         "exampleNoDeadline": "The {time} check opens at {opens} and never shows as overdue.",
-        "exampleEmpty": "Add a time to see an example.",
         "overlapTitle": "Windows overlap.",
-        "overlap": "Checks are {gap} apart but each window lasts {length}, so staff would see two open at once. Shorten the window or space the times out.",
         "mobileOverlap": "Checks are {gap} apart but each window lasts {length}. Shorten it or space the times out.",
-        "opensDescription": "How early staff can start, before each time",
-        "opensMobileDescription": "How early, before each time",
-        "overdueDescription": "When it shows as late, after each time",
-        "overdueMobileDescription": "When late, after each time"
+        "choose": "Choose",
+        "opensRequired": "Choose when it opens.",
+        "overdueRequired": "Choose when it is overdue."
       }
     }
   },
