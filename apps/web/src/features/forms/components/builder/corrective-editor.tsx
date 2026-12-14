@@ -16,7 +16,7 @@ import {
   FieldContent,
   FieldDescription,
   FieldError,
-  FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -24,11 +24,7 @@ import {
   correctiveSuggestionsFor,
   unusedSuggestions,
 } from "../../lib/corrective-suggestions";
-import {
-  addCorrectiveAnswer,
-  BUILDER_LIMITS,
-  correctiveNoteShown,
-} from "../../lib/form-builder";
+import { addCorrectiveAnswer, BUILDER_LIMITS } from "../../lib/form-builder";
 import { SwitchCard } from "./switch-card";
 
 type Props = {
@@ -38,6 +34,8 @@ type Props = {
   mode: CorrectiveActionMode;
   /** Indexes of answers with an empty label, once issues are shown. */
   blankAnswers: readonly number[] | undefined;
+  /** Issues are shown and there is neither an answer nor a note. */
+  empty: boolean;
   /** In a sheet titled "Corrective actions" the switch row drops the repeated heading. */
   inSheet?: boolean;
   onChange: (next: CorrectiveSettings) => void;
@@ -51,6 +49,7 @@ export function CorrectiveEditor({
   corrective,
   mode,
   blankAnswers,
+  empty,
   inSheet = false,
   onChange,
   onModeChange,
@@ -80,10 +79,10 @@ export function CorrectiveEditor({
           </span>
         )}
         <FieldContent>
-          <FieldLabel htmlFor={`${id}-on`}>
+          <FieldTitle id={`${id}-on-title`}>
             {inSheet ? t("corrective.subheading") : t("corrective.heading")}
-          </FieldLabel>
-          <FieldDescription>
+          </FieldTitle>
+          <FieldDescription id={`${id}-on-description`}>
             {inSheet
               ? on
                 ? t("corrective.onDescription")
@@ -94,6 +93,8 @@ export function CorrectiveEditor({
         <Switch
           id={`${id}-on`}
           className="self-center"
+          aria-labelledby={`${id}-on-title`}
+          aria-describedby={`${id}-on-description`}
           checked={on}
           onCheckedChange={(checked) =>
             onModeChange(
@@ -242,12 +243,14 @@ export function CorrectiveEditor({
               id={`${id}-note`}
               label={t("corrective.allowNote")}
               description={t("corrective.allowNoteHint")}
-              checked={correctiveNoteShown(corrective)}
-              disabled={corrective.answers.length === 0}
+              checked={corrective.allowNote}
               onCheckedChange={(allowNote) =>
                 onChange({ ...corrective, allowNote })
               }
             />
+            {empty ? (
+              <FieldError errors={[{ message: t("corrective.emptyError") }]} />
+            ) : null}
           </div>
         </>
       ) : null}

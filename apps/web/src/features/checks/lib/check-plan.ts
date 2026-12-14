@@ -8,6 +8,7 @@ import {
 import {
   draftFromSchedule,
   draftTimes,
+  draftWindow,
   emptyDraft,
   scheduleFieldsOf,
   type TaskDraft,
@@ -33,6 +34,8 @@ export type PlanState = {
 export type PlanIssues = {
   what?: "undecided" | "items";
   when?: "undecided" | "days" | "times";
+  /** The completion window is on but a choice is still empty; reported beside days and times. */
+  window?: "missing";
 };
 
 export function loadPlan(
@@ -64,6 +67,22 @@ export function loadPlan(
     base: schedules.map(({ id, updatedAt }) => ({ id, updatedAt })),
     extraCount: Math.max(schedules.length - 1, 0),
   };
+}
+
+/** A single-location organisation never sees a location named on its checks. */
+export function shownLocationName(
+  locationCount: number,
+  name: string,
+): string | null {
+  return locationCount > 1 ? name : null;
+}
+
+/** `countEverywhere` is the check's schedule count across the organisation. */
+export function hasSchedulesElsewhere(
+  state: PlanState,
+  countEverywhere: number,
+): boolean {
+  return countEverywhere > state.base.length;
 }
 
 export function samePlan(a: CheckPlan, b: CheckPlan): boolean {
@@ -119,13 +138,20 @@ export function planIssues(
   } else if (plan.when === "scheduled") {
     if (plan.draft.weekdays.length === 0) issues.when = "days";
     else if (draftTimes(plan.draft).length === 0) issues.when = "times";
+    if (plan.draft.windowOn && draftWindow(plan.draft) === null) {
+      issues.window = "missing";
+    }
   }
 
   return issues;
 }
 
 export function hasPlanIssues(issues: PlanIssues): boolean {
-  return issues.what !== undefined || issues.when !== undefined;
+  return (
+    issues.what !== undefined ||
+    issues.when !== undefined ||
+    issues.window !== undefined
+  );
 }
 
 export function planSchedules(

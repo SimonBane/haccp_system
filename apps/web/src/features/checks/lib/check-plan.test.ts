@@ -6,11 +6,13 @@ import {
 } from "@/features/task-templates/lib/task-draft";
 import {
   hasPlanIssues,
+  hasSchedulesElsewhere,
   isHeld,
   loadPlan,
   planIssues,
   planSchedules,
   samePlan,
+  shownLocationName,
   stopsEverywhere,
   withoutSchedule,
   type CheckPlan,
@@ -101,6 +103,33 @@ describe("loadPlan", () => {
   });
 });
 
+describe("shownLocationName", () => {
+  it("names no location for an organisation with one", () => {
+    expect(shownLocationName(1, "Main site")).toBeNull();
+  });
+
+  it("names the active location once there are several", () => {
+    expect(shownLocationName(2, "Main site")).toBe("Main site");
+  });
+});
+
+describe("hasSchedulesElsewhere", () => {
+  it("is false when every schedule of the check is at this location", () => {
+    const state = loadPlan("loc-1", false, [makeSchedule()]);
+    expect(hasSchedulesElsewhere(state, 1)).toBe(false);
+  });
+
+  it("is true when the organisation holds more schedules than this location", () => {
+    const state = loadPlan("loc-1", false, [makeSchedule()]);
+    expect(hasSchedulesElsewhere(state, 3)).toBe(true);
+  });
+
+  it("is true for a check scheduled only at other locations", () => {
+    const state = loadPlan("loc-1", false, []);
+    expect(hasSchedulesElsewhere(state, 1)).toBe(true);
+  });
+});
+
 describe("samePlan", () => {
   it("notices a change of when, items or times", () => {
     const { saved } = loadPlan("loc", false, []);
@@ -175,6 +204,41 @@ describe("planIssues", () => {
       planIssues(scheduled({ weekdays: [], times: [] }), "location", true, live)
         .when,
     ).toBe("days");
+  });
+
+  it("needs both window choices once the window is on", () => {
+    expect(
+      planIssues(scheduled({ windowOn: true }), "location", true, live).window,
+    ).toBe("missing");
+    expect(
+      planIssues(
+        scheduled({ windowOn: true, opensBefore: 0 }),
+        "location",
+        true,
+        live,
+      ).window,
+    ).toBe("missing");
+    // Reported alongside missing times, so both show at once.
+    expect(
+      planIssues(
+        scheduled({ windowOn: true, times: [] }),
+        "location",
+        true,
+        live,
+      ),
+    ).toEqual({ when: "times", window: "missing" });
+    expect(hasPlanIssues({ window: "missing" })).toBe(true);
+    expect(
+      planIssues(
+        scheduled({ windowOn: true, opensBefore: 0, dueAfter: "never" }),
+        "location",
+        true,
+        live,
+      ),
+    ).toEqual({});
+    expect(
+      planIssues(scheduled({ windowOn: false }), "location", true, live),
+    ).toEqual({});
   });
 
   it("needs a live item on a scheduled per-item check", () => {

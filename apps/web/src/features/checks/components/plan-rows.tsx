@@ -1,15 +1,9 @@
 "use client";
 
 import { FORM_APPLIES_TO, type FormAppliesTo } from "@haccp/shared";
-import {
-  CalendarIcon,
-  ChevronRightIcon,
-  CircleAlertIcon,
-  LayersIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRightIcon, CircleAlertIcon, MapPinIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
@@ -18,28 +12,27 @@ import { draftTimes } from "@/features/task-templates/lib/task-draft";
 import { cn } from "@/lib/utils";
 import type { CheckPlan } from "../lib/check-plan";
 
-type CardProps = {
+type RowProps = {
   selected: boolean;
   hasIssues: boolean;
-  /** Phone layout: a chevron into the sheet. */
+  /** Phone layout: tighter padding. */
   compact: boolean;
   onSelect: () => void;
 };
 
 type Line = { text: string; tone?: "todo" };
 
-type ShellProps = CardProps & {
-  icon: LucideIcon;
-  title: string;
+type ShellProps = RowProps & {
+  label: string;
   editLabel: string;
   line: Line;
   chip?: ReactNode;
   testId: string;
 };
 
-function PlanCard({
-  icon: Icon,
-  title,
+/** One labelled line of the check's card; the whole row opens its panel. */
+function PlanRow({
+  label,
   editLabel,
   line,
   chip,
@@ -50,14 +43,15 @@ function PlanCard({
   onSelect,
 }: ShellProps) {
   const t = useTranslations("FormsPage.builder");
+  const valueId = useId();
 
   return (
     <div
       className={cn(
-        "relative flex items-center gap-3 rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 transition-shadow hover:ring-foreground/20",
-        compact ? "p-4" : "px-6 py-5",
-        selected && "shadow-md ring-2 ring-primary hover:ring-primary",
-        hasIssues && "ring-2 ring-destructive hover:ring-destructive",
+        "relative flex min-h-12 items-center gap-3 border-t transition-colors last:rounded-b-xl hover:bg-muted/50",
+        compact ? "px-4 py-3" : "px-6 py-3",
+        selected && "bg-primary/[0.04] ring-2 ring-primary ring-inset",
+        hasIssues && "ring-2 ring-destructive ring-inset",
       )}
       data-testid={testId}
     >
@@ -66,27 +60,23 @@ function PlanCard({
         variant="ghost"
         className="absolute inset-0 z-[1] h-auto rounded-[inherit] p-0 hover:bg-transparent"
         aria-label={editLabel}
+        aria-describedby={valueId}
         aria-pressed={compact ? undefined : selected}
         onClick={onSelect}
       />
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
-        <Icon className="size-4" aria-hidden />
+      <span className="min-w-32 shrink-0 text-sm whitespace-nowrap text-muted-foreground">
+        {label}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-medium">{title}</span>
-        <span
-          className={cn(
-            "truncate text-xs tabular-nums",
-            line.tone === "todo"
-              ? hasIssues
-                ? "text-destructive"
-                : "text-primary"
-              : "text-muted-foreground",
-          )}
-        >
-          {line.text}
-        </span>
-      </div>
+      <span
+        id={valueId}
+        className={cn(
+          "min-w-0 flex-1 truncate text-sm tabular-nums",
+          line.tone === "todo" &&
+            (hasIssues ? "text-destructive" : "text-primary"),
+        )}
+      >
+        {line.text}
+      </span>
       {chip}
       {hasIssues ? (
         <CircleAlertIcon
@@ -94,17 +84,44 @@ function PlanCard({
           aria-label={t("needsAttention")}
         />
       ) : null}
-      {compact ? (
-        <ChevronRightIcon
-          className="size-4 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-      ) : null}
+      <ChevronRightIcon
+        className="size-4 shrink-0 text-muted-foreground"
+        aria-hidden
+      />
     </div>
   );
 }
 
-type WhatCardProps = CardProps & {
+/** Marks the rows below as this location's, for an organisation with several. */
+export function LocationStrip({
+  locationName,
+  elsewhere,
+  compact,
+}: {
+  locationName: string;
+  /** The check also has schedules at other locations. */
+  elsewhere: boolean;
+  compact: boolean;
+}) {
+  const t = useTranslations("ChecksPage.plan");
+
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-1.5 border-t bg-muted/50 py-2 text-xs text-muted-foreground",
+        compact ? "px-4" : "px-6",
+      )}
+    >
+      <MapPinIcon className="size-3.5 shrink-0" aria-hidden />
+      <span className="truncate">
+        {t("at", { location: locationName })}
+        {elsewhere ? ` · ${t("elsewhere")}` : null}
+      </span>
+    </div>
+  );
+}
+
+type WhatRowProps = RowProps & {
   appliesTo: FormAppliesTo | "";
   plan: CheckPlan;
   /** Names of the items that still exist. */
@@ -113,7 +130,7 @@ type WhatCardProps = CardProps & {
 };
 
 /** Who or what the check is filled in for. */
-export function WhatCard({
+export function WhatRow({
   appliesTo,
   plan,
   itemNames,
@@ -122,7 +139,7 @@ export function WhatCard({
   hasIssues,
   compact,
   onSelect,
-}: WhatCardProps) {
+}: WhatRowProps) {
   const t = useTranslations("ChecksPage.plan.what");
   const tTasks = useTranslations("TasksPage");
 
@@ -152,31 +169,31 @@ export function WhatCard({
   }
 
   return (
-    <PlanCard
+    <PlanRow
       selected={selected}
       hasIssues={hasIssues}
       compact={compact}
       onSelect={onSelect}
-      icon={LayersIcon}
-      title={t("title")}
+      label={t("title")}
       editLabel={t("edit")}
       line={summarize()}
-      testId="form-builder-what-card"
+      testId="form-builder-what-row"
     />
   );
 }
 
-type WhenCardProps = CardProps & {
+type WhenRowProps = RowProps & {
   plan: CheckPlan;
   /** Live items, or 1 for a whole-location check. */
   itemCount: number;
   /** Nothing is decided yet and the check still needs a "when". */
   needsWhen: boolean;
-  locationName: string;
+  /** Null when the organisation has a single location. */
+  locationName: string | null;
 };
 
 /** When staff fill the check in at the active location. */
-export function WhenCard({
+export function WhenRow({
   plan,
   itemCount,
   needsWhen,
@@ -185,7 +202,7 @@ export function WhenCard({
   hasIssues,
   compact,
   onSelect,
-}: WhenCardProps) {
+}: WhenRowProps) {
   const t = useTranslations("ChecksPage.plan.when");
   const labels = useScheduleLabels();
   const { draft } = plan;
@@ -217,7 +234,10 @@ export function WhenCard({
     }
     return {
       line: {
-        text: t("summary.notScheduled", { location: locationName }),
+        text:
+          locationName === null
+            ? t("summary.notScheduled")
+            : t("summary.notScheduledAt", { location: locationName }),
       },
       perDay: null,
     };
@@ -226,13 +246,12 @@ export function WhenCard({
   const { line, perDay } = summarize();
 
   return (
-    <PlanCard
+    <PlanRow
       selected={selected}
       hasIssues={hasIssues}
       compact={compact}
       onSelect={onSelect}
-      icon={CalendarIcon}
-      title={t("title")}
+      label={t("title")}
       editLabel={t("edit")}
       line={line}
       chip={
@@ -242,7 +261,7 @@ export function WhenCard({
           </Badge>
         )
       }
-      testId="form-builder-when-card"
+      testId="form-builder-when-row"
     />
   );
 }

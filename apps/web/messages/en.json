@@ -582,7 +582,8 @@
       "plan": "Day plan"
     },
     "plan": {
-      "divider": "Where and when",
+      "at": "At {location}",
+      "elsewhere": "Also scheduled at other locations",
       "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
       "discardHeld": "Discard those changes",
       "what": {
@@ -591,54 +592,54 @@
         "edit": "Edit what it checks",
         "options": {
           "location": {
-            "title": "The whole location",
-            "hint": "Filled in once, for the location itself"
+            "title": "The whole location"
           },
           "per_item": {
-            "title": "Specific equipment or areas",
-            "hint": "Filled in once for each item you choose"
+            "title": "Equipment or areas"
           }
         },
-        "itemsLabel": "Items at {location}",
+        "itemsLabel": "Items",
+        "itemsLabelAt": "Items at {location}",
         "chosen": "{count} chosen",
         "onDemandNote": "Logged when needed, so staff choose the item each time.",
         "required": "Choose what this check covers.",
         "summary": {
-          "undecided": "Choose what this check covers",
+          "undecided": "Not chosen yet",
           "location": "The whole location",
           "items": "{count, plural, one {# item} other {# items}} · {names}",
-          "noItems": "Add the items this check covers",
+          "noItems": "Add items",
           "anyItem": "Any item · staff choose when they log it",
-          "kindOnly": "Specific equipment or areas"
+          "kindOnly": "Equipment or areas"
         }
       },
       "when": {
         "title": "When",
-        "subtitle": "When staff fill it in at {location}",
+        "subtitle": "When staff fill it in",
+        "subtitleAt": "When staff fill it in at {location}",
         "edit": "Edit when it's done",
         "options": {
           "on_demand": {
-            "title": "When needed",
-            "hint": "Logged from Today whenever staff need it"
+            "title": "When needed"
           },
           "scheduled": {
-            "title": "On a schedule",
-            "hint": "Shows up on Today on set days and times"
+            "title": "On a schedule"
           }
         },
         "window": "Completion window",
         "windowOff": "Off · staff can fill it in any time that day",
         "windowOn": "Staff can fill it in only inside the window",
-        "perDay": "{count, plural, one {# check} other {# checks}} a day at {location}",
+        "perDay": "{count, plural, one {# check} other {# checks}} a day",
+        "perDayAt": "{count, plural, one {# check} other {# checks}} a day at {location}",
         "nothingYet": "Nothing on Today yet",
         "remove": "Remove schedule",
         "removed": "Schedule removed",
         "required": "Choose when it's done.",
         "summary": {
-          "undecided": "Choose when it's done",
+          "undecided": "Not chosen yet",
           "onDemand": "When needed",
           "incomplete": "Add days and times",
-          "notScheduled": "Not scheduled at {location}",
+          "notScheduled": "Not scheduled",
+          "notScheduledAt": "Not scheduled at {location}",
           "perDayChip": "{count} a day"
         }
       },
@@ -762,7 +763,7 @@
         "answerPlaceholder": "Describe the action",
         "removeAnswer": "Remove answer {index}",
         "addAnswer": "Add answer",
-        "empty": "No answers yet. Staff write a note instead.",
+        "empty": "No answers yet.",
         "suggestionsLabel": "Common for this category",
         "allowNote": "Allow a note",
         "divider": "When a check fails",
@@ -770,6 +771,7 @@
         "untitledAnswer": "Untitled answer",
         "meta": "{count, plural, =0 {Note only} one {# answer} other {# answers}}",
         "answerLabelError": "Every answer needs a label.",
+        "emptyError": "Add an answer or allow a note.",
         "suggestions": {
           "movedProduct": "Moved product",
           "adjustedThermostat": "Adjusted thermostat",
@@ -1184,7 +1186,8 @@
     "presets": {
       "everyDay": "Every day",
       "weekdays": "Weekdays",
-      "weekends": "Weekends"
+      "weekends": "Weekends",
+      "custom": "Custom"
     },
     "weekdaysShort": {
       "monday": "Mon",
@@ -1301,7 +1304,7 @@
       },
       "when": {
         "days": "Days",
-        "dayPresets": "Day presets",
+        "customDays": "Days of the week",
         "daysRequired": "Choose at least one day.",
         "times": "Times",
         "timesCount": "{count, plural, one {# time a day} other {# times a day}}",
@@ -1325,14 +1328,11 @@
         "never": "Never",
         "example": "The {time} check opens at {opens} and is overdue after {overdue}.",
         "exampleNoDeadline": "The {time} check opens at {opens} and never shows as overdue.",
-        "exampleEmpty": "Add a time to see an example.",
         "overlapTitle": "Windows overlap.",
-        "overlap": "Checks are {gap} apart but each window lasts {length}, so staff would see two open at once. Shorten the window or space the times out.",
         "mobileOverlap": "Checks are {gap} apart but each window lasts {length}. Shorten it or space the times out.",
-        "opensDescription": "How early staff can start, before each time",
-        "opensMobileDescription": "How early, before each time",
-        "overdueDescription": "When it shows as late, after each time",
-        "overdueMobileDescription": "When late, after each time"
+        "choose": "Choose",
+        "opensRequired": "Choose when it opens.",
+        "overdueRequired": "Choose when it is overdue."
       }
     }
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarIcon, Clock3Icon, MousePointerClickIcon } from "lucide-react";
+import { CalendarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
@@ -13,7 +13,7 @@ import {
 } from "@/features/task-templates/lib/task-draft";
 import { cn } from "@/lib/utils";
 import type { CheckPlan, CheckWhen, PlanIssues } from "../lib/check-plan";
-import { ChoiceCards } from "./choice-cards";
+import { ChoiceRow } from "./choice-row";
 
 type WhenPanelProps = {
   idPrefix: string;
@@ -23,7 +23,8 @@ type WhenPanelProps = {
   /** Null until issues are being shown. */
   issues: PlanIssues | null;
   published: boolean;
-  locationName: string;
+  /** Null when the organisation has a single location. */
+  locationName: string | null;
   layout: "desktop" | "mobile";
   onWhenChange: (when: Exclude<CheckWhen, "">) => void;
   onDraftChange: (patch: Partial<TaskDraft>) => void;
@@ -59,29 +60,28 @@ export function WhenPanel({
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="font-medium">{t("title")}</h2>
             <span className="text-xs text-muted-foreground">
-              {t("subtitle", { location: locationName })}
+              {locationName === null
+                ? t("subtitle")
+                : t("subtitleAt", { location: locationName })}
             </span>
           </div>
         </div>
       )}
 
       <div className="flex flex-col gap-2">
-        <ChoiceCards
+        <ChoiceRow
           label={t("title")}
           value={plan.when}
           invalid={issues?.when === "undecided"}
+          compact={layout === "mobile"}
           options={[
             {
               value: "on_demand",
-              icon: MousePointerClickIcon,
               title: t("options.on_demand.title"),
-              hint: t("options.on_demand.hint"),
             },
             {
               value: "scheduled",
-              icon: Clock3Icon,
               title: t("options.scheduled.title"),
-              hint: t("options.scheduled.hint"),
             },
           ]}
           onChange={onWhenChange}
@@ -107,22 +107,27 @@ export function WhenPanel({
             label={t("window")}
             description={draft.windowOn ? t("windowOn") : t("windowOff")}
             checked={draft.windowOn}
-            onCheckedChange={(windowOn) => onDraftChange({ windowOn })}
-          />
-          {draft.windowOn ? (
-            <WindowFields
-              idPrefix={idPrefix}
-              draft={draft}
-              times={times}
-              onChange={onDraftChange}
-              layout="mobile"
-            />
-          ) : null}
+            onCheckedChange={(windowOn) =>
+              onDraftChange({ windowOn, opensBefore: null, dueAfter: null })
+            }
+          >
+            {draft.windowOn ? (
+              <WindowFields
+                idPrefix={idPrefix}
+                draft={draft}
+                times={times}
+                showErrors={issues?.window !== undefined}
+                onChange={onDraftChange}
+              />
+            ) : null}
+          </SwitchCard>
 
           <div className="flex items-center justify-between gap-3 border-t pt-4 text-sm">
             <span className="text-muted-foreground tabular-nums">
               {perDay > 0
-                ? t("perDay", { count: perDay, location: locationName })
+                ? locationName === null
+                  ? t("perDay", { count: perDay })
+                  : t("perDayAt", { count: perDay, location: locationName })
                 : t("nothingYet")}
             </span>
             {published ? (

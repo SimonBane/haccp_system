@@ -44,6 +44,15 @@ export function matchDayPreset(
   return null;
 }
 
+/** The builder's days choice; weekends and any other set are custom. */
+export type DaysMode = "every" | "weekdays" | "custom";
+
+/** Custom days that make up every day or Monday to Friday read back as that choice. */
+export function daysModeOf(days: readonly TaskTemplateWeekday[]): DaysMode {
+  const preset = matchDayPreset(days);
+  return preset === "every" || preset === "weekdays" ? preset : "custom";
+}
+
 /** The gap when 3+ times are evenly spaced by a familiar interval, so a summary can say "every 2 h". */
 export function detectRepeatInterval(times: readonly string[]): number | null {
   if (times.length < 3) return null;

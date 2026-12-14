@@ -40,17 +40,23 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
-import { WhatCard, WhenCard } from "@/features/checks/components/plan-cards";
+import {
+  LocationStrip,
+  WhatRow,
+  WhenRow,
+} from "@/features/checks/components/plan-rows";
 import { WhatPanel } from "@/features/checks/components/what-panel";
 import { WhenPanel } from "@/features/checks/components/when-panel";
 import { useCheckSave } from "@/features/checks/hooks/use-check-save";
 import {
   hasPlanIssues,
+  hasSchedulesElsewhere,
   isHeld,
   loadPlan,
   planIssues,
   planSchedules,
   samePlan,
+  shownLocationName,
   stopsEverywhere,
   withoutSchedule,
   type CheckPlan,
@@ -87,6 +93,7 @@ import {
   toBuilderState,
   toDefinition,
   validateBuilder,
+  withCorrectiveOn,
   type BuilderField,
   type BuilderState,
 } from "../../lib/form-builder";
@@ -243,6 +250,7 @@ export function FormBuilder({
       ),
     );
   }
+  const locationName = shownLocationName(locations.length, location.name);
   const heldFor = isHeld(plan, locationId)
     ? (locations.find((item) => item.id === plan.locationId)?.name ?? "")
     : null;
@@ -295,9 +303,9 @@ export function FormBuilder({
     Object.keys(issues.byField).length +
     (formHasIssues ? 1 : 0) +
     (issues.fields ? 1 : 0) +
-    (issues.correctiveLabels ? 1 : 0) +
+    (issues.correctiveLabels || issues.correctiveEmpty ? 1 : 0) +
     (whatHasIssues ? 1 : 0) +
-    (planProblems.when ? 1 : 0);
+    (planProblems.when || planProblems.window ? 1 : 0);
   const isDirty =
     !sameBuilderState(builder, saved) || !samePlan(plan.draft, plan.saved);
   const definition = useMemo(() => toDefinition(builder), [builder]);
@@ -472,11 +480,11 @@ export function FormBuilder({
   }
 
   function toggleCorrective(on: boolean) {
-    patch({
-      correctiveAction: on
-        ? CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL
-        : CORRECTIVE_ACTION_MODE.OFF,
-    });
+    patch(
+      on
+        ? withCorrectiveOn(builder)
+        : { correctiveAction: CORRECTIVE_ACTION_MODE.OFF },
+    );
     if (!isMobile) setSelection({ kind: "corrective" });
   }
 
@@ -486,9 +494,10 @@ export function FormBuilder({
     const firstField = builder.fields.find((field) => issues.byField[field.id]);
     if (formHasIssues) open({ kind: "form" });
     else if (firstField) open({ kind: "field", id: firstField.id });
-    else if (issues.correctiveLabels) open({ kind: "corrective" });
-    else if (whatHasIssues) open({ kind: "what" });
-    else if (planProblems.when) open({ kind: "when" });
+    else if (issues.correctiveLabels || issues.correctiveEmpty) {
+      open({ kind: "corrective" });
+    } else if (whatHasIssues) open({ kind: "what" });
+    else if (planProblems.when || planProblems.window) open({ kind: "when" });
   }
 
   const onBack = mode.kind === "create" ? mode.onBack : undefined;
@@ -688,12 +697,14 @@ export function FormBuilder({
       corrective={builder.corrective}
       mode={builder.correctiveAction}
       blankAnswers={shownIssues?.correctiveLabels}
+      empty={Boolean(shownIssues?.correctiveEmpty)}
       inSheet={inSheet}
       onChange={(corrective) => patch({ corrective })}
       onModeChange={(correctiveAction) => patch({ correctiveAction })}
     />
   );
 
+  const published = publishedVersion !== null;
   const formCard = (
     <FormCard
       name={builder.name}
@@ -702,7 +713,37 @@ export function FormBuilder({
       hasIssues={Boolean(shownIssues) && formHasIssues}
       compact={isMobile}
       onSelect={() => open({ kind: "form" })}
-    />
+    >
+      {locationName === null ? null : (
+        <LocationStrip
+          locationName={locationName}
+          elsewhere={hasSchedulesElsewhere(plan, scheduleCountEverywhere)}
+          compact={isMobile}
+        />
+      )}
+      <WhatRow
+        appliesTo={builder.appliesTo}
+        plan={plan.draft}
+        itemNames={itemNames}
+        published={published}
+        selected={selection.kind === "what"}
+        hasIssues={showIssues && whatHasIssues}
+        compact={isMobile}
+        onSelect={() => open({ kind: "what" })}
+      />
+      <WhenRow
+        plan={plan.draft}
+        itemCount={itemCount}
+        needsWhen={planProblems.when === "undecided"}
+        locationName={locationName}
+        selected={selection.kind === "when"}
+        hasIssues={
+          showIssues && Boolean(planProblems.when || planProblems.window)
+        }
+        compact={isMobile}
+        onSelect={() => open({ kind: "when" })}
+      />
+    </FormCard>
   );
 
   const correctiveStep = (
@@ -713,37 +754,12 @@ export function FormBuilder({
         corrective={builder.corrective}
         rules={rules}
         selected={selection.kind === "corrective"}
-        hasIssues={Boolean(shownIssues?.correctiveLabels)}
+        hasIssues={Boolean(
+          shownIssues?.correctiveLabels || shownIssues?.correctiveEmpty,
+        )}
         compact={isMobile}
         onSelect={() => open({ kind: "corrective" })}
         onToggle={toggleCorrective}
-      />
-    </>
-  );
-
-  const published = publishedVersion !== null;
-  const planStep = (
-    <>
-      <StepDivider label={tPlan("divider")} />
-      <WhatCard
-        appliesTo={builder.appliesTo}
-        plan={plan.draft}
-        itemNames={itemNames}
-        published={published}
-        selected={selection.kind === "what"}
-        hasIssues={showIssues && whatHasIssues}
-        compact={isMobile}
-        onSelect={() => open({ kind: "what" })}
-      />
-      <WhenCard
-        plan={plan.draft}
-        itemCount={itemCount}
-        needsWhen={planProblems.when === "undecided"}
-        locationName={location.name}
-        selected={selection.kind === "when"}
-        hasIssues={showIssues && Boolean(planProblems.when)}
-        compact={isMobile}
-        onSelect={() => open({ kind: "when" })}
       />
     </>
   );
@@ -775,7 +791,7 @@ export function FormBuilder({
       targets={liveTargets}
       fields={measurementFields}
       issues={shownPlanProblems}
-      locationName={location.name}
+      locationName={locationName}
       layout={panelLayout}
       onAppliesToChange={(appliesTo) => patch({ appliesTo })}
       onItemsChange={(ids) =>
@@ -792,7 +808,7 @@ export function FormBuilder({
       itemCount={itemCount}
       issues={shownPlanProblems}
       published={published}
-      locationName={location.name}
+      locationName={locationName}
       layout={panelLayout}
       onWhenChange={(when) => setPlanDraft((current) => ({ ...current, when }))}
       onDraftChange={patchSchedule}
@@ -987,7 +1003,6 @@ export function FormBuilder({
                 </p>
               )}
               {correctiveStep}
-              {planStep}
             </>
           )}
 
@@ -1176,7 +1191,6 @@ export function FormBuilder({
               ) : null}
 
               {correctiveStep}
-              {planStep}
             </section>
 
             <aside

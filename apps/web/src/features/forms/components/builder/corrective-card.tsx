@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { correctiveNoteShown, type FailRule } from "../../lib/form-builder";
+import type { FailRule } from "../../lib/form-builder";
 import { CorrectiveAnswers } from "../corrective-answers";
 import { FailRulesSummary } from "./field-palette";
 
@@ -35,7 +35,7 @@ export function CorrectiveCard({
 }: Props) {
   const t = useTranslations("FormsPage.builder");
   const tToday = useTranslations("TodayPage");
-  const noteShown = correctiveNoteShown(corrective);
+  const noteShown = corrective.allowNote;
 
   const subtitle = !on
     ? t("corrective.offDescription")
@@ -97,7 +97,7 @@ export function CorrectiveCard({
 
       <FailRulesSummary rules={rules} />
 
-      {on && !compact ? (
+      {on && !compact && (corrective.answers.length > 0 || noteShown) ? (
         <div inert className="flex flex-col gap-3.5 border-t pt-4">
           {corrective.answers.length > 0 ? (
             <CorrectiveAnswers

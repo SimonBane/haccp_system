@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildTimeline,
   daysForPreset,
+  daysModeOf,
   detectRepeatInterval,
   matchDayPreset,
   minutesToTime,
@@ -31,6 +32,34 @@ describe("day presets", () => {
     ).toBe("weekdays");
     expect(matchDayPreset(["sunday", "saturday"])).toBe("weekends");
     expect(matchDayPreset(["monday"])).toBeNull();
+  });
+});
+
+describe("daysModeOf", () => {
+  it("reads all seven custom days as every day", () => {
+    expect(
+      daysModeOf([
+        "sunday",
+        "saturday",
+        "friday",
+        "thursday",
+        "wednesday",
+        "tuesday",
+        "monday",
+      ]),
+    ).toBe("every");
+  });
+
+  it("reads Monday to Friday as weekdays", () => {
+    expect(
+      daysModeOf(["friday", "monday", "tuesday", "wednesday", "thursday"]),
+    ).toBe("weekdays");
+  });
+
+  it("reads weekends, single days and no days as custom", () => {
+    expect(daysModeOf(["saturday", "sunday"])).toBe("custom");
+    expect(daysModeOf(["monday", "wednesday"])).toBe("custom");
+    expect(daysModeOf([])).toBe("custom");
   });
 });
 

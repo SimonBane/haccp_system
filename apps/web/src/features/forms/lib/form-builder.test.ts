@@ -9,6 +9,7 @@ import {
   BUILDER_LIMITS,
   chooseCategory,
   correctiveNoteShown,
+  withCorrectiveOn,
   createBuilderField,
   duplicateField,
   failRules,
@@ -448,11 +449,66 @@ describe("corrective settings", () => {
     });
   });
 
-  it("keeps the note on when there are no answers to pick", () => {
-    const state = withAnswers([], false);
+  it("needs an answer or the note once corrective action is on", () => {
+    const issues = validateBuilder(withAnswers([], false));
 
-    expect(correctiveNoteShown(state.corrective)).toBe(true);
-    expect(toDefinition(state).corrective?.allowNote).toBe(true);
+    expect(issues.correctiveEmpty).toBe(true);
+    expect(hasBuilderIssues(issues)).toBe(true);
+    expect(validateBuilder(withAnswers([], true)).correctiveEmpty).toBe(
+      undefined,
+    );
+    expect(
+      validateBuilder(withAnswers(["Moved product"], false)).correctiveEmpty,
+    ).toBeUndefined();
+    expect(
+      validateBuilder({ ...withAnswers([], false), correctiveAction: "off" })
+        .correctiveEmpty,
+    ).toBeUndefined();
+  });
+
+  it("publishes a valid definition while corrective action is off with nothing set", () => {
+    const state: BuilderState = {
+      ...withAnswers(["  "], false),
+      correctiveAction: "off",
+    };
+
+    expect(formDefinitionSchema.safeParse(toDefinition(state)).success).toBe(
+      true,
+    );
+  });
+
+  it("turns corrective action on with several answers and the note both off", () => {
+    const state: BuilderState = {
+      ...emptyBuilderState(),
+      corrective: {
+        answers: [{ id: "a_0", label: "Moved product" }],
+        multiple: true,
+        allowNote: true,
+      },
+    };
+
+    expect(withCorrectiveOn(state)).toEqual({
+      correctiveAction: "required_on_fail",
+      corrective: {
+        answers: [{ id: "a_0", label: "Moved product" }],
+        multiple: false,
+        allowNote: false,
+      },
+    });
+  });
+
+  it("starts a blank form with several answers and the note off", () => {
+    expect(emptyBuilderState().corrective).toEqual({
+      answers: [],
+      multiple: false,
+      allowNote: false,
+    });
+  });
+
+  it("still lets staff write a note on a form with no answers, as the API does", () => {
+    expect(
+      correctiveNoteShown({ answers: [], multiple: false, allowNote: false }),
+    ).toBe(true);
   });
 
   it("flags answers with a blank label", () => {

@@ -7,7 +7,7 @@ import {
   type TargetInput,
   type TargetResponse,
 } from "@haccp/shared";
-import { BuildingIcon, LayersIcon, PlusIcon } from "lucide-react";
+import { LayersIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ import {
   type CreateTargetResult,
 } from "@/features/task-templates/components/builder/target-picker";
 import type { CheckPlan, PlanIssues } from "../lib/check-plan";
-import { ChoiceCards } from "./choice-cards";
+import { ChoiceRow } from "./choice-row";
 
 type WhatPanelProps = {
   idPrefix: string;
@@ -35,7 +35,8 @@ type WhatPanelProps = {
   fields: MeasurementField[];
   /** Null until issues are being shown. */
   issues: PlanIssues | null;
-  locationName: string;
+  /** Null when the organisation has a single location. */
+  locationName: string | null;
   layout: "desktop" | "mobile";
   onAppliesToChange: (value: FormAppliesTo) => void;
   onItemsChange: (targetIds: string[]) => void;
@@ -113,22 +114,19 @@ export function WhatPanel({
       )}
 
       <div className="flex flex-col gap-2">
-        <ChoiceCards
+        <ChoiceRow
           label={t("title")}
           value={appliesTo}
           invalid={issues?.what === "undecided"}
+          compact={isMobile}
           options={[
             {
               value: FORM_APPLIES_TO.LOCATION,
-              icon: BuildingIcon,
               title: t("options.location.title"),
-              hint: t("options.location.hint"),
             },
             {
               value: FORM_APPLIES_TO.PER_ITEM,
-              icon: LayersIcon,
               title: t("options.per_item.title"),
-              hint: t("options.per_item.hint"),
             },
           ]}
           onChange={onAppliesToChange}
@@ -146,7 +144,9 @@ export function WhatPanel({
         <div className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-[13px] font-medium">
-              {t("itemsLabel", { location: locationName })}
+              {locationName === null
+                ? t("itemsLabel")
+                : t("itemsLabelAt", { location: locationName })}
             </span>
             {selections.length > 0 ? (
               <span className="text-xs text-muted-foreground tabular-nums">

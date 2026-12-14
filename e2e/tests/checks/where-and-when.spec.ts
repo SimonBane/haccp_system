@@ -174,14 +174,14 @@ test.describe("Check builder where and when", () => {
       "22:00",
     ]);
     await page.getByRole("switch", { name: "Completion window" }).click();
-    await page
-      .getByRole("group", { name: "Opens" })
-      .getByRole("button", { name: "30 min" })
-      .click();
-    await page
-      .getByRole("group", { name: "Overdue" })
-      .getByRole("button", { name: "1 h" })
-      .click();
+    // Turning the window on asks for both choices before it can save.
+    await page.getByTestId("form-builder-submit").click();
+    await expect(page.getByText("Choose when it opens.")).toBeVisible();
+    await expect(page.getByText("Choose when it is overdue.")).toBeVisible();
+    await page.getByRole("combobox", { name: "Opens" }).click();
+    await page.getByRole("option", { name: "30 min" }).click();
+    await page.getByRole("combobox", { name: "Overdue" }).click();
+    await page.getByRole("option", { name: "1 h" }).click();
 
     const saved = page.waitForResponse((response) =>
       isCheckSave(reading)(response.request()),
@@ -201,10 +201,12 @@ test.describe("Check builder where and when", () => {
     await expect(page.getByText("Check saved.")).toBeVisible();
 
     await page.reload();
-    await expect(page.getByTestId("form-builder-when-card")).toContainText(
+    // What and when are rows of the check's own card, not cards of their own.
+    const card = page.getByTestId("form-builder-form-card");
+    await expect(card.getByTestId("form-builder-when-row")).toContainText(
       "8× · every 2 h, 08:00-22:00",
     );
-    await expect(page.getByTestId("form-builder-what-card")).toContainText(
+    await expect(card.getByTestId("form-builder-what-row")).toContainText(
       equipment,
     );
 
@@ -212,16 +214,12 @@ test.describe("Check builder where and when", () => {
     await expect(
       page.getByRole("switch", { name: "Completion window" }),
     ).toBeChecked();
-    await expect(
-      page
-        .getByRole("group", { name: "Opens" })
-        .getByRole("button", { name: "30 min" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      page
-        .getByRole("group", { name: "Overdue" })
-        .getByRole("button", { name: "1 h" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("combobox", { name: "Opens" })).toContainText(
+      "30 min",
+    );
+    await expect(page.getByRole("combobox", { name: "Overdue" })).toContainText(
+      "1 h",
+    );
   });
 
   test("removing the schedule takes the check off this location", async ({
@@ -241,8 +239,8 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await page.getByRole("button", { name: "Remove schedule" }).click();
-    await expect(page.getByTestId("form-builder-when-card")).toContainText(
-      "Not scheduled at",
+    await expect(page.getByTestId("form-builder-when-row")).toContainText(
+      "Not scheduled",
     );
 
     const saved = page.waitForResponse((response) =>

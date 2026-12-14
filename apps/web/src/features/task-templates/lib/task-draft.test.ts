@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   draftFromSchedule,
   draftTimes,
+  draftWindow,
   draftWindowFields,
   emptyDraft,
   scheduleFieldsOf,
@@ -56,6 +57,41 @@ describe("draftFromSchedule", () => {
     );
     expect(draft.times).toEqual(["08:00", "09:30"]);
     expect(draft.windowOn).toBe(false);
+  });
+});
+
+describe("draftWindow", () => {
+  it("starts with neither choice made", () => {
+    const draft = { ...emptyDraft(), windowOn: true };
+    expect(draft.opensBefore).toBeNull();
+    expect(draft.dueAfter).toBeNull();
+    expect(draftWindow(draft)).toBeNull();
+  });
+
+  it("needs both choices", () => {
+    const draft = { ...emptyDraft(), windowOn: true, opensBefore: 30 };
+    expect(draftWindow(draft)).toBeNull();
+  });
+
+  it("saves never as no deadline", () => {
+    const draft = {
+      ...emptyDraft(),
+      windowOn: true,
+      opensBefore: 0,
+      dueAfter: "never" as const,
+    };
+    expect(draftWindowFields(draft)).toEqual({
+      completionOpensBeforeMinutes: 0,
+      completionDueAfterMinutes: null,
+    });
+  });
+
+  it("reopens a saved window with no deadline as never", () => {
+    const draft = draftFromSchedule(
+      makeSchedule({ completionDueAfterMinutes: null }),
+    );
+    expect(draft.windowOn).toBe(true);
+    expect(draft.dueAfter).toBe("never");
   });
 });
 
