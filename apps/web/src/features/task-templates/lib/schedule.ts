@@ -53,6 +53,11 @@ export function daysModeOf(days: readonly TaskTemplateWeekday[]): DaysMode {
   return preset === "every" || preset === "weekdays" ? preset : "custom";
 }
 
+/** Custom starts empty rather than carrying over the preset picked before it. */
+export function daysForMode(mode: DaysMode): TaskTemplateWeekday[] {
+  return mode === "custom" ? [] : daysForPreset(mode);
+}
+
 /** The gap when 3+ times are evenly spaced by a familiar interval, so a summary can say "every 2 h". */
 export function detectRepeatInterval(times: readonly string[]): number | null {
   if (times.length < 3) return null;

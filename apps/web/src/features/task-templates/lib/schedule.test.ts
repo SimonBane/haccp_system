@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTimeline,
+  daysForMode,
   daysForPreset,
   daysModeOf,
   detectRepeatInterval,
@@ -32,6 +33,17 @@ describe("day presets", () => {
     ).toBe("weekdays");
     expect(matchDayPreset(["sunday", "saturday"])).toBe("weekends");
     expect(matchDayPreset(["monday"])).toBeNull();
+  });
+});
+
+describe("daysForMode", () => {
+  it("gives a preset its days", () => {
+    expect(daysForMode("every")).toEqual(daysForPreset("every"));
+    expect(daysForMode("weekdays")).toEqual(daysForPreset("weekdays"));
+  });
+
+  it("starts custom with no days picked", () => {
+    expect(daysForMode("custom")).toEqual([]);
   });
 });
 

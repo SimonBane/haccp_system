@@ -14,7 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SubPanel } from "@/features/task-templates/components/builder/builder-section";
 import { TimesPicker } from "@/features/task-templates/components/builder/times-picker";
 import {
-  daysForPreset,
+  daysForMode,
   daysModeOf,
   type DaysMode,
 } from "@/features/task-templates/lib/schedule";
@@ -80,8 +80,7 @@ export function WhenFields({
               const value = next.at(-1) as DaysMode | undefined;
               if (!value) return;
               setCustomPicked(value === "custom");
-              if (value !== "custom")
-                onChange({ weekdays: daysForPreset(value) });
+              onChange({ weekdays: daysForMode(value) });
             }}
           >
             {DAYS_MODES.map((value) => (
