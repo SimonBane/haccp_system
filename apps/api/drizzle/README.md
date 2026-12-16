@@ -68,6 +68,14 @@ area-only parents, case-insensitive names) were squashed into a regenerated
 `0000_baseline.sql`, verified identical on scratch databases as above. Local
 Docker kept its data and had its ledger swapped per step 4 below.
 
+On 2026-12-16 the chain was reset to a regenerated `0000_baseline.sql` for
+location-owned checks: a check now belongs to one location, and the form and task
+tables were renamed to check tables (`forms` → `checks`, `form_versions` →
+`check_versions`, `task_templates` → `check_schedules`, `task_occurrences` →
+`check_occurrences`, `task_records` → `check_records`, and their child tables),
+with `organization_id` dropped from them. No data was kept: every database is
+recreated empty and migrated from the new baseline.
+
 CI enforces the rule: `validate-migrations` runs `db:check` and fails if it
 produces a migration, which catches both a schema change with no migration and a
 migration the snapshots never saw.

@@ -2,7 +2,7 @@
 
 Guidance for Claude Code when working in this repository. Keep this file under ~200 lines: tighten existing prose before adding new content, rather than letting it grow unbounded.
 
-HACCP (Hazard Analysis and Critical Control Points) management platform for food-service sites: an admin configures locations, equipment & areas, versioned forms and recurring task templates; staff fill those forms in from a daily "Today" checklist.
+HACCP (Hazard Analysis and Critical Control Points) management platform for food-service sites: an admin configures locations, equipment & areas and each location's versioned checks with their recurring schedules; staff fill those checks in from a daily "Today" checklist.
 
 ## Stack & layout
 
@@ -95,8 +95,9 @@ process won't start.
 - **Plain admin CRUD** should use `registerAdminCrudRoutes` from
   `src/core/openapi/route-factory.ts` — pass schemas + a service with `list/create/update/delete`
   and it generates all four documented routes. `targets` is the smallest end-to-end example.
-- **Multi-tenancy**: Clerk org → `organizations` row (`clerkOrgId`), which owns `locations`
-  and `forms`; locations own `targets` (equipment, areas & components) and `task_templates`. `assignedLocationIds` is `null` for admins ("all locations"), or an explicit
+- **Multi-tenancy**: Clerk org → `organizations` row (`clerkOrgId`), which owns `locations`;
+  a location owns its `targets` (equipment, areas & components) and its `checks` with their versions and schedules — nothing
+  about a check is shared between locations. `assignedLocationIds` is `null` for admins ("all locations"), or an explicit
   list for members. Tenant/membership blobs are cached in Redis (2-day TTL, `tenant:clerk:*` /
   `membership:clerk:*`) — **invalidate on every write that changes org, locations, memberships
   or roles**; cache failures log and fall through to Postgres, never throw.
@@ -144,7 +145,7 @@ UI hooks (`use-mobile`, `use-now`).
   pair every input with a label and inline validation.
 - **i18n**: `next-intl`, locales `bg` (default) and `en`, `localePrefix: "as-needed"`, routes
   under `src/app/[locale]/`. **Any user-facing string must be added to both `messages/en.json`
-  and `messages/bg.json`** — currently at exact key parity (1093 each). Pages call
+  and `messages/bg.json`** — currently at exact key parity (1088 each). Pages call
   `setRequestLocale(locale)` before rendering; middleware is `src/proxy.ts` (Clerk + intl), not
   `middleware.ts`.
 
@@ -213,23 +214,26 @@ once the work is done.
 
 - Adding a schema to `@haccp/shared` requires a **manual entry in `packages/shared/src/index.ts`**
   — it's an explicit re-export barrel, not `export *`.
-- Timezone-sensitive logic (task status, "today") must take the organisation's `timeZone`
+- Timezone-sensitive logic (check status, "today") must take the organisation's `timeZone`
   explicitly; helpers in `packages/shared/src/lib/timezone.ts` enforce this. Server renders run
   in UTC on Vercel, so never default a date to the local zone.
-- **Forms**: field types are code (`packages/shared/src/schemas/form.ts`), forms are data. A
-  published `form_versions` row is never edited; saving new fields publishes the next version,
+- **Checks**: a check belongs to one location (`checks`); its questions live in `check_versions` and
+  when and what it covers in `check_schedules`, and the check save is the only way to write any of
+  them. "Form" means only the questions: field types are code
+  (`packages/shared/src/schemas/form.ts`), a check's form is data. A
+  published `check_versions` row is never edited; saving new fields publishes the next version,
   and field/option ids stay stable across versions because answers are keyed by them. A
   measurement field picks a `parameter` from the code catalog `MEASUREMENT_PARAMETERS` (fixed
   unit; ids never change) and keeps it across versions (`FORM_FIELD_PARAMETER_CHANGED`). Its
   limits are its default; an item's own `limits` (per parameter, equipment and areas only) win,
-  resolved by the shared `resolveLimits` for scheduled and on-demand checks alike. Records describe themselves (location, template, form version, target snapshot,
-  `resolvedLimits`, entry date/time); a scheduled check sets its template and occurrence, while a
-  form flagged `onDemand` is logged from Today at any location and sets neither. Tasks have no name of their own: they show their form's, and renaming a
-  form reconciles upcoming checks. Judge with the shared `evaluateAnswers`, never on the web or in
-  SQL. `task_record_readings`: one typed row per measurement, with its `parameter` (the unit follows).
-  A form's `corrective` settings (its own answers, one or several, note or not) drive the fail
+  resolved by the shared `resolveLimits` for scheduled and on-demand checks alike. Records describe themselves (location, schedule, check version, target snapshot,
+  `resolvedLimits`, entry date/time); a scheduled check sets its schedule and occurrence, while a
+  check flagged `onDemand` is logged from Today at its location and sets neither. Schedules have no name of their own: they show their check's, and renaming a
+  check reconciles upcoming checks. Judge with the shared `evaluateAnswers`, never on the web or in
+  SQL. `check_record_readings`: one typed row per measurement, with its `parameter` (the unit follows).
+  A check's `corrective` settings (its own answers, one or several, note or not) drive the fail
   prompt — check input with the shared `resolveCorrective`. Every failed record gets a
-  `task_record_deviations` row plus one `task_record_deviation_answers` row per answer, rewritten
+  `check_record_deviations` row plus one `check_record_deviation_answers` row per answer, rewritten
   with the record like readings — the only store of a corrective action: the API returns
   `corrective: { answers, note }` and the shared `correctiveText` builds any display text.
 - **Targets** have a fixed `kind` (`equipment` | `area` | `component`); only areas contain others
@@ -237,10 +241,10 @@ once the work is done.
   everything else per location (`isTargetNameTaken`); occurrences and records snapshot the item's
   own name in `targetName` and its room (the area itself, else its parent: shared `targetArea`) in
   `targetAreaId`/`targetAreaName`. "Area › Component" is display only, built by the shared
-  `checkTargetLabel` — never stored, never parsed. A form's `appliesTo` is `per_item` (a task picks any mix
-  of kinds) or `location` (no items) — validate with the shared `checkTemplateTargets`, web and API
+  `checkTargetLabel` — never stored, never parsed. A check's `appliesTo` is `per_item` (a schedule picks any mix
+  of kinds) or `location` (no items) — validate with the shared `checkScheduleTargets`, web and API
   alike. Today folds a time slot's checks that share a room into one card; Records folds a
-  checklist's rows per room, never a form with a measurement: the API gives those rows one `roomKey`
+  checklist's rows per room, never a check with a measurement: the API gives those rows one `roomKey`
   and pages and counts a room as one row (`findLinePage`), so a page never cuts a room.
 - Readings are Postgres `numeric` — mappers convert with `Number(...)`, services write
   `String(...)`.

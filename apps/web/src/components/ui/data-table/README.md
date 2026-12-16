@@ -4,7 +4,7 @@ One `DataTable`, two execution modes.
 
 - **Client mode** — the component receives the complete array and TanStack filters,
   sorts and paginates it. This is what every current grid (equipment & areas,
-  forms, task templates, employees, locations) uses today, unchanged.
+  checks, employees, locations) uses today, unchanged.
 - **Server mode** — the component receives one page plus the server `total`, and
   TanStack is told not to process it again (`manualPagination`, `manualSorting`,
   `manualFiltering`, `rowCount`). Records (`features/records`) is the first
