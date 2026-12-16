@@ -18,12 +18,12 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Controller, useForm, useFormState, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { CharacterCount } from "@/components/character-count";
+import { Reveal } from "@/components/reveal";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   REQUIRED_LABEL_CLASS,
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -43,12 +43,14 @@ import { Switch } from "@/components/ui/switch";
 import { decimalSeparator } from "@/features/forms/lib/measurement";
 import { KindPicker } from "@/features/targets/components/kind-picker";
 import { RangeFields } from "@/features/targets/components/range-fields";
+import { RoomPartsField } from "@/features/targets/components/room-parts-field";
 import {
   limitsFromRanges,
   rangesFromLimits,
   storedRanges,
   type RangeDraft,
 } from "@/features/targets/lib/item-limits";
+import { partDrafts, type PartDraft } from "@/features/targets/lib/room-parts";
 import {
   areaWithDescendants,
   buildTargetTree,
@@ -62,6 +64,8 @@ import { cn } from "@/lib/utils";
 const TARGETS_FORM_ID = "targets-form";
 const NO_AREA = "none";
 const DEPTH_INDENT = ["", "pl-6", "pl-9", "pl-12"];
+// Parts are added from a room's sheet, never as items of their own.
+const KINDS: readonly TargetKind[] = [TARGET_KIND.EQUIPMENT, TARGET_KIND.AREA];
 
 type TargetsFormValues = {
   name: string;
@@ -70,12 +74,13 @@ type TargetsFormValues = {
   rangesOn: boolean;
   ranges: RangeDraft[];
   copyContents: boolean;
+  parts: PartDraft[];
 };
 
 export type TargetsFormDefaults = {
   kind: TargetKind;
   parentId: string | null;
-  /** Opened from an area's row: the area is fixed and a component can be picked. */
+  /** Opened from an area's row: the sheet is titled after the area it adds to. */
   inArea: boolean;
 };
 
@@ -85,11 +90,16 @@ type TargetsFormProps = {
   target?: TargetResponse | null;
   duplicateSource?: TargetResponse | null;
   suggestedDuplicateName?: string;
-  /** Kind and area a new item starts with; a component's area comes from the row it was added on. */
   defaults: TargetsFormDefaults;
   items: TargetResponse[];
-  /** `copyContents`: a duplicated area brings everything inside it along. */
-  onSubmit: (values: TargetInput, copyContents: boolean) => Promise<void>;
+  /** The edited room's parts, captured when the sheet opened. */
+  parts: readonly TargetResponse[];
+  /** `copyContents`: a duplicated area brings everything inside it along; `parts` is null unless a room is added or edited. */
+  onSubmit: (
+    values: TargetInput,
+    copyContents: boolean,
+    parts: PartDraft[] | null,
+  ) => Promise<void>;
 };
 
 export function TargetsForm({
@@ -100,6 +110,7 @@ export function TargetsForm({
   suggestedDuplicateName,
   defaults,
   items,
+  parts,
   onSubmit,
 }: TargetsFormProps) {
   const t = useTranslations("TargetsPage");
@@ -113,49 +124,36 @@ export function TargetsForm({
   }>({ session: null, issues: {} });
   const kindLabelId = useId();
   const rangeSwitchId = useId();
+  const partsInputId = useId();
   const isEditing = Boolean(target);
   const isDuplicating = Boolean(duplicateSource) && !isEditing;
-  const parentLocked = !isEditing && !isDuplicating && defaults.inArea;
-  // The API refuses to change an area that still holds items into anything else.
-  const kindLocked =
-    target?.kind === TARGET_KIND.AREA &&
-    items.some((item) => item.parentId === target.id);
-  // A component needs an area, so it is offered only where one is already set.
-  const kinds: readonly TargetKind[] =
-    parentLocked || (target ?? duplicateSource)?.kind === TARGET_KIND.COMPONENT
-      ? TARGET_KIND_VALUES
-      : [TARGET_KIND.EQUIPMENT, TARGET_KIND.AREA];
 
   const schema = useMemo(
     () =>
-      z
-        .object({
-          name: z
-            .string()
-            .trim()
-            .min(1, t("validation.nameRequired"))
-            .max(
-              TARGET_NAME_MAX_LENGTH,
-              t("validation.nameMaxLength", { max: TARGET_NAME_MAX_LENGTH }),
-            ),
-          kind: z.enum(TARGET_KIND_VALUES),
-          parentId: z.string(),
-          rangesOn: z.boolean(),
-          copyContents: z.boolean(),
-          ranges: z.array(
-            z.object({
-              parameter: z.custom<RangeDraft["parameter"]>(),
-              min: z.string(),
-              max: z.string(),
-            }),
+      z.object({
+        name: z
+          .string()
+          .trim()
+          .min(1, t("validation.nameRequired"))
+          .max(
+            TARGET_NAME_MAX_LENGTH,
+            t("validation.nameMaxLength", { max: TARGET_NAME_MAX_LENGTH }),
           ),
-        })
-        .refine(
-          (values) =>
-            values.kind !== TARGET_KIND.COMPONENT ||
-            values.parentId !== NO_AREA,
-          { message: t("form.parentRequired"), path: ["parentId"] },
+        kind: z.enum(TARGET_KIND_VALUES),
+        parentId: z.string(),
+        rangesOn: z.boolean(),
+        copyContents: z.boolean(),
+        ranges: z.array(
+          z.object({
+            parameter: z.custom<RangeDraft["parameter"]>(),
+            min: z.string(),
+            max: z.string(),
+          }),
         ),
+        parts: z.array(
+          z.object({ id: z.string().nullable(), name: z.string() }),
+        ),
+      }),
     [t],
   );
 
@@ -169,6 +167,7 @@ export function TargetsForm({
         rangesOn: storedRanges(source.limits).length > 0,
         ranges: rangesFromLimits(source.limits, separator),
         copyContents: true,
+        parts: target ? partDrafts(parts) : [],
       };
     }
     return {
@@ -178,8 +177,16 @@ export function TargetsForm({
       rangesOn: false,
       ranges: rangesFromLimits({}, separator),
       copyContents: false,
+      parts: [],
     };
-  }, [target, duplicateSource, suggestedDuplicateName, defaults, separator]);
+  }, [
+    target,
+    duplicateSource,
+    suggestedDuplicateName,
+    defaults,
+    separator,
+    parts,
+  ]);
 
   const zodErrorMap = useZodErrorMap();
 
@@ -201,7 +208,8 @@ export function TargetsForm({
 
   const kind = useWatch({ control: form.control, name: "kind" });
   const rangesOn = useWatch({ control: form.control, name: "rangesOn" });
-  const isComponent = kind === TARGET_KIND.COMPONENT;
+  const parentId = useWatch({ control: form.control, name: "parentId" });
+  const showParts = kind === TARGET_KIND.AREA && !isDuplicating;
   const contentsCount = useMemo(
     () =>
       isDuplicating && duplicateSource
@@ -221,10 +229,13 @@ export function TargetsForm({
       ({ area }) => !blocked.has(area.id),
     );
     return [
-      // A component is part of a room, so it cannot stand alone.
-      ...(kind === TARGET_KIND.COMPONENT
-        ? []
-        : [{ value: NO_AREA, label: t("form.parentNone"), depth: 0 }]),
+      {
+        value: NO_AREA,
+        label: t(
+          kind === TARGET_KIND.AREA ? "form.parentNoneArea" : "form.parentNone",
+        ),
+        depth: 0,
+      },
       ...areas.map(({ area, depth }) => ({
         value: area.id,
         label: area.name,
@@ -239,10 +250,9 @@ export function TargetsForm({
       return;
     }
 
-    const { limits, issues } =
-      values.kind === TARGET_KIND.COMPONENT || !values.rangesOn
-        ? { limits: {}, issues: {} }
-        : limitsFromRanges(values.ranges);
+    const { limits, issues } = values.rangesOn
+      ? limitsFromRanges(values.ranges)
+      : { limits: {}, issues: {} };
     setRangeIssues(issues);
     if (Object.keys(issues).length > 0) return;
 
@@ -252,9 +262,7 @@ export function TargetsForm({
       parentId: values.parentId === NO_AREA ? null : values.parentId,
       limits,
     };
-    const takenMessage = t(
-      input.kind === TARGET_KIND.COMPONENT ? "nameTakenComponent" : "nameTaken",
-    );
+    const takenMessage = t("nameTaken");
     if (isTargetNameTaken(items, { ...input, id: target?.id })) {
       form.setError("name", { message: takenMessage });
       return;
@@ -266,6 +274,7 @@ export function TargetsForm({
         contentsCount > 0 &&
           values.kind === TARGET_KIND.AREA &&
           values.copyContents,
+        showParts ? values.parts : null,
       );
       onOpenChange(false);
     } catch (error) {
@@ -282,13 +291,28 @@ export function TargetsForm({
 
   const SubmitIcon = isEditing ? SaveIcon : PlusIcon;
   const mode = isEditing ? "edit" : isDuplicating ? "duplicate" : "add";
+  const addingTo =
+    mode === "add" && defaults.inArea
+      ? items.find((item) => item.id === parentId)
+      : undefined;
+  const title = target
+    ? t(`form.editTitle.${target.kind}`)
+    : addingTo
+      ? t("form.addToTitle", { name: addingTo.name })
+      : t(isDuplicating ? "form.duplicateTitle" : "form.addTitle");
+  const description =
+    target?.kind === TARGET_KIND.AREA
+      ? t("form.editDescriptionArea")
+      : addingTo
+        ? t("form.addToDescription")
+        : t(`form.${mode}Description`);
 
   return (
     <ResponsiveFormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={t(`form.${mode}Title`)}
-      description={t(`form.${mode}Description`)}
+      title={title}
+      description={description}
       closeLabel={t("cancel")}
       initialFocus={isEditing || isDuplicating ? undefined : false}
       footer={
@@ -311,27 +335,25 @@ export function TargetsForm({
         onSubmit={form.handleSubmit(handleValidSubmit)}
       >
         <FieldGroup>
-          <Controller
-            name="kind"
-            control={form.control}
-            render={({ field }) => (
-              <Field data-disabled={kindLocked}>
-                <FieldTitle id={kindLabelId}>
-                  {t(isEditing ? "form.kindLabelEdit" : "form.kindLabel")}
-                </FieldTitle>
-                <KindPicker
-                  labelledBy={kindLabelId}
-                  kinds={kinds}
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={kindLocked}
-                />
-                {kindLocked ? (
-                  <FieldDescription>{t("form.kindLocked")}</FieldDescription>
-                ) : null}
-              </Field>
-            )}
-          />
+          {isEditing ? null : (
+            <Controller
+              name="kind"
+              control={form.control}
+              render={({ field }) => (
+                <Field>
+                  <FieldTitle id={kindLabelId}>
+                    {t("form.kindLabel")}
+                  </FieldTitle>
+                  <KindPicker
+                    labelledBy={kindLabelId}
+                    kinds={KINDS}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                </Field>
+              )}
+            />
+          )}
 
           <Controller
             name="name"
@@ -368,22 +390,13 @@ export function TargetsForm({
             name="parentId"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field
-                data-invalid={fieldState.invalid}
-                data-disabled={parentLocked}
-              >
-                <FieldLabel
-                  htmlFor={`${TARGETS_FORM_ID}-parent`}
-                  className={isComponent ? REQUIRED_LABEL_CLASS : undefined}
-                >
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor={`${TARGETS_FORM_ID}-parent`}>
                   {t("form.parentLabel")}
                 </FieldLabel>
                 <Select
                   items={areaItems}
-                  value={
-                    isComponent && field.value === NO_AREA ? null : field.value
-                  }
-                  disabled={parentLocked}
+                  value={field.value}
                   onValueChange={(value: unknown) => field.onChange(value)}
                 >
                   <SelectTrigger
@@ -391,7 +404,7 @@ export function TargetsForm({
                     className="w-full"
                     aria-invalid={fieldState.invalid}
                   >
-                    <SelectValue placeholder={t("form.parentRequired")} />
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false}>
                     <SelectGroup>
@@ -438,74 +451,82 @@ export function TargetsForm({
             />
           ) : null}
 
-          {isComponent ? null : (
-            <section
-              aria-labelledby={`${rangeSwitchId}-label`}
-              className={cn(
-                "flex flex-col gap-4 rounded-xl p-4 transition-shadow",
-                rangesOn
-                  ? "bg-card shadow-xs ring-1 ring-foreground/10"
-                  : "border border-dashed border-foreground/25",
+          {showParts ? (
+            <Controller
+              name="parts"
+              control={form.control}
+              render={({ field }) => (
+                <RoomPartsField
+                  id={partsInputId}
+                  value={field.value}
+                  onChange={field.onChange}
+                  saved={parts}
+                />
               )}
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
-                  <GaugeIcon className="size-4" aria-hidden />
-                </span>
-                <FieldLabel
-                  id={`${rangeSwitchId}-label`}
-                  htmlFor={rangeSwitchId}
-                  className="flex-1 font-medium"
-                >
-                  {t("range.label")}
-                </FieldLabel>
+            />
+          ) : null}
+
+          <section
+            aria-labelledby={`${rangeSwitchId}-label`}
+            className={cn(
+              "flex flex-col rounded-xl p-4 transition-shadow",
+              rangesOn
+                ? "bg-card shadow-xs ring-1 ring-foreground/10"
+                : "border border-dashed border-foreground/25",
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
+                <GaugeIcon className="size-4" aria-hidden />
+              </span>
+              {/* A title, not a label: only the switch itself toggles. */}
+              <FieldTitle id={`${rangeSwitchId}-label`} className="flex-1">
+                {t("range.label")}
+              </FieldTitle>
+              <Controller
+                name="rangesOn"
+                control={form.control}
+                render={({ field }) => (
+                  <Switch
+                    id={rangeSwitchId}
+                    aria-labelledby={`${rangeSwitchId}-label`}
+                    checked={field.value}
+                    onCheckedChange={(checked) => {
+                      field.onChange(checked);
+                      setRangeIssues({});
+                    }}
+                  />
+                )}
+              />
+            </div>
+
+            <Reveal open={rangesOn} className="pt-4">
+              <div className="flex flex-col gap-4 border-t pt-4">
                 <Controller
-                  name="rangesOn"
+                  name="ranges"
                   control={form.control}
                   render={({ field }) => (
-                    <Switch
-                      id={rangeSwitchId}
-                      checked={field.value}
-                      onCheckedChange={(checked) => {
-                        field.onChange(checked);
+                    <RangeFields
+                      idPrefix={TARGETS_FORM_ID}
+                      value={field.value}
+                      onChange={(next) => {
+                        field.onChange(next);
                         setRangeIssues({});
                       }}
+                      issues={rangeIssues}
+                      separator={separator}
                     />
                   )}
                 />
+                {isEditing && target && target.taskCount > 0 ? (
+                  <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
+                    <InfoIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                    {t("range.impact")}
+                  </p>
+                ) : null}
               </div>
-
-              {rangesOn ? (
-                <div className="flex flex-col gap-4 border-t pt-4">
-                  <Controller
-                    name="ranges"
-                    control={form.control}
-                    render={({ field }) => (
-                      <RangeFields
-                        idPrefix={TARGETS_FORM_ID}
-                        value={field.value}
-                        onChange={(next) => {
-                          field.onChange(next);
-                          setRangeIssues({});
-                        }}
-                        issues={rangeIssues}
-                        separator={separator}
-                      />
-                    )}
-                  />
-                  {isEditing && target && target.taskCount > 0 ? (
-                    <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
-                      <InfoIcon
-                        className="mt-px size-3.5 shrink-0"
-                        aria-hidden
-                      />
-                      {t("range.impact")}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </section>
-          )}
+            </Reveal>
+          </section>
         </FieldGroup>
       </form>
     </ResponsiveFormSheet>

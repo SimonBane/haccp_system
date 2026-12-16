@@ -25,6 +25,9 @@ export type TargetActions = {
   onDelete: (target: TargetResponse) => void;
 };
 
+const ITEM_CLASS =
+  "min-h-10 cursor-pointer gap-3 rounded-lg border-2 border-transparent px-3 md:min-h-10 md:py-2 focus:border-primary/60 data-[variant=destructive]:focus:border-destructive/40";
+
 export function TargetActionsMenu({
   target,
   actions,
@@ -35,7 +38,7 @@ export function TargetActionsMenu({
   actions: TargetActions;
   /** Phones only: the row has no room for its own add button. */
   onAddInside?: () => void;
-  /** Phones only: the visible way into multi-select besides a long press. */
+  /** Rows without a checkbox (phones, narrow pages): the visible way into multi-select. */
   onSelect?: () => void;
 }) {
   const t = useTranslations("TargetsPage");
@@ -55,29 +58,36 @@ export function TargetActionsMenu({
           </Button>
         }
       />
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => actions.onEdit(target)}>
+      <DropdownMenuContent align="end" className="min-w-52 rounded-xl p-2">
+        <DropdownMenuItem
+          className={ITEM_CLASS}
+          onClick={() => actions.onEdit(target)}
+        >
           <PencilIcon />
           {t("edit")}
         </DropdownMenuItem>
         {onAddInside ? (
-          <DropdownMenuItem onClick={onAddInside}>
+          <DropdownMenuItem className={ITEM_CLASS} onClick={onAddInside}>
             <PlusIcon />
             {t("addInside")}
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem onClick={() => actions.onDuplicate(target)}>
+        <DropdownMenuItem
+          className={ITEM_CLASS}
+          onClick={() => actions.onDuplicate(target)}
+        >
           <CopyIcon />
           {t("duplicate")}
         </DropdownMenuItem>
         {onSelect ? (
-          <DropdownMenuItem onClick={onSelect}>
+          <DropdownMenuItem className={ITEM_CLASS} onClick={onSelect}>
             <SquareCheckIcon />
             {t("selectItem")}
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="mx-1 my-1.5" />
         <DropdownMenuItem
+          className={ITEM_CLASS}
           variant="destructive"
           onClick={() => actions.onDelete(target)}
         >

@@ -5,12 +5,14 @@ import {
   buildTargetRows,
   buildTargetTree,
   anyAreaOpen,
-  countAreaContents,
   expandableAreaIds,
   filterTargetTree,
   flattenAreas,
   moveDestinations,
   planDeletion,
+  summarizeAreas,
+  visibleSelection,
+  withParts,
   type TargetListRow,
 } from "./target-tree";
 
@@ -89,35 +91,46 @@ describe("components", () => {
     expect(kitchen.equipment.map((item) => item.id)).toEqual(["mincer"]);
   });
 
-  it("lists an area's components before what stands in it", () => {
+  it("never lists a room's parts as rows of their own", () => {
     const rows = buildTargetRows(withComponents, {
       query: "",
-      isOpen: (areaId) => areaId === "kitchen",
+      isOpen: () => true,
     });
 
-    expect(describeRows(rows)).toEqual([
-      "bar:0",
-      "kitchen:0",
-      "ceiling:1",
-      "walls:1",
-      "mincer:1",
+    expect(describeRows(rows)).toEqual(["bar:0", "kitchen:0", "mincer:1"]);
+  });
+
+  it("shows the room when a search matches one of its parts", () => {
+    const rows = buildTargetRows(withComponents, {
+      query: "walls",
+      isOpen: () => false,
+    });
+
+    expect(describeRows(rows)).toEqual(["bar:0", "kitchen:0"]);
+  });
+
+  it("only lets a room open when equipment or a room stands in it", () => {
+    expect([...expandableAreaIds(withComponents)]).toEqual(["kitchen"]);
+  });
+
+  it("summarizes each room's parts by name and what stands in it", () => {
+    const summary = summarizeAreas(withComponents);
+
+    expect(summary.get("kitchen")).toEqual({
+      parts: [withComponents[3], withComponents[2]],
+      inside: 1,
+    });
+    expect(summary.get("bar")).toEqual({
+      parts: [withComponents[5]],
+      inside: 0,
+    });
+  });
+
+  it("deletes a selected room's parts along with it", () => {
+    expect([...withParts(withComponents, new Set(["bar"]))].sort()).toEqual([
+      "bar",
+      "bar-walls",
     ]);
-  });
-
-  it("finds a component by name in every area that has one", () => {
-    const result = filterTargetTree(buildTargetTree(withComponents), "walls");
-
-    expect(
-      result.areas.map((node) => node.components.map((item) => item.id)),
-    ).toEqual([["bar-walls"], ["walls"]]);
-  });
-
-  it("counts components apart from equipment", () => {
-    expect(countAreaContents(withComponents).get("kitchen")).toEqual({
-      equipment: 1,
-      components: 2,
-      areas: 0,
-    });
   });
 });
 
@@ -171,6 +184,41 @@ describe("buildTargetRows", () => {
     ]);
   });
 
+  it("lists all equipment flat under the Equipment filter, each with its room", () => {
+    const rows = buildTargetRows(items, {
+      query: "",
+      isOpen: () => false,
+      filter: "equipment",
+    });
+
+    expect(describeRows(rows)).toEqual(["fridge:0", "mincer:0", "probe:0"]);
+    expect(rows.map((row) => row.roomName)).toEqual([
+      "Cold room",
+      "Kitchen",
+      undefined,
+    ]);
+  });
+
+  it("searches only equipment under the Equipment filter", () => {
+    const rows = buildTargetRows(items, {
+      query: "kitch",
+      isOpen: () => true,
+      filter: "equipment",
+    });
+
+    expect(describeRows(rows)).toEqual([]);
+  });
+
+  it("keeps rooms and the rooms inside them under the Areas filter", () => {
+    const rows = buildTargetRows(items, {
+      query: "",
+      isOpen: () => true,
+      filter: "area",
+    });
+
+    expect(describeRows(rows)).toEqual(["corridor:0", "kitchen:0", "cold:1"]);
+  });
+
   it("opens every matching branch while searching", () => {
     const rows = buildTargetRows(items, {
       query: "fish",
@@ -220,6 +268,16 @@ describe("planDeletion", () => {
   });
 });
 
+describe("visibleSelection", () => {
+  it("drops a selected item that search or a closed area hides", () => {
+    const rows = buildTargetRows(items, { query: "", isOpen: () => false });
+
+    expect([
+      ...visibleSelection(new Set(["kitchen", "mincer", "probe"]), rows),
+    ]).toEqual(["kitchen", "probe"]);
+  });
+});
+
 describe("areaWithDescendants", () => {
   it("collects the area and everything nested inside it", () => {
     expect([...areaWithDescendants(items, "kitchen")].sort()).toEqual([
@@ -241,27 +299,17 @@ describe("flattenAreas", () => {
   });
 });
 
-describe("countAreaContents", () => {
-  it("counts each area's direct equipment and sub-areas", () => {
-    const counts = countAreaContents(items);
-
-    expect(counts.get("kitchen")).toEqual({
-      equipment: 1,
-      components: 0,
-      areas: 1,
-    });
-    expect(counts.get("cold")).toEqual({
-      equipment: 1,
-      components: 0,
-      areas: 0,
-    });
-    expect(counts.has("corridor")).toBe(false);
-  });
-});
-
 describe("expandableAreaIds", () => {
   it("lists every area that holds something, nested ones included", () => {
     expect([...expandableAreaIds(items)].sort()).toEqual(["cold", "kitchen"]);
+  });
+
+  it("only counts rooms inside rooms under the Areas filter", () => {
+    expect([...expandableAreaIds(items, "area")]).toEqual(["kitchen"]);
+  });
+
+  it("opens nothing under the Equipment filter, which is flat", () => {
+    expect(expandableAreaIds(items, "equipment").size).toBe(0);
   });
 });
 

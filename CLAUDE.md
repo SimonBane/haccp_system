@@ -128,9 +128,9 @@ UI hooks (`use-mobile`, `use-now`).
   so the server render agrees with the client.
 - **Shell & layout**: pages render inside `PageContainer` (`width="narrow"` for forms,
   `"content"` for tables). Mobile chrome is filled via the portal slots in
-  `components/layout/shell-slots.tsx` (`MobileHeaderTitle`, `MobileHeaderActions`,
-  `ShellOverlay`) — use `ShellOverlay` instead of `position: fixed`, which resolves against the
-  drawer-transformed panel on mobile.
+  `components/layout/shell-slots.tsx` (`MobileHeaderTitle`, `MobileHeaderActions`). A list
+  with checkbox selection uses `useRowSelection` (shift-click ranges) and the floating
+  `SelectionBar` from `components/selection-bar.tsx`.
 - **UI rules**: compose from `@/components/ui/*` (shadcn, style `base-vega`, icons
   `lucide-react`) — never a native element for interactive/styled UI: map
   button/input/textarea/select/checkbox/toggle/modal/tooltip/dropdown/`<a>`-as-button to
@@ -144,7 +144,7 @@ UI hooks (`use-mobile`, `use-now`).
   pair every input with a label and inline validation.
 - **i18n**: `next-intl`, locales `bg` (default) and `en`, `localePrefix: "as-needed"`, routes
   under `src/app/[locale]/`. **Any user-facing string must be added to both `messages/en.json`
-  and `messages/bg.json`** — currently at exact key parity (1079 each). Pages call
+  and `messages/bg.json`** — currently at exact key parity (1092 each). Pages call
   `setRequestLocale(locale)` before rendering; middleware is `src/proxy.ts` (Clerk + intl), not
   `middleware.ts`.
 

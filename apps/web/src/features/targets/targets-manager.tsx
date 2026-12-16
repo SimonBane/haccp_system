@@ -11,10 +11,9 @@ import {
   PlusIcon,
   SearchXIcon,
   Trash2Icon,
-  XIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import {
@@ -31,26 +30,43 @@ import {
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { SearchInput } from "@/components/ui/search-input";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { SelectionActions } from "@/features/targets/components/selection-actions";
 import type { TargetActions } from "@/features/targets/components/target-actions-menu";
+import { TargetFilters } from "@/features/targets/components/target-filters";
 import { TargetList } from "@/features/targets/components/target-list";
 import { TargetsOnboarding } from "@/features/targets/components/targets-onboarding";
 import { useTargetsMutations } from "@/features/targets/hooks/use-targets-mutations";
 import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import { planContentsCopy } from "@/features/targets/lib/duplicate-contents";
 import {
+  planPartChanges,
+  type PartDraft,
+} from "@/features/targets/lib/room-parts";
+import {
   anyAreaOpen,
   buildTargetRows,
   expandableAreaIds,
   moveDestinations,
   planDeletion,
+  summarizeAreas,
+  visibleSelection,
+  type TargetFilter,
+  withParts,
 } from "@/features/targets/lib/target-tree";
 import {
   TargetsForm,
   type TargetsFormDefaults,
 } from "@/features/targets/targets-form";
+import { useElementWidth } from "@/hooks/use-element-width";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useRowSelection } from "@/hooks/use-row-selection";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { cn } from "@/lib/utils";
 
 type TargetsManagerProps = {
   initialItems: TargetResponse[];
@@ -64,6 +80,10 @@ export function TargetsManager({
   const t = useTranslations("TargetsPage");
   const showApiError = useApiErrorToast();
   const isMobile = useIsMobile();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const pageWidth = useElementWidth(pageRef);
+  // The width where Add shrinks to its icon (`@xl/page`): rows drop their checkboxes there too.
+  const compact = pageWidth !== null && pageWidth < 576;
   const {
     data: items = [],
     isLoading,
@@ -74,8 +94,14 @@ export function TargetsManager({
   const { create, duplicate, update, remove } = useTargetsMutations();
 
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [filter, setFilter] = useState<TargetFilter>("all");
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const {
+    selected,
+    toggle: toggleRow,
+    replace: replaceSelection,
+    clear: clearSelection,
+  } = useRowSelection();
   const [isBulkPending, setIsBulkPending] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
@@ -88,43 +114,32 @@ export function TargetsManager({
   const [editingTarget, setEditingTarget] = useState<TargetResponse | null>(
     null,
   );
+  // Captured on open, like the target, so a background refetch never resets the sheet.
+  const [editingParts, setEditingParts] = useState<TargetResponse[]>([]);
   const [duplicateSource, setDuplicateSource] = useState<TargetResponse | null>(
     null,
   );
   const [deleteTarget, setDeleteTarget] = useState<TargetResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const itemsById = useMemo(
-    () => new Map(items.map((item) => [item.id, item])),
-    [items],
-  );
-  const childCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of items) {
-      if (item.parentId) {
-        counts.set(item.parentId, (counts.get(item.parentId) ?? 0) + 1);
-      }
-    }
-    return counts;
-  }, [items]);
-  const isOpen = useCallback(
-    (areaId: string) => !collapsed.has(areaId),
-    [collapsed],
-  );
+  const summaries = useMemo(() => summarizeAreas(items), [items]);
+  const isOpen = useCallback((areaId: string) => opened.has(areaId), [opened]);
   const rows = useMemo(
-    () => buildTargetRows(items, { query, isOpen }),
-    [items, query, isOpen],
+    () => buildTargetRows(items, { query, isOpen, filter }),
+    [items, query, isOpen, filter],
   );
-  const expandable = useMemo(() => expandableAreaIds(items), [items]);
+  const expandable = useMemo(
+    () => expandableAreaIds(items, filter),
+    [items, filter],
+  );
   const someAreaOpen = anyAreaOpen(rows, expandable, isOpen);
-  // Search already opens every match, so there is nothing to fold.
-  const showExpandToggle = expandable.size > 0 && !query.trim();
+  const showExpandToggle = !isMobile && expandable.size > 0;
   const toggleAllAreas = () =>
-    setCollapsed(someAreaOpen ? new Set(expandable) : new Set());
+    setOpened(someAreaOpen ? new Set() : new Set(expandable));
 
   const selectedIds = useMemo(
-    () => new Set([...selected].filter((id) => itemsById.has(id))),
-    [selected, itemsById],
+    () => visibleSelection(selected, rows),
+    [selected, rows],
   );
   const selectedItems = items.filter((item) => selectedIds.has(item.id));
   const destinations = useMemo(
@@ -132,41 +147,35 @@ export function TargetsManager({
     [items, selectedIds],
   );
   const deletion = useMemo(
-    () => planDeletion(items, selectedIds),
+    () => planDeletion(items, withParts(items, selectedIds)),
     [items, selectedIds],
   );
-  const deletableCount = deletion.waves.flat().length;
-  const mobileSelecting = isMobile && selectedIds.size > 0;
+  // Parts go with their room unseen, so only the rows the admin picked are counted.
+  const deletableCount = deletion.waves
+    .flat()
+    .filter((item) => item.kind !== TARGET_KIND.COMPONENT).length;
+  // Without checkboxes a row tap toggles it, as on a phone.
+  const tapSelecting = (isMobile || compact) && selectedIds.size > 0;
 
   const setAreaOpen = useCallback((areaId: string, open: boolean) => {
-    setCollapsed((current) => {
+    setOpened((current) => {
       const next = new Set(current);
-      if (open) next.delete(areaId);
-      else next.add(areaId);
+      if (open) next.add(areaId);
+      else next.delete(areaId);
       return next;
     });
   }, []);
 
-  const toggleSelected = useCallback((id: string) => {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const visibleIds = rows.map((row) => row.target.id);
-  const toggleAll = () =>
-    setSelected((current) =>
-      visibleIds.every((id) => current.has(id))
-        ? new Set()
-        : new Set(visibleIds),
-    );
-  const clearSelection = () => setSelected(new Set());
+  const visibleIds = useMemo(() => rows.map((row) => row.target.id), [rows]);
+  const allSelected = visibleIds.every((id) => selectedIds.has(id));
+  const toggleSelected = useCallback(
+    (id: string, extend: boolean) => toggleRow(id, visibleIds, extend),
+    [toggleRow, visibleIds],
+  );
 
   const openCreateForm = useCallback((defaults: TargetsFormDefaults) => {
     setEditingTarget(null);
+    setEditingParts([]);
     setDuplicateSource(null);
     setFormDefaults(defaults);
     setFormOpen(true);
@@ -183,20 +192,27 @@ export function TargetsManager({
     () => ({
       onEdit: (target) => {
         setEditingTarget(target);
+        setEditingParts(summaries.get(target.id)?.parts ?? []);
         setDuplicateSource(null);
         setFormOpen(true);
       },
       onDuplicate: (target) => {
         setEditingTarget(null);
+        setEditingParts([]);
         setDuplicateSource(target);
         setFormOpen(true);
       },
       onDelete: (target) => {
+        // Parts go along with a room; what stands in it has to be moved or deleted first.
+        if ((summaries.get(target.id)?.inside ?? 0) > 0) {
+          toast.error(t("deleteDialog.areaNotEmpty", { name: target.name }));
+          return;
+        }
         setIsDeleting(false);
         setDeleteTarget(target);
       },
     }),
-    [],
+    [summaries, t],
   );
 
   const addToArea = useCallback(
@@ -212,12 +228,8 @@ export function TargetsManager({
   );
 
   const reparentSelected = async (parentId: string | null) => {
-    // A component cannot leave its room, so "Make standalone" passes over it.
     const changes = selectedItems.filter(
-      (item) =>
-        item.parentId !== parentId &&
-        item.id !== parentId &&
-        !(parentId === null && item.kind === TARGET_KIND.COMPONENT),
+      (item) => item.parentId !== parentId && item.id !== parentId,
     );
     setIsBulkPending(true);
     const results = await Promise.allSettled(
@@ -249,54 +261,105 @@ export function TargetsManager({
     if (parentId) setAreaOpen(parentId, true);
   };
 
+  /** Deepest first, since the API refuses to delete an area that still holds items; a failed wave stops the rest. */
+  const runDeletion = useCallback(
+    async (waves: TargetResponse[][]) => {
+      const deleted: TargetResponse[] = [];
+      for (const wave of waves) {
+        const results = await Promise.allSettled(
+          wave.map((item) => remove.mutateAsync(item.id)),
+        );
+        const failure = results.find((result) => result.status === "rejected");
+        deleted.push(
+          ...wave.filter((_, index) => results[index].status === "fulfilled"),
+        );
+        if (failure) return { deleted, failure: failure.reason as unknown };
+      }
+      return { deleted, failure: null };
+    },
+    [remove],
+  );
+
   const deleteSelected = async () => {
     if (isBulkPending) return;
     setIsBulkPending(true);
-    const results: PromiseSettledResult<void>[] = [];
-    for (const wave of deletion.waves) {
-      results.push(
-        ...(await Promise.allSettled(
-          wave.map((item) => remove.mutateAsync(item.id)),
-        )),
-      );
-    }
+    const { deleted, failure } = await runDeletion(deletion.waves);
     await refetch();
     setIsBulkPending(false);
     setBulkDeleteOpen(false);
 
-    const done = results.filter((result) => result.status === "fulfilled");
-    const failure = results.find((result) => result.status === "rejected");
-    if (done.length > 0) {
-      toast.success(t("selection.deleted", { count: done.length }));
-    }
-    if (failure) showApiError(failure.reason);
+    const done = deleted.filter(
+      (item) => item.kind !== TARGET_KIND.COMPONENT,
+    ).length;
+    if (done > 0) toast.success(t("selection.deleted", { count: done }));
+    if (failure) showApiError(failure);
     clearSelection();
   };
 
   const confirmDelete = useCallback(async () => {
     if (!deleteTarget || isDeleting) return;
     setIsDeleting(true);
-    try {
-      await remove.mutateAsync(deleteTarget.id);
-      await refetch();
-      toast.success(t("toast.deleteSuccess"));
-      setDeleteTarget(null);
-    } catch (error) {
+    const { waves } = planDeletion(
+      items,
+      withParts(items, new Set([deleteTarget.id])),
+    );
+    const { failure } = await runDeletion(waves);
+    await refetch();
+    if (failure) {
       setIsDeleting(false);
-      showApiError(error);
+      showApiError(failure);
+      return;
     }
-  }, [deleteTarget, isDeleting, refetch, remove, showApiError, t]);
+    toast.success(t("toast.deleteSuccess"));
+    setDeleteTarget(null);
+  }, [deleteTarget, isDeleting, items, refetch, runDeletion, showApiError, t]);
 
   // Only clear `open` — clearing the record mid-exit would swap the dialog's content.
   const handleFormOpenChange = useCallback((open: boolean) => {
     if (!open) setFormOpen(false);
   }, []);
 
+  // The room is saved first; a part that then fails is reported, and the list shows what did save.
+  const saveParts = useCallback(
+    async (roomId: string, parts: PartDraft[]) => {
+      const { add, remove: removed } = planPartChanges(
+        summaries.get(roomId)?.parts ?? [],
+        parts,
+      );
+      const results = await Promise.allSettled([
+        ...add.map((name) =>
+          create.mutateAsync({
+            name,
+            kind: TARGET_KIND.COMPONENT,
+            parentId: roomId,
+            limits: {},
+          }),
+        ),
+        ...removed.map((part) => remove.mutateAsync(part.id)),
+      ]);
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure) showApiError(failure.reason);
+    },
+    [create, remove, showApiError, summaries],
+  );
+
   const handleSubmit = useCallback(
-    async (values: TargetInput, copyContents: boolean) => {
+    async (
+      values: TargetInput,
+      copyContents: boolean,
+      parts: PartDraft[] | null,
+    ) => {
       if (editingTarget) {
         await update.mutateAsync({ id: editingTarget.id, input: values });
+        if (parts) await saveParts(editingTarget.id, parts);
         toast.success(t("toast.updateSuccess"));
+        return;
+      }
+
+      if (!duplicateSource && parts) {
+        const room = await create.mutateAsync(values);
+        await saveParts(room.id, parts);
+        toast.success(t("toast.createSuccess", { name: values.name }));
         return;
       }
 
@@ -323,49 +386,100 @@ export function TargetsManager({
           : t("toast.createSuccess", { name: values.name }),
       );
     },
-    [create, duplicate, duplicateSource, editingTarget, items, t, update],
+    [
+      create,
+      duplicate,
+      duplicateSource,
+      editingTarget,
+      items,
+      saveParts,
+      t,
+      update,
+    ],
   );
 
   const selectionActionsProps = {
     count: selectedIds.size,
     destinations,
-    canMakeStandalone: selectedItems.some(
-      (item) => item.parentId !== null && item.kind !== TARGET_KIND.COMPONENT,
-    ),
+    canMakeStandalone: selectedItems.some((item) => item.parentId !== null),
     canDelete: deletableCount > 0,
     isPending: isBulkPending,
     onMove: (areaId: string) => void reparentSelected(areaId),
     onMakeStandalone: () => void reparentSelected(null),
+    allSelected,
     onDelete: () => setBulkDeleteOpen(true),
+    onSelectAll: () => replaceSelection(visibleIds),
     onClear: clearSelection,
   };
 
+  const hasList = !isLoading && !isError && items.length > 0;
+  const search = (
+    <SearchInput
+      value={query}
+      onSearch={setQuery}
+      placeholder={t("searchPlaceholder")}
+      aria-label={t("searchPlaceholder")}
+      className="h-(--control-h) w-full bg-card"
+    />
+  );
+  const expandLabel = t(someAreaOpen ? "collapseAll" : "expandAll");
+  const desktopToolbar = hasList ? (
+    <>
+      {/* A narrow page drops the search to its own row first, then shrinks Add to its icon. */}
+      <div className="hidden w-[250px] @2xl/page:block">{search}</div>
+      <Button
+        type="button"
+        className="hidden @xl/page:inline-flex"
+        onClick={openAdd}
+      >
+        <PlusIcon data-icon="inline-start" />
+        {t("add")}
+      </Button>
+      <Button
+        type="button"
+        size="icon"
+        className="@xl/page:hidden"
+        aria-label={t("add")}
+        onClick={openAdd}
+      >
+        <PlusIcon />
+      </Button>
+      {showExpandToggle ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                // Search opens every match, so the toggle steps aside but keeps its place.
+                className={cn(
+                  "text-muted-foreground",
+                  query.trim() && "invisible",
+                )}
+                aria-label={expandLabel}
+                onClick={toggleAllAreas}
+              />
+            }
+          >
+            {someAreaOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+          </TooltipTrigger>
+          <TooltipContent>{expandLabel}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </>
+  ) : null;
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
-      {mobileSelecting ? null : (
-        <MobileHeaderAddAction label={t("add")} onClick={openAdd} />
-      )}
+    <div
+      ref={pageRef}
+      className="@container/page flex min-h-0 flex-1 flex-col gap-6"
+    >
+      <MobileHeaderAddAction label={t("add")} onClick={openAdd} />
 
       <PageHeader
-        title={
-          mobileSelecting
-            ? t("selection.count", { count: selectedIds.size })
-            : t("title")
-        }
-        description={t("description")}
-        actions={
-          mobileSelecting ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-lg"
-              aria-label={t("selection.clear")}
-              onClick={clearSelection}
-            >
-              <XIcon className="size-5" />
-            </Button>
-          ) : null
-        }
+        title={t("title")}
+        actions={isMobile ? null : desktopToolbar}
       />
 
       {isLoading ? (
@@ -396,73 +510,42 @@ export function TargetsManager({
           aria-label={t("title")}
           className="flex min-w-0 flex-1 flex-col gap-3"
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput
-              value={query}
-              onSearch={setQuery}
-              placeholder={t("searchPlaceholder")}
-              aria-label={t("searchPlaceholder")}
-              className="h-(--control-h) w-full bg-card sm:w-[250px]"
-            />
-            {showExpandToggle ? (
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-9"
-                onClick={toggleAllAreas}
-              >
-                {someAreaOpen ? (
-                  <ChevronsDownUpIcon
-                    data-icon="inline-start"
-                    className="text-muted-foreground"
-                  />
-                ) : (
-                  <ChevronsUpDownIcon
-                    data-icon="inline-start"
-                    className="text-muted-foreground"
-                  />
-                )}
-                {t(someAreaOpen ? "collapseAll" : "expandAll")}
-              </Button>
-            ) : null}
-            {isMobile ? null : (
-              <div className="ms-auto flex min-w-0 items-center gap-2">
-                {selectedIds.size > 0 ? (
-                  <SelectionActions
-                    variant="inline"
-                    {...selectionActionsProps}
-                  />
-                ) : (
-                  <Button type="button" onClick={openAdd}>
-                    <PlusIcon data-icon="inline-start" />
-                    {t("add")}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
+          <div className="@2xl/page:hidden">{search}</div>
+          <TargetFilters
+            value={filter}
+            onChange={(next) => {
+              setFilter(next);
+              clearSelection();
+            }}
+          />
 
           {rows.length === 0 ? (
-            <Empty className="flex-none rounded-xl bg-card ring-1 ring-foreground/10">
+            <Empty className="flex-none">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <SearchXIcon />
                 </EmptyMedia>
                 <EmptyTitle>
-                  {query.trim() ? t("noResults") : t("emptyEquipment")}
+                  {query.trim()
+                    ? t("noResults")
+                    : filter === "area"
+                      ? t("emptyAreas")
+                      : t("emptyEquipment")}
                 </EmptyTitle>
               </EmptyHeader>
             </Empty>
           ) : (
             <TargetList
               rows={rows}
-              childCounts={childCounts}
+              summaries={summaries}
+              hasFoldSlot={expandable.size > 0}
               isMobile={isMobile}
-              showCheckboxes={!isMobile || mobileSelecting}
+              compact={compact}
+              tapSelecting={tapSelecting}
+              showCheckboxes={!compact && (!isMobile || tapSelecting)}
               selected={selectedIds}
               onToggleSelected={toggleSelected}
-              onToggleAll={toggleAll}
-              onStartSelecting={(id) => setSelected(new Set([id]))}
+              onStartSelecting={(id) => replaceSelection([id])}
               isOpen={isOpen}
               onOpenChange={setAreaOpen}
               onAddToArea={addToArea}
@@ -470,8 +553,8 @@ export function TargetsManager({
             />
           )}
 
-          {mobileSelecting ? (
-            <SelectionActions variant="bar" {...selectionActionsProps} />
+          {selectedIds.size > 0 ? (
+            <SelectionActions {...selectionActionsProps} />
           ) : null}
         </section>
       )}
@@ -484,13 +567,16 @@ export function TargetsManager({
         title={t(
           deleteTarget?.kind === TARGET_KIND.AREA
             ? "deleteDialog.areaTitle"
-            : deleteTarget?.kind === TARGET_KIND.COMPONENT
-              ? "deleteDialog.componentTitle"
-              : "deleteDialog.equipmentTitle",
+            : "deleteDialog.equipmentTitle",
         )}
         description={
           deleteTarget
-            ? t("deleteConfirm", { name: deleteTarget.name })
+            ? t(
+                (summaries.get(deleteTarget.id)?.parts.length ?? 0) > 0
+                  ? "deleteAreaConfirm"
+                  : "deleteConfirm",
+                { name: deleteTarget.name },
+              )
             : t("deleteDialog.fallback")
         }
         cancelLabel={t("deleteDialog.cancel")}
@@ -535,6 +621,7 @@ export function TargetsManager({
         }
         defaults={formDefaults}
         items={items}
+        parts={editingParts}
         onSubmit={handleSubmit}
       />
     </div>
