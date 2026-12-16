@@ -17,7 +17,6 @@ import {
   CircleAlertIcon,
   CopyIcon,
   EyeIcon,
-  MapPinIcon,
   PencilIcon,
   PlusIcon,
   SaveIcon,
@@ -27,7 +26,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
@@ -44,14 +42,14 @@ import { useCheckSave } from "@/features/checks/hooks/use-check-save";
 import { useChecksQuery } from "@/features/checks/hooks/use-checks-query";
 import {
   hasPlanIssues,
-  isHeld,
   loadPlan,
   planIssues,
   planSchedules,
   samePlan,
   saveConfirmation,
   shownLocationName,
-  stopsEverywhere,
+  locationSwitchOutcome,
+  stopsSchedules,
   withoutSchedule,
   type CheckPlan,
   type PlanState,
@@ -164,8 +162,10 @@ export function FormBuilder({
   const seed = useCorrectiveSeed();
   const checkSave = useCheckSave();
   const { data: checks } = useChecksQuery();
-  const { locations } = useTenant();
+  const { locations, setLocationId } = useTenant();
   const { locationId, location } = useLocation();
+  // A check exists at one location: the one this page was opened at.
+  const [openedAt] = useState(initialLocationId ?? locationId);
   const { data: targets } = useTargetsQuery({
     initialData: initialTargets,
     initialLocationId,
@@ -185,7 +185,6 @@ export function FormBuilder({
   );
   const [plan, setPlan] = useState<PlanState>(() =>
     loadPlan(
-      initialLocationId ?? locationId,
       mode.kind === "edit" && mode.form.onDemand,
       mode.kind === "edit"
         ? (initialSchedules ?? []).filter(
@@ -219,20 +218,8 @@ export function FormBuilder({
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  // Another location's unsaved plan stays until discarded; a clean one follows the location.
-  if (plan.locationId !== locationId && !isHeld(plan, locationId) && checks) {
-    setPlan(
-      loadPlan(
-        locationId,
-        plan.saved.when === "on_demand",
-        checks.find((item) => item.form.id === formId)?.schedules ?? [],
-      ),
-    );
-  }
+  const [leaving, setLeaving] = useState(false);
   const locationName = shownLocationName(locations.length, location.name);
-  const heldFor = isHeld(plan, locationId)
-    ? (locations.find((item) => item.id === plan.locationId)?.name ?? "")
-    : null;
   const liveTargets = useMemo(() => targets ?? [], [targets]);
   const liveTargetIds = useMemo(
     () => new Set(liveTargets.map((target) => target.id)),
@@ -265,6 +252,12 @@ export function FormBuilder({
     (planProblems.when || planProblems.window ? 1 : 0);
   const isDirty =
     !sameBuilderState(builder, saved) || !samePlan(plan.draft, plan.saved);
+  const switchOutcome = locationSwitchOutcome({
+    openedAt,
+    active: locationId,
+    dirty: isDirty,
+  });
+  const switchedAway = switchOutcome !== "stay";
   const definition = useMemo(() => toDefinition(builder), [builder]);
   const savedDefinition = useMemo(() => toDefinition(saved), [saved]);
   const measurementFields = useMemo(
@@ -277,7 +270,7 @@ export function FormBuilder({
   const hasCorrective = correctiveOn(builder);
   const savedScheduleCount =
     checks?.find((item) => item.form.id === formId)?.schedules.length ?? 0;
-  const stoppingCount = stopsEverywhere(plan) ? savedScheduleCount : 0;
+  const stoppingCount = stopsSchedules(plan) ? savedScheduleCount : 0;
 
   const selectedIndex =
     selection.kind === "field"
@@ -296,6 +289,10 @@ export function FormBuilder({
   const selectedParameterLocked = selected
     ? publishedMeasurementIds.has(selected.id)
     : false;
+
+  useEffect(() => {
+    if (switchOutcome === "leave") router.replace(CHECKS_PATH);
+  }, [switchOutcome, router]);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -503,7 +500,6 @@ export function FormBuilder({
   }
 
   function removeSchedule() {
-    const removedAt = plan.locationId;
     const previous = plan.draft;
     setPlanDraft(() => withoutSchedule(plan));
     toast(tPlan("when.removed"), {
@@ -511,19 +507,9 @@ export function FormBuilder({
       position: "bottom-center",
       action: {
         label: t("undo"),
-        onClick: () =>
-          setPlan((current) =>
-            current.locationId === removedAt
-              ? { ...current, draft: previous }
-              : current,
-          ),
+        onClick: () => setPlan((current) => ({ ...current, draft: previous })),
       },
     });
-  }
-
-  /** The active location's plan loads once the held one is clean again. */
-  function discardHeldPlan() {
-    setPlan((current) => ({ ...current, draft: current.saved }));
   }
 
   async function save() {
@@ -543,12 +529,12 @@ export function FormBuilder({
       const response =
         formId === null || formUpdatedAt === null
           ? await checkSave.mutateAsync({
-              locationId: plan.locationId,
+              locationId: openedAt,
               formId: null,
               input,
             })
           : await checkSave.mutateAsync({
-              locationId: plan.locationId,
+              locationId: openedAt,
               formId,
               input: {
                 ...input,
@@ -560,9 +546,7 @@ export function FormBuilder({
       setFormUpdatedAt(response.form.updatedAt);
       setPublishedVersion(response.form.latestVersion.version);
       setSaved(builder);
-      setPlan(
-        loadPlan(plan.locationId, response.form.onDemand, response.schedules),
-      );
+      setPlan(loadPlan(response.form.onDemand, response.schedules));
       setConfirmStop(false);
       setConfirmFields(false);
       toast.success(t("toast.updated"));
@@ -618,9 +602,8 @@ export function FormBuilder({
   const count = builder.fields.length;
   const canAdd = count < BUILDER_LIMITS.maxFields;
   const nearLimit = count >= NEAR_FIELD_LIMIT;
-  // Blocked too while a clean plan waits for the new location's schedules to load.
   const canSubmit =
-    (isDirty || publishedVersion === null) && plan.locationId === locationId;
+    (isDirty || publishedVersion === null) && switchOutcome === "stay";
   const fieldCountText = t("fieldCountOf", {
     count,
     max: BUILDER_LIMITS.maxFields,
@@ -706,26 +689,9 @@ export function FormBuilder({
     </>
   );
 
-  const heldNotice =
-    heldFor === null ? null : (
-      <Alert>
-        <MapPinIcon />
-        <AlertDescription className="flex flex-col items-start gap-3">
-          {tPlan("held", { location: heldFor, current: location.name })}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={discardHeldPlan}
-          >
-            {tPlan("discardHeld")}
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
   const panelLayout = isMobile ? "mobile" : "desktop";
 
-  const whatPanel = heldNotice ?? (
+  const whatPanel = (
     <WhatPanel
       appliesTo={builder.appliesTo}
       plan={plan.draft}
@@ -740,7 +706,7 @@ export function FormBuilder({
     />
   );
 
-  const whenPanel = heldNotice ?? (
+  const whenPanel = (
     <WhenPanel
       idPrefix={ID_PREFIX}
       plan={plan.draft}
@@ -862,8 +828,12 @@ export function FormBuilder({
         onConfirm={() => void save()}
       />
       <ResponsiveAlertDialog
-        open={discardOpen}
-        onOpenChange={setDiscardOpen}
+        open={!leaving && (discardOpen || switchOutcome === "confirm")}
+        onOpenChange={(next) => {
+          setDiscardOpen(next);
+          // Keeping the edits means staying on the check, so the location goes back to its own.
+          if (!next && switchedAway) setLocationId(openedAt);
+        }}
         title={t("discardTitle")}
         description={t("discardDescription")}
         cancelLabel={t("discardCancel")}
@@ -871,7 +841,12 @@ export function FormBuilder({
         confirmIcon={<Trash2Icon data-icon="inline-start" />}
         onConfirm={() => {
           setDiscardOpen(false);
-          exit();
+          if (switchedAway) {
+            setLeaving(true);
+            router.replace(CHECKS_PATH);
+          } else {
+            exit();
+          }
         }}
       />
     </>

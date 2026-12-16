@@ -20,7 +20,6 @@ export type CheckWhen = "" | "scheduled" | "on_demand";
 export type CheckPlan = { when: CheckWhen; draft: TaskDraft };
 
 export type PlanState = {
-  locationId: string;
   saved: CheckPlan;
   draft: CheckPlan;
   /** The schedule a save updates; null adds one. */
@@ -39,7 +38,6 @@ export type PlanIssues = {
 };
 
 export function loadPlan(
-  locationId: string,
   onDemand: boolean,
   schedules: readonly TaskTemplateResponse[],
 ): PlanState {
@@ -60,7 +58,6 @@ export function loadPlan(
   };
 
   return {
-    locationId,
     saved: plan,
     draft: plan,
     scheduleId: kept?.id ?? null,
@@ -81,12 +78,23 @@ export function samePlan(a: CheckPlan, b: CheckPlan): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Unsaved edits belong to their own location and must not follow a switch. */
-export function isHeld(state: PlanState, locationId: string): boolean {
-  return state.locationId !== locationId && !samePlan(state.draft, state.saved);
+export type LocationSwitchOutcome = "stay" | "leave" | "confirm";
+
+/** A check exists at one location, so switching away leaves its editor; unsaved edits ask first. */
+export function locationSwitchOutcome({
+  openedAt,
+  active,
+  dirty,
+}: {
+  openedAt: string;
+  active: string;
+  dirty: boolean;
+}): LocationSwitchOutcome {
+  if (active === openedAt) return "stay";
+  return dirty ? "confirm" : "leave";
 }
 
-export function stopsEverywhere(state: PlanState): boolean {
+export function stopsSchedules(state: PlanState): boolean {
   return state.draft.when === "on_demand" && state.saved.when !== "on_demand";
 }
 
@@ -107,7 +115,7 @@ export function saveConfirmation({
   return null;
 }
 
-/** Removing a schedule undoes the pick; a saved when-needed check stays so rather than ending everywhere. */
+/** Removing a schedule undoes the pick; a saved when-needed check stays when-needed. */
 export function withoutSchedule(state: PlanState): CheckPlan {
   return {
     when: state.saved.when === "on_demand" ? "on_demand" : "",

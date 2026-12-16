@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { isLocationScopedQueryKey, queryKeys } from "./query-keys";
 
 describe("queryKeys", () => {
-  it("scopes checks by location, under one invalidation root", () => {
+  it("scopes checks by location", () => {
     expect(queryKeys.checks("loc-a")).toEqual(["checks", "loc-a"]);
-    expect(queryKeys.allChecks()).toEqual(["checks"]);
     expect(isLocationScopedQueryKey(queryKeys.checks("loc-a"))).toBe(true);
   });
 

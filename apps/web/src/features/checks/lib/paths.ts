@@ -1,4 +1,15 @@
+import { locationScopedPath } from "@/lib/api/paths";
+
 export const CHECKS_PATH = "/dashboard/checks";
+
+/** The API path a check is saved to: the collection for a new one, the check itself otherwise. */
+export function checkApiPath(
+  locationId: string,
+  formId: string | null,
+): string {
+  const checks = locationScopedPath(locationId, "checks");
+  return formId === null ? checks : `${checks}/${formId}`;
+}
 
 export type CheckTab = "build" | "preview";
 

@@ -215,7 +215,7 @@
       "multipleLocationsDisabled": "Multiple locations are not enabled for this organization.",
       "defaultLocationDeleteForbidden": "Choose another default location before deleting this one.",
       "lastLocationDeleteForbidden": "The last location cannot be deleted.",
-      "locationHasDependencies": "This location cannot be deleted while it has equipment, areas or task data.",
+      "locationHasDependencies": "This location cannot be deleted while it has equipment, areas, checks or records.",
       "taskRecordAlreadyExists": "This task was already recorded. The latest saved value is shown.",
       "targetKindInUse": "This cannot change between equipment and area while tasks check it or items sit inside it.",
       "targetParentNotArea": "Only an area can contain other items.",
@@ -592,8 +592,6 @@
       "plan": "Day plan"
     },
     "plan": {
-      "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
-      "discardHeld": "Discard those changes",
       "what": {
         "title": "What it checks",
         "subtitle": "Who or what the check is filled in for",
@@ -831,7 +829,7 @@
       "multipleHint": "Staff can pick more than one",
       "stopSchedules": {
         "title": "Save as when needed?",
-        "description": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location and upcoming checks leave Today. Checks already open today stay.",
+        "description": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} and upcoming checks leave Today. Checks already open today stay.",
         "cancel": "Keep editing",
         "confirm": "Save"
       }
@@ -861,7 +859,7 @@
       "description": "Staff use them from their next check. Records already saved keep the fields they were filled in with.",
       "cancel": "Keep editing",
       "confirm": "Save",
-      "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location, since it is now logged when needed."
+      "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}}, since it is now logged when needed."
     },
     "create": {
       "title": "New check",

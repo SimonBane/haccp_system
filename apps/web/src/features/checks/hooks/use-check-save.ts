@@ -9,7 +9,7 @@ import {
 } from "@haccp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedFetch } from "@/lib/api/client";
-import { locationScopedPath } from "@/lib/api/paths";
+import { checkApiPath } from "@/features/checks/lib/paths";
 import { queryKeys } from "@/lib/api/query-keys";
 
 export type CheckSave =
@@ -24,25 +24,24 @@ export function useCheckSave() {
   return useMutation({
     meta: { handlesError: true },
     mutationFn: async (save: CheckSave) => {
-      const checksPath = locationScopedPath(save.locationId, "checks");
-      const [path, method, payload] =
+      const [method, payload] =
         save.formId === null
-          ? [checksPath, "POST", createCheckSchema.parse(save.input)]
-          : [
-              `${checksPath}/${save.formId}`,
-              "PUT",
-              updateCheckSchema.parse(save.input),
-            ];
+          ? ["POST", createCheckSchema.parse(save.input)]
+          : ["PUT", updateCheckSchema.parse(save.input)];
+      const path = checkApiPath(save.locationId, save.formId);
       return fetchJson(path, checkResponseSchema, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
     },
-    onSuccess: () => {
-      // A new version or name reshapes checks and Today at every location.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.allChecks() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.allToday() });
+    onSuccess: (_saved, save) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.checks(save.locationId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.todayByLocation(save.locationId),
+      });
     },
   });
 }

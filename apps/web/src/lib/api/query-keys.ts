@@ -20,9 +20,6 @@ export const queryKeys = {
   // Org-scoped so switching Clerk org cannot serve the previous org's cache.
   locations: (organizationId: string) => ["locations", organizationId] as const,
   employees: (organizationId: string) => ["employees", organizationId] as const,
-  /** Every location's cache: a form is org-wide, so a new version reshapes checks and Today everywhere. */
-  allChecks: () => ["checks"] as const,
-  allToday: () => ["today"] as const,
 };
 
 export function isLocationScopedQueryKey(
