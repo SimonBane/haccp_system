@@ -1,10 +1,6 @@
 "use client";
 
-import type {
-  FormCategory,
-  FormListItem,
-  TaskTemplateResponse,
-} from "@haccp/shared";
+import type { CheckResponse, FormCategory } from "@haccp/shared";
 import { FORM_CATEGORY_VALUES } from "@haccp/shared";
 import { ChartGanttIcon, ListIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -19,28 +15,25 @@ import {
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useFormsMutations } from "@/features/forms/hooks/use-forms-mutations";
-import { useFormsQuery } from "@/features/forms/hooks/use-forms-query";
 import { DayPlan } from "@/features/task-templates/components/day-plan";
-import { useTaskTemplatesQuery } from "@/features/task-templates/hooks/use-task-templates-query";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { ChecksData } from "./data-table/data";
+import { useCheckDelete } from "./hooks/use-check-delete";
+import { useChecksQuery } from "./hooks/use-checks-query";
 import { toCheckRows, type CheckRow } from "./lib/check-rows";
 import { checkPath, newCheckPath, whenCardPath } from "./lib/paths";
 
 type View = "list" | "plan";
 
 type ChecksManagerProps = {
-  initialForms: FormListItem[];
-  initialSchedules: TaskTemplateResponse[];
+  initialChecks: CheckResponse[];
   initialLocationId: string;
 };
 
 export function ChecksManager({
-  initialForms,
-  initialSchedules,
+  initialChecks,
   initialLocationId,
 }: ChecksManagerProps) {
   const t = useTranslations("ChecksPage");
@@ -48,21 +41,18 @@ export function ChecksManager({
   const router = useRouter();
   const isMobile = useIsMobile();
   const showApiError = useApiErrorToast();
-  const forms = useFormsQuery({ initialData: initialForms });
-  const schedules = useTaskTemplatesQuery({
-    initialData: initialSchedules,
+  const checks = useChecksQuery({
+    initialData: initialChecks,
     initialLocationId,
   });
-  const { remove } = useFormsMutations();
+  const remove = useCheckDelete();
 
   const [view, setView] = useState<View>("list");
   const [deleteTarget, setDeleteTarget] = useState<CheckRow | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const rows = useMemo(
-    () => toCheckRows(forms.data ?? [], schedules.data ?? []),
-    [forms.data, schedules.data],
-  );
+  const rows = useMemo(() => toCheckRows(checks.data ?? []), [checks.data]);
+  const schedules = useMemo(() => rows.flatMap((row) => row.schedules), [rows]);
 
   const categoryLabels = useMemo(
     () =>
@@ -76,8 +66,8 @@ export function ChecksManager({
   );
 
   const appliesToById = useMemo(
-    () => new Map((forms.data ?? []).map((form) => [form.id, form.appliesTo])),
-    [forms.data],
+    () => new Map(rows.map(({ form }) => [form.id, form.appliesTo])),
+    [rows],
   );
 
   const handleAdd = useCallback(() => router.push(newCheckPath()), [router]);
@@ -108,9 +98,7 @@ export function ChecksManager({
     }
   }, [deleteTarget, isDeleting, remove, showApiError, t]);
 
-  const isLoading = forms.isLoading || schedules.isLoading;
-  const failed = forms.isError ? forms : schedules.isError ? schedules : null;
-  const scheduleCount = deleteTarget?.form.templateCount ?? 0;
+  const scheduleCount = deleteTarget?.schedules.length ?? 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
@@ -135,18 +123,18 @@ export function ChecksManager({
         <DataTableAddButton onClick={handleAdd} label={t("add")} />
       </div>
 
-      {isLoading ? (
+      {checks.isLoading ? (
         <div className="flex items-center justify-center py-24">
           <Spinner className="size-8" />
         </div>
-      ) : failed ? (
+      ) : checks.isError ? (
         <ApiQueryError
-          error={failed.error}
-          onRetry={() => void failed.refetch()}
+          error={checks.error}
+          onRetry={() => void checks.refetch()}
         />
       ) : view === "plan" && !isMobile ? (
         <DayPlan
-          items={schedules.data ?? []}
+          items={schedules}
           appliesToOf={(schedule) => appliesToById.get(schedule.formId) ?? null}
           onEdit={(schedule) => router.push(whenCardPath(schedule.formId))}
         />

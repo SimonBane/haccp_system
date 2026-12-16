@@ -5,10 +5,9 @@ import { parseCheckCard, parseCheckTab } from "@/features/checks/lib/paths";
 import { FormBuilder } from "@/features/forms/components/builder/form-builder";
 import { type Locale } from "@/i18n/routing";
 import {
-  getForm,
+  getCheck,
   getTenantContext,
   listTargets,
-  listTaskTemplates,
   resolveActiveLocationId,
 } from "@/lib/api-client";
 
@@ -29,12 +28,13 @@ export default async function EditCheckPage({
   const { tab, card, schedule } = await searchParams;
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
-  const [form, schedules, targets] = await Promise.all([
-    getForm(formId),
-    listTaskTemplates(locationId),
+  const [check, targets] = await Promise.all([
+    getCheck(locationId, formId),
     listTargets(locationId),
   ]);
-  if (!form) notFound();
+
+  if (!check) notFound();
+  const { form, schedules } = check;
 
   return (
     <PageContainer width="full" className="md:pt-0">
@@ -42,7 +42,7 @@ export default async function EditCheckPage({
         key={form.latestVersion.id}
         mode={{ kind: "edit", form }}
         initialView={parseCheckTab(tab)}
-        initialSchedules={schedules.items}
+        initialSchedules={schedules}
         initialTargets={targets.items}
         initialLocationId={locationId}
         initialCard={parseCheckCard({ card, tab, schedule })}

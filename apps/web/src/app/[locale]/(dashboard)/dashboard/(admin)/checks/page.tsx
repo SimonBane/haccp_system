@@ -4,8 +4,7 @@ import { ChecksManager } from "@/features/checks/checks-manager";
 import { type Locale } from "@/i18n/routing";
 import {
   getTenantContext,
-  listForms,
-  listTaskTemplates,
+  listChecks,
   resolveActiveLocationId,
 } from "@/lib/api-client";
 
@@ -19,16 +18,12 @@ export default async function ChecksPage({
 
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
-  const [forms, schedules] = await Promise.all([
-    listForms(),
-    listTaskTemplates(locationId),
-  ]);
+  const checks = await listChecks(locationId);
 
   return (
     <PageContainer width="content">
       <ChecksManager
-        initialForms={forms.items}
-        initialSchedules={schedules.items}
+        initialChecks={checks.items}
         initialLocationId={locationId}
       />
     </PageContainer>

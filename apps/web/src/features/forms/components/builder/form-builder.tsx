@@ -41,6 +41,7 @@ import { WhatRow, WhenRow } from "@/features/checks/components/plan-rows";
 import { WhatPanel } from "@/features/checks/components/what-panel";
 import { WhenPanel } from "@/features/checks/components/when-panel";
 import { useCheckSave } from "@/features/checks/hooks/use-check-save";
+import { useChecksQuery } from "@/features/checks/hooks/use-checks-query";
 import {
   hasPlanIssues,
   isHeld,
@@ -61,12 +62,10 @@ import {
   type CheckTab,
 } from "@/features/checks/lib/paths";
 import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
-import { useTaskTemplatesQuery } from "@/features/task-templates/hooks/use-task-templates-query";
 import { applyTargetSelection } from "@/features/task-templates/lib/form-helpers";
 import type { TaskDraft } from "@/features/task-templates/lib/task-draft";
 import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
-import { useFormsQuery } from "../../hooks/use-forms-query";
 import {
   BUILDER_LIMITS,
   chooseCategory,
@@ -164,13 +163,9 @@ export function FormBuilder({
   const showApiError = useApiErrorToast();
   const seed = useCorrectiveSeed();
   const checkSave = useCheckSave();
-  const { data: forms } = useFormsQuery();
+  const { data: checks } = useChecksQuery();
   const { locations } = useTenant();
   const { locationId, location } = useLocation();
-  const schedulesQuery = useTaskTemplatesQuery({
-    initialData: initialSchedules,
-    initialLocationId,
-  });
   const { data: targets } = useTargetsQuery({
     initialData: initialTargets,
     initialLocationId,
@@ -225,16 +220,12 @@ export function FormBuilder({
   const [discardOpen, setDiscardOpen] = useState(false);
 
   // Another location's unsaved plan stays until discarded; a clean one follows the location.
-  if (
-    plan.locationId !== locationId &&
-    !isHeld(plan, locationId) &&
-    schedulesQuery.data
-  ) {
+  if (plan.locationId !== locationId && !isHeld(plan, locationId) && checks) {
     setPlan(
       loadPlan(
         locationId,
         plan.saved.when === "on_demand",
-        schedulesQuery.data.filter((item) => item.formId === formId),
+        checks.find((item) => item.form.id === formId)?.schedules ?? [],
       ),
     );
   }
@@ -284,9 +275,9 @@ export function FormBuilder({
     publishedVersion === null || !sameDefinition(definition, savedDefinition);
   const rules = useMemo(() => failRules(builder.fields), [builder.fields]);
   const hasCorrective = correctiveOn(builder);
-  const scheduleCountEverywhere =
-    forms?.find((form) => form.id === formId)?.templateCount ?? 0;
-  const stoppingCount = stopsEverywhere(plan) ? scheduleCountEverywhere : 0;
+  const savedScheduleCount =
+    checks?.find((item) => item.form.id === formId)?.schedules.length ?? 0;
+  const stoppingCount = stopsEverywhere(plan) ? savedScheduleCount : 0;
 
   const selectedIndex =
     selection.kind === "field"

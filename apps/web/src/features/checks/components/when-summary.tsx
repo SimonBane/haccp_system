@@ -31,13 +31,7 @@ export function WhenSummary({
   }
 
   if (row.mode === "unscheduled") {
-    return (
-      <span>
-        {row.elsewhereCount > 0
-          ? t("mode.elsewhereOnly")
-          : t("mode.unscheduled")}
-      </span>
-    );
+    return <span>{t("mode.unscheduled")}</span>;
   }
 
   const lines = scheduleLines(row, labels);

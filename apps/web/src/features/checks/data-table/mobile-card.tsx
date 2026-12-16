@@ -28,9 +28,7 @@ export function ChecksMobileCard({
     check.mode === "on_demand"
       ? t("mode.onDemand")
       : check.mode === "unscheduled"
-        ? check.elsewhereCount > 0
-          ? t("mode.elsewhereOnly")
-          : t("mode.unscheduled")
+        ? t("mode.unscheduled")
         : lines.length > 1
           ? t("scheduleCount", { count: lines.length })
           : (lines[0] ?? "");

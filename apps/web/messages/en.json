@@ -573,8 +573,7 @@
     },
     "mode": {
       "onDemand": "Anytime",
-      "unscheduled": "Not scheduled",
-      "elsewhereOnly": "Scheduled at other locations"
+      "unscheduled": "Not scheduled"
     },
     "moreSchedules": "+{count, plural, one {# more schedule} other {# more schedules}}",
     "checksPerDay": "{count, plural, one {# check a day} other {# checks a day}}",

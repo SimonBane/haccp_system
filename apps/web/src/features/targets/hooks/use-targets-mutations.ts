@@ -23,9 +23,9 @@ export function useTargetsMutations() {
     void queryClient.invalidateQueries({
       queryKey: queryKeys.targets(locationId),
     });
-    // Templates list their targets by name, and Today copies the name onto each task.
+    // Schedules list their targets by name, and Today copies the name onto each task.
     void queryClient.invalidateQueries({
-      queryKey: queryKeys.taskTemplates(locationId),
+      queryKey: queryKeys.checks(locationId),
     });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.todayByLocation(locationId),

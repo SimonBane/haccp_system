@@ -1,19 +1,19 @@
 "use client";
 
-import type { TaskTemplateResponse } from "@haccp/shared";
-import { taskTemplateListResponseSchema } from "@haccp/shared";
+import type { CheckResponse } from "@haccp/shared";
+import { checkListResponseSchema } from "@haccp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
-import { queryKeys } from "@/lib/api/query-keys";
 import { locationScopedPath } from "@/lib/api/paths";
+import { queryKeys } from "@/lib/api/query-keys";
 
-type UseTaskTemplatesQueryOptions = {
-  initialData?: TaskTemplateResponse[];
+type UseChecksQueryOptions = {
+  initialData?: CheckResponse[];
   initialLocationId?: string;
 };
 
-export function useTaskTemplatesQuery(options?: UseTaskTemplatesQueryOptions) {
+export function useChecksQuery(options?: UseChecksQueryOptions) {
   const { locationId } = useLocation();
   const { fetchJson } = useAuthenticatedFetch();
 
@@ -23,11 +23,11 @@ export function useTaskTemplatesQuery(options?: UseTaskTemplatesQueryOptions) {
       : undefined;
 
   return useQuery({
-    queryKey: queryKeys.taskTemplates(locationId),
+    queryKey: queryKeys.checks(locationId),
     queryFn: async () => {
       const response = await fetchJson(
-        locationScopedPath(locationId, "task-templates"),
-        taskTemplateListResponseSchema,
+        locationScopedPath(locationId, "checks"),
+        checkListResponseSchema,
       );
       return response.items;
     },

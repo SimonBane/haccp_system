@@ -8,7 +8,6 @@ import {
   type UpdateCheckInput,
 } from "@haccp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { locationScopedPath } from "@/lib/api/paths";
 import { queryKeys } from "@/lib/api/query-keys";
@@ -19,7 +18,6 @@ export type CheckSave =
 
 /** Saves a check with its schedules at one location, in one request. */
 export function useCheckSave() {
-  const { organization } = useTenant();
   const { fetchJson } = useAuthenticatedFetch();
   const queryClient = useQueryClient();
 
@@ -42,13 +40,8 @@ export function useCheckSave() {
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.forms(organization.id),
-      });
-      // A new version or name reshapes schedules and Today at every location.
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.allTaskTemplates(),
-      });
+      // A new version or name reshapes checks and Today at every location.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allChecks() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allToday() });
     },
   });

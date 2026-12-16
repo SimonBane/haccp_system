@@ -573,8 +573,7 @@
     },
     "mode": {
       "onDemand": "При нужда",
-      "unscheduled": "Не е планирана",
-      "elsewhereOnly": "Планирана в други локации"
+      "unscheduled": "Не е планирана"
     },
     "moreSchedules": "+{count, plural, one {още # график} other {още # графика}}",
     "checksPerDay": "{count, plural, one {# проверка на ден} other {# проверки на ден}}",

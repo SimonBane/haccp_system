@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { FormCreateView } from "@/features/forms/components/create/form-create-view";
 import { type Locale } from "@/i18n/routing";
 import {
-  getForm,
+  getCheck,
   getTenantContext,
   listTargets,
   resolveActiveLocationId,
@@ -23,10 +23,11 @@ export default async function NewCheckPage({
   const { from } = await searchParams;
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
-  const [original, targets] = await Promise.all([
-    typeof from === "string" ? getForm(from) : null,
+  const [source, targets] = await Promise.all([
+    typeof from === "string" ? getCheck(locationId, from) : null,
     listTargets(locationId),
   ]);
+  const original = source?.form ?? null;
   const t = await getTranslations("FormsPage");
 
   const duplicateOf: StarterForm | null = original

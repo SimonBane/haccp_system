@@ -1,0 +1,30 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "@/features/tenant/tenant-provider";
+import { useAuthenticatedFetch } from "@/lib/api/client";
+import { locationScopedPath } from "@/lib/api/paths";
+import { queryKeys } from "@/lib/api/query-keys";
+
+export function useCheckDelete() {
+  const { locationId } = useLocation();
+  const { fetchVoid } = useAuthenticatedFetch();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    meta: { handlesError: true },
+    mutationFn: async (formId: string) => {
+      await fetchVoid(`${locationScopedPath(locationId, "checks")}/${formId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.checks(locationId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.todayByLocation(locationId),
+      });
+    },
+  });
+}
