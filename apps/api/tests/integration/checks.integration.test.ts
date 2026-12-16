@@ -1,9 +1,8 @@
 import {
   API_ERROR_CODE,
   checkListResponseSchema,
+  checkBaseOf,
   checkResponseSchema,
-  formResponseSchema,
-  taskTemplateListResponseSchema,
   type CheckBase,
   type FormDefinition,
 } from "@haccp/shared";
@@ -16,6 +15,7 @@ import {
   taskOccurrences,
   taskTemplates,
 } from "../../src/core/db/schema/index.js";
+import { addSchedule, getCheck, saveCheck } from "./harness/checks.js";
 import {
   CLEANING_DEFINITION,
   FRIDGE_CHECK_DEFINITION,
@@ -61,26 +61,8 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
     formId: string,
     locationId: string,
   ): Promise<CheckBase> {
-    const form = formResponseSchema.parse(
-      await (
-        await apiRequest(`/forms/${formId}`, {
-          actor: asAdmin(world.alpha),
-        })
-      ).json(),
-    );
-    const templates = taskTemplateListResponseSchema.parse(
-      await (
-        await apiRequest(`/locations/${locationId}/task-templates`, {
-          actor: asAdmin(world.alpha),
-        })
-      ).json(),
-    );
-    return {
-      updatedAt: form.updatedAt,
-      schedules: templates.items
-        .filter((item) => item.formId === formId)
-        .map(({ id, updatedAt }) => ({ id, updatedAt })),
-    };
+    const check = await getCheck(asAdmin(world.alpha), locationId, formId);
+    return checkBaseOf(check.form, check.schedules);
   }
 
   async function activeTemplates(formId: string) {
@@ -364,16 +346,16 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
     it("refuses a save over a schedule someone else added meanwhile, and changes nothing", async () => {
       const base = await baseOf(formId(), world.alpha.locations.main.id);
-      const other = await apiRequest(
-        `/locations/${world.alpha.locations.main.id}/task-templates`,
-        send("POST", {
-          formId: formId(),
-          ...schedule({
-            targets: [{ targetId: world.alpha.targets.fridge.id }],
-          }),
-        }),
+      await addSchedule(
+        asAdmin(world.alpha),
+        world.alpha.locations.main.id,
+        formId(),
+        {
+          weekdays: ["monday"],
+          scheduledTimes: ["08:00"],
+          targets: [{ targetId: world.alpha.targets.fridge.id }],
+        },
       );
-      expect(other.status).toBe(201);
 
       const response = await apiRequest(
         savePath(),
@@ -389,13 +371,11 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
     it("refuses a save over a check someone else saved meanwhile", async () => {
       const base = await baseOf(formId(), world.alpha.locations.main.id);
-      const renamed = await apiRequest(
-        `/forms/${formId()}`,
-        send("PATCH", {
-          name: "Renamed elsewhere",
-          category: "temperature",
-          appliesTo: "per_item",
-        }),
+      const renamed = await saveCheck(
+        asAdmin(world.alpha),
+        world.alpha.locations.main.id,
+        formId(),
+        { name: "Renamed elsewhere" },
       );
       expect(renamed.status).toBe(200);
 

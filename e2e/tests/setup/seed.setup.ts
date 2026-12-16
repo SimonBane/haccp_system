@@ -6,7 +6,9 @@ import {
   FRIDGE_FORM_NAME,
   SCRATCH_READING_FORM_NAME,
   SCRATCH_TICK_FORM_NAME,
+  clearSchedules,
   ensureE2eForms,
+  setOnlySchedule,
 } from "../../support/forms.js";
 import {
   E2E_PREFIX,
@@ -86,7 +88,6 @@ setup("seed locations, forms, equipment and templates", async ({ page }) => {
     tenant.locations[0];
 
   const targetsPath = `/locations/${main.id}/targets`;
-  const templatePath = `/locations/${main.id}/task-templates`;
 
   const forms = await ensureE2eForms(api);
 
@@ -95,16 +96,7 @@ setup("seed locations, forms, equipment and templates", async ({ page }) => {
     SCRATCH_TICK_FORM_NAME,
     SCRATCH_READING_FORM_NAME,
   ]);
-  const { items: tasks } = await json<{ items: Named[] }>(
-    api,
-    "get",
-    templatePath,
-  );
-  for (const task of tasks.filter((row) =>
-    scratchForms.has(row.formName ?? ""),
-  )) {
-    await json(api, "delete", `${templatePath}/${task.id}`);
-  }
+  await clearSchedules(api, main.id, scratchForms);
 
   const fridges: Named[] = [];
   for (let index = 1; index <= TARGET_COUNT; index += 1) {
@@ -123,30 +115,17 @@ setup("seed locations, forms, equipment and templates", async ({ page }) => {
   );
 
   // Scheduled times must stay just ahead of "now", so this is a PATCH every run, not create-once.
-  await upsertByLabel(
-    api,
-    templatePath,
-    (row) => row.formName ?? "",
-    FRIDGE_FORM_NAME,
-    {
-      formId: forms.fridgeReading,
-      weekdays: ALL_WEEKDAYS,
-      scheduledTimes: [fridgeTime],
-      targets: [{ targetId: fridges[0].id }],
-    },
-  );
+  await setOnlySchedule(api, main.id, forms.fridgeReading, {
+    weekdays: ALL_WEEKDAYS,
+    scheduledTimes: [fridgeTime],
+    targets: [{ targetId: fridges[0].id }],
+  });
 
-  await upsertByLabel(
-    api,
-    templatePath,
-    (row) => row.formName ?? "",
-    CLEANING_FORM_NAME,
-    {
-      formId: forms.cleaning,
-      weekdays: ALL_WEEKDAYS,
-      scheduledTimes: [cleaningTime],
-    },
-  );
+  await setOnlySchedule(api, main.id, forms.cleaning, {
+    weekdays: ALL_WEEKDAYS,
+    scheduledTimes: [cleaningTime],
+    targets: [],
+  });
 
   const seeded = await json<{ items: Named[] }>(api, "get", targetsPath);
   expect(

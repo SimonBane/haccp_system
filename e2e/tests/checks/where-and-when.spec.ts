@@ -7,9 +7,10 @@ import {
 import { apiContext, json } from "../../support/api.js";
 import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 import {
-  ensureE2eForms,
   SCRATCH_READING_FORM_NAME,
   SCRATCH_TICK_FORM_NAME,
+  clearSchedules,
+  ensureE2eForms,
 } from "../../support/forms.js";
 import { createTask } from "../../support/tasks.js";
 
@@ -33,16 +34,12 @@ async function defaultLocation(api: APIRequestContext) {
 
 /** The scratch checks keep schedules from earlier runs; saving over several asks to stop the others. */
 async function clearScratchSchedules(api: APIRequestContext) {
-  const { base } = await defaultLocation(api);
-  const scratch = new Set([SCRATCH_TICK_FORM_NAME, SCRATCH_READING_FORM_NAME]);
-  const { items } = await json<{ items: Named[] }>(
+  const { id } = await defaultLocation(api);
+  await clearSchedules(
     api,
-    "get",
-    `${base}/task-templates`,
+    id,
+    new Set([SCRATCH_TICK_FORM_NAME, SCRATCH_READING_FORM_NAME]),
   );
-  for (const task of items.filter((row) => scratch.has(row.formName ?? ""))) {
-    await json(api, "delete", `${base}/task-templates/${task.id}`);
-  }
 }
 
 test.beforeEach(async ({ page }) => {

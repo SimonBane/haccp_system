@@ -1,9 +1,15 @@
-import type { TaskTemplateResponse } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import { forms } from "../../src/core/db/schema/index.js";
 import {
+  getCheck,
+  listChecks,
+  saveCheck,
+  scheduleInputs,
+} from "./harness/checks.js";
+import {
+  FRIDGE_CHECK_DEFINITION,
   seedTwoTenants,
   type SeededOrg,
   type TwoTenantWorld,
@@ -11,8 +17,8 @@ import {
 import { apiRequest, asAdmin } from "./harness/request.js";
 
 /**
- * A template may only use its organisation's active forms and its own location's
- * equipment & areas.
+ * A schedule may only belong to its organisation's active forms and use its own
+ * location's equipment & areas.
  */
 describe("Task template form and target ownership", () => {
   let world: TwoTenantWorld;
@@ -21,38 +27,58 @@ describe("Task template form and target ownership", () => {
     world = await seedTwoTenants(db);
   });
 
-  function templateBody(
-    org: SeededOrg,
-    overrides: Record<string, unknown> = {},
-  ): string {
-    return JSON.stringify({
-      formId: org.forms.fridgeCheck.id,
-      weekdays: ["monday"],
+  function schedule(org: SeededOrg, overrides: Record<string, unknown> = {}) {
+    return {
+      weekdays: ["monday" as const],
       scheduledTimes: ["08:00"],
       targets: [{ targetId: org.targets.fridge.id }],
       ...overrides,
+    };
+  }
+
+  /** Adds one schedule to a check at a location, keeping the ones it has there. */
+  async function addSchedule(
+    locationId: string,
+    formId: string,
+    added: ReturnType<typeof schedule>,
+  ) {
+    const current = await getCheck(asAdmin(world.alpha), locationId, formId);
+    return saveCheck(asAdmin(world.alpha), locationId, formId, {
+      schedules: [...scheduleInputs(current), added],
     });
   }
 
-  function create(locationId: string, body: string) {
-    return apiRequest(`/locations/${locationId}/task-templates`, {
-      method: "POST",
-      actor: asAdmin(world.alpha),
-      body,
-    });
+  function changeTemperatureSchedule(overrides: Record<string, unknown>) {
+    return saveCheck(
+      asAdmin(world.alpha),
+      world.alpha.locations.main.id,
+      world.alpha.forms.fridgeCheck.id,
+      {
+        schedules: [
+          schedule(world.alpha, {
+            id: world.alpha.templates.temperature.id,
+            ...overrides,
+          }),
+        ],
+      },
+    );
   }
 
   it("creates a template with its targets", async () => {
-    const response = await create(
+    const response = await addSchedule(
       world.alpha.locations.main.id,
-      templateBody(world.alpha, {
-        targets: [{ targetId: world.alpha.targets.fridge.id }],
-      }),
+      world.alpha.forms.fridgeCheck.id,
+      schedule(world.alpha),
     );
 
-    expect(response.status).toBe(201);
-    const body = (await response.json()) as TaskTemplateResponse;
-    expect(body).toMatchObject({
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      schedules: { id: string }[];
+    };
+    const created = body.schedules.find(
+      (item) => item.id !== world.alpha.templates.temperature.id,
+    );
+    expect(created).toMatchObject({
       formId: world.alpha.forms.fridgeCheck.id,
       formName: "Fridge check",
       formCategory: "temperature",
@@ -66,28 +92,29 @@ describe("Task template form and target ownership", () => {
   });
 
   it("lists templates with their targets", async () => {
-    const response = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates`,
-      { actor: asAdmin(world.alpha) },
+    const { items } = await listChecks(
+      asAdmin(world.alpha),
+      world.alpha.locations.main.id,
     );
 
-    const body = (await response.json()) as { items: TaskTemplateResponse[] };
-    const fridgeRound = body.items.find(
+    const schedules = items.flatMap((item) => item.schedules);
+    const fridgeRound = schedules.find(
       (item) => item.id === world.alpha.templates.temperature.id,
     );
     expect(fridgeRound?.targets.map((target) => target.targetName)).toEqual([
       "Fridge 1",
     ]);
     expect(
-      body.items.find((item) => item.id === world.alpha.templates.cleaning.id)
+      schedules.find((item) => item.id === world.alpha.templates.cleaning.id)
         ?.targets,
     ).toEqual([]);
   });
 
   it("rejects a target from another location in the same org", async () => {
-    const response = await create(
+    const response = await addSchedule(
       world.alpha.locations.annex.id,
-      templateBody(world.alpha),
+      world.alpha.forms.fridgeCheck.id,
+      schedule(world.alpha),
     );
 
     expect(response.status).toBe(404);
@@ -97,9 +124,10 @@ describe("Task template form and target ownership", () => {
   });
 
   it("rejects a target from another organization", async () => {
-    const response = await create(
+    const response = await addSchedule(
       world.alpha.locations.main.id,
-      templateBody(world.alpha, {
+      world.alpha.forms.fridgeCheck.id,
+      schedule(world.alpha, {
         targets: [{ targetId: world.beta.targets.fridge.id }],
       }),
     );
@@ -108,9 +136,21 @@ describe("Task template form and target ownership", () => {
   });
 
   it("rejects a form from another organization", async () => {
-    const response = await create(
-      world.alpha.locations.main.id,
-      templateBody(world.alpha, { formId: world.beta.forms.fridgeCheck.id }),
+    const response = await apiRequest(
+      `/locations/${world.alpha.locations.main.id}/checks/${world.beta.forms.fridgeCheck.id}`,
+      {
+        method: "PUT",
+        actor: asAdmin(world.alpha),
+        body: JSON.stringify({
+          name: "Fridge check",
+          category: "temperature",
+          appliesTo: "per_item",
+          onDemand: false,
+          definition: FRIDGE_CHECK_DEFINITION,
+          schedules: [schedule(world.alpha)],
+          base: { updatedAt: new Date().toISOString(), schedules: [] },
+        }),
+      },
     );
 
     expect(response.status).toBe(404);
@@ -120,33 +160,40 @@ describe("Task template form and target ownership", () => {
   });
 
   it("rejects an archived form", async () => {
+    const current = await getCheck(
+      asAdmin(world.alpha),
+      world.alpha.locations.main.id,
+      world.alpha.forms.cleaning.id,
+    );
     await db
       .update(forms)
       .set({ archivedAt: new Date() })
       .where(eq(forms.id, world.alpha.forms.cleaning.id));
 
-    const response = await create(
-      world.alpha.locations.main.id,
-      templateBody(world.alpha, {
-        formId: world.alpha.forms.cleaning.id,
-        targets: [],
-      }),
+    const response = await apiRequest(
+      `/locations/${world.alpha.locations.main.id}/checks/${world.alpha.forms.cleaning.id}`,
+      {
+        method: "PUT",
+        actor: asAdmin(world.alpha),
+        body: JSON.stringify({
+          name: current.form.name,
+          category: current.form.category,
+          appliesTo: current.form.appliesTo,
+          onDemand: false,
+          definition: current.form.latestVersion.definition,
+          schedules: [schedule(world.alpha, { targets: [] })],
+          base: { updatedAt: current.form.updatedAt, schedules: [] },
+        }),
+      },
     );
 
     expect(response.status).toBe(404);
   });
 
   it("rejects updating a template to use a target from another organization", async () => {
-    const response = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.temperature.id}`,
-      {
-        method: "PATCH",
-        actor: asAdmin(world.alpha),
-        body: templateBody(world.alpha, {
-          targets: [{ targetId: world.beta.targets.fridge.id }],
-        }),
-      },
-    );
+    const response = await changeTemperatureSchedule({
+      targets: [{ targetId: world.beta.targets.fridge.id }],
+    });
 
     expect(response.status).toBe(404);
   });
@@ -162,34 +209,21 @@ describe("Task template form and target ownership", () => {
     );
     const dairyFridge = (await created.json()) as { id: string };
 
-    const response = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.temperature.id}`,
-      {
-        method: "PATCH",
-        actor: asAdmin(world.alpha),
-        body: templateBody(world.alpha, {
-          targets: [{ targetId: dairyFridge.id }],
-        }),
-      },
-    );
+    const response = await changeTemperatureSchedule({
+      targets: [{ targetId: dairyFridge.id }],
+    });
 
     expect(response.status).toBe(200);
-    expect(
-      ((await response.json()) as TaskTemplateResponse).targets.map(
-        (target) => target.targetId,
-      ),
-    ).toEqual([dairyFridge.id]);
+    const body = (await response.json()) as {
+      schedules: { targets: { targetId: string }[] }[];
+    };
+    expect(body.schedules[0]?.targets.map((target) => target.targetId)).toEqual(
+      [dairyFridge.id],
+    );
   });
 
   it("needs at least one item for a per-item form, of any kind", async () => {
-    const empty = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.temperature.id}`,
-      {
-        method: "PATCH",
-        actor: asAdmin(world.alpha),
-        body: templateBody(world.alpha, { targets: [] }),
-      },
-    );
+    const empty = await changeTemperatureSchedule({ targets: [] });
     expect(empty.status).toBe(400);
 
     const created = await apiRequest(
@@ -202,10 +236,11 @@ describe("Task template form and target ownership", () => {
     );
     const kitchen = (await created.json()) as { id: string };
 
-    const withArea = await create(
+    const withArea = await addSchedule(
       world.alpha.locations.main.id,
-      templateBody(world.alpha, { targets: [{ targetId: kitchen.id }] }),
+      world.alpha.forms.fridgeCheck.id,
+      schedule(world.alpha, { targets: [{ targetId: kitchen.id }] }),
     );
-    expect(withArea.status).toBe(201);
+    expect(withArea.status).toBe(200);
   });
 });

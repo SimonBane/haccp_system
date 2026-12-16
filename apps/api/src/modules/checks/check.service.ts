@@ -9,6 +9,7 @@ import {
   type CheckScheduleInput,
   type CreateCheckInput,
   type FormAppliesTo,
+  type TemplateTargetsIssue,
   type UpdateCheckInput,
 } from "@haccp/shared";
 import type { Db, DbClient } from "../../core/db/client.js";
@@ -22,7 +23,6 @@ import {
 import { mapDbMutationError } from "../../lib/db-errors.js";
 import { toFormResponse } from "../forms/form.mapper.js";
 import { formRepository } from "../forms/form.repository.js";
-import { formService } from "../forms/form.service.js";
 import {
   assertTemplatesFitAppliesTo,
   nameExists,
@@ -31,13 +31,17 @@ import {
 import { taskOccurrenceService } from "../task-occurrences/task-occurrence.service.js";
 import { toTaskTemplateResponses } from "../task-templates/task-template.mapper.js";
 import { taskTemplateRepository } from "../task-templates/task-template.repository.js";
-import { TARGETS_ISSUE_MESSAGES } from "../task-templates/task-template.service.js";
 
 /** A check is org-wide, but a save carries the schedules of one location. */
 export type CheckScope = {
   organizationId: string;
   locationId: string;
   timeZone: string;
+};
+
+const TARGETS_ISSUE_MESSAGES: Record<TemplateTargetsIssue, string> = {
+  targets_required: "Choose at least one item for this form to check",
+  targets_not_allowed: "This form is filled in for the whole location",
 };
 
 function checkChanged(): ConflictError {
@@ -233,8 +237,24 @@ export const checkService = {
     return check;
   },
 
+  /** Archives the check with its schedules; past records keep pointing at it. */
   async delete(db: Db, scope: CheckScope, formId: string): Promise<void> {
-    await formService.delete(db, scope.organizationId, scope.timeZone, formId);
+    await db.transaction(async (tx) => {
+      const archived = await formRepository.archiveActive(
+        tx,
+        scope.organizationId,
+        formId,
+      );
+      if (!archived) throw new NotFoundError("Check not found");
+
+      await taskOccurrenceService.reconcileTemplateIds(tx, {
+        templateIds: await formRepository.archiveActiveTemplatesByForm(
+          tx,
+          formId,
+        ),
+        timeZone: scope.timeZone,
+      });
+    });
   },
 
   async create(

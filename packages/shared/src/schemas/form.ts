@@ -479,22 +479,6 @@ export const createFormSchema = z.object({
 
 export type CreateFormInput = z.infer<typeof createFormSchema>;
 
-export const updateFormSchema = z.object({
-  name: formNameSchema,
-  category: formCategorySchema,
-  appliesTo: formAppliesToSchema,
-  /** Left out, the form keeps its current setting. */
-  onDemand: z.boolean().optional(),
-});
-
-export type UpdateFormInput = z.infer<typeof updateFormSchema>;
-
-export const createFormVersionSchema = z.object({
-  definition: formDefinitionSchema,
-});
-
-export type CreateFormVersionInput = z.infer<typeof createFormVersionSchema>;
-
 export const formIdParamSchema = z.object({
   formId: z.uuid(),
 });
@@ -521,19 +505,6 @@ export const formResponseSchema = z.object({
 });
 
 export type FormResponse = z.infer<typeof formResponseSchema>;
-
-export const formListItemSchema = formResponseSchema.extend({
-  /** Active task templates that use the form; only those block deleting it. */
-  templateCount: z.int().nonnegative(),
-});
-
-export type FormListItem = z.infer<typeof formListItemSchema>;
-
-export const formListResponseSchema = z.object({
-  items: z.array(formListItemSchema),
-});
-
-export type FormListResponse = z.infer<typeof formListResponseSchema>;
 
 /** What a Today or Records page needs to render answers recorded against one version. */
 export const formVersionSummarySchema = z.object({

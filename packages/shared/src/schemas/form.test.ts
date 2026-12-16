@@ -12,11 +12,9 @@ import {
   TEXT_ANSWER_MAX_LENGTH,
   checkMeasurementLimits,
   createFormSchema,
-  updateFormSchema,
   checkTemplateTargets,
   formCategorySchema,
   formDefinitionSchema,
-  formListItemSchema,
   isValidMeasurementValue,
   type FormField,
 } from "./form.js";
@@ -31,35 +29,6 @@ describe("formCategorySchema", () => {
 
   it.each(["cooking", "cooling", "other"])("rejects retired %s", (category) => {
     expect(formCategorySchema.safeParse(category).success).toBe(false);
-  });
-});
-
-describe("formListItemSchema", () => {
-  const item = {
-    id: "7b0d7f1e-3b9a-4a51-9a64-2f1b0f6d8a11",
-    name: "Fridge",
-    category: "temperature",
-    appliesTo: "per_item",
-    onDemand: false,
-    latestVersion: {
-      id: "0c6a1f2e-5d4b-4b3a-8f2e-1a9b8c7d6e5f",
-      formId: "7b0d7f1e-3b9a-4a51-9a64-2f1b0f6d8a11",
-      version: 1,
-      definition: { fields: [], correctiveAction: "optional" },
-      createdAt: "2026-10-01T09:00:00.000Z",
-    },
-    createdAt: "2026-10-01T09:00:00.000Z",
-    updatedAt: "2026-10-01T09:00:00.000Z",
-  };
-
-  it("requires a non-negative template count", () => {
-    expect(
-      formListItemSchema.safeParse({ ...item, templateCount: 3 }).success,
-    ).toBe(true);
-    expect(formListItemSchema.safeParse(item).success).toBe(false);
-    expect(
-      formListItemSchema.safeParse({ ...item, templateCount: -1 }).success,
-    ).toBe(false);
   });
 });
 
@@ -493,14 +462,5 @@ describe("on-demand flag", () => {
     expect(createFormSchema.parse({ ...base, onDemand: true }).onDemand).toBe(
       true,
     );
-  });
-
-  it("is left unchanged by an update that does not mention it", () => {
-    const settings = {
-      name: base.name,
-      category: base.category,
-      appliesTo: base.appliesTo,
-    };
-    expect(updateFormSchema.parse(settings).onDemand).toBeUndefined();
   });
 });

@@ -14,6 +14,7 @@ import {
   taskOccurrences,
   taskTemplates,
 } from "../../src/core/db/schema/index.js";
+import { addSchedule } from "./harness/checks.js";
 import {
   CLEANING_FIELD_ID,
   FRIDGE_FIELD_ID,
@@ -365,21 +366,12 @@ describe("Today occurrences (GET)", () => {
   it("shows a template creation's reconciled occurrence on an immediate refetch", async () => {
     const weekday = getWeekdayFromDate(today());
 
-    const response = await apiRequest(
-      `/locations/${org.locations.main.id}/task-templates`,
-      {
-        method: "POST",
-        actor: asAdmin(org),
-        body: JSON.stringify({
-          title: "Evening close-down",
-          formId: org.forms.cleaning.id,
-          weekdays: [weekday],
-          scheduledTimes: ["23:59"],
-        }),
-      },
+    const created = await addSchedule(
+      asAdmin(org),
+      org.locations.main.id,
+      org.forms.cleaning.id,
+      { weekdays: [weekday], scheduledTimes: ["23:59"] },
     );
-    expect(response.status).toBe(201);
-    const created = (await response.json()) as { id: string };
 
     const getResponse = await todayGet(org.locations.main.id, today());
     const body = todayResponseSchema.parse(await getResponse.json());
@@ -392,21 +384,12 @@ describe("Today occurrences (GET)", () => {
     const weekday = getWeekdayFromDate(today());
     const title = "Should not appear on Today";
 
-    const createdResponse = await apiRequest(
-      `/locations/${org.locations.main.id}/task-templates`,
-      {
-        method: "POST",
-        actor: asAdmin(org),
-        body: JSON.stringify({
-          title,
-          formId: org.forms.cleaning.id,
-          weekdays: [weekday],
-          scheduledTimes: [pastTimeToday()],
-        }),
-      },
+    const created = await addSchedule(
+      asAdmin(org),
+      org.locations.main.id,
+      org.forms.cleaning.id,
+      { weekdays: [weekday], scheduledTimes: [pastTimeToday()] },
     );
-    expect(createdResponse.status).toBe(201);
-    const created = (await createdResponse.json()) as { id: string };
 
     const response = await todayGet(org.locations.main.id, today());
     expect(response.status).toBe(200);

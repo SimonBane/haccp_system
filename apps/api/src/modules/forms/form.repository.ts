@@ -209,30 +209,6 @@ export const formRepository = {
     return rows.map((row) => row.id);
   },
 
-  /** Forms no active template uses are absent from the map. */
-  async countActiveTemplatesByForm(
-    db: DbClient,
-    formIds: string[],
-  ): Promise<Map<string, number>> {
-    if (formIds.length === 0) return new Map();
-
-    const rows = await db
-      .select({
-        formId: taskTemplates.formId,
-        count: sql<number>`count(*)::int`.mapWith(Number),
-      })
-      .from(taskTemplates)
-      .where(
-        and(
-          inArray(taskTemplates.formId, formIds),
-          isNull(taskTemplates.archivedAt),
-        ),
-      )
-      .groupBy(taskTemplates.formId);
-
-    return new Map(rows.map((row) => [row.formId, row.count]));
-  },
-
   async findActiveTemplateIdsByForm(
     db: DbClient,
     formId: string,

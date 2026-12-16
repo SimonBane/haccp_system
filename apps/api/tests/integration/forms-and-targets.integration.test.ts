@@ -1,7 +1,6 @@
 import {
   API_ERROR_CODE,
-  formListResponseSchema,
-  formResponseSchema,
+  checkResponseSchema,
   targetListResponseSchema,
   targetResponseSchema,
   type FormDefinition,
@@ -14,6 +13,14 @@ import {
   taskTemplates,
   taskTemplateTargets,
 } from "../../src/core/db/schema/index.js";
+import {
+  addSchedule,
+  createCheck,
+  deleteCheck,
+  listChecks,
+  postCheck,
+  saveCheck,
+} from "./harness/checks.js";
 import {
   CLEANING_DEFINITION,
   FRIDGE_CHECK_DEFINITION,
@@ -479,15 +486,26 @@ describe("Equipment & areas and forms (HTTP)", () => {
       ],
     };
 
-    it("lists the organisation's forms with their latest version", async () => {
-      const response = await apiRequest("/forms", asAlpha("GET"));
+    const admin = () => asAdmin(world.alpha);
+    const main = () => world.alpha.locations.main.id;
 
-      const body = formListResponseSchema.parse(await response.json());
-      expect(body.items.map((item) => item.name).sort()).toEqual([
+    function saveFridgeCheck(change: Parameters<typeof saveCheck>[3]) {
+      return saveCheck(
+        admin(),
+        main(),
+        world.alpha.forms.fridgeCheck.id,
+        change,
+      );
+    }
+
+    it("lists the organisation's forms with their latest version", async () => {
+      const { items } = await listChecks(admin(), main());
+
+      expect(items.map((item) => item.form.name).sort()).toEqual([
         "Cleaning",
         "Fridge check",
       ]);
-      expect(body.items.every((item) => item.latestVersion.version === 1)).toBe(
+      expect(items.every((item) => item.form.latestVersion.version === 1)).toBe(
         true,
       );
     });
@@ -498,130 +516,75 @@ describe("Equipment & areas and forms (HTTP)", () => {
         .set({ archivedAt: new Date() })
         .where(eq(taskTemplates.id, world.alpha.templates.cleaning.id));
 
-      const response = await apiRequest("/forms", asAlpha("GET"));
+      const { items } = await listChecks(admin(), main());
 
-      const body = formListResponseSchema.parse(await response.json());
       const countByName = Object.fromEntries(
-        body.items.map((item) => [item.name, item.templateCount]),
+        items.map((item) => [item.form.name, item.schedules.length]),
       );
       expect(countByName).toEqual({ "Fridge check": 1, Cleaning: 0 });
     });
 
     it("creates a form with version 1", async () => {
-      const response = await apiRequest(
-        "/forms",
-        asAlpha("POST", {
-          name: "Goods-in check",
-          category: "goods_in",
-          appliesTo: "location",
-          definition: CLEANING_DEFINITION,
-        }),
-      );
+      const response = await postCheck(admin(), main(), {
+        name: "Goods-in check",
+        category: "goods_in",
+        appliesTo: "location",
+        definition: CLEANING_DEFINITION,
+      });
 
       expect(response.status).toBe(201);
-      const body = formResponseSchema.parse(await response.json());
-      expect(body.latestVersion.version).toBe(1);
-      expect(body.appliesTo).toBe("location");
-    });
-
-    it("refuses whole-location while a task checks items, and per-item while one checks none", async () => {
-      const toLocation = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}`,
-        asAlpha("PATCH", {
-          name: "Fridge check",
-          category: "temperature",
-          appliesTo: "location",
-        }),
-      );
-      const toPerItem = await apiRequest(
-        `/forms/${world.alpha.forms.cleaning.id}`,
-        asAlpha("PATCH", {
-          name: "Cleaning",
-          category: "cleaning",
-          appliesTo: "per_item",
-        }),
-      );
-
-      for (const response of [toLocation, toPerItem]) {
-        expect(response.status).toBe(409);
-        expect(await response.json()).toMatchObject({
-          error: API_ERROR_CODE.FORM_APPLIES_TO_IN_USE,
-        });
-      }
+      const { form } = checkResponseSchema.parse(await response.json());
+      expect(form.latestVersion.version).toBe(1);
+      expect(form.appliesTo).toBe("location");
     });
 
     it("changes applies-to freely while no task uses the form", async () => {
-      const created = await apiRequest(
-        "/forms",
-        asAlpha("POST", {
-          name: "Room inspection",
-          category: "hygiene",
-          appliesTo: "location",
-          definition: CLEANING_DEFINITION,
-        }),
-      );
-      const form = formResponseSchema.parse(await created.json());
+      const created = await createCheck(admin(), main(), {
+        name: "Room inspection",
+        category: "hygiene",
+        appliesTo: "location",
+        definition: CLEANING_DEFINITION,
+      });
 
-      const response = await apiRequest(
-        `/forms/${form.id}`,
-        asAlpha("PATCH", {
-          name: "Room inspection",
-          category: "hygiene",
-          appliesTo: "per_item",
-        }),
-      );
+      const response = await saveCheck(admin(), main(), created.form.id, {
+        appliesTo: "per_item",
+      });
 
       expect(response.status).toBe(200);
-      expect(formResponseSchema.parse(await response.json()).appliesTo).toBe(
-        "per_item",
-      );
+      expect(
+        checkResponseSchema.parse(await response.json()).form.appliesTo,
+      ).toBe("per_item");
     });
 
     it("rejects a definition with duplicate field ids", async () => {
-      const response = await apiRequest(
-        "/forms",
-        asAlpha("POST", {
-          name: "Broken",
-          category: "hygiene",
-          appliesTo: "location",
-          definition: {
-            ...CLEANING_DEFINITION,
-            fields: [
-              ...CLEANING_DEFINITION.fields,
-              ...CLEANING_DEFINITION.fields,
-            ],
-          },
-        }),
-      );
+      const response = await postCheck(admin(), main(), {
+        name: "Broken",
+        category: "hygiene",
+        appliesTo: "location",
+        definition: {
+          ...CLEANING_DEFINITION,
+          fields: [
+            ...CLEANING_DEFINITION.fields,
+            ...CLEANING_DEFINITION.fields,
+          ],
+        },
+      });
 
       expect(response.status).toBe(400);
     });
 
-    it("cannot read another organisation's form", async () => {
-      const response = await apiRequest(
-        `/forms/${world.beta.forms.fridgeCheck.id}`,
-        asAlpha("GET"),
-      );
-
-      expect(response.status).toBe(404);
-    });
-
     it("publishes the next version and leaves an unchanged one alone", async () => {
-      const published = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}/versions`,
-        asAlpha("POST", { definition: withDoorCheck }),
-      );
-      expect(published.status).toBe(201);
+      const published = await saveFridgeCheck({ definition: withDoorCheck });
+      expect(published.status).toBe(200);
       expect(
-        formResponseSchema.parse(await published.json()).latestVersion.version,
+        checkResponseSchema.parse(await published.json()).form.latestVersion
+          .version,
       ).toBe(2);
 
-      const repeated = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}/versions`,
-        asAlpha("POST", { definition: withDoorCheck }),
-      );
+      const repeated = await saveFridgeCheck({ definition: withDoorCheck });
       expect(
-        formResponseSchema.parse(await repeated.json()).latestVersion.version,
+        checkResponseSchema.parse(await repeated.json()).form.latestVersion
+          .version,
       ).toBe(2);
     });
 
@@ -637,12 +600,9 @@ describe("Equipment & areas and forms (HTTP)", () => {
       );
       expect(updated.status).toBe(200);
 
-      const published = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}/versions`,
-        asAlpha("POST", { definition: withDoorCheck }),
-      );
-      expect(published.status).toBe(201);
-      const versionId = formResponseSchema.parse(await published.json())
+      const published = await saveFridgeCheck({ definition: withDoorCheck });
+      expect(published.status).toBe(200);
+      const versionId = checkResponseSchema.parse(await published.json()).form
         .latestVersion.id;
 
       const upcoming = await db
@@ -689,12 +649,9 @@ describe("Equipment & areas and forms (HTTP)", () => {
           },
         ],
       };
-      const published = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}/versions`,
-        asAlpha("POST", { definition: withHumidity }),
-      );
-      expect(published.status).toBe(201);
-      const versionId = formResponseSchema.parse(await published.json())
+      const published = await saveFridgeCheck({ definition: withHumidity });
+      expect(published.status).toBe(200);
+      const versionId = checkResponseSchema.parse(await published.json()).form
         .latestVersion.id;
 
       const upcoming = await db
@@ -720,10 +677,7 @@ describe("Equipment & areas and forms (HTTP)", () => {
         ),
       };
 
-      const response = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}/versions`,
-        asAlpha("POST", { definition: switched }),
-      );
+      const response = await saveFridgeCheck({ definition: switched });
 
       expect(response.status).toBe(409);
       expect(await response.json()).toMatchObject({
@@ -747,10 +701,11 @@ describe("Equipment & areas and forms (HTTP)", () => {
     });
 
     async function scheduleFridgeCheck(): Promise<string> {
-      const response = await apiRequest(
-        `/locations/${world.alpha.locations.main.id}/task-templates`,
-        asAlpha("POST", {
-          formId: world.alpha.forms.fridgeCheck.id,
+      const { id } = await addSchedule(
+        admin(),
+        main(),
+        world.alpha.forms.fridgeCheck.id,
+        {
           weekdays: [
             "monday",
             "tuesday",
@@ -762,10 +717,8 @@ describe("Equipment & areas and forms (HTTP)", () => {
           ],
           scheduledTimes: ["23:59"],
           targets: [{ targetId: world.alpha.targets.fridge.id }],
-        }),
+        },
       );
-      expect(response.status).toBe(201);
-      const { id } = (await response.json()) as { id: string };
       expect(await upcomingCountOf(id)).toBeGreaterThan(0);
       return id;
     }
@@ -795,9 +748,10 @@ describe("Equipment & areas and forms (HTTP)", () => {
     it("archives a form together with its schedules and their upcoming checks", async () => {
       const scheduled = await scheduleFridgeCheck();
 
-      const archived = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}`,
-        asAlpha("DELETE"),
+      const archived = await deleteCheck(
+        admin(),
+        main(),
+        world.alpha.forms.fridgeCheck.id,
       );
 
       expect(archived.status).toBe(204);
@@ -810,20 +764,12 @@ describe("Equipment & areas and forms (HTTP)", () => {
     it("retires every schedule when a form switches to logging when needed", async () => {
       const scheduled = await scheduleFridgeCheck();
 
-      const response = await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}`,
-        asAlpha("PATCH", {
-          name: "Fridge check",
-          category: "temperature",
-          appliesTo: "per_item",
-          onDemand: true,
-        }),
-      );
+      const response = await saveFridgeCheck({ onDemand: true, schedules: [] });
 
       expect(response.status).toBe(200);
-      expect(formResponseSchema.parse(await response.json()).onDemand).toBe(
-        true,
-      );
+      expect(
+        checkResponseSchema.parse(await response.json()).form.onDemand,
+      ).toBe(true);
       expect(
         await activeTemplateIdsOf(world.alpha.forms.fridgeCheck.id),
       ).toEqual([]);
@@ -831,41 +777,6 @@ describe("Equipment & areas and forms (HTTP)", () => {
       expect(await activeTemplateIdsOf(world.alpha.forms.cleaning.id)).toEqual([
         world.alpha.templates.cleaning.id,
       ]);
-    });
-
-    it("refuses a schedule for a form logged when needed", async () => {
-      await apiRequest(
-        `/forms/${world.alpha.forms.fridgeCheck.id}`,
-        asAlpha("PATCH", {
-          name: "Fridge check",
-          category: "temperature",
-          appliesTo: "per_item",
-          onDemand: true,
-        }),
-      );
-
-      const created = await apiRequest(
-        `/locations/${world.alpha.locations.main.id}/task-templates`,
-        asAlpha("POST", {
-          formId: world.alpha.forms.fridgeCheck.id,
-          weekdays: ["monday"],
-          scheduledTimes: ["08:00"],
-          targets: [{ targetId: world.alpha.targets.fridge.id }],
-        }),
-      );
-
-      expect(created.status).toBe(409);
-      expect(await created.json()).toMatchObject({
-        error: API_ERROR_CODE.FORM_ON_DEMAND,
-      });
-    });
-
-    it("is admin-only", async () => {
-      const response = await apiRequest("/forms", {
-        actor: asEmployee(world.alpha),
-      });
-
-      expect(response.status).toBe(403);
     });
   });
 });

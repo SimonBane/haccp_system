@@ -1,7 +1,7 @@
 import {
   API_ERROR_CODE,
   addCalendarDays,
-  formResponseSchema,
+  checkResponseSchema,
   recordsListResponseSchema,
   taskRecordResponseSchema,
   todayResponseSchema,
@@ -16,6 +16,7 @@ import {
   taskRecords,
 } from "../../src/core/db/schema/index.js";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
+import { deleteCheck, saveCheck } from "./harness/checks.js";
 import {
   CLEANING_FIELD_ID,
   FRIDGE_FIELD_ID,
@@ -51,23 +52,16 @@ describe("on-demand records", () => {
     onDemand: boolean | undefined,
     owner: SeededOrg = org,
   ) {
-    const current = formResponseSchema.parse(
-      await (
-        await apiRequest(`/forms/${formId}`, { actor: asAdmin(owner) })
-      ).json(),
+    const response = await saveCheck(
+      asAdmin(owner),
+      owner.locations.main.id,
+      formId,
+      onDemand === undefined
+        ? {}
+        : { onDemand, ...(onDemand ? { schedules: [] } : {}) },
     );
-    const response = await apiRequest(`/forms/${formId}`, {
-      method: "PATCH",
-      actor: asAdmin(owner),
-      body: JSON.stringify({
-        name: current.name,
-        category: current.category,
-        appliesTo: current.appliesTo,
-        ...(onDemand === undefined ? {} : { onDemand }),
-      }),
-    });
     expect(response.status).toBe(200);
-    return formResponseSchema.parse(await response.json());
+    return checkResponseSchema.parse(await response.json()).form;
   }
 
   function logEntry(
@@ -160,10 +154,11 @@ describe("on-demand records", () => {
 
     it("drops an archived form", async () => {
       await setOnDemand(org.forms.cleaning.id, true);
-      const archived = await apiRequest(`/forms/${org.forms.cleaning.id}`, {
-        method: "DELETE",
-        actor: asAdmin(org),
-      });
+      const archived = await deleteCheck(
+        asAdmin(org),
+        org.locations.main.id,
+        org.forms.cleaning.id,
+      );
       expect(archived.status).toBe(204);
 
       expect((await getToday()).onDemand.forms).toEqual([]);

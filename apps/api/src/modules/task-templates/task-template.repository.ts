@@ -28,15 +28,6 @@ export type TemplateTargetRow = {
   targetLabel: string;
 };
 
-export type FormForTemplateRow = {
-  formId: string;
-  organizationId: string;
-  formName: string;
-  formCategory: string;
-  appliesTo: string;
-  definition: FormDefinition;
-};
-
 /** Everything reconciliation needs to know about one active template. */
 export type TaskTemplateSourceRow = {
   id: string;
@@ -117,27 +108,6 @@ export const taskTemplateRepository = {
       );
   },
 
-  async findActiveWithFormById(
-    db: DbClient,
-    locationId: string,
-    templateId: string,
-  ): Promise<TaskTemplateWithFormRow | null> {
-    const [row] = await db
-      .select(withFormColumns)
-      .from(taskTemplates)
-      .innerJoin(forms, eq(forms.id, taskTemplates.formId))
-      .where(
-        and(
-          eq(taskTemplates.id, templateId),
-          eq(taskTemplates.locationId, locationId),
-          isNull(taskTemplates.archivedAt),
-        ),
-      )
-      .limit(1);
-
-    return row ?? null;
-  },
-
   async findTargetsByTemplateIds(
     db: DbClient,
     templateIds: string[],
@@ -158,57 +128,6 @@ export const taskTemplateRepository = {
     return rows
       .map(withTargetLabel)
       .sort((a, b) => a.targetLabel.localeCompare(b.targetLabel));
-  },
-
-  /** The form a template at this location may use: active, in the location's organisation, with its latest definition. */
-  /** Shares the form row lock, so a concurrent switch to logging when needed waits for this write or sees it. */
-  async lockActiveFormOnDemand(
-    db: DbClient,
-    formId: string,
-  ): Promise<{ onDemand: boolean } | null> {
-    const [form] = await db
-      .select({ onDemand: forms.onDemand })
-      .from(forms)
-      .where(and(eq(forms.id, formId), isNull(forms.archivedAt)))
-      .for("share");
-
-    return form ?? null;
-  },
-
-  async findActiveFormForLocation(
-    db: DbClient,
-    locationId: string,
-    formId: string,
-  ): Promise<FormForTemplateRow | null> {
-    const [form] = await db
-      .select({
-        formId: forms.id,
-        organizationId: forms.organizationId,
-        formName: forms.name,
-        formCategory: forms.category,
-        appliesTo: forms.appliesTo,
-      })
-      .from(forms)
-      .innerJoin(locations, eq(locations.organizationId, forms.organizationId))
-      .where(
-        and(
-          eq(forms.id, formId),
-          eq(locations.id, locationId),
-          isNull(forms.archivedAt),
-        ),
-      )
-      .limit(1);
-
-    if (!form) return null;
-
-    const [latest] = await db
-      .select({ definition: formVersions.definition })
-      .from(formVersions)
-      .where(eq(formVersions.formId, formId))
-      .orderBy(desc(formVersions.version))
-      .limit(1);
-
-    return latest ? { ...form, definition: latest.definition } : null;
   },
 
   async findActiveTargetIdsAtLocation(
@@ -275,26 +194,6 @@ export const taskTemplateRepository = {
       .values(
         targetIds.map((targetId) => ({ taskTemplateId, locationId, targetId })),
       );
-  },
-
-  async archiveByIdAndLocation(
-    db: DbClient,
-    locationId: string,
-    taskTemplateId: string,
-  ) {
-    const [archived] = await db
-      .update(taskTemplates)
-      .set({ archivedAt: new Date() })
-      .where(
-        and(
-          eq(taskTemplates.id, taskTemplateId),
-          eq(taskTemplates.locationId, locationId),
-          isNull(taskTemplates.archivedAt),
-        ),
-      )
-      .returning({ id: taskTemplates.id });
-
-    return archived ?? null;
   },
 
   async archiveManyByIdsAndLocation(

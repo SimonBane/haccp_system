@@ -209,7 +209,6 @@
     "codes": {
       "targetNameExists": "Equipment or an area with this name already exists at this site.",
       "formNameExists": "A form with this name already exists.",
-      "formOnDemand": "This check is logged when needed, so it can't have a schedule.",
       "employeeEmailExists": "An employee with this email already exists.",
       "employeeEmailRequired": "This person needs an email before they can be invited.",
       "locationNameExists": "A location with this name already exists.",

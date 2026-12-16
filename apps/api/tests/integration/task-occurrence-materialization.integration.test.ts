@@ -1,5 +1,6 @@
 import {
   addCalendarDays,
+  checkResponseSchema,
   getWeekdayFromDate,
   zonedDateString,
   zonedMinutesOfDay,
@@ -12,6 +13,12 @@ import {
   taskRecords,
   taskTemplates,
 } from "../../src/core/db/schema/index.js";
+import {
+  addSchedule,
+  createCheck,
+  saveCheck,
+  type ScheduleDraft,
+} from "./harness/checks.js";
 import {
   CLEANING_DEFINITION,
   FRIDGE_FIELD_ID,
@@ -79,24 +86,34 @@ async function recordOccurrence(
   });
 }
 
-function cleaningTemplateBody(
+/** Saves the cleaning check with its one schedule changed by `overrides`. */
+function saveCleaningSchedule(
   world: SeededOrg,
-  overrides: Record<string, unknown> = {},
-): string {
-  return JSON.stringify({
-    formId: world.forms.cleaning.id,
-    weekdays: [
-      "monday",
-      "tuesday",
-      "wednesday",
-      "thursday",
-      "friday",
-      "saturday",
-      "sunday",
-    ],
-    scheduledTimes: ["09:00"],
-    ...overrides,
-  });
+  overrides: Partial<ScheduleDraft> = {},
+): Promise<Response> {
+  return saveCheck(
+    asAdmin(world),
+    world.locations.main.id,
+    world.forms.cleaning.id,
+    {
+      schedules: [
+        {
+          id: world.templates.cleaning.id,
+          weekdays: [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+          ],
+          scheduledTimes: ["09:00"],
+          ...overrides,
+        },
+      ],
+    },
+  );
 }
 
 async function findOccurrencesByTemplate(templateId: string) {
@@ -256,21 +273,12 @@ describe("Task occurrence materialization — configuration writes", () => {
 
   it("a successful template creation synchronously produces its applicable occurrence, ready for Today", async () => {
     const weekday = getWeekdayFromDate(todayLocal());
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates`,
-      {
-        method: "POST",
-        actor: asAdmin(world),
-        body: JSON.stringify({
-          formId: world.forms.cleaning.id,
-          weekdays: [weekday],
-          scheduledTimes: ["23:59"],
-        }),
-      },
+    const created = await addSchedule(
+      asAdmin(world),
+      world.locations.main.id,
+      world.forms.cleaning.id,
+      { weekdays: [weekday], scheduledTimes: ["23:59"] },
     );
-
-    expect(response.status).toBe(201);
-    const created = (await response.json()) as { id: string };
 
     const occurrence = await findOccurrence(created.id, todayLocal(), "23:59");
     expect(occurrence).not.toBeNull();
@@ -278,21 +286,12 @@ describe("Task occurrence materialization — configuration writes", () => {
 
   it("does not invent a retroactive occurrence for a due time before the template was created", async () => {
     const weekday = getWeekdayFromDate(todayLocal());
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates`,
-      {
-        method: "POST",
-        actor: asAdmin(world),
-        body: JSON.stringify({
-          formId: world.forms.cleaning.id,
-          weekdays: [weekday],
-          scheduledTimes: [pastTimeToday()],
-        }),
-      },
+    const created = await addSchedule(
+      asAdmin(world),
+      world.locations.main.id,
+      world.forms.cleaning.id,
+      { weekdays: [weekday], scheduledTimes: [pastTimeToday()] },
     );
-
-    expect(response.status).toBe(201);
-    const created = (await response.json()) as { id: string };
 
     const todayOccurrence = await findOccurrence(
       created.id,
@@ -322,11 +321,13 @@ describe("Task occurrence materialization — configuration writes", () => {
       .set({ dueAt: new Date(Date.now() - 60 * 60 * 1000) })
       .where(eq(taskOccurrences.id, protectedRow.id));
 
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates/${world.templates.cleaning.id}`,
-      { method: "DELETE", actor: asAdmin(world) },
+    const response = await saveCheck(
+      asAdmin(world),
+      world.locations.main.id,
+      world.forms.cleaning.id,
+      { schedules: [] },
     );
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(200);
 
     const after = await findOccurrencesByTemplate(world.templates.cleaning.id);
     expect(after.map((row) => row.id)).toEqual([protectedRow.id]);
@@ -437,35 +438,34 @@ describe("Task occurrence materialization — configuration writes", () => {
       kind: "equipment",
       parentId: kitchen.id,
     });
-    const form = await post("/forms", {
+    const check = await createCheck(actor, world.locations.main.id, {
       name: "Surface cleaning",
       category: "cleaning",
       appliesTo: "per_item",
       definition: CLEANING_DEFINITION,
+      schedules: [
+        {
+          weekdays: [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+          ],
+          scheduledTimes: ["22:00"],
+          targets: [
+            { targetId: kitchen.id },
+            { targetId: kitchenWalls.id },
+            { targetId: barWalls.id },
+            { targetId: slicer.id },
+            { targetId: world.targets.fridge.id },
+          ],
+        },
+      ],
     });
-    const template = await post(
-      `/locations/${world.locations.main.id}/task-templates`,
-      {
-        formId: form.id,
-        weekdays: [
-          "monday",
-          "tuesday",
-          "wednesday",
-          "thursday",
-          "friday",
-          "saturday",
-          "sunday",
-        ],
-        scheduledTimes: ["22:00"],
-        targets: [
-          { targetId: kitchen.id },
-          { targetId: kitchenWalls.id },
-          { targetId: barWalls.id },
-          { targetId: slicer.id },
-          { targetId: world.targets.fridge.id },
-        ],
-      },
-    );
+    const template = check.schedules[0];
 
     const futureDate = addCalendarDays(todayLocal(), 2);
     const upcoming = async () =>
@@ -520,28 +520,30 @@ describe("Task occurrence materialization — configuration writes", () => {
     );
     const fishFridge = (await created.json()) as { id: string };
 
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates/${world.templates.temperature.id}`,
+    const response = await saveCheck(
+      asAdmin(world),
+      world.locations.main.id,
+      world.forms.fridgeCheck.id,
       {
-        method: "PATCH",
-        actor: asAdmin(world),
-        body: JSON.stringify({
-          formId: world.forms.fridgeCheck.id,
-          weekdays: [
-            "monday",
-            "tuesday",
-            "wednesday",
-            "thursday",
-            "friday",
-            "saturday",
-            "sunday",
-          ],
-          scheduledTimes: ["08:00"],
-          targets: [
-            { targetId: world.targets.fridge.id },
-            { targetId: fishFridge.id },
-          ],
-        }),
+        schedules: [
+          {
+            id: world.templates.temperature.id,
+            weekdays: [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday",
+            ],
+            scheduledTimes: ["08:00"],
+            targets: [
+              { targetId: world.targets.fridge.id },
+              { targetId: fishFridge.id },
+            ],
+          },
+        ],
       },
     );
     expect(response.status).toBe(200);
@@ -600,32 +602,28 @@ describe("Task occurrence materialization — configuration writes", () => {
     );
     await recordOccurrence(world, protectedRow);
 
-    const response = await apiRequest(
-      `/forms/${world.forms.cleaning.id}/versions`,
+    const response = await saveCheck(
+      asAdmin(world),
+      world.locations.main.id,
+      world.forms.cleaning.id,
       {
-        method: "POST",
-        actor: asAdmin(world),
-        body: JSON.stringify({
-          definition: {
-            ...CLEANING_DEFINITION,
-            fields: [
-              ...CLEANING_DEFINITION.fields,
-              {
-                id: "note",
-                type: "text",
-                label: "Note",
-                required: false,
-                multiline: true,
-              },
-            ],
-          },
-        }),
+        definition: {
+          ...CLEANING_DEFINITION,
+          fields: [
+            ...CLEANING_DEFINITION.fields,
+            {
+              id: "note",
+              type: "text",
+              label: "Note",
+              required: false,
+              multiline: true,
+            },
+          ],
+        },
       },
     );
-    expect(response.status).toBe(201);
-    const published = (await response.json()) as {
-      latestVersion: { id: string };
-    };
+    expect(response.status).toBe(200);
+    const published = checkResponseSchema.parse(await response.json()).form;
 
     const protectedAfter = await findOccurrence(
       world.templates.cleaning.id,
@@ -693,24 +691,14 @@ describe("Task occurrence materialization — configuration writes", () => {
   });
 
   it("stores a template's completion window and snapshots availableAt/dueAt onto new occurrences", async () => {
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates/${world.templates.cleaning.id}`,
-      {
-        method: "PATCH",
-        actor: asAdmin(world),
-        body: cleaningTemplateBody(world, {
-          completionOpensBeforeMinutes: 30,
-          completionDueAfterMinutes: 60,
-        }),
-      },
-    );
+    const response = await saveCleaningSchedule(world, {
+      completionOpensBeforeMinutes: 30,
+      completionDueAfterMinutes: 60,
+    });
     expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      completionOpensBeforeMinutes: number;
-      completionDueAfterMinutes: number | null;
-    };
-    expect(body.completionOpensBeforeMinutes).toBe(30);
-    expect(body.completionDueAfterMinutes).toBe(60);
+    const [saved] = checkResponseSchema.parse(await response.json()).schedules;
+    expect(saved?.completionOpensBeforeMinutes).toBe(30);
+    expect(saved?.completionDueAfterMinutes).toBe(60);
 
     const futureDate = addCalendarDays(todayLocal(), 2);
     const occurrence = await findOccurrence(
@@ -729,17 +717,10 @@ describe("Task occurrence materialization — configuration writes", () => {
   });
 
   it("a Never overdue window is stored as a null dueAt on newly materialized occurrences", async () => {
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates/${world.templates.cleaning.id}`,
-      {
-        method: "PATCH",
-        actor: asAdmin(world),
-        body: cleaningTemplateBody(world, {
-          completionOpensBeforeMinutes: 1440,
-          completionDueAfterMinutes: null,
-        }),
-      },
-    );
+    const response = await saveCleaningSchedule(world, {
+      completionOpensBeforeMinutes: 1440,
+      completionDueAfterMinutes: null,
+    });
     expect(response.status).toBe(200);
 
     const futureDate = addCalendarDays(todayLocal(), 2);
@@ -772,17 +753,10 @@ describe("Task occurrence materialization — configuration writes", () => {
     // A record is what locks values in now, regardless of whether the window already opened.
     await recordOccurrence(world, protectedRow);
 
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates/${world.templates.cleaning.id}`,
-      {
-        method: "PATCH",
-        actor: asAdmin(world),
-        body: cleaningTemplateBody(world, {
-          completionOpensBeforeMinutes: 15,
-          completionDueAfterMinutes: 30,
-        }),
-      },
-    );
+    const response = await saveCleaningSchedule(world, {
+      completionOpensBeforeMinutes: 15,
+      completionDueAfterMinutes: 30,
+    });
     expect(response.status).toBe(200);
 
     const protectedAfter = await findOccurrence(
@@ -820,17 +794,10 @@ describe("Task occurrence materialization — configuration writes", () => {
     expect(beforeRow).not.toBeNull();
     expect(beforeRow.availableAt.getTime()).toBeLessThanOrEqual(Date.now());
 
-    const response = await apiRequest(
-      `/locations/${world.locations.main.id}/task-templates/${world.templates.cleaning.id}`,
-      {
-        method: "PATCH",
-        actor: asAdmin(world),
-        body: cleaningTemplateBody(world, {
-          completionOpensBeforeMinutes: 15,
-          completionDueAfterMinutes: 30,
-        }),
-      },
-    );
+    const response = await saveCleaningSchedule(world, {
+      completionOpensBeforeMinutes: 15,
+      completionDueAfterMinutes: 30,
+    });
     expect(response.status).toBe(200);
 
     const afterRow = await findOccurrence(
@@ -867,15 +834,12 @@ describe("Task occurrence materialization — configuration writes", () => {
     await recordOccurrence(world, voidedRow, { voided: true });
 
     // Tasks are named after their form, so renaming the form is what renames a task.
-    const response = await apiRequest(`/forms/${world.forms.cleaning.id}`, {
-      method: "PATCH",
-      actor: asAdmin(world),
-      body: JSON.stringify({
-        name: "Deep cleaning",
-        category: "cleaning",
-        appliesTo: "location",
-      }),
-    });
+    const response = await saveCheck(
+      asAdmin(world),
+      world.locations.main.id,
+      world.forms.cleaning.id,
+      { name: "Deep cleaning", category: "cleaning", appliesTo: "location" },
+    );
     expect(response.status).toBe(200);
 
     const recordedAfter = await findOccurrence(

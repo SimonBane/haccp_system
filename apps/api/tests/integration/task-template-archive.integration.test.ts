@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import { taskTemplates } from "../../src/core/db/schema/index.js";
+import { listChecks, saveCheck } from "./harness/checks.js";
 import { seedTwoTenants, type TwoTenantWorld } from "./harness/fixtures.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
 
@@ -22,8 +23,8 @@ async function backdateAlphaTemplates(world: TwoTenantWorld): Promise<void> {
 }
 
 /**
- * HACCP-11: DELETE on a task template archives it in place — active reads and
- * Today must stop seeing it, but the row itself is preserved.
+ * HACCP-11: a schedule left out of a check's save is archived in place — active
+ * reads and Today must stop seeing it, but the row itself is preserved.
  */
 describe("Task template archive on delete", () => {
   let world: TwoTenantWorld;
@@ -32,13 +33,33 @@ describe("Task template archive on delete", () => {
     world = await seedTwoTenants(db);
   });
 
-  it("sets archivedAt instead of removing the row", async () => {
-    const response = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.cleaning.id}`,
-      { method: "DELETE", actor: asAdmin(world.alpha) },
+  /** Saves the cleaning check with no schedules, which stops its one schedule. */
+  function stopCleaningSchedule() {
+    return saveCheck(
+      asAdmin(world.alpha),
+      world.alpha.locations.main.id,
+      world.alpha.forms.cleaning.id,
+      { schedules: [] },
     );
+  }
 
-    expect(response.status).toBe(204);
+  function saveCleaningWithSchedule(id: string) {
+    return saveCheck(
+      asAdmin(world.alpha),
+      world.alpha.locations.main.id,
+      world.alpha.forms.cleaning.id,
+      {
+        schedules: [
+          { id, weekdays: ["monday"], scheduledTimes: ["09:00"], targets: [] },
+        ],
+      },
+    );
+  }
+
+  it("sets archivedAt instead of removing the row", async () => {
+    const response = await stopCleaningSchedule();
+
+    expect(response.status).toBe(200);
 
     const [row] = await db
       .select()
@@ -49,47 +70,36 @@ describe("Task template archive on delete", () => {
   });
 
   it("returns not found for a template that is already archived", async () => {
-    await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.cleaning.id}`,
-      { method: "DELETE", actor: asAdmin(world.alpha) },
-    );
+    await stopCleaningSchedule();
 
-    const response = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.cleaning.id}`,
-      { method: "DELETE", actor: asAdmin(world.alpha) },
+    const response = await saveCleaningWithSchedule(
+      world.alpha.templates.cleaning.id,
     );
 
     expect(response.status).toBe(404);
   });
 
   it("returns not found for an unknown template id", async () => {
-    const response = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/00000000-0000-4000-8000-000000000000`,
-      { method: "DELETE", actor: asAdmin(world.alpha) },
+    const response = await saveCleaningWithSchedule(
+      "00000000-0000-4000-8000-000000000000",
     );
 
     expect(response.status).toBe(404);
   });
 
   it("hides the archived template from the active admin list", async () => {
-    await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.cleaning.id}`,
-      { method: "DELETE", actor: asAdmin(world.alpha) },
+    await stopCleaningSchedule();
+
+    const { items } = await listChecks(
+      asAdmin(world.alpha),
+      world.alpha.locations.main.id,
     );
 
-    const response = await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates`,
-      { method: "GET", actor: asAdmin(world.alpha) },
+    const scheduleIds = items.flatMap((item) =>
+      item.schedules.map((schedule) => schedule.id),
     );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { items: { id: string }[] };
-    expect(body.items.map((item) => item.id)).not.toContain(
-      world.alpha.templates.cleaning.id,
-    );
-    expect(body.items.map((item) => item.id)).toContain(
-      world.alpha.templates.temperature.id,
-    );
+    expect(scheduleIds).not.toContain(world.alpha.templates.cleaning.id);
+    expect(scheduleIds).toContain(world.alpha.templates.temperature.id);
   });
 
   it("stops Today from listing tasks from an archived template", async () => {
@@ -112,10 +122,7 @@ describe("Task template archive on delete", () => {
       1,
     );
 
-    await apiRequest(
-      `/locations/${world.alpha.locations.main.id}/task-templates/${world.alpha.templates.cleaning.id}`,
-      { method: "DELETE", actor: asAdmin(world.alpha) },
-    );
+    await stopCleaningSchedule();
 
     const response = await apiRequest(
       `/locations/${world.alpha.locations.main.id}/today?date=${futureDate}`,

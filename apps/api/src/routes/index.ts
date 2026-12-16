@@ -6,7 +6,6 @@ import { requestContextMiddleware } from "../core/middleware/request-context.js"
 import { dbMiddleware } from "../core/middleware/db.js";
 import { checkRoutes } from "../modules/checks/check.routes.js";
 import { employeeRoutes } from "../modules/employees/employee.routes.js";
-import { formRoutes } from "../modules/forms/form.routes.js";
 import { healthRoutes } from "../modules/health/health.routes.js";
 import { locationRoutes } from "../modules/locations/location.routes.js";
 import { organizationRoutes } from "../modules/organizations/organization.routes.js";
@@ -18,7 +17,6 @@ import {
   recordWriteRoutes,
   taskRecordRoutes,
 } from "../modules/task-records/task-record.routes.js";
-import { taskTemplateRoutes } from "../modules/task-templates/task-template.routes.js";
 import { tenantRoutes } from "../modules/tenant/tenant.routes.js";
 import { todayRoutes } from "../modules/today/today.routes.js";
 import { clerkWebhookRoutes } from "../modules/webhooks/clerk-webhook.routes.js";
@@ -77,14 +75,8 @@ function mountLocationScoped(
 mountProtected("/tenant", tenantRoutes);
 mountAdminProtected("/organizations", organizationRoutes);
 mountAdminProtected("/employees", employeeRoutes);
-mountAdminProtected("/forms", formRoutes);
 // Location-scoped routers before admin `/locations`, or Hono runs admin middleware on every `/locations/*` path.
 mountLocationScoped("/locations/:locationId/targets", targetRoutes, true);
-mountLocationScoped(
-  "/locations/:locationId/task-templates",
-  taskTemplateRoutes,
-  true,
-);
 mountLocationScoped("/locations/:locationId/checks", checkRoutes, true);
 mountLocationScoped("/locations/:locationId/records", recordsRoutes, true);
 mountLocationScoped("/locations/:locationId/today", todayRoutes, false);

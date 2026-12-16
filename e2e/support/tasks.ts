@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import { json } from "./api.js";
+import { addSchedule } from "./forms.js";
 import { fetchTodayItems, type ScheduledTodayItem } from "./today.js";
 
 const EVERY_DAY = [
@@ -17,15 +17,13 @@ const EVERY_DAY = [
 export async function createTask(
   api: APIRequestContext,
   locationId: string,
-  body: Record<string, unknown>,
+  body: { formId: string } & Record<string, unknown>,
 ): Promise<string> {
-  const created = await json<{ id: string }>(
-    api,
-    "post",
-    `/locations/${locationId}/task-templates`,
-    { weekdays: EVERY_DAY, ...body },
-  );
-  return created.id;
+  const { formId, ...schedule } = body;
+  return addSchedule(api, locationId, formId, {
+    weekdays: EVERY_DAY,
+    ...schedule,
+  });
 }
 
 /** Tasks on one form share its name, so a journey finds its own check by task id. */

@@ -5,7 +5,7 @@ import type {
   TemplateTargetRow,
 } from "./task-template.repository.js";
 
-export function toTaskTemplateResponse(
+function toTaskTemplateResponse(
   row: TaskTemplateWithFormRow,
   targets: TemplateTargetRow[],
 ): TaskTemplateResponse {

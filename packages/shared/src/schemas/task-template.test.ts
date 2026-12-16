@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  createTaskTemplateSchema,
+  scheduleFieldsSchema,
   TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
   TASK_TEMPLATE_COMPLETION_MINUTES_MAX,
   TASK_TEMPLATE_COMPLETION_MINUTES_MIN,
@@ -8,12 +8,10 @@ import {
   TASK_TEMPLATE_MAX_SCHEDULED_TIMES,
 } from "./task-template.js";
 
-const FORM_ID = "11111111-1111-4111-8111-111111111111";
 const TARGET_A = "22222222-2222-4222-8222-222222222222";
 
 function baseInput(overrides: Record<string, unknown> = {}) {
   return {
-    formId: FORM_ID,
     weekdays: ["monday"],
     scheduledTimes: ["08:00"],
     ...overrides,
@@ -22,7 +20,7 @@ function baseInput(overrides: Record<string, unknown> = {}) {
 
 describe("completion window bounds", () => {
   it("defaults completionOpensBeforeMinutes to 1440 and completionDueAfterMinutes to 0 when omitted", () => {
-    const parsed = createTaskTemplateSchema.parse(baseInput());
+    const parsed = scheduleFieldsSchema.parse(baseInput());
 
     expect(parsed.completionOpensBeforeMinutes).toBe(
       TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
@@ -34,14 +32,14 @@ describe("completion window bounds", () => {
 
   it("accepts the full 0-1440 minute range for completionOpensBeforeMinutes", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({
           completionOpensBeforeMinutes: TASK_TEMPLATE_COMPLETION_MINUTES_MIN,
         }),
       ).success,
     ).toBe(true);
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({
           completionOpensBeforeMinutes: TASK_TEMPLATE_COMPLETION_MINUTES_MAX,
         }),
@@ -51,12 +49,12 @@ describe("completion window bounds", () => {
 
   it("rejects completionOpensBeforeMinutes outside 0-1440", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({ completionOpensBeforeMinutes: -1 }),
       ).success,
     ).toBe(false);
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({ completionOpensBeforeMinutes: 1441 }),
       ).success,
     ).toBe(false);
@@ -64,7 +62,7 @@ describe("completion window bounds", () => {
 
   it("rejects a non-integer completionOpensBeforeMinutes", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({ completionOpensBeforeMinutes: 30.5 }),
       ).success,
     ).toBe(false);
@@ -72,14 +70,14 @@ describe("completion window bounds", () => {
 
   it("accepts the full 0-1440 minute range for a finite completionDueAfterMinutes", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({
           completionDueAfterMinutes: TASK_TEMPLATE_COMPLETION_MINUTES_MIN,
         }),
       ).success,
     ).toBe(true);
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({
           completionDueAfterMinutes: TASK_TEMPLATE_COMPLETION_MINUTES_MAX,
         }),
@@ -89,12 +87,12 @@ describe("completion window bounds", () => {
 
   it("rejects completionDueAfterMinutes outside 0-1440", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({ completionDueAfterMinutes: -1 }),
       ).success,
     ).toBe(false);
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({ completionDueAfterMinutes: 1441 }),
       ).success,
     ).toBe(false);
@@ -102,14 +100,14 @@ describe("completion window bounds", () => {
 
   it("rejects a non-integer completionDueAfterMinutes", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({ completionDueAfterMinutes: 15.5 }),
       ).success,
     ).toBe(false);
   });
 
   it("accepts a null completionDueAfterMinutes as Never overdue, with no second flag required", () => {
-    const parsed = createTaskTemplateSchema.parse(
+    const parsed = scheduleFieldsSchema.parse(
       baseInput({ completionDueAfterMinutes: null }),
     );
 
@@ -118,7 +116,7 @@ describe("completion window bounds", () => {
 
   it("never accepts a null completionOpensBeforeMinutes — only the deadline can be absent", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({ completionOpensBeforeMinutes: null }),
       ).success,
     ).toBe(false);
@@ -127,11 +125,11 @@ describe("completion window bounds", () => {
 
 describe("targets", () => {
   it("defaults to no targets", () => {
-    expect(createTaskTemplateSchema.parse(baseInput()).targets).toEqual([]);
+    expect(scheduleFieldsSchema.parse(baseInput()).targets).toEqual([]);
   });
 
   it("drops anything but the target id from a link", () => {
-    const parsed = createTaskTemplateSchema.parse(
+    const parsed = scheduleFieldsSchema.parse(
       baseInput({
         targets: [
           {
@@ -147,18 +145,11 @@ describe("targets", () => {
 
   it("rejects the same target twice", () => {
     expect(
-      createTaskTemplateSchema.safeParse(
+      scheduleFieldsSchema.safeParse(
         baseInput({
           targets: [{ targetId: TARGET_A }, { targetId: TARGET_A }],
         }),
       ).success,
-    ).toBe(false);
-  });
-
-  it("requires a form", () => {
-    expect(
-      createTaskTemplateSchema.safeParse(baseInput({ formId: undefined }))
-        .success,
     ).toBe(false);
   });
 });
@@ -172,7 +163,7 @@ describe("scheduled times", () => {
   it("accepts a check every hour across a trading day", () => {
     expect(TASK_TEMPLATE_MAX_SCHEDULED_TIMES).toBe(12);
     expect(
-      createTaskTemplateSchema.safeParse(baseInput({ scheduledTimes: hourly }))
+      scheduleFieldsSchema.safeParse(baseInput({ scheduledTimes: hourly }))
         .success,
     ).toBe(true);
   });
@@ -180,7 +171,7 @@ describe("scheduled times", () => {
   it("rejects more than the maximum", () => {
     const tooMany = [...hourly, "23:00"];
     expect(
-      createTaskTemplateSchema.safeParse(baseInput({ scheduledTimes: tooMany }))
+      scheduleFieldsSchema.safeParse(baseInput({ scheduledTimes: tooMany }))
         .success,
     ).toBe(false);
   });

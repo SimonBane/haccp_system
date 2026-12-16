@@ -216,20 +216,6 @@ export const scheduleFieldsSchema = z.object({
 
 export type ScheduleFieldsInput = z.infer<typeof scheduleFieldsSchema>;
 
-const taskTemplateFieldsSchema = scheduleFieldsSchema.extend({
-  formId: z.uuid(),
-});
-
-export const createTaskTemplateSchema = taskTemplateFieldsSchema;
-
-export type CreateTaskTemplateInput = z.infer<typeof createTaskTemplateSchema>;
-
-export type TaskTemplateFieldsInput = z.infer<typeof taskTemplateFieldsSchema>;
-
-export const updateTaskTemplateSchema = createTaskTemplateSchema;
-
-export type UpdateTaskTemplateInput = CreateTaskTemplateInput;
-
 export const taskTemplateTargetResponseSchema = z.object({
   targetId: z.uuid(),
   targetName: z.string(),
@@ -255,11 +241,3 @@ export const taskTemplateResponseSchema = z.object({
 });
 
 export type TaskTemplateResponse = z.infer<typeof taskTemplateResponseSchema>;
-
-export const taskTemplateListResponseSchema = z.object({
-  items: z.array(taskTemplateResponseSchema),
-});
-
-export type TaskTemplateListResponse = z.infer<
-  typeof taskTemplateListResponseSchema
->;
