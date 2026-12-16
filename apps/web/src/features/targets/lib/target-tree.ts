@@ -14,7 +14,14 @@ export type TargetTree = {
   loose: TargetResponse[];
 };
 
-export type TargetListRow = { target: TargetResponse; depth: number };
+export type TargetListRow = {
+  target: TargetResponse;
+  depth: number;
+  /** Set in the flat Equipment view, where nesting no longer shows the room. */
+  roomName?: string;
+};
+
+export type TargetFilter = "all" | "equipment" | "area";
 
 type TreeEntry = { target: TargetResponse; node?: AreaNode };
 
@@ -82,37 +89,62 @@ function sortEntries(entries: TreeEntry[]): TreeEntry[] {
   return entries.sort((a, b) => byName(a.target, b.target));
 }
 
-// The room's own parts lead, so "Walls, Floor" read as the room before what stands in it.
-function childEntries(node: AreaNode): TreeEntry[] {
-  return [
-    ...sortEntries(node.components.map((target) => ({ target }))),
-    ...sortEntries([
-      ...node.areas.map((child) => ({ target: child.area, node: child })),
-      ...node.equipment.map((target) => ({ target })),
-    ]),
-  ];
+// A room's parts are summarized on its own row, so only what stands in it opens below.
+function childEntries(node: AreaNode, filter: TargetFilter): TreeEntry[] {
+  return sortEntries([
+    ...node.areas.map((child) => ({ target: child.area, node: child })),
+    ...(filter === "area" ? [] : node.equipment.map((target) => ({ target }))),
+  ]);
 }
 
-/** The rows the list shows: rooms with their contents, then equipment in no room, all at one top level. */
+function equipmentRows(
+  items: readonly TargetResponse[],
+  needle: string,
+): TargetListRow[] {
+  const areaNames = new Map(
+    items
+      .filter((item) => item.kind === TARGET_KIND.AREA)
+      .map((area) => [area.id, area.name]),
+  );
+  return items
+    .filter(
+      (item) => item.kind === TARGET_KIND.EQUIPMENT && matches(item, needle),
+    )
+    .sort(byName)
+    .map((target) => ({
+      target,
+      depth: 0,
+      roomName: target.parentId ? areaNames.get(target.parentId) : undefined,
+    }));
+}
+
+/** All: rooms with their contents, then equipment in no room. Equipment: every piece, flat. Areas: rooms only. */
 export function buildTargetRows(
   items: readonly TargetResponse[],
   options: {
     query: string;
     isOpen: (areaId: string) => boolean;
+    filter?: TargetFilter;
   },
 ): TargetListRow[] {
+  const filter = options.filter ?? "all";
   const needle = options.query.trim().toLocaleLowerCase();
+  if (filter === "equipment") return equipmentRows(items, needle);
 
   // Searching opens every area so a match is never hidden in a collapsed one.
   const searching = needle !== "";
-  const tree = filterTargetTree(buildTargetTree(items), needle);
+  const scope =
+    filter === "area"
+      ? items.filter((item) => item.kind !== TARGET_KIND.EQUIPMENT)
+      : items;
+  const tree = filterTargetTree(buildTargetTree(scope), needle);
   const rows: TargetListRow[] = [];
 
   const walk = (entries: TreeEntry[], depth: number) => {
     for (const { target, node } of entries) {
       rows.push({ target, depth });
       if (node && (searching || options.isOpen(target.id))) {
-        walk(childEntries(node), depth + 1);
+        walk(childEntries(node, filter), depth + 1);
       }
     }
   };
@@ -125,19 +157,37 @@ export function buildTargetRows(
   return rows;
 }
 
-/** Areas that hold something — the only ones with a chevron, so the only ones to open or close. */
+/** Areas with something to open under the filter — the only ones with a chevron. */
 export function expandableAreaIds(
   items: readonly TargetResponse[],
+  filter: TargetFilter = "all",
 ): Set<string> {
+  if (filter === "equipment") return new Set();
   const areaIds = new Set(
     items
       .filter((item) => item.kind === TARGET_KIND.AREA)
       .map((item) => item.id),
   );
+  const opens = (item: TargetResponse) =>
+    filter === "area"
+      ? item.kind === TARGET_KIND.AREA
+      : item.kind !== TARGET_KIND.COMPONENT;
   return new Set(
     items.flatMap((item) =>
-      item.parentId && areaIds.has(item.parentId) ? [item.parentId] : [],
+      item.parentId && areaIds.has(item.parentId) && opens(item)
+        ? [item.parentId]
+        : [],
     ),
+  );
+}
+
+/** The selection actions act on: an item search or a closed area hides is never touched unseen. */
+export function visibleSelection(
+  selected: ReadonlySet<string>,
+  rows: readonly TargetListRow[],
+): Set<string> {
+  return new Set(
+    rows.flatMap((row) => (selected.has(row.target.id) ? [row.target.id] : [])),
   );
 }
 
@@ -251,28 +301,45 @@ export function planDeletion(
   return { waves, kept };
 }
 
-export type AreaContents = {
-  equipment: number;
-  components: number;
-  areas: number;
+export type AreaSummary = {
+  /** The room's own parts (walls, floor), by name. */
+  parts: TargetResponse[];
+  /** Equipment and rooms standing in it. */
+  inside: number;
 };
 
-/** What each area really holds, so a filtered view can still say "4 items inside". */
-export function countAreaContents(
+/** Built from every item, so a filtered view still names all of a room's parts. */
+export function summarizeAreas(
   items: readonly TargetResponse[],
-): Map<string, AreaContents> {
-  const counts = new Map<string, AreaContents>();
-  for (const item of items) {
-    if (!item.parentId) continue;
-    const entry = counts.get(item.parentId) ?? {
-      equipment: 0,
-      components: 0,
-      areas: 0,
-    };
-    if (item.kind === TARGET_KIND.AREA) entry.areas += 1;
-    else if (item.kind === TARGET_KIND.COMPONENT) entry.components += 1;
-    else entry.equipment += 1;
-    counts.set(item.parentId, entry);
+): Map<string, AreaSummary> {
+  const summaries = new Map<string, AreaSummary>(
+    items
+      .filter((item) => item.kind === TARGET_KIND.AREA)
+      .map((area) => [area.id, { parts: [], inside: 0 }]),
+  );
+  for (const item of [...items].sort(byName)) {
+    const summary = item.parentId ? summaries.get(item.parentId) : undefined;
+    if (!summary) continue;
+    if (item.kind === TARGET_KIND.COMPONENT) summary.parts.push(item);
+    else summary.inside += 1;
   }
-  return counts;
+  return summaries;
+}
+
+/** Parts belong to their room, so deleting a room takes its parts too. */
+export function withParts(
+  items: readonly TargetResponse[],
+  ids: ReadonlySet<string>,
+): Set<string> {
+  const result = new Set(ids);
+  for (const item of items) {
+    if (
+      item.kind === TARGET_KIND.COMPONENT &&
+      item.parentId &&
+      ids.has(item.parentId)
+    ) {
+      result.add(item.id);
+    }
+  }
+  return result;
 }

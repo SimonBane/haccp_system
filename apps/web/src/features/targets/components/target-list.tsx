@@ -8,7 +8,7 @@ import {
   PlusIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -18,21 +18,34 @@ import {
 import { ItemRange } from "@/features/targets/components/item-range";
 import { storedRanges } from "@/features/targets/lib/item-limits";
 import { TARGET_KIND_ICONS } from "@/features/targets/lib/target-kinds";
-import type { TargetListRow } from "@/features/targets/lib/target-tree";
+import type {
+  AreaSummary,
+  TargetListRow,
+} from "@/features/targets/lib/target-tree";
 import { useLongPress } from "@/hooks/use-long-press";
 import { cn } from "@/lib/utils";
 
 // Desktop: a child's expand slot sits under its parent's icon; phones fold on the trailing edge.
 const DEPTH_REM = { desktop: 2, mobile: 1.25 };
 
+// Only where a pointer can hover; a touch screen keeps its checkboxes in view.
+const REVEAL_ON_HOVER =
+  "[@media(hover:hover)]:opacity-0 focus-within:opacity-100";
+
 type TargetListProps = {
   rows: TargetListRow[];
-  childCounts: ReadonlyMap<string, number>;
+  summaries: ReadonlyMap<string, AreaSummary>;
+  /** False in a flat view, so names line up with the title instead of an empty chevron slot. */
+  hasFoldSlot: boolean;
   isMobile: boolean;
+  /** The page is too narrow for the checkbox gutter: rows fill it and selection is by tap. */
+  compact: boolean;
+  /** Selection is active without a checkbox to click, so a row tap toggles the row. */
+  tapSelecting: boolean;
   showCheckboxes: boolean;
   selected: ReadonlySet<string>;
-  onToggleSelected: (id: string) => void;
-  onToggleAll: () => void;
+  /** `extend`: shift was held, so the range from the last clicked row follows. */
+  onToggleSelected: (id: string, extend: boolean) => void;
   onStartSelecting: (id: string) => void;
   isOpen: (areaId: string) => boolean;
   onOpenChange: (areaId: string, open: boolean) => void;
@@ -42,12 +55,14 @@ type TargetListProps = {
 
 export function TargetList({
   rows,
-  childCounts,
+  summaries,
+  hasFoldSlot,
   isMobile,
+  compact,
+  tapSelecting,
   showCheckboxes,
   selected,
   onToggleSelected,
-  onToggleAll,
   onStartSelecting,
   isOpen,
   onOpenChange,
@@ -55,58 +70,51 @@ export function TargetList({
   actions,
 }: TargetListProps) {
   const t = useTranslations("TargetsPage");
-  const allSelected =
-    rows.length > 0 && rows.every((row) => selected.has(row.target.id));
+  const revealCheckboxes = selected.size === 0 && REVEAL_ON_HOVER;
 
   return (
-    <div className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
-      {isMobile ? null : (
-        <div className="flex h-10 items-center gap-2 bg-muted/60 px-2 text-xs font-medium">
-          <span className="flex w-8 justify-center">
-            <Checkbox
-              checked={allSelected}
-              onCheckedChange={onToggleAll}
-              aria-label={t("selection.selectAll")}
-            />
-          </span>
-          <span className="min-w-0 flex-1">{t("columns.name")}</span>
-          <span className="hidden w-32 shrink-0 lg:block">
-            {t("columns.type")}
-          </span>
-          <span aria-hidden className="w-20 shrink-0" />
-        </div>
-      )}
-      <ul aria-label={t("title")} className="divide-y border-t md:border-t-0">
-        {rows.map((row) => (
-          <TargetListItem
-            key={row.target.id}
-            target={row.target}
-            depth={row.depth}
-            childCount={childCounts.get(row.target.id) ?? 0}
-            isMobile={isMobile}
-            showCheckbox={showCheckboxes}
-            selected={selected.has(row.target.id)}
-            onToggleSelected={onToggleSelected}
-            onStartSelecting={onStartSelecting}
-            open={isOpen(row.target.id)}
-            onOpenChange={onOpenChange}
-            onAddToArea={onAddToArea}
-            actions={actions}
-          />
-        ))}
-      </ul>
-    </div>
+    // Desktop insets the rows so the checkbox in the side padding keeps clear of both edges.
+    <ul aria-label={t("title")} className={cn(!isMobile && !compact && "ps-2")}>
+      {rows.map((row, index) => (
+        <TargetListItem
+          key={row.target.id}
+          row={row}
+          joinsAbove={selected.has(rows[index - 1]?.target.id ?? "")}
+          joinsBelow={selected.has(rows[index + 1]?.target.id ?? "")}
+          summary={summaries.get(row.target.id)}
+          hasFoldSlot={hasFoldSlot}
+          isMobile={isMobile}
+          compact={compact}
+          tapSelecting={tapSelecting}
+          showCheckbox={showCheckboxes}
+          revealCheckbox={revealCheckboxes}
+          selected={selected.has(row.target.id)}
+          onToggleSelected={onToggleSelected}
+          onStartSelecting={onStartSelecting}
+          open={isOpen(row.target.id)}
+          onOpenChange={onOpenChange}
+          onAddToArea={onAddToArea}
+          actions={actions}
+        />
+      ))}
+    </ul>
   );
 }
 
 type TargetListItemProps = {
-  target: TargetResponse;
-  depth: number;
-  childCount: number;
+  row: TargetListRow;
+  /** The neighbouring row is selected too, so the two read as one block. */
+  joinsAbove: boolean;
+  joinsBelow: boolean;
+  summary: AreaSummary | undefined;
+  hasFoldSlot: boolean;
   isMobile: boolean;
+  compact: boolean;
+  tapSelecting: boolean;
   showCheckbox: boolean;
+  revealCheckbox: string | false;
   selected: boolean;
-  onToggleSelected: (id: string) => void;
+  onToggleSelected: (id: string, extend: boolean) => void;
   onStartSelecting: (id: string) => void;
   open: boolean;
   onOpenChange: (areaId: string, open: boolean) => void;
@@ -115,11 +123,16 @@ type TargetListItemProps = {
 };
 
 function TargetListItem({
-  target,
-  depth,
-  childCount,
+  row: { target, depth, roomName },
+  joinsAbove,
+  joinsBelow,
+  summary,
+  hasFoldSlot,
   isMobile,
+  compact,
+  tapSelecting,
   showCheckbox,
+  revealCheckbox,
   selected,
   onToggleSelected,
   onStartSelecting,
@@ -130,25 +143,42 @@ function TargetListItem({
 }: TargetListItemProps) {
   const t = useTranslations("TargetsPage");
   const checkboxId = useId();
+  const shiftHeld = useRef(false);
   const isArea = target.kind === TARGET_KIND.AREA;
-  const canFold = isArea && childCount > 0;
+  const inside = summary?.inside ?? 0;
+  const canFold = hasFoldSlot && isArea && inside > 0;
   const KindIcon = TARGET_KIND_ICONS[target.kind];
-  const selecting = isMobile && showCheckbox;
+  const selecting = tapSelecting;
   const { ref } = useLongPress(
     () => onStartSelecting(target.id),
-    isMobile && !showCheckbox,
+    isMobile && !tapSelecting,
   );
 
-  const hasRange =
-    target.kind !== TARGET_KIND.COMPONENT &&
-    storedRanges(target.limits).length > 0;
-  const meta =
-    isArea || hasRange ? (
-      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        {isArea ? <span>{t("itemsInside", { count: childCount })}</span> : null}
-        <ItemRange target={target} />
-      </span>
-    ) : null;
+  const hasRange = storedRanges(target.limits).length > 0;
+  const contents = [
+    roomName,
+    ...(summary?.parts.map((part) => part.name) ?? []),
+  ].filter(Boolean);
+  const meta = (
+    <>
+      {contents.length > 0 ? (
+        <span className="truncate text-xs text-muted-foreground">
+          {contents.join(" · ")}
+        </span>
+      ) : null}
+      {/* Below `lg` the range column is hidden, so the range joins the name. */}
+      {hasRange ? (
+        <span
+          className={cn(
+            "flex min-w-0 text-xs text-muted-foreground",
+            !isMobile && "lg:hidden",
+          )}
+        >
+          <ItemRange target={target} />
+        </span>
+      ) : null}
+    </>
+  );
 
   const nameBlock = (
     <>
@@ -204,15 +234,52 @@ function TargetListItem({
     </Button>
   ) : null;
 
+  const checkbox = showCheckbox ? (
+    <span
+      data-row-ignore
+      className={cn(
+        "flex shrink-0 items-center justify-center",
+        // Desktop hangs it in the page's side padding, so revealing it never moves the row.
+        isMobile
+          ? "w-8 self-stretch"
+          : "absolute inset-y-0 -left-6 w-4 transition-opacity group-hover/row:opacity-100",
+        !isMobile && revealCheckbox,
+      )}
+      onClickCapture={(event) => {
+        shiftHeld.current = event.shiftKey;
+      }}
+      // A shift-click would otherwise also select the text between the two rows.
+      onMouseDown={(event) => {
+        if (event.shiftKey) event.preventDefault();
+      }}
+    >
+      <Checkbox
+        id={checkboxId}
+        checked={selected}
+        onCheckedChange={() => {
+          onToggleSelected(target.id, shiftHeld.current);
+          shiftHeld.current = false;
+        }}
+        aria-label={t("selection.select", { name: target.name })}
+      />
+    </span>
+  ) : null;
+
   return (
     <li
       ref={ref}
       className={cn(
-        "flex items-center gap-2 px-2 text-sm",
-        isMobile ? "min-h-15" : "min-h-13",
-        depth > 0 && "bg-muted/30",
-        !selecting && "cursor-pointer hover:bg-muted/50",
-        selected && "bg-primary/5",
+        "group/row relative flex items-center gap-2 rounded-lg px-2 text-[15px]",
+        // Separators are drawn per row so a rounded fill can hide the ones it touches.
+        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-border first:before:hidden",
+        isMobile ? "min-h-16" : "min-h-15",
+        !selecting &&
+          "cursor-pointer hover:bg-muted/60 hover:before:opacity-0 [&:hover+li]:before:opacity-0",
+        selected && "bg-muted/60 before:opacity-0",
+        selected && joinsAbove && "rounded-t-none",
+        selected && joinsBelow && "rounded-b-none",
+        // The row under a selected block loses its top line, which the block's fill already ends.
+        !selected && joinsAbove && "before:opacity-0",
       )}
       // Pointer-only: the name button stays the keyboard path to edit.
       onClick={(event) => {
@@ -227,20 +294,8 @@ function TargetListItem({
         actions.onEdit(target);
       }}
     >
-      {showCheckbox ? (
-        <span
-          data-row-ignore
-          className="flex w-8 shrink-0 items-center justify-center self-stretch"
-        >
-          <Checkbox
-            id={checkboxId}
-            checked={selected}
-            onCheckedChange={() => onToggleSelected(target.id)}
-            aria-label={t("selection.select", { name: target.name })}
-          />
-        </span>
-      ) : null}
-      {isMobile && depth === 0 ? null : (
+      {checkbox}
+      {depth > 0 ? (
         <span
           aria-hidden
           className="shrink-0"
@@ -248,29 +303,39 @@ function TargetListItem({
             width: `${depth * (isMobile ? DEPTH_REM.mobile : DEPTH_REM.desktop)}rem`,
           }}
         />
-      )}
-      {isMobile
+      ) : null}
+      {isMobile || !hasFoldSlot
         ? null
         : (foldButton ?? <span aria-hidden className="size-6 shrink-0" />)}
-      {selecting ? (
+      {selecting && showCheckbox ? (
         <label
           htmlFor={checkboxId}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2"
         >
           {nameBlock}
         </label>
+      ) : selecting ? (
+        <button
+          type="button"
+          aria-pressed={selected}
+          aria-label={t("selection.select", { name: target.name })}
+          onClick={() => onToggleSelected(target.id, false)}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-md py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {nameBlock}
+        </button>
       ) : (
         <button
           type="button"
           onClick={() => actions.onEdit(target)}
-          className="-my-px flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-md py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-md py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {nameBlock}
         </button>
       )}
       {isMobile ? null : (
         <span className="hidden w-32 shrink-0 text-muted-foreground lg:block">
-          {t(`kinds.${target.kind}`)}
+          {hasRange ? <ItemRange target={target} /> : "–"}
         </span>
       )}
       {selecting ? null : isMobile ? (
@@ -303,7 +368,11 @@ function TargetListItem({
               <PlusIcon />
             </Button>
           ) : null}
-          <TargetActionsMenu target={target} actions={actions} />
+          <TargetActionsMenu
+            target={target}
+            actions={actions}
+            onSelect={compact ? () => onStartSelecting(target.id) : undefined}
+          />
         </span>
       )}
     </li>

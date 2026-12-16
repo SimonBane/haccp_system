@@ -1,24 +1,56 @@
 import { PageContainer } from "@/components/layout/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Mirrors TargetsManager's layout and breakpoints so the page doesn't jump when it loads.
+const NAME_WIDTHS = [
+  "w-64",
+  "w-72",
+  "w-56",
+  "w-40",
+  "w-60",
+  "w-64",
+  "w-52",
+  "w-44",
+];
+
 export default function TargetsLoading() {
   return (
-    <PageContainer width="content">
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
+    <PageContainer width="wide">
+      <div className="@container/page flex flex-col gap-6">
+        <div className="flex items-start justify-between gap-4 max-md:hidden">
           <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-5 w-96 max-w-full" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="hidden h-(--control-h) w-[250px] @2xl/page:block" />
+            <Skeleton className="h-9 w-9 @xl/page:w-20" />
+            <Skeleton className="size-9" />
+          </div>
         </div>
-        <div className="flex flex-col gap-4 md:flex-row md:gap-8">
-          <div className="hidden w-56 shrink-0 flex-col gap-2 md:flex">
-            {[0, 1, 2, 3, 4].map((index) => (
-              <Skeleton key={index} className="h-9 w-full" />
+
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-(--control-h) w-full @2xl/page:hidden" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-12 rounded-full" />
+            <Skeleton className="h-8 w-24 rounded-full" />
+            <Skeleton className="h-8 w-16 rounded-full" />
+          </div>
+
+          <ul aria-hidden className="md:@xl/page:ps-2">
+            {NAME_WIDTHS.map((width, index) => (
+              <li
+                key={index}
+                className="flex min-h-16 items-center gap-2 px-2 not-first:border-t md:min-h-15"
+              >
+                <span className="hidden size-6 shrink-0 md:block" />
+                <Skeleton className="size-9 shrink-0 rounded-lg md:size-8" />
+                <div className="ms-1 flex min-w-0 flex-1 flex-col gap-1.5">
+                  <Skeleton className={`h-4 max-w-full ${width}`} />
+                  <Skeleton className="h-3 w-40 max-w-full" />
+                </div>
+                <Skeleton className="hidden h-4 w-16 lg:me-16 lg:block" />
+                <Skeleton className="size-8 shrink-0" />
+              </li>
             ))}
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <Skeleton className="h-9 w-full sm:w-[250px]" />
-            <Skeleton className="h-96 w-full rounded-xl" />
-          </div>
+          </ul>
         </div>
       </div>
     </PageContainer>

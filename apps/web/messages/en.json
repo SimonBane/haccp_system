@@ -395,15 +395,9 @@
   },
   "TargetsPage": {
     "title": "Equipment & areas",
-    "description": "Everything your team checks at this location, with the range each item must stay within.",
     "add": "Add",
-    "columns": {
-      "name": "Name",
-      "type": "Type"
-    },
     "addInside": "Add inside",
     "selectItem": "Select",
-    "itemsInside": "{count, plural, =0 {Empty} one {# item inside} other {# items inside}}",
     "emptyEquipment": "No equipment yet.",
     "selection": {
       "toolbar": "Selected items",
@@ -421,7 +415,8 @@
       "deleteKept": "{count, plural, one {{names} still holds other items and will be kept.} other {{names} still hold other items and will be kept.}}",
       "moved": "{count, plural, one {# item moved.} other {# items moved.}}",
       "madeStandalone": "{count, plural, one {# item is now standalone.} other {# items are now standalone.}}",
-      "deleted": "{count, plural, one {# item deleted.} other {# items deleted.}}"
+      "deleted": "{count, plural, one {# item deleted.} other {# items deleted.}}",
+      "more": "More actions"
     },
     "searchPlaceholder": "Search",
     "expandArea": "Show what is in {name}",
@@ -436,12 +431,17 @@
     },
     "form": {
       "kindLabel": "What are you adding?",
-      "kindLabelEdit": "Type",
-      "kindLocked": "Move what is inside out of this area to change its type.",
       "addTitle": "Add item",
       "addDescription": "Then add it to a check to inspect it on a schedule.",
-      "editTitle": "Edit item",
+      "addToTitle": "Add to {name}",
+      "addToDescription": "Equipment or a smaller area inside it.",
+      "editTitle": {
+        "equipment": "Edit equipment",
+        "area": "Edit area",
+        "component": "Edit part"
+      },
       "editDescription": "Rename it, move it or change its allowed range.",
+      "editDescriptionArea": "Change its name, place, parts or range.",
       "duplicateTitle": "Duplicate item",
       "duplicateDescription": "Create a copy with a new name.",
       "namePlaceholder": {
@@ -451,7 +451,7 @@
       },
       "parentLabel": "Located in",
       "parentNone": "No area",
-      "parentRequired": "Choose the room this component is part of.",
+      "parentNoneArea": "Not inside another area",
       "copyContents": "Also copy everything inside ({count})"
     },
     "duplicateSuggestedName": "{name} (Copy)",
@@ -471,7 +471,7 @@
       "fallback": "This removes the item from future checks.",
       "cancel": "Cancel",
       "confirm": "Delete",
-      "componentTitle": "Delete component"
+      "areaNotEmpty": "Move or delete what stands in {name} first."
     },
     "toast": {
       "createSuccess": "{name} was added.",
@@ -514,7 +514,6 @@
       "addArea": "Add area",
       "addLooseEquipment": "Add equipment without an area"
     },
-    "nameTakenComponent": "This room already has a component with this name.",
     "addTo": "Add to {name}",
     "range": {
       "label": "Allowed range",
@@ -534,7 +533,27 @@
         "max_out_of_range": "The maximum is outside this unit's range or precision.",
         "order": "The minimum must be below the maximum."
       }
-    }
+    },
+    "deleteAreaConfirm": "Delete \"{name}\" and its parts? Checks stop being scheduled for them. Saved records are kept.",
+    "parts": {
+      "label": "Parts to inspect",
+      "placeholder": "Other part",
+      "otherLabel": "Add another part",
+      "suggestions": {
+        "walls": "Walls",
+        "floor": "Floor",
+        "ceiling": "Ceiling",
+        "door": "Door"
+      },
+      "leavingChecks": "Saving also takes {names} out of {count, plural, one {the checks that inspect it} other {the checks that inspect them}}."
+    },
+    "filters": {
+      "label": "Show",
+      "all": "All",
+      "equipment": "Equipment",
+      "area": "Areas"
+    },
+    "emptyAreas": "No areas yet."
   },
   "ChecksPage": {
     "title": "Checks",
