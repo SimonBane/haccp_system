@@ -34,7 +34,10 @@ export function TargetFilters({
       <ToggleGroupItem value="all" className={CHIP_CLASS}>
         {t("all")}
       </ToggleGroupItem>
-      <Separator orientation="vertical" className="mx-1 h-4 self-center" />
+      <Separator
+        orientation="vertical"
+        className="mx-1 h-4 data-vertical:self-center"
+      />
       {KIND_FILTERS.map((filter) => (
         <ToggleGroupItem key={filter} value={filter} className={CHIP_CLASS}>
           {t(filter)}
