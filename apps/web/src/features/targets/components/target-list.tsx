@@ -335,7 +335,7 @@ function TargetListItem({
       )}
       {isMobile ? null : (
         <span className="hidden w-32 shrink-0 text-muted-foreground lg:block">
-          {hasRange ? <ItemRange target={target} /> : "–"}
+          {hasRange ? <ItemRange target={target} /> : null}
         </span>
       )}
       {selecting ? null : isMobile ? (
