@@ -36,7 +36,7 @@ export function RecordsReport(props: {
   pdfHref: string;
 }) {
   const t = useTranslations("RecordsReportPage");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
 
   if (props.report.status === RECORDS_REPORT_STATUS.TOO_LARGE) {
     return (
@@ -53,12 +53,12 @@ export function RecordsReport(props: {
   }
 
   const report = props.report;
-  const symbol = (unit: MeasurementUnit) => tForms(`units.${unit}.symbol`);
+  const symbol = (unit: MeasurementUnit) => tChecks(`units.${unit}.symbol`);
   const format = buildAnswerFormatters({
     locale: props.locale,
     symbol,
-    yes: tForms("answers.yes"),
-    no: tForms("answers.no"),
+    yes: tChecks("answers.yes"),
+    no: tChecks("answers.no"),
   });
 
   const dateFrom = formatOccurrenceDate(props.params.dateFrom);
@@ -88,7 +88,7 @@ export function RecordsReport(props: {
       unit,
       props.locale,
       symbol(unit),
-      tForms("measurement.rangeTo"),
+      tChecks("measurement.rangeTo"),
     );
 
   const deviationRows = () =>

@@ -150,7 +150,7 @@ function RecordBody({
   intro: ReactNode;
 }) {
   const t = useTranslations("RecordsPage.record");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
   const definition = checkVersion?.definition ?? null;
   const readings = recordReadings(item, definition);
   const readingIds = new Set(readings.map((reading) => reading.fieldId));
@@ -169,7 +169,7 @@ function RecordBody({
 
   const facts: [string, string][] = [
     [
-      t("form"),
+      t("check"),
       checkVersion
         ? t("checkVersion", {
             name: checkVersion.checkName,
@@ -178,7 +178,7 @@ function RecordBody({
         : item.title,
     ],
     [t("target"), checkTargetLabel(item) ?? format.heading(item).secondary],
-    [t("category"), tForms(`categories.${item.category}`)],
+    [t("category"), tChecks(`categories.${item.category}`)],
     [t("type"), isOnDemand(item) ? t("onDemand") : t("scheduled")],
     ...(locationName
       ? [[t("location"), locationName] as [string, string]]

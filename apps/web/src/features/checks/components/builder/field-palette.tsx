@@ -40,8 +40,8 @@ function TypeRowContent({
   type: FieldType;
   trailing: ReactNode;
 }) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const Icon = FIELD_TYPE_ICONS[type];
   return (
     <>
@@ -49,7 +49,7 @@ function TypeRowContent({
         <Icon aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium">{tForms(`fieldTypes.${type}`)}</span>
+        <span className="font-medium">{tChecks(`fieldTypes.${type}`)}</span>
         <span className="text-xs whitespace-normal text-muted-foreground">
           {t(`fieldTypeHints.${type}`)}
         </span>
@@ -91,7 +91,7 @@ export function AddFieldMenu({
   count,
   onAdd,
 }: TypePickerProps & { count: number }) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const empty = count === 0;
   return (
     <div
@@ -135,8 +135,8 @@ export function AddFieldMenu({
 }
 
 export function FailRulesSummary({ rules }: { rules: FailRule[] }) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const locale = useLocale();
   const headingId = useId();
   const orList = useMemo(
@@ -146,7 +146,7 @@ export function FailRulesSummary({ rules }: { rules: FailRule[] }) {
 
   function limitsRuleText(rule: Extract<FailRule, { kind: "limits" }>) {
     const value = (n: number) =>
-      `${formatMeasurementNumber(n, rule.unit, locale)} ${tForms(`units.${rule.unit}.symbol`)}`;
+      `${formatMeasurementNumber(n, rule.unit, locale)} ${tChecks(`units.${rule.unit}.symbol`)}`;
     const { min, max } = rule.limits;
     if (min !== null && max !== null) {
       return t("failRuleRange", {

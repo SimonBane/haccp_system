@@ -27,7 +27,7 @@ export function TimesPicker({
   invalid,
   onChange,
 }: TimesPickerProps) {
-  const tw = useTranslations("TasksPage.builder.when");
+  const tw = useTranslations("ChecksPage.schedule.builder.when");
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const seen = new Set<string>();
 

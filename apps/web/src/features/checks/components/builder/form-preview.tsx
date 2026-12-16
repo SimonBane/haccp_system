@@ -74,7 +74,7 @@ const OUTCOME_BADGE = {
 
 /** Staff's form with live pass/fail judging, using the form's own limits; nothing is saved. */
 export function FormPreview({ definition, checkName }: Props) {
-  const t = useTranslations("FormsPage.preview");
+  const t = useTranslations("ChecksPage.preview");
   const locale = useLocale();
   const isMobile = useIsMobile();
   const separator = useMemo(() => decimalSeparator(locale), [locale]);

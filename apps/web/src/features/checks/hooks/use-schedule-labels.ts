@@ -19,7 +19,7 @@ import {
 
 /** Locale-aware text for days, durations, windows and time lists, shared by the list, day plan and builder. */
 export function useScheduleLabels() {
-  const t = useTranslations("TasksPage");
+  const t = useTranslations("ChecksPage.schedule");
 
   return useMemo(() => {
     const windowLabels: WindowLabels = {

@@ -37,7 +37,7 @@ export function ChecksManager({
   initialLocationId,
 }: ChecksManagerProps) {
   const t = useTranslations("ChecksPage");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
   const router = useRouter();
   const isMobile = useIsMobile();
   const showApiError = useApiErrorToast();
@@ -59,10 +59,10 @@ export function ChecksManager({
       Object.fromEntries(
         CHECK_CATEGORY_VALUES.map((category) => [
           category,
-          tForms(`categories.${category}`),
+          tChecks(`categories.${category}`),
         ]),
       ) as Record<CheckCategory, string>,
-    [tForms],
+    [tChecks],
   );
 
   const appliesToById = useMemo(

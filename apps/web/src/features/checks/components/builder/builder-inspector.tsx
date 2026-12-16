@@ -92,8 +92,8 @@ export function BuilderInspector({
   what,
   when,
 }: Props) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
 
   if (selection.kind === "form") {
     return (
@@ -103,8 +103,8 @@ export function BuilderInspector({
       >
         <Heading
           icon={<PencilIcon className="size-4" aria-hidden />}
-          title={t("formDetails")}
-          description={t("formDetailsHint")}
+          title={t("checkDetails")}
+          description={t("checkDetailsHint")}
         />
         {formDetails}
       </div>
@@ -143,7 +143,7 @@ export function BuilderInspector({
     <div className="flex flex-col gap-5 p-5">
       <Heading
         icon={<Icon aria-hidden />}
-        title={tForms(`fieldTypes.${field.type}`)}
+        title={tChecks(`fieldTypes.${field.type}`)}
         description={t("fieldPosition", { index: index + 1, count })}
         action={
           <>

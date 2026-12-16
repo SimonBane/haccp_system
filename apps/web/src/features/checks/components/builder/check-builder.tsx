@@ -151,10 +151,10 @@ export function CheckBuilder({
   initialLocationId,
   initialCard = null,
 }: CheckBuilderProps) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const tPlan = useTranslations("ChecksPage.plan");
-  const tPublish = useTranslations("FormsPage.publish");
+  const tPublish = useTranslations("ChecksPage.publish");
   const locale = useLocale();
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -388,7 +388,7 @@ export function CheckBuilder({
     const field = createBuilderField(
       type,
       new Set(builder.fields.map((existing) => existing.id)),
-      { optionLabels: [tForms("answers.yes"), tForms("answers.no")] },
+      { optionLabels: [tChecks("answers.yes"), tChecks("answers.no")] },
     );
     setFields((fields) => insertField(fields, null, field));
     setView("build");
@@ -872,7 +872,7 @@ export function CheckBuilder({
       <BuilderDnd fields={builder.fields} onMove={moveTo}>
         <div className="flex flex-1 flex-col gap-4">
           <MobileHeaderTitle>
-            {builder.name.trim() || t("untitledForm")}
+            {builder.name.trim() || t("untitledCheck")}
           </MobileHeaderTitle>
 
           <div className="flex items-center justify-between gap-2">
@@ -959,7 +959,7 @@ export function CheckBuilder({
           <ResponsiveFormSheet
             open={sheet === "field" && selected !== null}
             onOpenChange={closeSheet}
-            title={selected ? tForms(`fieldTypes.${selected.type}`) : ""}
+            title={selected ? tChecks(`fieldTypes.${selected.type}`) : ""}
             closeLabel={t("close")}
             footer={
               selected ? (
@@ -1027,7 +1027,7 @@ export function CheckBuilder({
           <ResponsiveFormSheet
             open={sheet === "form"}
             onOpenChange={closeSheet}
-            title={t("formDetails")}
+            title={t("checkDetails")}
             closeLabel={t("close")}
             footer={doneButton}
           >

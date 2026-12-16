@@ -29,8 +29,8 @@ function issueMessageKey(issues: FieldIssues) {
 
 /** The field as staff will see it, inert; clicking selects it, the grip reorders it. */
 export function FieldCard({ field, index, selected, issues, onSelect }: Props) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const { nodeRef, handleRef, handleProps, style, isDragging } =
     useSortableField(field.id);
   const TypeIcon = FIELD_TYPE_ICONS[field.type];
@@ -103,7 +103,7 @@ export function FieldCard({ field, index, selected, issues, onSelect }: Props) {
         </div>
         <Badge variant="secondary">
           <TypeIcon aria-hidden />
-          {tForms(`fieldTypes.${field.type}`)}
+          {tChecks(`fieldTypes.${field.type}`)}
         </Badge>
       </div>
 
@@ -125,13 +125,13 @@ const GHOST =
   "flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground";
 
 function FieldGhost({ field }: { field: BuilderField }) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const format = useAnswerFormat();
 
   switch (field.type) {
     case FIELD_TYPE.MEASUREMENT: {
-      const symbol = tForms(`units.${field.unit}.symbol`);
+      const symbol = tChecks(`units.${field.unit}.symbol`);
       const min = field.limits.min.trim()
         ? parseMeasurementDraft(field.limits.min)
         : null;
@@ -149,7 +149,7 @@ function FieldGhost({ field }: { field: BuilderField }) {
             <LimitChip
               limits={limits}
               unit={field.unit}
-              label={tForms("measurement.allowed", { limits })}
+              label={tChecks("measurement.allowed", { limits })}
             />
           ) : null}
         </div>

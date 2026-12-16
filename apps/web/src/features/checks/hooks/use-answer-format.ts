@@ -8,7 +8,7 @@ import { formatLimits } from "../lib/measurement";
 
 /** Locale-aware unit symbols and answer text, shared by Today, Records and the form builder preview. */
 export function useAnswerFormat() {
-  const t = useTranslations("Forms");
+  const t = useTranslations("Checks");
   const locale = useLocale();
 
   return useMemo(() => {

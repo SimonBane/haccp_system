@@ -100,7 +100,7 @@ export function InlineCheck({
   onComplete,
 }: Props) {
   const t = useTranslations("TodayPage");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
   const format = useAnswerFormat();
   const separator = useMemo(
     () => decimalSeparator(format.locale),
@@ -258,7 +258,7 @@ export function InlineCheck({
               row.fails && "border-destructive text-destructive",
             )}
           >
-            <SelectValue placeholder={tForms("choicePlaceholder")} />
+            <SelectValue placeholder={tChecks("choicePlaceholder")} />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
             <SelectGroup>
@@ -288,7 +288,7 @@ export function InlineCheck({
             <LimitChip
               limits={limitsText}
               unit={field.unit}
-              label={tForms("measurement.allowed", { limits: limitsText })}
+              label={tChecks("measurement.allowed", { limits: limitsText })}
               verdict={verdict}
             />
           ) : null}
@@ -303,7 +303,7 @@ export function InlineCheck({
             invalid={invalidShown}
             disabled={disabled}
             ariaLabel={label}
-            signLabel={tForms("measurement.signToggle")}
+            signLabel={tChecks("measurement.signToggle")}
             enterKeyHint={enterKeyHint}
             onKeyDown={(event) => handleEnter(event, check.key)}
             onChange={(next) => set({ type: FIELD_TYPE.MEASUREMENT, ...next })}
@@ -372,7 +372,7 @@ export function InlineCheck({
 
                   {showIssues && row.issue ? (
                     <p className="text-xs text-destructive">
-                      {tForms(`answerValidation.invalid.${field.type}`)}
+                      {tChecks(`answerValidation.invalid.${field.type}`)}
                     </p>
                   ) : null}
 

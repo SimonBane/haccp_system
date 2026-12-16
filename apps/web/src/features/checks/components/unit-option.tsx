@@ -28,7 +28,7 @@ export function ParameterOption({
 }: {
   parameter: MeasurementParameter;
 }) {
-  const t = useTranslations("Forms");
+  const t = useTranslations("Checks");
   const unit = parameterUnit(parameter);
   return (
     <span className="flex min-w-0 items-center gap-2">

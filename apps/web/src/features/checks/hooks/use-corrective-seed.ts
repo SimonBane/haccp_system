@@ -10,7 +10,7 @@ import {
 
 /** The answers a new form of this category starts with, in the admin's language. */
 export function useCorrectiveSeed() {
-  const t = useTranslations("FormsPage.builder.corrective.suggestions");
+  const t = useTranslations("ChecksPage.builder.corrective.suggestions");
   return useCallback(
     (category: CheckCategory | "") =>
       correctiveSuggestionsFor(category)

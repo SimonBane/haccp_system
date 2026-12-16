@@ -32,7 +32,7 @@ type DayPlanProps = {
 
 /** Every check of the chosen weekday on one 24 h strip per task, so gaps and busy hours stand out. */
 export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
-  const t = useTranslations("TasksPage");
+  const t = useTranslations("ChecksPage.schedule");
   const labels = useScheduleLabels();
   const timeZone = useOrgTimeZone();
   const [day, setDay] = useState<CheckScheduleWeekday>(() =>
@@ -86,7 +86,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
         <div className="flex min-w-[820px] flex-col">
           <div className="grid grid-cols-[15rem_minmax(0,1fr)] gap-4 border-b pb-2">
             <span className="text-xs text-muted-foreground">
-              {t("plan.task")}
+              {t("plan.check")}
             </span>
             <HourRuler hours={HOUR_MARKS.wide} />
           </div>

@@ -10,8 +10,8 @@ import { Link } from "@/i18n/navigation";
 
 /** Header of the starting-point picker; the builder that follows has its own. */
 export function CreateHeader() {
-  const t = useTranslations("FormsPage.create");
-  const tBuilder = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.create");
+  const tBuilder = useTranslations("ChecksPage.builder");
   const isMobile = useIsMobile();
 
   if (isMobile) {

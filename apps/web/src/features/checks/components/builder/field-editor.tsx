@@ -73,7 +73,7 @@ export function FieldSettings({
   onChange,
   parameterLocked = false,
 }: Props) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const id = `${idPrefix}-${field.id}`;
 
   return (
@@ -173,11 +173,11 @@ function LimitsRange({
 }: {
   field: Extract<BuilderField, { type: "measurement" }>;
 }) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const locale = useLocale();
   const format = useAnswerFormat();
-  const symbol = tForms(`units.${field.unit}.symbol`);
+  const symbol = tChecks(`units.${field.unit}.symbol`);
   const min = field.limits.min.trim()
     ? parseMeasurementDraft(field.limits.min)
     : null;
@@ -234,13 +234,13 @@ function MeasurementSettings({
   onChange: (next: BuilderField) => void;
   parameterLocked: boolean;
 }) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const separator = decimalSeparator(useLocale());
-  const symbol = tForms(`units.${field.unit}.symbol`);
+  const symbol = tChecks(`units.${field.unit}.symbol`);
   const parameterItems = MEASUREMENT_PARAMETER_VALUES.map((parameter) => ({
     value: parameter,
-    label: tForms(`parameters.${parameter}`),
+    label: tChecks(`parameters.${parameter}`),
   }));
   const limitsError = issues?.limits
     ? t(`errors.limits.${issues.limits}`)
@@ -367,7 +367,7 @@ function ChoiceSettings({
   issues: FieldIssues | undefined;
   onChange: (next: BuilderField) => void;
 }) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const blankOptions = new Set(issues?.optionLabels ?? []);
   const canRemove = field.options.length > BUILDER_LIMITS.minOptions;
   const canAdd = field.options.length < BUILDER_LIMITS.maxOptions;

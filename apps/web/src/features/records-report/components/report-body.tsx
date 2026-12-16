@@ -14,7 +14,7 @@ export function ReportBody({ rows }: { rows: ReportRow[] }) {
             {t("columns.time")}
           </th>
           <th scope="col" className="py-1 pr-2 font-semibold">
-            {t("columns.task")}
+            {t("columns.check")}
           </th>
           <th scope="col" className="w-[34%] py-1 pr-2 font-semibold">
             {t("columns.answers")}

@@ -53,10 +53,10 @@ export async function GET(
   if (!hasLocale(routing.locales, locale)) return plain(404, "Not found");
   await requireOrgAdmin();
 
-  const [tenant, t, tForms] = await Promise.all([
+  const [tenant, t, tChecks] = await Promise.all([
     getTenantContext(),
     getTranslations({ locale, namespace: "RecordsReportPage" }),
-    getTranslations({ locale, namespace: "Forms" }),
+    getTranslations({ locale, namespace: "Checks" }),
   ]);
   const timeZone = tenant.organization.timezone;
 
@@ -86,12 +86,12 @@ export async function GET(
     );
   }
 
-  const symbol = (unit: MeasurementUnit) => tForms(`units.${unit}.symbol`);
+  const symbol = (unit: MeasurementUnit) => tChecks(`units.${unit}.symbol`);
   const format = buildAnswerFormatters({
     locale,
     symbol,
-    yes: tForms("answers.yes"),
-    no: tForms("answers.no"),
+    yes: tChecks("answers.yes"),
+    no: tChecks("answers.no"),
   });
   const limits = (value: MeasurementLimits, unit: MeasurementUnit) =>
     formatLimits(
@@ -99,7 +99,7 @@ export async function GET(
       unit,
       locale,
       symbol(unit),
-      tForms("measurement.rangeTo"),
+      tChecks("measurement.rangeTo"),
     );
   const context = { checkVersions: report.checkVersions, format, limits };
 
@@ -138,7 +138,7 @@ export async function GET(
         date: t("columns.date"),
         time: t("columns.time"),
         item: t("columns.item"),
-        task: t("columns.task"),
+        task: t("columns.check"),
         result: t("columns.result"),
         by: t("columns.by"),
         correctiveAction: t("fields.correctiveAction"),

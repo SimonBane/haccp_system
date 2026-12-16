@@ -349,7 +349,7 @@ export function TodayView({
     if (!form) {
       body = (
         <Alert>
-          <AlertDescription>{t("toasts.missingForm")}</AlertDescription>
+          <AlertDescription>{t("toasts.missingCheck")}</AlertDescription>
         </Alert>
       );
     } else {
@@ -437,7 +437,7 @@ export function TodayView({
       />
     ) : (
       <Alert>
-        <AlertDescription>{t("toasts.missingForm")}</AlertDescription>
+        <AlertDescription>{t("toasts.missingCheck")}</AlertDescription>
       </Alert>
     );
   } else if (isLogging && response) {

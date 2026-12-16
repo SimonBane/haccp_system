@@ -31,7 +31,7 @@ export function CorrectiveCard({
   compact,
   onSelect,
 }: Props) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const tToday = useTranslations("TodayPage");
   const noteShown = corrective.allowNote;
 

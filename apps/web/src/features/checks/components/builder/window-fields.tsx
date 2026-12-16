@@ -52,7 +52,7 @@ export function WindowFields({
   showErrors,
   onChange,
 }: WindowFieldsProps) {
-  const t = useTranslations("TasksPage.builder.window");
+  const t = useTranslations("ChecksPage.schedule.builder.window");
   const labels = useScheduleLabels();
 
   const label = (minutes: number | "never", forOpens: boolean) => {

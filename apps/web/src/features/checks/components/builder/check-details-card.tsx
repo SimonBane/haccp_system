@@ -34,8 +34,8 @@ export function CheckDetailsCard({
   onSelect,
   children,
 }: Props) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const CategoryIcon = category ? CHECK_CATEGORY_ICONS[category] : null;
   const todo = cn(
     TODO_BADGE,
@@ -58,7 +58,7 @@ export function CheckDetailsCard({
           type="button"
           variant="ghost"
           className="absolute inset-0 z-[1] h-auto rounded-[inherit] p-0 hover:bg-transparent"
-          aria-label={t("editFormDetails")}
+          aria-label={t("editCheckDetails")}
           aria-pressed={compact ? undefined : selected}
           onClick={onSelect}
         />
@@ -71,13 +71,13 @@ export function CheckDetailsCard({
                 (hasIssues ? "text-destructive" : "text-muted-foreground"),
             )}
           >
-            {name.trim() || t("untitledForm")}
+            {name.trim() || t("untitledCheck")}
           </h2>
           <div className="flex flex-wrap gap-1.5">
             {category && CategoryIcon ? (
               <Badge variant="outline">
                 <CategoryIcon aria-hidden />
-                {tForms(`categories.${category}`)}
+                {tChecks(`categories.${category}`)}
               </Badge>
             ) : (
               <Badge variant="outline" className={todo}>
@@ -94,7 +94,7 @@ export function CheckDetailsCard({
         ) : (
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
             <PencilIcon className="size-3.5" aria-hidden />
-            {t("formDetails")}
+            {t("checkDetails")}
           </span>
         )}
       </div>

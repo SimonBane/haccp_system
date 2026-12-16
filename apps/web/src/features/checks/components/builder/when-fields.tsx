@@ -47,8 +47,8 @@ export function WhenFields({
   timesError,
   layout,
 }: WhenFieldsProps) {
-  const t = useTranslations("TasksPage");
-  const tw = useTranslations("TasksPage.builder.when");
+  const t = useTranslations("ChecksPage.schedule");
+  const tw = useTranslations("ChecksPage.schedule.builder.when");
   const isMobile = layout === "mobile";
 
   // Custom stays picked while its days are edited, even when they add up to a preset.

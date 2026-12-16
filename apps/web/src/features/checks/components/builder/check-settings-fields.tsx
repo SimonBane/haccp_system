@@ -45,12 +45,12 @@ export function CheckSettingsFields({
   autoFocusName,
   onPatch,
 }: Props) {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const nameInvalid = Boolean(issues?.name) || nameTaken;
   const categoryItems = CHECK_CATEGORY_VALUES.map((category) => ({
     value: category,
-    label: tForms(`categories.${category}`),
+    label: tChecks(`categories.${category}`),
   }));
 
   return (
@@ -109,7 +109,7 @@ export function CheckSettingsFields({
                 return (
                   <span className="flex items-center gap-2">
                     <Icon className="size-4" aria-hidden />
-                    {tForms(`categories.${value}`)}
+                    {tChecks(`categories.${value}`)}
                   </span>
                 );
               }}

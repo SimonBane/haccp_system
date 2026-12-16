@@ -128,7 +128,7 @@ export function RecordsView({
       buildRecordsFilterDefinitions({
         options: filterOptions.data,
         labels: {
-          check: t("filters.form"),
+          check: t("filters.check"),
           target: t("filters.target"),
           recordedBy: t("filters.recordedBy"),
           status: t("filters.status"),

@@ -28,7 +28,7 @@ export default async function NewCheckPage({
     listTargets(locationId),
   ]);
   const original = source?.check ?? null;
-  const t = await getTranslations("FormsPage");
+  const t = await getTranslations("ChecksPage");
 
   const duplicateOf: StarterCheck | null = original
     ? {

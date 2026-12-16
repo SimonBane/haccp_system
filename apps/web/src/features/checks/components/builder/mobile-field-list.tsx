@@ -22,12 +22,12 @@ type Props = {
 };
 
 function useFieldMeta() {
-  const t = useTranslations("FormsPage.builder");
-  const tForms = useTranslations("Forms");
+  const t = useTranslations("ChecksPage.builder");
+  const tChecks = useTranslations("Checks");
   const format = useAnswerFormat();
 
   return (field: BuilderField): string => {
-    const parts = [tForms(`fieldTypes.${field.type}`)];
+    const parts = [tChecks(`fieldTypes.${field.type}`)];
 
     if (field.type === FIELD_TYPE.MEASUREMENT) {
       const min = field.limits.min.trim()
@@ -65,7 +65,7 @@ function FieldRow({
   hasIssues: boolean;
   onOpen: () => void;
 }) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const { nodeRef, handleRef, handleProps, style, isDragging } =
     useSortableField(field.id);
   const Icon = FIELD_TYPE_ICONS[field.type];

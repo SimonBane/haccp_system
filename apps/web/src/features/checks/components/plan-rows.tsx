@@ -41,7 +41,7 @@ function PlanRow({
   compact,
   onSelect,
 }: ShellProps) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const valueId = useId();
 
   return (

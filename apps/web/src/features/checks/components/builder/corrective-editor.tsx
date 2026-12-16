@@ -58,7 +58,7 @@ export function CorrectiveEditor({
   onChange,
   onModeChange,
 }: Props) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const id = `${idPrefix}-corrective`;
   const on = mode !== CORRECTIVE_ACTION_MODE.OFF;
   const blank = new Set(blankAnswers ?? []);

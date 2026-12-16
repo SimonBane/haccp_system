@@ -30,7 +30,7 @@ type Props = {
 
 /** Reorders field cards by their grip. */
 export function BuilderDnd({ fields, onMove, children }: Props) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const id = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),

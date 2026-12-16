@@ -18,7 +18,7 @@ const CARD_CLASS =
 
 /** Starter forms are copied into the organisation, in the admin's language, and are theirs to change. */
 export function TemplateStep({ onPick }: Props) {
-  const t = useTranslations("FormsPage.create");
+  const t = useTranslations("ChecksPage.create");
   const locale = useLocale();
   const starters = useMemo(() => getStarterChecks(locale), [locale]);
 

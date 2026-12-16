@@ -44,7 +44,7 @@ export function LogEntryPanel({
   onCreate,
 }: Props) {
   const t = useTranslations("TodayPage.logEntry");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
   const [checkId, setCheckId] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
 
@@ -86,7 +86,7 @@ export function LogEntryPanel({
                     <span className="font-medium">{item.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {itemForm
-                        ? tForms(`categories.${itemForm.category}`)
+                        ? tChecks(`categories.${itemForm.category}`)
                         : null}
                     </span>
                   </span>

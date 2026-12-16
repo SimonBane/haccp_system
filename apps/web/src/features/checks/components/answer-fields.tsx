@@ -107,7 +107,7 @@ function AnswerField({
   separator,
   onChange,
 }: AnswerFieldProps) {
-  const t = useTranslations("Forms");
+  const t = useTranslations("Checks");
   const errorMessage = issue
     ? issue === "required"
       ? t("answerValidation.required")
@@ -252,7 +252,7 @@ function MeasurementAnswer({
   help: ReactNode;
   error: ReactNode;
 }) {
-  const t = useTranslations("Forms");
+  const t = useTranslations("Checks");
   const format = useAnswerFormat();
   const draft =
     entry?.type === FIELD_TYPE.MEASUREMENT
@@ -325,7 +325,7 @@ function ChoiceAnswer({
   help: ReactNode;
   error: ReactNode;
 }) {
-  const t = useTranslations("Forms");
+  const t = useTranslations("Checks");
   const labelClass = field.required ? REQUIRED_LABEL_CLASS : undefined;
 
   if (field.multiple) {
