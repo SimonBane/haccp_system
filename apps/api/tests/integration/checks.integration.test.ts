@@ -1,11 +1,13 @@
 import {
   API_ERROR_CODE,
+  checkListResponseSchema,
   checkResponseSchema,
   formResponseSchema,
   taskTemplateListResponseSchema,
   type CheckBase,
   type FormDefinition,
 } from "@haccp/shared";
+import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -526,6 +528,105 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       );
 
       expect(response.status).toBe(404);
+    });
+  });
+
+  describe("reading and deleting", () => {
+    async function list(locationId: string) {
+      const response = await apiRequest(checksPath(locationId), {
+        actor: asAdmin(world.alpha),
+      });
+      expect(response.status).toBe(200);
+      return checkListResponseSchema.parse(await response.json());
+    }
+
+    it("lists each check with its schedules at this location", async () => {
+      const { items } = await list(world.alpha.locations.main.id);
+
+      const fridge = items.find(
+        (item) => item.form.id === world.alpha.forms.fridgeCheck.id,
+      );
+      expect(fridge?.schedules.map((schedule) => schedule.id)).toEqual([
+        world.alpha.templates.temperature.id,
+      ]);
+      expect(fridge?.schedules[0]?.targets).toEqual([
+        {
+          targetId: world.alpha.targets.fridge.id,
+          targetName: world.alpha.targets.fridge.name,
+        },
+      ]);
+      expect(items.map((item) => item.form.id)).not.toContain(
+        world.beta.forms.fridgeCheck.id,
+      );
+    });
+
+    it("lists a check without the schedules it has elsewhere", async () => {
+      const { items } = await list(world.alpha.locations.annex.id);
+
+      const fridge = items.find(
+        (item) => item.form.id === world.alpha.forms.fridgeCheck.id,
+      );
+      expect(fridge?.schedules).toEqual([]);
+    });
+
+    it("returns one check with its schedules", async () => {
+      const response = await apiRequest(
+        `${mainChecks()}/${world.alpha.forms.fridgeCheck.id}`,
+        { actor: asAdmin(world.alpha) },
+      );
+
+      expect(response.status).toBe(200);
+      const check = checkResponseSchema.parse(await response.json());
+      expect(check.form.id).toBe(world.alpha.forms.fridgeCheck.id);
+      expect(check.schedules.map((schedule) => schedule.id)).toEqual([
+        world.alpha.templates.temperature.id,
+      ]);
+    });
+
+    it("answers 404 for a check that does not exist or is another organisation's", async () => {
+      for (const id of [randomUUID(), world.beta.forms.fridgeCheck.id]) {
+        const response = await apiRequest(`${mainChecks()}/${id}`, {
+          actor: asAdmin(world.alpha),
+        });
+        expect(response.status).toBe(404);
+      }
+    });
+
+    it("deletes a check: it leaves the list and its schedules stop", async () => {
+      const id = world.alpha.forms.cleaning.id;
+
+      const response = await apiRequest(`${mainChecks()}/${id}`, {
+        method: "DELETE",
+        actor: asAdmin(world.alpha),
+      });
+
+      expect(response.status).toBe(204);
+      const { items } = await list(world.alpha.locations.main.id);
+      expect(items.map((item) => item.form.id)).not.toContain(id);
+      const active = await db
+        .select({ id: taskTemplates.id })
+        .from(taskTemplates)
+        .where(
+          and(eq(taskTemplates.formId, id), isNull(taskTemplates.archivedAt)),
+        );
+      expect(active).toEqual([]);
+    });
+
+    it("answers 404 when deleting a check that does not exist", async () => {
+      const response = await apiRequest(`${mainChecks()}/${randomUUID()}`, {
+        method: "DELETE",
+        actor: asAdmin(world.alpha),
+      });
+
+      expect(response.status).toBe(404);
+    });
+
+    it("refuses an employee", async () => {
+      const response = await apiRequest(mainChecks(), {
+        actor: asEmployee(world.alpha),
+      });
+
+      expect(response.status).toBe(403);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
+  checkListResponseSchema,
   checkResponseSchema,
   createCheckSchema,
   formIdParamSchema,
@@ -32,6 +33,51 @@ function scopeOf(c: Context<AppEnv>): CheckScope {
     timeZone: getCurrentOrganization(c).timezone,
   };
 }
+
+const listRouteDef = createRoute({
+  method: "get",
+  path: "/",
+  tags: [TAG],
+  security: bearerSecurity,
+  description: "This location's checks, each with its schedules.",
+  responses: {
+    200: jsonResponse(checkListResponseSchema),
+    401: errorResponse("Unauthorized"),
+    403: errorResponse("Forbidden"),
+    404: errorResponse("Not found"),
+  },
+});
+
+const getRouteDef = createRoute({
+  method: "get",
+  path: "/{formId}",
+  tags: [TAG],
+  security: bearerSecurity,
+  request: { params: formIdParamSchema },
+  responses: {
+    200: jsonResponse(checkResponseSchema),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Unauthorized"),
+    403: errorResponse("Forbidden"),
+    404: errorResponse("Not found"),
+  },
+});
+
+const deleteRouteDef = createRoute({
+  method: "delete",
+  path: "/{formId}",
+  tags: [TAG],
+  security: bearerSecurity,
+  description: "Archives the check with its schedules; past records keep it.",
+  request: { params: formIdParamSchema },
+  responses: {
+    204: { description: "Archived" },
+    400: errorResponse("Validation error"),
+    401: errorResponse("Unauthorized"),
+    403: errorResponse("Forbidden"),
+    404: errorResponse("Not found"),
+  },
+});
 
 const createRouteDef = createRoute({
   method: "post",
@@ -73,6 +119,30 @@ const saveRouteDef = createRoute({
     409: errorResponse("Conflict"),
   },
 });
+
+checkRoutes.openapi(
+  listRouteDef,
+  defineRouteHandler(listRouteDef, async (c) => {
+    return c.json(await checkService.list(getDb(c), scopeOf(c)), 200);
+  }),
+);
+
+checkRoutes.openapi(
+  getRouteDef,
+  defineRouteHandler(getRouteDef, async (c) => {
+    const { formId } = c.req.valid("param");
+    return c.json(await checkService.get(getDb(c), scopeOf(c), formId), 200);
+  }),
+);
+
+checkRoutes.openapi(
+  deleteRouteDef,
+  defineRouteHandler(deleteRouteDef, async (c) => {
+    const { formId } = c.req.valid("param");
+    await checkService.delete(getDb(c), scopeOf(c), formId);
+    return c.body(null, 204);
+  }),
+);
 
 checkRoutes.openapi(
   createRouteDef,

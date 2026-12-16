@@ -73,6 +73,12 @@ export const checkResponseSchema = z.object({
 
 export type CheckResponse = z.infer<typeof checkResponseSchema>;
 
+export const checkListResponseSchema = z.object({
+  items: z.array(checkResponseSchema),
+});
+
+export type CheckListResponse = z.infer<typeof checkListResponseSchema>;
+
 /** The draft's starting point, so a save can tell whether someone else changed the check meanwhile. */
 export function checkBaseOf(
   form: { updatedAt: string },

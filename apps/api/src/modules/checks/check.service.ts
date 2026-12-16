@@ -4,6 +4,7 @@ import {
   sortScheduledTimes,
   sortWeekdays,
   type CheckBase,
+  type CheckListResponse,
   type CheckResponse,
   type CheckScheduleInput,
   type CreateCheckInput,
@@ -21,6 +22,7 @@ import {
 import { mapDbMutationError } from "../../lib/db-errors.js";
 import { toFormResponse } from "../forms/form.mapper.js";
 import { formRepository } from "../forms/form.repository.js";
+import { formService } from "../forms/form.service.js";
 import {
   assertTemplatesFitAppliesTo,
   nameExists,
@@ -148,17 +150,17 @@ async function writeSchedules(
   return [...stopped, ...written];
 }
 
-async function loadCheck(
+async function findCheck(
   tx: DbClient,
   scope: CheckScope,
   formId: string,
-): Promise<CheckResponse> {
+): Promise<CheckResponse | null> {
   const found = await formRepository.findActiveWithLatestVersion(
     tx,
     scope.organizationId,
     formId,
   );
-  if (!found) throw new InternalError("Check vanished after write");
+  if (!found) return null;
 
   const rows =
     await taskTemplateRepository.findManyActiveWithFormByFormAndLocation(
@@ -177,6 +179,16 @@ async function loadCheck(
   };
 }
 
+async function loadCheck(
+  tx: DbClient,
+  scope: CheckScope,
+  formId: string,
+): Promise<CheckResponse> {
+  const check = await findCheck(tx, scope, formId);
+  if (!check) throw new InternalError("Check vanished after write");
+  return check;
+}
+
 function mapWriteError(error: unknown): never {
   if (error instanceof AppError) throw error;
   mapDbMutationError(error, {
@@ -187,6 +199,44 @@ function mapWriteError(error: unknown): never {
 
 /** A check and its schedules at one location, saved together or not at all. */
 export const checkService = {
+  async list(db: Db, scope: CheckScope): Promise<CheckListResponse> {
+    const [found, rows] = await Promise.all([
+      formRepository.findManyActiveWithLatestVersion(db, scope.organizationId),
+      taskTemplateRepository.findManyActiveWithFormByLocation(
+        db,
+        scope.locationId,
+      ),
+    ]);
+    const targets = await taskTemplateRepository.findTargetsByTemplateIds(
+      db,
+      rows.map((row) => row.template.id),
+    );
+
+    const schedulesByForm = new Map<string, CheckResponse["schedules"]>();
+    for (const schedule of toTaskTemplateResponses(rows, targets)) {
+      const list = schedulesByForm.get(schedule.formId) ?? [];
+      list.push(schedule);
+      schedulesByForm.set(schedule.formId, list);
+    }
+
+    return {
+      items: found.map((row) => ({
+        form: toFormResponse(row),
+        schedules: schedulesByForm.get(row.form.id) ?? [],
+      })),
+    };
+  },
+
+  async get(db: Db, scope: CheckScope, formId: string): Promise<CheckResponse> {
+    const check = await findCheck(db, scope, formId);
+    if (!check) throw new NotFoundError("Check not found");
+    return check;
+  },
+
+  async delete(db: Db, scope: CheckScope, formId: string): Promise<void> {
+    await formService.delete(db, scope.organizationId, scope.timeZone, formId);
+  },
+
   async create(
     db: Db,
     scope: CheckScope,
