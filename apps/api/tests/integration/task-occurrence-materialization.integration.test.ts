@@ -189,7 +189,6 @@ describe("Task occurrence materialization — daily job", () => {
       .insert(taskTemplates)
       .values({
         locationId: world.locations.main.id,
-        organizationId: world.organizationId,
         formId: world.forms.cleaning.id,
         weekdays: [weekday],
         scheduledTimes: [pastTimeToday()],
@@ -207,6 +206,21 @@ describe("Task occurrence materialization — daily job", () => {
     );
     expect(occurrence).not.toBeNull();
     expect(occurrence.dueAt!.getTime()).toBeLessThan(Date.now());
+  });
+
+  it("materializes at every location of an organization", async () => {
+    const response = await materialize();
+    expect(response.status).toBe(200);
+
+    const atMain = await findOccurrencesByTemplate(world.templates.cleaning.id);
+    const atAnnex = await findOccurrencesByTemplate(
+      world.annexForms.cleaning.templateId,
+    );
+    expect(atMain.length).toBeGreaterThan(0);
+    expect(atAnnex.length).toBeGreaterThan(0);
+    expect(
+      atAnnex.every((row) => row.locationId === world.locations.annex.id),
+    ).toBe(true);
   });
 
   it("reaches only locations belonging to each organization", async () => {

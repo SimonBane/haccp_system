@@ -17,7 +17,6 @@ import {
   getCurrentLocation,
   getCurrentOrganization,
   getDb,
-  requireOrgContext,
 } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { checkService, type CheckScope } from "./check.service.js";
@@ -28,7 +27,6 @@ const TAG = "Checks";
 
 function scopeOf(c: Context<AppEnv>): CheckScope {
   return {
-    organizationId: requireOrgContext(c).organizationId,
     locationId: getCurrentLocation(c).id,
     timeZone: getCurrentOrganization(c).timezone,
   };

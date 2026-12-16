@@ -19,7 +19,6 @@ export const taskTemplates = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     locationId: uuid("location_id").notNull(),
-    organizationId: uuid("organization_id").notNull(),
     formId: uuid("form_id").notNull(),
     weekdays: text("weekdays").array().notNull(),
     scheduledTimes: text("scheduled_times").array().notNull(),
@@ -42,9 +41,9 @@ export const taskTemplates = pgTable(
     index("task_templates_location_id_idx").on(table.locationId),
     index("task_templates_form_id_idx").on(table.formId),
     foreignKey({
-      name: "task_templates_location_organization_fk",
-      columns: [table.locationId, table.organizationId],
-      foreignColumns: [locations.id, locations.organizationId],
+      name: "task_templates_location_fk",
+      columns: [table.locationId],
+      foreignColumns: [locations.id],
     }).onDelete("restrict"),
     foreignKey({
       name: "task_templates_form_location_fk",

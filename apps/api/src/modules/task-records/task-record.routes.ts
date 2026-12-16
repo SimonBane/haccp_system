@@ -147,7 +147,6 @@ onDemandRecordRoutes.openapi(
     const result = await taskRecordService.createOnDemand(
       getDb(c),
       {
-        organizationId: organization.id,
         locationId,
         formId,
         actorUserId: userDbId,

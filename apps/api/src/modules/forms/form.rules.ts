@@ -59,7 +59,6 @@ export async function publishIfChanged(
   const version = await formRepository.insertVersion(tx, {
     formId: current.form.id,
     locationId: current.form.locationId,
-    organizationId: current.form.organizationId,
     version: current.latestVersion.version + 1,
     definition,
   });

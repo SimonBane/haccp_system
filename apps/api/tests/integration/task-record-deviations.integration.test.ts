@@ -47,7 +47,6 @@ describe("Task record deviations", () => {
       .values({
         formId: org.forms.fridgeCheck.id,
         locationId: org.locations.main.id,
-        organizationId: org.organizationId,
         version: 2,
         definition: WITH_ANSWERS,
       })
@@ -58,7 +57,6 @@ describe("Task record deviations", () => {
       .insert(taskOccurrences)
       .values({
         locationId: org.locations.main.id,
-        organizationId: org.organizationId,
         taskTemplateId: org.templates.temperature.id,
         occurrenceDate: date,
         scheduledTime: "08:00",

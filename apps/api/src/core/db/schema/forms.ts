@@ -11,16 +11,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { locations } from "./locations.js";
-import { organizations } from "./organizations.js";
 
 export const forms = pgTable(
   "forms",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     locationId: uuid("location_id").notNull(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     category: text("category").notNull(),
     appliesTo: text("applies_to").notNull(),
@@ -37,9 +33,9 @@ export const forms = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "forms_location_organization_fk",
-      columns: [table.locationId, table.organizationId],
-      foreignColumns: [locations.id, locations.organizationId],
+      name: "forms_location_fk",
+      columns: [table.locationId],
+      foreignColumns: [locations.id],
     }).onDelete("restrict"),
     // Versions and schedules reference this pair, so they cannot sit at another location.
     unique("forms_id_location_id_unique").on(table.id, table.locationId),

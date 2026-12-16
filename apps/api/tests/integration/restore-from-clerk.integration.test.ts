@@ -184,12 +184,10 @@ describe("restoring organizations and users from Clerk", () => {
       "seeded",
     ]);
 
-    const seededOrgIds = (
-      await db
-        .selectDistinct({ organizationId: forms.organizationId })
-        .from(forms)
-    ).map((row) => row.organizationId);
-    expect(seededOrgIds).toHaveLength(2);
+    const seededLocationIds = (
+      await db.selectDistinct({ locationId: forms.locationId }).from(forms)
+    ).map((row) => row.locationId);
+    expect(seededLocationIds).toHaveLength(2);
 
     const [adminUser] = await db
       .select({ id: users.id })
@@ -198,7 +196,7 @@ describe("restoring organizations and users from Clerk", () => {
     const recorders = await db
       .selectDistinct({ userId: taskRecords.recordedByUserId })
       .from(taskRecords)
-      .where(inArray(taskRecords.organizationId, seededOrgIds));
+      .where(inArray(taskRecords.locationId, seededLocationIds));
     expect(recorders.map((row) => row.userId)).toContain(adminUser.id);
 
     const second = await restoreFromClerk(db, { seed });

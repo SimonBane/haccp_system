@@ -32,7 +32,6 @@ export type TemplateTargetRow = {
 export type TaskTemplateSourceRow = {
   id: string;
   locationId: string;
-  organizationId: string;
   title: string;
   weekdays: string[];
   scheduledTimes: string[];
@@ -297,7 +296,6 @@ export const taskTemplateRepository = {
         {
           id: template.id,
           locationId: template.locationId,
-          organizationId: template.organizationId,
           title: formName,
           weekdays: template.weekdays,
           scheduledTimes: template.scheduledTimes,

@@ -308,7 +308,6 @@ describe("database constraints", () => {
     const code = await codeFor(
       db.insert(taskOccurrences).values({
         locationId: world.alpha.locations.main.id,
-        organizationId: world.alpha.organizationId,
         taskTemplateId: world.alpha.templates.temperature.id,
         occurrenceDate: "2026-03-02",
         scheduledTime: "08:00",
@@ -327,7 +326,6 @@ describe("database constraints", () => {
     const scheduleAt = (locationId: string) =>
       db.insert(taskTemplates).values({
         locationId,
-        organizationId: world.alpha.organizationId,
         formId: world.alpha.forms.fridgeCheck.id,
         weekdays: ["monday"],
         scheduledTimes: ["10:00"],
@@ -343,7 +341,6 @@ describe("database constraints", () => {
     const recordAt = (locationId: string) =>
       db.insert(taskRecords).values({
         locationId,
-        organizationId: world.alpha.organizationId,
         title: "Cleaning",
         formVersionId: world.alpha.forms.cleaning.versionId,
         entryDate: "2026-03-02",
@@ -366,7 +363,6 @@ describe("database constraints", () => {
       .insert(taskTemplates)
       .values({
         locationId: world.alpha.locations.annex.id,
-        organizationId: world.alpha.organizationId,
         formId: world.alpha.annexForms.cleaning.id,
         weekdays: ["monday"],
         scheduledTimes: ["10:00"],
@@ -376,7 +372,6 @@ describe("database constraints", () => {
     const code = await codeFor(
       db.insert(taskOccurrences).values({
         locationId: world.alpha.locations.annex.id,
-        organizationId: world.alpha.organizationId,
         taskTemplateId: annexSchedule.id,
         occurrenceDate: "2026-03-02",
         scheduledTime: "10:00",
@@ -618,42 +613,30 @@ describe("database constraints", () => {
     ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
   });
 
-  it("refuses rows filed under another organization than their location or form", async () => {
+  it("refuses to move a record, a schedule, a check or a version to another location than the rest of its check", async () => {
     const record = await seedRecord();
-    const betaId = world.beta.organizationId;
+    const annexId = world.alpha.locations.annex.id;
 
-    expect(
-      await codeFor(
-        db
-          .update(taskRecords)
-          .set({ organizationId: betaId })
-          .where(eq(taskRecords.id, record.id)),
-      ),
-    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
-    expect(
-      await codeFor(
-        db
-          .update(taskTemplates)
-          .set({ organizationId: betaId })
-          .where(eq(taskTemplates.id, world.alpha.templates.temperature.id)),
-      ),
-    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
-    expect(
-      await codeFor(
-        db
-          .update(forms)
-          .set({ organizationId: betaId })
-          .where(eq(forms.id, world.alpha.forms.fridgeCheck.id)),
-      ),
-    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
-    expect(
-      await codeFor(
-        db
-          .update(formVersions)
-          .set({ locationId: world.alpha.locations.annex.id })
-          .where(eq(formVersions.id, world.alpha.forms.fridgeCheck.versionId)),
-      ),
-    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    for (const move of [
+      db
+        .update(taskRecords)
+        .set({ locationId: annexId })
+        .where(eq(taskRecords.id, record.id)),
+      db
+        .update(taskTemplates)
+        .set({ locationId: annexId })
+        .where(eq(taskTemplates.id, world.alpha.templates.temperature.id)),
+      db
+        .update(forms)
+        .set({ locationId: annexId })
+        .where(eq(forms.id, world.alpha.forms.fridgeCheck.id)),
+      db
+        .update(formVersions)
+        .set({ locationId: annexId })
+        .where(eq(formVersions.id, world.alpha.forms.fridgeCheck.versionId)),
+    ]) {
+      expect(await codeFor(move)).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    }
   });
 
   it("lets only an area contain other items", async () => {
@@ -706,7 +689,6 @@ describe("database constraints", () => {
       await codeFor(
         db.insert(forms).values({
           locationId: mainId,
-          organizationId: world.alpha.organizationId,
           name: form.name.toUpperCase(),
           category: form.category,
           appliesTo: form.appliesTo,

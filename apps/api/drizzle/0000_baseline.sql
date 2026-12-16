@@ -90,7 +90,6 @@ ALTER TABLE "targets" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "forms" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"location_id" uuid NOT NULL,
-	"organization_id" uuid NOT NULL,
 	"name" text NOT NULL,
 	"category" text NOT NULL,
 	"applies_to" text NOT NULL,
@@ -108,7 +107,6 @@ CREATE TABLE "form_versions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"form_id" uuid NOT NULL,
 	"location_id" uuid NOT NULL,
-	"organization_id" uuid NOT NULL,
 	"version" integer NOT NULL,
 	"definition" jsonb NOT NULL,
 	"has_measurement" boolean GENERATED ALWAYS AS (jsonb_path_exists("definition", '$.fields[*] ? (@.type == "measurement")')) STORED NOT NULL,
@@ -122,7 +120,6 @@ ALTER TABLE "form_versions" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "task_templates" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"location_id" uuid NOT NULL,
-	"organization_id" uuid NOT NULL,
 	"form_id" uuid NOT NULL,
 	"weekdays" text[] NOT NULL,
 	"scheduled_times" text[] NOT NULL,
@@ -150,7 +147,6 @@ ALTER TABLE "task_template_targets" ENABLE ROW LEVEL SECURITY;--> statement-brea
 CREATE TABLE "task_occurrences" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"location_id" uuid NOT NULL,
-	"organization_id" uuid NOT NULL,
 	"task_template_id" uuid NOT NULL,
 	"occurrence_date" date NOT NULL,
 	"scheduled_time" text NOT NULL,
@@ -173,7 +169,6 @@ ALTER TABLE "task_occurrences" ENABLE ROW LEVEL SECURITY;--> statement-breakpoin
 CREATE TABLE "task_records" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"location_id" uuid NOT NULL,
-	"organization_id" uuid NOT NULL,
 	"task_template_id" uuid,
 	"occurrence_id" uuid,
 	"title" text NOT NULL,
@@ -240,14 +235,13 @@ ALTER TABLE "organization_member_locations" ADD CONSTRAINT "organization_member_
 ALTER TABLE "locations" ADD CONSTRAINT "locations_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "targets" ADD CONSTRAINT "targets_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "targets" ADD CONSTRAINT "targets_parent_area_fk" FOREIGN KEY ("parent_id","location_id","parent_kind") REFERENCES "public"."targets"("id","location_id","kind") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "forms" ADD CONSTRAINT "forms_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "forms" ADD CONSTRAINT "forms_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "forms" ADD CONSTRAINT "forms_location_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "form_versions" ADD CONSTRAINT "form_versions_form_location_fk" FOREIGN KEY ("form_id","location_id") REFERENCES "public"."forms"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_location_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_form_location_fk" FOREIGN KEY ("form_id","location_id") REFERENCES "public"."forms"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_template_targets" ADD CONSTRAINT "task_template_targets_template_location_fk" FOREIGN KEY ("task_template_id","location_id") REFERENCES "public"."task_templates"("id","location_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_template_targets" ADD CONSTRAINT "task_template_targets_target_location_fk" FOREIGN KEY ("target_id","location_id") REFERENCES "public"."targets"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_location_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_form_version_location_fk" FOREIGN KEY ("form_version_id","location_id") REFERENCES "public"."form_versions"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_task_template_id_location_id_task_templates_id_location_id_fk" FOREIGN KEY ("task_template_id","location_id") REFERENCES "public"."task_templates"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_target_location_fk" FOREIGN KEY ("target_id","location_id") REFERENCES "public"."targets"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -255,7 +249,7 @@ ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_target_area_loca
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_recorded_by_user_id_users_id_fk" FOREIGN KEY ("recorded_by_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_voided_by_user_id_users_id_fk" FOREIGN KEY ("voided_by_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "task_records" ADD CONSTRAINT "task_records_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "task_records" ADD CONSTRAINT "task_records_location_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_form_version_location_fk" FOREIGN KEY ("form_version_id","location_id") REFERENCES "public"."form_versions"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_template_location_fk" FOREIGN KEY ("task_template_id","location_id") REFERENCES "public"."task_templates"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_occurrence_location_fk" FOREIGN KEY ("occurrence_id","location_id") REFERENCES "public"."task_occurrences"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint

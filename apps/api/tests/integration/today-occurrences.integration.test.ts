@@ -72,7 +72,6 @@ describe("Today occurrences (GET)", () => {
       .insert(taskOccurrences)
       .values({
         locationId,
-        organizationId: org.organizationId,
         taskTemplateId,
         occurrenceDate,
         scheduledTime,
@@ -131,7 +130,6 @@ describe("Today occurrences (GET)", () => {
     // An occurrence can only use a schedule and a check version of its own location.
     await db.insert(taskOccurrences).values({
       locationId: org.locations.annex.id,
-      organizationId: org.organizationId,
       taskTemplateId: org.annexForms.cleaning.templateId,
       occurrenceDate: today(),
       scheduledTime: "10:00",

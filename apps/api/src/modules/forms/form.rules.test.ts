@@ -14,7 +14,6 @@ vi.mock("./form.repository.js", () => ({ formRepository }));
 
 const { publishIfChanged } = await import("./form.rules.js");
 
-const ORG_ID = "00000000-0000-4000-8000-0000000000a1";
 const FORM_ID = "00000000-0000-4000-8000-0000000000d1";
 const LOCATION_ID = "00000000-0000-4000-8000-0000000000b1";
 const db = {} as never;
@@ -43,7 +42,6 @@ const current = {
   form: {
     id: FORM_ID,
     locationId: LOCATION_ID,
-    organizationId: ORG_ID,
     name: "Fridge check",
     category: "temperature",
     appliesTo: "per_item",
@@ -56,7 +54,6 @@ const current = {
     id: "00000000-0000-4000-8000-0000000000e1",
     formId: FORM_ID,
     locationId: LOCATION_ID,
-    organizationId: ORG_ID,
     version: 1,
     definition: v1,
     hasMeasurement: true,
@@ -78,7 +75,6 @@ describe("publishIfChanged", () => {
     expect(formRepository.insertVersion).toHaveBeenCalledWith(db, {
       formId: FORM_ID,
       locationId: LOCATION_ID,
-      organizationId: ORG_ID,
       version: 2,
       definition: v2,
     });

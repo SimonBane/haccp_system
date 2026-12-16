@@ -22,8 +22,6 @@ vi.mock("../targets/target.repository.js", () => ({ targetRepository }));
 const { todayService } = await import("./today.service.js");
 
 const LOCATION = "00000000-0000-4000-8000-0000000000l1";
-const ORG = "00000000-0000-4000-8000-0000000000o1";
-const SCOPE = { organizationId: ORG, locationId: LOCATION };
 const USER = "00000000-0000-4000-8000-0000000000u1";
 
 function occurrenceRow(overrides: Record<string, unknown> = {}) {
@@ -56,7 +54,7 @@ describe("todayService.getToday — timezone guard", () => {
     await expect(
       todayService.getToday(
         {} as never,
-        SCOPE,
+        LOCATION,
         "2026-01-15",
         USER,
         "Not/AZone",
@@ -86,7 +84,7 @@ describe("todayService.getToday — grouping", () => {
 
     const result = await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",
@@ -108,7 +106,7 @@ describe("todayService.getToday — grouping", () => {
 
     await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",
@@ -124,7 +122,7 @@ describe("todayService.getToday — grouping", () => {
 
     await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",
@@ -184,7 +182,7 @@ describe("todayService.getToday — grouping", () => {
 
     const response = await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",

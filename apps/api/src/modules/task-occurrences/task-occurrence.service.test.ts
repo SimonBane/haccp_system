@@ -85,7 +85,6 @@ function makeSource(
   return {
     id: TEMPLATE_ID,
     locationId: LOCATION_ID,
-    organizationId: ORG_ID,
     title: "Wipe counters",
     weekdays: ALL_WEEKDAYS,
     scheduledTimes: ["08:00"],
@@ -121,7 +120,7 @@ function makeExistingRow(
     resolvedLimits: {},
     createdAt: new Date("2020-01-01T00:00:00Z"),
     ...overrides,
-  } as TaskOccurrenceRow;
+  };
 }
 
 function defaultRepos(): void {

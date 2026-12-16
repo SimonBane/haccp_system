@@ -111,7 +111,6 @@ describe("Records list (GET)", () => {
       .insert(taskOccurrences)
       .values({
         locationId,
-        organizationId: org.organizationId,
         taskTemplateId:
           overrides.templateId ??
           (isTemperature
@@ -1252,7 +1251,6 @@ describe("Records list (GET)", () => {
       .insert(forms)
       .values({
         locationId: org.locations.main.id,
-        organizationId: org.organizationId,
         name,
         category: "cleaning",
         appliesTo: "per_item",
@@ -1263,7 +1261,6 @@ describe("Records list (GET)", () => {
       .values({
         formId: form.id,
         locationId: org.locations.main.id,
-        organizationId: org.organizationId,
         version: 1,
         definition: CLEANING_DEFINITION,
       })

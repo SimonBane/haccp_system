@@ -1,5 +1,5 @@
 {
-  "id": "bc9cd13d-97ca-4a5a-a2e7-bb3757128c71",
+  "id": "d71b1f04-5c4c-4638-9bbc-2c77ae4b94be",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -845,12 +845,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
         "name": {
           "name": "name",
           "type": "text",
@@ -922,30 +916,15 @@
         }
       },
       "foreignKeys": {
-        "forms_organization_id_organizations_id_fk": {
-          "name": "forms_organization_id_organizations_id_fk",
-          "tableFrom": "forms",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "forms_location_organization_fk": {
-          "name": "forms_location_organization_fk",
+        "forms_location_fk": {
+          "name": "forms_location_fk",
           "tableFrom": "forms",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -994,12 +973,6 @@
         },
         "location_id": {
           "name": "location_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1097,12 +1070,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
         "form_id": {
           "name": "form_id",
           "type": "uuid",
@@ -1189,17 +1156,15 @@
         }
       },
       "foreignKeys": {
-        "task_templates_location_organization_fk": {
-          "name": "task_templates_location_organization_fk",
+        "task_templates_location_fk": {
+          "name": "task_templates_location_fk",
           "tableFrom": "task_templates",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1355,12 +1320,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
         "task_template_id": {
           "name": "task_template_id",
           "type": "uuid",
@@ -1478,17 +1437,15 @@
         }
       },
       "foreignKeys": {
-        "task_occurrences_location_organization_fk": {
-          "name": "task_occurrences_location_organization_fk",
+        "task_occurrences_location_fk": {
+          "name": "task_occurrences_location_fk",
           "tableFrom": "task_occurrences",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1597,12 +1554,6 @@
         },
         "location_id": {
           "name": "location_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1814,17 +1765,15 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_location_organization_fk": {
-          "name": "task_records_location_organization_fk",
+        "task_records_location_fk": {
+          "name": "task_records_location_fk",
           "tableFrom": "task_records",
           "tableTo": "locations",
           "columnsFrom": [
-            "location_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
-            "id",
-            "organization_id"
+            "id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"

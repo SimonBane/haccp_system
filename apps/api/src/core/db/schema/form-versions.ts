@@ -20,7 +20,6 @@ export const formVersions = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     formId: uuid("form_id").notNull(),
     locationId: uuid("location_id").notNull(),
-    organizationId: uuid("organization_id").notNull(),
     version: integer("version").notNull(),
     definition: jsonb("definition").$type<FormDefinition>().notNull(),
     /** Read by the Records query, which pages a form without a measurement room by room. */

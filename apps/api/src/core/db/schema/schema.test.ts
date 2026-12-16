@@ -39,7 +39,7 @@ describe("schema", () => {
   it("pins a check, its versions, schedules, occurrences and records to one location", () => {
     expect(keyNames("forms")).toEqual(
       expect.arrayContaining([
-        "forms_location_organization_fk",
+        "forms_location_fk",
         "forms_id_location_id_unique",
         "forms_location_id_name_active_unique",
       ]),
@@ -81,5 +81,23 @@ describe("schema", () => {
     ]) {
       expect(all).not.toContain(replaced);
     }
+  });
+
+  it.each([
+    "forms",
+    "form_versions",
+    "task_templates",
+    "task_occurrences",
+    "task_records",
+  ])("%s reaches its organization through its location", (tableName) => {
+    const table = tables.find((entry) => getTableName(entry) === tableName);
+    if (!table) throw new Error(`no table ${tableName}`);
+    const columns = Object.values(getTableColumns(table)).map(
+      (column) => column.name,
+    );
+
+    expect(columns).toContain("location_id");
+    expect(columns).not.toContain("organization_id");
+    expect(keyNames(tableName).join(" ")).not.toContain("organization");
   });
 });

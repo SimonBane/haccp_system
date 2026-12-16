@@ -67,7 +67,6 @@ describe("Task record writes", () => {
       .insert(taskOccurrences)
       .values({
         locationId,
-        organizationId: org.organizationId,
         taskTemplateId,
         occurrenceDate,
         scheduledTime: "08:00",
@@ -257,7 +256,6 @@ describe("Task record writes", () => {
         .values({
           formId: org.forms.fridgeCheck.id,
           locationId: org.locations.main.id,
-          organizationId: org.organizationId,
           version: 2,
           definition: {
             ...FRIDGE_CHECK_DEFINITION,
@@ -693,7 +691,6 @@ describe("Task record writes", () => {
         .insert(taskOccurrences)
         .values({
           locationId: world.alpha.locations.main.id,
-          organizationId: world.alpha.organizationId,
           taskTemplateId: world.alpha.templates.cleaning.id,
           occurrenceDate: zonedDateString(new Date(), world.alpha.timeZone),
           scheduledTime: "08:00",

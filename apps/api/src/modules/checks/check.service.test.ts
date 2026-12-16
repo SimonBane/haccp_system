@@ -31,12 +31,10 @@ vi.mock("../task-occurrences/task-occurrence.service.js", () => ({
 
 const { checkService } = await import("./check.service.js");
 
-const ORG_ID = "00000000-0000-4000-8000-0000000000a1";
 const LOCATION_ID = "00000000-0000-4000-8000-0000000000b1";
 const FORM_ID = "00000000-0000-4000-8000-0000000000d1";
 const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000f1";
 const scope = {
-  organizationId: ORG_ID,
   locationId: LOCATION_ID,
   timeZone: "Europe/Sofia",
 };
@@ -57,7 +55,6 @@ function stored(overrides: { onDemand?: boolean } = {}) {
     form: {
       id: FORM_ID,
       locationId: LOCATION_ID,
-      organizationId: ORG_ID,
       name: "Cleaning",
       category: "cleaning",
       appliesTo: "location",
@@ -70,7 +67,6 @@ function stored(overrides: { onDemand?: boolean } = {}) {
       id: "00000000-0000-4000-8000-0000000000e1",
       formId: FORM_ID,
       locationId: LOCATION_ID,
-      organizationId: ORG_ID,
       version: 1,
       definition,
       hasMeasurement: false,

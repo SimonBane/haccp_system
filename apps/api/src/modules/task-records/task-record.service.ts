@@ -169,7 +169,6 @@ export const taskRecordService = {
         db,
         {
           locationId: occurrence.locationId,
-          organizationId: occurrence.organizationId,
           taskTemplateId: occurrence.taskTemplateId,
           occurrenceId: occurrence.id,
           title: occurrence.title,
@@ -209,7 +208,6 @@ export const taskRecordService = {
   async createOnDemand(
     db: Db,
     scope: ActorScope & {
-      organizationId: string;
       formId: string;
       timeZone: string;
     },
@@ -267,7 +265,6 @@ export const taskRecordService = {
         db,
         {
           locationId: scope.locationId,
-          organizationId: scope.organizationId,
           taskTemplateId: null,
           occurrenceId: null,
           title: form.name,

@@ -27,7 +27,6 @@ export const taskRecords = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     locationId: uuid("location_id").notNull(),
-    organizationId: uuid("organization_id").notNull(),
     taskTemplateId: uuid("task_template_id"),
     occurrenceId: uuid("occurrence_id"),
     title: text("title").notNull(),
@@ -69,9 +68,9 @@ export const taskRecords = pgTable(
       table.id,
     ),
     foreignKey({
-      name: "task_records_location_organization_fk",
-      columns: [table.locationId, table.organizationId],
-      foreignColumns: [locations.id, locations.organizationId],
+      name: "task_records_location_fk",
+      columns: [table.locationId],
+      foreignColumns: [locations.id],
     }).onDelete("restrict"),
     foreignKey({
       name: "task_records_form_version_location_fk",

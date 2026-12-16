@@ -16,12 +16,11 @@ import { todayRepository } from "./today.repository.js";
 export const todayService = {
   async getToday(
     db: Db,
-    scope: { organizationId: string; locationId: string },
+    locationId: string,
     date: string,
     currentUserId: string,
     timeZone: string,
   ): Promise<TodayResponse> {
-    const { locationId } = scope;
     if (!isValidTimeZone(timeZone)) {
       throw new InternalError("Organization timezone configuration is invalid");
     }

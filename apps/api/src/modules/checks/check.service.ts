@@ -29,7 +29,6 @@ import { toTaskTemplateResponses } from "../task-templates/task-template.mapper.
 import { taskTemplateRepository } from "../task-templates/task-template.repository.js";
 
 export type CheckScope = {
-  organizationId: string;
   locationId: string;
   timeZone: string;
 };
@@ -133,7 +132,6 @@ async function writeSchedules(
           ...columns,
           formId,
           locationId: scope.locationId,
-          organizationId: scope.organizationId,
         });
     if (!row) throw new InternalError("Failed to save schedule");
 
@@ -269,7 +267,6 @@ export const checkService = {
 
         const form = await formRepository.insertForm(tx, {
           locationId: scope.locationId,
-          organizationId: scope.organizationId,
           name: input.name,
           category: input.category,
           appliesTo: input.appliesTo,
@@ -280,7 +277,6 @@ export const checkService = {
         const version = await formRepository.insertVersion(tx, {
           formId: form.id,
           locationId: scope.locationId,
-          organizationId: scope.organizationId,
           version: 1,
           definition: input.definition,
         });

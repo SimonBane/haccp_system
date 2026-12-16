@@ -434,7 +434,7 @@ async function seedTargets(
 async function seedForms(
   tx: DbTransaction,
   catalog: SeedCatalog,
-  owner: { organizationId: string; locationId: string },
+  locationId: string,
   baseline: { date: string; instant: Date },
   today: string,
   timeZone: string,
@@ -445,7 +445,7 @@ async function seedForms(
     const [row] = await tx
       .insert(forms)
       .values({
-        ...owner,
+        locationId,
         name: form.name,
         category: form.category,
         appliesTo: form.appliesTo,
@@ -469,7 +469,7 @@ async function seedForms(
         .insert(formVersions)
         .values({
           formId: row.id,
-          ...owner,
+          locationId,
           version: index + 1,
           definition: version.definition,
           createdAt,
@@ -527,7 +527,6 @@ function buildRecord(params: {
     row: {
       id: randomUUID(),
       locationId: params.locationId,
-      organizationId: params.organizationId,
       taskTemplateId: params.occurrence?.taskTemplateId ?? null,
       occurrenceId: params.occurrence?.id ?? null,
       title: params.form.name,
@@ -674,7 +673,7 @@ export async function seedOrganization(
     const seededForms = await seedForms(
       tx,
       catalog,
-      { organizationId: organization.id, locationId: location.id },
+      location.id,
       baseline,
       today,
       timeZone,
@@ -689,7 +688,6 @@ export async function seedOrganization(
         .insert(taskTemplates)
         .values({
           locationId: location.id,
-          organizationId: organization.id,
           formId: form.id,
           weekdays: template.weekdays,
           scheduledTimes: template.times,
@@ -726,7 +724,6 @@ export async function seedOrganization(
             occurrences.push({
               id: randomUUID(),
               locationId: location.id,
-              organizationId: organization.id,
               taskTemplateId: templateRow.id,
               occurrenceDate: date,
               scheduledTime: time,

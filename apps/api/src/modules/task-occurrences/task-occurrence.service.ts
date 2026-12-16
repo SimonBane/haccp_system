@@ -38,7 +38,6 @@ export type ReconcileSummary = {
 type DesiredOccurrence = {
   taskTemplateId: string;
   locationId: string;
-  organizationId: string;
   occurrenceDate: string;
   scheduledTime: string;
   availableAt: Date;
@@ -147,7 +146,6 @@ function buildDesiredOccurrences(
           desired.set(desiredKey(source.id, slot.targetId, date, time), {
             taskTemplateId: source.id,
             locationId: source.locationId,
-            organizationId: source.organizationId,
             occurrenceDate: date,
             scheduledTime: time,
             availableAt,
@@ -190,7 +188,6 @@ function toInsertRow(row: DesiredOccurrence): NewTaskOccurrenceRow {
   return {
     taskTemplateId: row.taskTemplateId,
     locationId: row.locationId,
-    organizationId: row.organizationId,
     occurrenceDate: row.occurrenceDate,
     scheduledTime: row.scheduledTime,
     availableAt: row.availableAt,
