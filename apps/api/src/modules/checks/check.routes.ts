@@ -83,7 +83,7 @@ const createRouteDef = createRoute({
   tags: [TAG],
   security: bearerSecurity,
   description:
-    "Creates a check — its check, first version and this location's schedules — in one transaction.",
+    "Creates a check — its first version and this location's schedules — in one transaction.",
   request: {
     body: { content: { "application/json": { schema: createCheckSchema } } },
   },

@@ -186,7 +186,7 @@ export const recordsExcludeFilterSchema = z
     return [...unique.keys()].sort().map((key) => unique.get(key)!);
   });
 
-/** The wire check `recordsExcludeFilterSchema` parses back to the same canonical list. */
+/** The wire format `recordsExcludeFilterSchema` parses back to the same canonical list. */
 export function serializeRecordsExclude(
   pairs: readonly RecordsExcludedItem[],
 ): string {

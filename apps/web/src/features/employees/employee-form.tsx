@@ -59,7 +59,7 @@ type EmployeeFormProps = {
   onSave: (values: EmployeeFormValues) => Promise<boolean>;
 };
 
-const EMPLOYEE_CHECK_ID = "employee-form";
+const EMPLOYEE_FORM_ID = "employee-form";
 
 export function EmployeeForm({
   open,
@@ -275,7 +275,7 @@ export function EmployeeForm({
         closeLabel={t("cancel")}
         footer={formFooter}
       >
-        <form id={EMPLOYEE_CHECK_ID} className="space-y-6">
+        <form id={EMPLOYEE_FORM_ID} className="space-y-6">
           <FieldGroup>
             <div className="grid gap-4 sm:grid-cols-2">
               <Controller

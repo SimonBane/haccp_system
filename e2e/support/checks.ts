@@ -7,8 +7,8 @@ import type { APIRequestContext } from "@playwright/test";
 import { json } from "./api.js";
 import { E2E_PREFIX } from "./env.js";
 
-// Tasks take their check's name: the seeded tasks keep a check each, so finding them by name stays
-// unambiguous, and the tasks journeys create for themselves use the scratch checks.
+// Schedules take their check's name: the seeded schedules keep a check each, so finding them by name
+// stays unambiguous, and the schedules journeys create for themselves use the scratch checks.
 export const FRIDGE_CHECK_NAME = `${E2E_PREFIX} Fridge reading`;
 export const CLEANING_CHECK_NAME = `${E2E_PREFIX} Cleaning tick`;
 export const ON_DEMAND_CHECK_NAME = `${E2E_PREFIX} Spill clean-up`;

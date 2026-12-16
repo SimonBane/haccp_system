@@ -500,7 +500,7 @@ describe("Equipment & areas and checks (HTTP)", () => {
       );
     }
 
-    it("lists the organisation's checks with their latest version", async () => {
+    it("lists the location's checks with their latest version", async () => {
       const { items } = await listChecks(admin(), main());
 
       expect(items.map((item) => item.check.name).sort()).toEqual([

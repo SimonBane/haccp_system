@@ -26,7 +26,7 @@ export async function createTask(
   });
 }
 
-/** Tasks on one check share its name, so a journey finds its own check by task id. */
+/** Schedules of one check share its name, so a journey finds its own by schedule id. */
 export async function todayItemForTask(
   api: APIRequestContext,
   taskId: string,

@@ -12,7 +12,7 @@ export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
  * A submitted record is Records-eligible immediately, even before its due time, so
  * one API write gives the grid a deterministic row without waiting for a due slot.
  */
-/** Only for tasks on a tick check: the record is a single required tick. Returns the record id. */
+/** Only for schedules of a tick check: the record is a single required tick. Returns the record id. */
 export async function ensureSubmittedRecord(
   page: Page,
   task: { title: string } | { taskId: string },

@@ -229,7 +229,7 @@ once the work is done.
   resolved by the shared `resolveLimits` for scheduled and on-demand checks alike. Records describe themselves (location, schedule, check version, target snapshot,
   `resolvedLimits`, entry date/time); a scheduled check sets its schedule and occurrence, while a
   check flagged `onDemand` is logged from Today at its location and sets neither. Schedules have no name of their own: they show their check's, and renaming a
-  check reconciles upcoming checks. Judge with the shared `evaluateAnswers`, never on the web or in
+  check reconciles its upcoming occurrences. Judge with the shared `evaluateAnswers`, never on the web or in
   SQL. `check_record_readings`: one typed row per measurement, with its `parameter` (the unit follows).
   A check's `corrective` settings (its own answers, one or several, note or not) drive the fail
   prompt — check input with the shared `resolveCorrective`. Every failed record gets a

@@ -18,10 +18,10 @@ import {
 import { apiRequest, asAdmin } from "./harness/request.js";
 
 /**
- * A schedule may only belong to its organisation's active checks and use its own
+ * A schedule may only belong to an active check of its own location and use that
  * location's equipment & areas.
  */
-describe("Check schedule check and target ownership", () => {
+describe("Check schedule ownership of its check and targets", () => {
   let world: TwoTenantWorld;
 
   beforeEach(async () => {

@@ -16,7 +16,7 @@ import { CreateHeader } from "./create-header";
 import { TemplateStep } from "./template-step";
 
 type Props = {
-  /** A form to copy, which skips choosing a starting point. */
+  /** A check to copy, which skips choosing a starting point. */
   duplicateOf: StarterCheck | null;
   initialTargets?: TargetResponse[];
   initialLocationId?: string;
@@ -42,7 +42,7 @@ export function CheckCreateView({
         mode={{
           kind: "create",
           initial,
-          // A copy was opened from the forms list, so that is where it goes back to.
+          // A copy was opened from the checks list, so that is where it goes back to.
           onBack: duplicateOf ? undefined : () => setInitial(null),
         }}
         initialTargets={initialTargets}

@@ -61,7 +61,7 @@ import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 import { cn } from "@/lib/utils";
 
-const TARGETS_CHECK_ID = "targets-form";
+const TARGETS_FORM_ID = "targets-form";
 const NO_AREA = "none";
 const DEPTH_INDENT = ["", "pl-6", "pl-9", "pl-12"];
 // Parts are added from a room's sheet, never as items of their own.
@@ -319,7 +319,7 @@ export function TargetsForm({
         <div className="flex justify-end">
           <Button
             type="submit"
-            form={TARGETS_CHECK_ID}
+            form={TARGETS_FORM_ID}
             className="max-md:h-11 max-md:w-full"
             isLoading={isSubmitting}
             disabled={isEditing && !isDirty}
@@ -331,7 +331,7 @@ export function TargetsForm({
       }
     >
       <form
-        id={TARGETS_CHECK_ID}
+        id={TARGETS_FORM_ID}
         onSubmit={form.handleSubmit(handleValidSubmit)}
       >
         <FieldGroup>
@@ -362,7 +362,7 @@ export function TargetsForm({
               <Field data-invalid={fieldState.invalid}>
                 <div className="flex items-baseline justify-between gap-3">
                   <FieldLabel
-                    htmlFor={`${TARGETS_CHECK_ID}-name`}
+                    htmlFor={`${TARGETS_FORM_ID}-name`}
                     className={REQUIRED_LABEL_CLASS}
                   >
                     {t("nameLabel")}
@@ -374,7 +374,7 @@ export function TargetsForm({
                 </div>
                 <Input
                   {...field}
-                  id={`${TARGETS_CHECK_ID}-name`}
+                  id={`${TARGETS_FORM_ID}-name`}
                   maxLength={TARGET_NAME_MAX_LENGTH}
                   aria-invalid={fieldState.invalid}
                   placeholder={t(`form.namePlaceholder.${kind}`)}
@@ -391,7 +391,7 @@ export function TargetsForm({
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={`${TARGETS_CHECK_ID}-parent`}>
+                <FieldLabel htmlFor={`${TARGETS_FORM_ID}-parent`}>
                   {t("form.parentLabel")}
                 </FieldLabel>
                 <Select
@@ -400,7 +400,7 @@ export function TargetsForm({
                   onValueChange={(value: unknown) => field.onChange(value)}
                 >
                   <SelectTrigger
-                    id={`${TARGETS_CHECK_ID}-parent`}
+                    id={`${TARGETS_FORM_ID}-parent`}
                     className="w-full"
                     aria-invalid={fieldState.invalid}
                   >
@@ -434,11 +434,11 @@ export function TargetsForm({
               render={({ field }) => (
                 <Field>
                   <FieldLabel
-                    htmlFor={`${TARGETS_CHECK_ID}-copy-contents`}
+                    htmlFor={`${TARGETS_FORM_ID}-copy-contents`}
                     className="w-full items-center gap-3 rounded-lg border px-3 py-3"
                   >
                     <Checkbox
-                      id={`${TARGETS_CHECK_ID}-copy-contents`}
+                      id={`${TARGETS_FORM_ID}-copy-contents`}
                       checked={field.value}
                       onCheckedChange={(next) => field.onChange(next === true)}
                     />
@@ -507,7 +507,7 @@ export function TargetsForm({
                   control={form.control}
                   render={({ field }) => (
                     <RangeFields
-                      idPrefix={TARGETS_CHECK_ID}
+                      idPrefix={TARGETS_FORM_ID}
                       value={field.value}
                       onChange={(next) => {
                         field.onChange(next);
