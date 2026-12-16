@@ -423,6 +423,26 @@ export function TargetsManager({
     />
   );
   const expandLabel = t(someAreaOpen ? "collapseAll" : "expandAll");
+  const expandToggle = showExpandToggle ? (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            // Search opens every match, so the toggle steps aside but keeps its place.
+            className={cn("text-muted-foreground", query.trim() && "invisible")}
+            aria-label={expandLabel}
+            onClick={toggleAllAreas}
+          />
+        }
+      >
+        {someAreaOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+      </TooltipTrigger>
+      <TooltipContent>{expandLabel}</TooltipContent>
+    </Tooltip>
+  ) : null;
   const desktopToolbar = hasList ? (
     <>
       {/* A narrow page drops the search to its own row first, then shrinks Add to its icon. */}
@@ -444,29 +464,6 @@ export function TargetsManager({
       >
         <PlusIcon />
       </Button>
-      {showExpandToggle ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                // Search opens every match, so the toggle steps aside but keeps its place.
-                className={cn(
-                  "text-muted-foreground",
-                  query.trim() && "invisible",
-                )}
-                aria-label={expandLabel}
-                onClick={toggleAllAreas}
-              />
-            }
-          >
-            {someAreaOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
-          </TooltipTrigger>
-          <TooltipContent>{expandLabel}</TooltipContent>
-        </Tooltip>
-      ) : null}
     </>
   ) : null;
 
@@ -479,6 +476,10 @@ export function TargetsManager({
 
       <PageHeader
         title={t("title")}
+        className="items-end"
+        description={t("description")}
+        // Hidden before the header gets crowded enough to wrap it.
+        descriptionClassName="hidden @4xl/page:block"
         actions={isMobile ? null : desktopToolbar}
       />
 
@@ -511,13 +512,16 @@ export function TargetsManager({
           className="flex min-w-0 flex-1 flex-col gap-3"
         >
           <div className="@2xl/page:hidden">{search}</div>
-          <TargetFilters
-            value={filter}
-            onChange={(next) => {
-              setFilter(next);
-              clearSelection();
-            }}
-          />
+          <div className="flex items-center justify-between gap-2">
+            <TargetFilters
+              value={filter}
+              onChange={(next) => {
+                setFilter(next);
+                clearSelection();
+              }}
+            />
+            {expandToggle}
+          </div>
 
           {rows.length === 0 ? (
             <Empty className="flex-none">

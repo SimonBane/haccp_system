@@ -395,6 +395,7 @@
   },
   "TargetsPage": {
     "title": "Equipment & areas",
+    "description": "Your rooms, the equipment in them and what to check.",
     "add": "Add",
     "addInside": "Add inside",
     "selectItem": "Select",

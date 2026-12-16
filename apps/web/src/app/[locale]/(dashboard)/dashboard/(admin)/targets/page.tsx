@@ -21,7 +21,7 @@ export default async function TargetsPage({
   const targets = await listTargets(locationId);
 
   return (
-    <PageContainer width="wide">
+    <PageContainer width="content" className="md:pt-10">
       <TargetsManager
         initialItems={targets.items}
         initialLocationId={locationId}

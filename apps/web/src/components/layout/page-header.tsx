@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 type PageHeaderProps = {
   title: string;
   description?: string;
+  descriptionClassName?: string;
   actions?: ReactNode;
   className?: string;
 };
@@ -20,6 +21,7 @@ type PageHeaderProps = {
 export function PageHeader({
   title,
   description,
+  descriptionClassName,
   actions,
   className,
 }: PageHeaderProps) {
@@ -44,7 +46,14 @@ export function PageHeader({
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? (
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p
+            className={cn(
+              "text-sm text-muted-foreground",
+              descriptionClassName,
+            )}
+          >
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? (

@@ -15,23 +15,28 @@ const NAME_WIDTHS = [
 
 export default function TargetsLoading() {
   return (
-    <PageContainer width="wide">
+    <PageContainer width="content" className="md:pt-10">
       <div className="@container/page flex flex-col gap-6">
-        <div className="flex items-start justify-between gap-4 max-md:hidden">
-          <Skeleton className="h-8 w-56" />
+        <div className="flex items-end justify-between gap-4 max-md:hidden">
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="hidden h-4 w-80 @4xl/page:block" />
+          </div>
           <div className="flex items-center gap-2">
             <Skeleton className="hidden h-(--control-h) w-[250px] @2xl/page:block" />
             <Skeleton className="h-9 w-9 @xl/page:w-20" />
-            <Skeleton className="size-9" />
           </div>
         </div>
 
         <div className="flex flex-col gap-3">
           <Skeleton className="h-(--control-h) w-full @2xl/page:hidden" />
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-12 rounded-full" />
-            <Skeleton className="h-8 w-24 rounded-full" />
-            <Skeleton className="h-8 w-16 rounded-full" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-8 w-12 rounded-full" />
+              <Skeleton className="h-8 w-24 rounded-full" />
+              <Skeleton className="h-8 w-16 rounded-full" />
+            </div>
+            <Skeleton className="size-9" />
           </div>
 
           <ul aria-hidden className="md:@xl/page:ps-2">
