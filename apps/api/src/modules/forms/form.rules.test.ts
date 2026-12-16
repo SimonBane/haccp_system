@@ -8,17 +8,15 @@ import { ConflictError } from "../../core/errors/app-errors.js";
 
 const formRepository = vi.hoisted(() => ({
   insertVersion: vi.fn(),
-  findTemplateTargetCountsByForm: vi.fn(),
 }));
 
 vi.mock("./form.repository.js", () => ({ formRepository }));
 
-const { assertTemplatesFitAppliesTo, publishIfChanged } =
-  await import("./form.rules.js");
+const { publishIfChanged } = await import("./form.rules.js");
 
 const ORG_ID = "00000000-0000-4000-8000-0000000000a1";
 const FORM_ID = "00000000-0000-4000-8000-0000000000d1";
-const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000f1";
+const LOCATION_ID = "00000000-0000-4000-8000-0000000000b1";
 const db = {} as never;
 
 const temperature: FormField = {
@@ -44,6 +42,7 @@ const v1: FormDefinition = {
 const current = {
   form: {
     id: FORM_ID,
+    locationId: LOCATION_ID,
     organizationId: ORG_ID,
     name: "Fridge check",
     category: "temperature",
@@ -56,6 +55,7 @@ const current = {
   latestVersion: {
     id: "00000000-0000-4000-8000-0000000000e1",
     formId: FORM_ID,
+    locationId: LOCATION_ID,
     organizationId: ORG_ID,
     version: 1,
     definition: v1,
@@ -73,10 +73,11 @@ describe("publishIfChanged", () => {
   it("publishes a changed definition as the next version", async () => {
     const v2: FormDefinition = { ...v1, fields: [temperature, doorClosed] };
 
-    await expect(publishIfChanged(db, ORG_ID, current, v2)).resolves.toBe(true);
+    await expect(publishIfChanged(db, current, v2)).resolves.toBe(true);
 
     expect(formRepository.insertVersion).toHaveBeenCalledWith(db, {
       formId: FORM_ID,
+      locationId: LOCATION_ID,
       organizationId: ORG_ID,
       version: 2,
       definition: v2,
@@ -91,9 +92,7 @@ describe("publishIfChanged", () => {
       }),
     ) as FormDefinition;
 
-    await expect(
-      publishIfChanged(db, ORG_ID, current, reordered),
-    ).resolves.toBe(false);
+    await expect(publishIfChanged(db, current, reordered)).resolves.toBe(false);
 
     expect(formRepository.insertVersion).not.toHaveBeenCalled();
   });
@@ -104,7 +103,7 @@ describe("publishIfChanged", () => {
       fields: [{ ...temperature, parameter: "humidity", unit: "percent" }],
     };
 
-    const attempt = publishIfChanged(db, ORG_ID, current, switched);
+    const attempt = publishIfChanged(db, current, switched);
 
     await expect(attempt).rejects.toBeInstanceOf(ConflictError);
     await expect(attempt).rejects.toMatchObject({
@@ -128,29 +127,6 @@ describe("publishIfChanged", () => {
       ],
     };
 
-    await expect(publishIfChanged(db, ORG_ID, current, v2)).resolves.toBe(true);
-  });
-});
-
-describe("assertTemplatesFitAppliesTo", () => {
-  it("passes when every schedule still fits", async () => {
-    formRepository.findTemplateTargetCountsByForm.mockResolvedValue([
-      { templateId: TEMPLATE_ID, targetCount: 0 },
-    ]);
-
-    await expect(
-      assertTemplatesFitAppliesTo(db, FORM_ID, "location"),
-    ).resolves.toBeUndefined();
-  });
-
-  it("refuses whole-location while a schedule still checks items", async () => {
-    formRepository.findTemplateTargetCountsByForm.mockResolvedValue([
-      { templateId: TEMPLATE_ID, targetCount: 0 },
-      { templateId: "00000000-0000-4000-8000-0000000000f2", targetCount: 2 },
-    ]);
-
-    await expect(
-      assertTemplatesFitAppliesTo(db, FORM_ID, "location"),
-    ).rejects.toMatchObject({ code: API_ERROR_CODE.FORM_APPLIES_TO_IN_USE });
+    await expect(publishIfChanged(db, current, v2)).resolves.toBe(true);
   });
 });

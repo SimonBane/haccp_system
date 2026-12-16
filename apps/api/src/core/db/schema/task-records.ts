@@ -74,9 +74,9 @@ export const taskRecords = pgTable(
       foreignColumns: [locations.id, locations.organizationId],
     }).onDelete("restrict"),
     foreignKey({
-      name: "task_records_form_version_organization_fk",
-      columns: [table.formVersionId, table.organizationId],
-      foreignColumns: [formVersions.id, formVersions.organizationId],
+      name: "task_records_form_version_location_fk",
+      columns: [table.formVersionId, table.locationId],
+      foreignColumns: [formVersions.id, formVersions.locationId],
     }).onDelete("restrict"),
     // Composite keys pin the template, occurrence and target to the record's location.
     foreignKey({

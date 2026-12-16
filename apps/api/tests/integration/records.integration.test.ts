@@ -1251,6 +1251,7 @@ describe("Records list (GET)", () => {
     const [form] = await db
       .insert(forms)
       .values({
+        locationId: org.locations.main.id,
         organizationId: org.organizationId,
         name,
         category: "cleaning",
@@ -1261,6 +1262,7 @@ describe("Records list (GET)", () => {
       .insert(formVersions)
       .values({
         formId: form.id,
+        locationId: org.locations.main.id,
         organizationId: org.organizationId,
         version: 1,
         definition: CLEANING_DEFINITION,

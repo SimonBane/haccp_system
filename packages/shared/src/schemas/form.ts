@@ -472,7 +472,7 @@ export const createFormSchema = z.object({
   name: formNameSchema,
   category: formCategorySchema,
   appliesTo: formAppliesToSchema,
-  /** Staff can log it from Today whenever it happens, at every location. */
+  /** Staff can log it from Today whenever it happens. */
   onDemand: z.boolean().default(false),
   definition: formDefinitionSchema,
 });

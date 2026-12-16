@@ -964,7 +964,7 @@ export const recordsRepository = {
       .from(forms)
       .where(
         and(
-          eq(forms.organizationId, params.organizationId),
+          eq(forms.locationId, params.locationId),
           inArray(forms.id, usedFormIds),
         ),
       )

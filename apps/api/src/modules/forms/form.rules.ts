@@ -1,8 +1,6 @@
 import {
   API_ERROR_CODE,
   changedParameterFieldIds,
-  checkTemplateTargets,
-  type FormAppliesTo,
   type FormDefinition,
 } from "@haccp/shared";
 import type { DbClient } from "../../core/db/client.js";
@@ -31,28 +29,9 @@ function canonicalJson(value: unknown): string {
   );
 }
 
-/** Templates already using the form must still fit after what it applies to changes. */
-export async function assertTemplatesFitAppliesTo(
-  db: DbClient,
-  formId: string,
-  appliesTo: FormAppliesTo,
-): Promise<void> {
-  const rows = await formRepository.findTemplateTargetCountsByForm(db, formId);
-
-  for (const { targetCount } of rows) {
-    if (checkTemplateTargets(appliesTo, targetCount) !== null) {
-      throw new ConflictError(
-        "Tasks using this form check items that would no longer fit; change those tasks first",
-        { code: API_ERROR_CODE.FORM_APPLIES_TO_IN_USE },
-      );
-    }
-  }
-}
-
 /** Publishes the definition as the next version unless it matches the latest; true when it did. */
 export async function publishIfChanged(
   tx: DbClient,
-  organizationId: string,
   current: FormWithLatestVersion,
   definition: FormDefinition,
 ): Promise<boolean> {
@@ -79,7 +58,8 @@ export async function publishIfChanged(
 
   const version = await formRepository.insertVersion(tx, {
     formId: current.form.id,
-    organizationId,
+    locationId: current.form.locationId,
+    organizationId: current.form.organizationId,
     version: current.latestVersion.version + 1,
     definition,
   });

@@ -8,7 +8,6 @@ const formRepository = vi.hoisted(() => ({
   archiveActive: vi.fn(),
   archiveActiveTemplatesByForm: vi.fn(),
   findActiveTemplateIdsByForm: vi.fn(),
-  findTemplateTargetCountsByForm: vi.fn(),
   insertVersion: vi.fn(),
 }));
 const taskTemplateRepository = vi.hoisted(() => ({
@@ -35,7 +34,7 @@ const { checkService } = await import("./check.service.js");
 const ORG_ID = "00000000-0000-4000-8000-0000000000a1";
 const LOCATION_ID = "00000000-0000-4000-8000-0000000000b1";
 const FORM_ID = "00000000-0000-4000-8000-0000000000d1";
-const ELSEWHERE_TEMPLATE_ID = "00000000-0000-4000-8000-0000000000f1";
+const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000f1";
 const scope = {
   organizationId: ORG_ID,
   locationId: LOCATION_ID,
@@ -57,6 +56,7 @@ function stored(overrides: { onDemand?: boolean } = {}) {
   return {
     form: {
       id: FORM_ID,
+      locationId: LOCATION_ID,
       organizationId: ORG_ID,
       name: "Cleaning",
       category: "cleaning",
@@ -69,6 +69,7 @@ function stored(overrides: { onDemand?: boolean } = {}) {
     latestVersion: {
       id: "00000000-0000-4000-8000-0000000000e1",
       formId: FORM_ID,
+      locationId: LOCATION_ID,
       organizationId: ORG_ID,
       version: 1,
       definition,
@@ -94,12 +95,8 @@ function save(overrides: Partial<UpdateCheckInput> = {}): UpdateCheckInput {
 beforeEach(() => {
   vi.clearAllMocks();
   formRepository.findActiveWithLatestVersion.mockResolvedValue(stored());
-  formRepository.findActiveTemplateIdsByForm.mockResolvedValue([
-    ELSEWHERE_TEMPLATE_ID,
-  ]);
-  formRepository.archiveActiveTemplatesByForm.mockResolvedValue([
-    ELSEWHERE_TEMPLATE_ID,
-  ]);
+  formRepository.findActiveTemplateIdsByForm.mockResolvedValue([TEMPLATE_ID]);
+  formRepository.archiveActiveTemplatesByForm.mockResolvedValue([TEMPLATE_ID]);
   taskTemplateRepository.findActiveVersionsByFormAndLocation.mockResolvedValue(
     [],
   );
@@ -121,12 +118,12 @@ describe("checkService.delete", () => {
 
     expect(formRepository.archiveActive).toHaveBeenCalledWith(
       db,
-      ORG_ID,
+      LOCATION_ID,
       FORM_ID,
     );
     expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
       db,
-      { templateIds: [ELSEWHERE_TEMPLATE_ID], timeZone: scope.timeZone },
+      { templateIds: [TEMPLATE_ID], timeZone: scope.timeZone },
     );
   });
 
@@ -141,12 +138,12 @@ describe("checkService.delete", () => {
 });
 
 describe("checkService.update", () => {
-  it("renames the upcoming checks of every schedule when the name changes", async () => {
+  it("renames the upcoming checks of its schedules when the name changes", async () => {
     await checkService.update(db, scope, FORM_ID, save({ name: "Deep clean" }));
 
     expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
       db,
-      { templateIds: [ELSEWHERE_TEMPLATE_ID], timeZone: scope.timeZone },
+      { templateIds: [TEMPLATE_ID], timeZone: scope.timeZone },
     );
   });
 
@@ -169,7 +166,7 @@ describe("checkService.update", () => {
     );
     expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
       db,
-      { templateIds: [ELSEWHERE_TEMPLATE_ID], timeZone: scope.timeZone },
+      { templateIds: [TEMPLATE_ID], timeZone: scope.timeZone },
     );
   });
 

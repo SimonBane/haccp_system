@@ -23,16 +23,11 @@ import {
 import { mapDbMutationError } from "../../lib/db-errors.js";
 import { toFormResponse } from "../forms/form.mapper.js";
 import { formRepository } from "../forms/form.repository.js";
-import {
-  assertTemplatesFitAppliesTo,
-  nameExists,
-  publishIfChanged,
-} from "../forms/form.rules.js";
+import { nameExists, publishIfChanged } from "../forms/form.rules.js";
 import { taskOccurrenceService } from "../task-occurrences/task-occurrence.service.js";
 import { toTaskTemplateResponses } from "../task-templates/task-template.mapper.js";
 import { taskTemplateRepository } from "../task-templates/task-template.repository.js";
 
-/** A check is org-wide, but a save carries the schedules of one location. */
 export type CheckScope = {
   organizationId: string;
   locationId: string;
@@ -161,7 +156,7 @@ async function findCheck(
 ): Promise<CheckResponse | null> {
   const found = await formRepository.findActiveWithLatestVersion(
     tx,
-    scope.organizationId,
+    scope.locationId,
     formId,
   );
   if (!found) return null;
@@ -205,7 +200,7 @@ function mapWriteError(error: unknown): never {
 export const checkService = {
   async list(db: Db, scope: CheckScope): Promise<CheckListResponse> {
     const [found, rows] = await Promise.all([
-      formRepository.findManyActiveWithLatestVersion(db, scope.organizationId),
+      formRepository.findManyActiveWithLatestVersion(db, scope.locationId),
       taskTemplateRepository.findManyActiveWithFormByLocation(
         db,
         scope.locationId,
@@ -242,7 +237,7 @@ export const checkService = {
     await db.transaction(async (tx) => {
       const archived = await formRepository.archiveActive(
         tx,
-        scope.organizationId,
+        scope.locationId,
         formId,
       );
       if (!archived) throw new NotFoundError("Check not found");
@@ -273,6 +268,7 @@ export const checkService = {
         );
 
         const form = await formRepository.insertForm(tx, {
+          locationId: scope.locationId,
           organizationId: scope.organizationId,
           name: input.name,
           category: input.category,
@@ -283,6 +279,7 @@ export const checkService = {
 
         const version = await formRepository.insertVersion(tx, {
           formId: form.id,
+          locationId: scope.locationId,
           organizationId: scope.organizationId,
           version: 1,
           definition: input.definition,
@@ -317,7 +314,7 @@ export const checkService = {
       return await db.transaction(async (tx) => {
         const current = await formRepository.findActiveWithLatestVersion(
           tx,
-          scope.organizationId,
+          scope.locationId,
           formId,
           { lock: true },
         );
@@ -345,15 +342,10 @@ export const checkService = {
           new Set(activeIds),
         );
 
-        const published = await publishIfChanged(
-          tx,
-          scope.organizationId,
-          current,
-          input.definition,
-        );
+        const published = await publishIfChanged(tx, current, input.definition);
 
-        // A check is either scheduled or logged when needed, so going on-demand stops its schedules everywhere.
-        const stoppedEverywhere =
+        // A check is either scheduled or logged when needed, so going on-demand stops its schedules.
+        const stopped =
           input.onDemand && !current.form.onDemand
             ? await formRepository.archiveActiveTemplatesByForm(tx, formId)
             : [];
@@ -366,19 +358,15 @@ export const checkService = {
           input.onDemand ? [] : activeIds,
         );
 
-        if (current.form.appliesTo !== input.appliesTo) {
-          await assertTemplatesFitAppliesTo(tx, formId, input.appliesTo);
-        }
-
-        await formRepository.updateActive(tx, scope.organizationId, formId, {
+        await formRepository.updateActive(tx, scope.locationId, formId, {
           name: input.name,
           category: input.category,
           appliesTo: input.appliesTo,
           onDemand: input.onDemand,
         });
 
-        const templateIds = new Set([...stoppedEverywhere, ...written]);
-        // Upcoming checks everywhere take a new version or name.
+        const templateIds = new Set([...stopped, ...written]);
+        // Upcoming checks take a new version or name.
         if (published || current.form.name !== input.name) {
           for (const id of await formRepository.findActiveTemplateIdsByForm(
             tx,

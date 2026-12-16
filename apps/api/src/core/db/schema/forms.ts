@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  foreignKey,
   pgTable,
   text,
   timestamp,
@@ -9,19 +10,21 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { locations } from "./locations.js";
 import { organizations } from "./organizations.js";
 
 export const forms = pgTable(
   "forms",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id").notNull(),
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     category: text("category").notNull(),
     appliesTo: text("applies_to").notNull(),
-    /** Staff may log it from Today whenever it happens, at any location, with the form's own limits. */
+    /** Staff may log it from Today whenever it happens, with the form's own limits. */
     onDemand: boolean("on_demand").notNull().default(false),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -33,13 +36,16 @@ export const forms = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    unique("forms_id_organization_id_unique").on(
-      table.id,
-      table.organizationId,
-    ),
-    // Names are unique ignoring case; archived forms free theirs; also serves organization_id lookups as its left prefix.
-    uniqueIndex("forms_organization_id_name_active_unique")
-      .on(table.organizationId, sql`lower(${table.name})`)
+    foreignKey({
+      name: "forms_location_organization_fk",
+      columns: [table.locationId, table.organizationId],
+      foreignColumns: [locations.id, locations.organizationId],
+    }).onDelete("restrict"),
+    // Versions and schedules reference this pair, so they cannot sit at another location.
+    unique("forms_id_location_id_unique").on(table.id, table.locationId),
+    // Names are unique ignoring case; archived forms free theirs; also serves location_id lookups as its left prefix.
+    uniqueIndex("forms_location_id_name_active_unique")
+      .on(table.locationId, sql`lower(${table.name})`)
       .where(sql`${table.archivedAt} IS NULL`),
     // Same limit as FORM_NAME_MAX_LENGTH in @haccp/shared.
     check(

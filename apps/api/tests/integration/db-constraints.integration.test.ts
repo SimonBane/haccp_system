@@ -323,6 +323,72 @@ describe("database constraints", () => {
     expect(code).toBeNull();
   });
 
+  it("refuses a schedule that points at another location's check", async () => {
+    const scheduleAt = (locationId: string) =>
+      db.insert(taskTemplates).values({
+        locationId,
+        organizationId: world.alpha.organizationId,
+        formId: world.alpha.forms.fridgeCheck.id,
+        weekdays: ["monday"],
+        scheduledTimes: ["10:00"],
+      });
+
+    expect(await codeFor(scheduleAt(world.alpha.locations.main.id))).toBeNull();
+    expect(await codeFor(scheduleAt(world.alpha.locations.annex.id))).toBe(
+      PG_ERROR.FOREIGN_KEY_VIOLATION,
+    );
+  });
+
+  it("refuses a record that points at another location's check version", async () => {
+    const recordAt = (locationId: string) =>
+      db.insert(taskRecords).values({
+        locationId,
+        organizationId: world.alpha.organizationId,
+        title: "Cleaning",
+        formVersionId: world.alpha.forms.cleaning.versionId,
+        entryDate: "2026-03-02",
+        entryTime: "08:00",
+        values: {},
+        result: "pass",
+        createdByUserId: world.alpha.admin.userId,
+        recordedAt: new Date(),
+        recordedByUserId: world.alpha.admin.userId,
+      });
+
+    expect(await codeFor(recordAt(world.alpha.locations.main.id))).toBeNull();
+    expect(await codeFor(recordAt(world.alpha.locations.annex.id))).toBe(
+      PG_ERROR.FOREIGN_KEY_VIOLATION,
+    );
+  });
+
+  it("refuses an occurrence that points at another location's check version", async () => {
+    const [annexSchedule] = await db
+      .insert(taskTemplates)
+      .values({
+        locationId: world.alpha.locations.annex.id,
+        organizationId: world.alpha.organizationId,
+        formId: world.alpha.annexForms.cleaning.id,
+        weekdays: ["monday"],
+        scheduledTimes: ["10:00"],
+      })
+      .returning();
+
+    const code = await codeFor(
+      db.insert(taskOccurrences).values({
+        locationId: world.alpha.locations.annex.id,
+        organizationId: world.alpha.organizationId,
+        taskTemplateId: annexSchedule.id,
+        occurrenceDate: "2026-03-02",
+        scheduledTime: "10:00",
+        availableAt: new Date("2026-03-02T00:00:00Z"),
+        title: "Cleaning",
+        formVersionId: world.alpha.forms.cleaning.versionId,
+      }),
+    );
+
+    expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+  });
+
   it("caps form and target names at the shared limits", async () => {
     const setFormName = (name: string) =>
       db
@@ -575,8 +641,16 @@ describe("database constraints", () => {
     expect(
       await codeFor(
         db
-          .update(formVersions)
+          .update(forms)
           .set({ organizationId: betaId })
+          .where(eq(forms.id, world.alpha.forms.fridgeCheck.id)),
+      ),
+    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    expect(
+      await codeFor(
+        db
+          .update(formVersions)
+          .set({ locationId: world.alpha.locations.annex.id })
           .where(eq(formVersions.id, world.alpha.forms.fridgeCheck.versionId)),
       ),
     ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
@@ -631,6 +705,7 @@ describe("database constraints", () => {
     expect(
       await codeFor(
         db.insert(forms).values({
+          locationId: mainId,
           organizationId: world.alpha.organizationId,
           name: form.name.toUpperCase(),
           category: form.category,

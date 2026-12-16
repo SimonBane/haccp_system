@@ -747,7 +747,7 @@ describe("createOnDemand", () => {
 
     expect(formRepository.findActiveWithLatestVersion).toHaveBeenCalledWith(
       expect.anything(),
-      ORG_ID,
+      LOCATION_ID,
       FORM_ID,
     );
     expect(targetRepository.findActiveItem).toHaveBeenCalledWith(

@@ -45,9 +45,14 @@ export type SeededOrg = {
   /** Assigned to `main` only, so "assigned" and "same tenant" can be told apart. */
   employee: SeededActor;
   targets: { fridge: { id: string; name: string } };
+  /** Checks of the `main` location. */
   forms: {
     fridgeCheck: { id: string; versionId: string };
     cleaning: { id: string; versionId: string };
+  };
+  /** A separate check at `annex` named like main's, with its own version and schedule. */
+  annexForms: {
+    cleaning: { id: string; versionId: string; templateId: string };
   };
   templates: {
     temperature: { id: string; title: string };
@@ -221,12 +226,21 @@ export async function seedOrganization(
       .insert(forms)
       .values([
         {
+          locationId: main.id,
           organizationId,
           name: "Fridge check",
           category: "temperature",
           appliesTo: "per_item",
         },
         {
+          locationId: main.id,
+          organizationId,
+          name: "Cleaning",
+          category: "cleaning",
+          appliesTo: "location",
+        },
+        {
+          locationId: annex.id,
           organizationId,
           name: "Cleaning",
           category: "cleaning",
@@ -238,7 +252,10 @@ export async function seedOrganization(
       (row) => row.category === "temperature",
     )!;
     const cleaningForm = insertedForms.find(
-      (row) => row.category === "cleaning",
+      (row) => row.category === "cleaning" && row.locationId === main.id,
+    )!;
+    const annexCleaningForm = insertedForms.find(
+      (row) => row.locationId === annex.id,
     )!;
 
     const insertedVersions = await tx
@@ -246,18 +263,30 @@ export async function seedOrganization(
       .values([
         {
           formId: fridgeForm.id,
+          locationId: main.id,
           organizationId,
           version: 1,
           definition: FRIDGE_CHECK_DEFINITION,
         },
         {
           formId: cleaningForm.id,
+          locationId: main.id,
+          organizationId,
+          version: 1,
+          definition: CLEANING_DEFINITION,
+        },
+        {
+          formId: annexCleaningForm.id,
+          locationId: annex.id,
           organizationId,
           version: 1,
           definition: CLEANING_DEFINITION,
         },
       ])
       .returning();
+    const annexCleaningVersion = insertedVersions.find(
+      (row) => row.formId === annexCleaningForm.id,
+    )!;
     const fridgeVersion = insertedVersions.find(
       (row) => row.formId === fridgeForm.id,
     )!;
@@ -282,8 +311,18 @@ export async function seedOrganization(
           weekdays: ALL_WEEKDAYS,
           scheduledTimes: ["09:00"],
         },
+        {
+          locationId: annex.id,
+          organizationId,
+          formId: annexCleaningForm.id,
+          weekdays: ALL_WEEKDAYS,
+          scheduledTimes: ["09:00"],
+        },
       ])
       .returning();
+    const annexCleaningTemplate = insertedTemplates.find(
+      (row) => row.formId === annexCleaningForm.id,
+    )!;
 
     const temperatureTemplate = insertedTemplates.find(
       (row) => row.formId === fridgeForm.id,
@@ -346,6 +385,13 @@ export async function seedOrganization(
       forms: {
         fridgeCheck: { id: fridgeForm.id, versionId: fridgeVersion.id },
         cleaning: { id: cleaningForm.id, versionId: cleaningVersion.id },
+      },
+      annexForms: {
+        cleaning: {
+          id: annexCleaningForm.id,
+          versionId: annexCleaningVersion.id,
+          templateId: annexCleaningTemplate.id,
+        },
       },
       templates: {
         temperature: { id: temperatureTemplate.id, title: fridgeForm.name },

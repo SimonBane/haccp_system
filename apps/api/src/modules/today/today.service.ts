@@ -21,7 +21,7 @@ export const todayService = {
     currentUserId: string,
     timeZone: string,
   ): Promise<TodayResponse> {
-    const { organizationId, locationId } = scope;
+    const { locationId } = scope;
     if (!isValidTimeZone(timeZone)) {
       throw new InternalError("Organization timezone configuration is invalid");
     }
@@ -31,10 +31,7 @@ export const todayService = {
     const [rows, entryRows, onDemandRows, items] = await Promise.all([
       todayRepository.findOccurrencesWithRecords(db, locationId, date),
       todayRepository.findOnDemandEntries(db, locationId, date),
-      formRepository.findManyActiveOnDemandWithLatestVersion(
-        db,
-        organizationId,
-      ),
+      formRepository.findManyActiveOnDemandWithLatestVersion(db, locationId),
       targetRepository.findActiveItemsByLocation(db, locationId),
     ]);
 

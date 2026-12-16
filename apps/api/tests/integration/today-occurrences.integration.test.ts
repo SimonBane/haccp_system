@@ -9,11 +9,7 @@ import {
 } from "@haccp/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
-import {
-  targets,
-  taskOccurrences,
-  taskTemplates,
-} from "../../src/core/db/schema/index.js";
+import { targets, taskOccurrences } from "../../src/core/db/schema/index.js";
 import { addSchedule } from "./harness/checks.js";
 import {
   CLEANING_FIELD_ID,
@@ -132,35 +128,17 @@ describe("Today occurrences (GET)", () => {
       scheduledTime: "09:00",
     });
 
-    // The FK ties an occurrence's (templateId, locationId) to a real template row there.
-    const [annexTemplate] = await db
-      .insert(taskTemplates)
-      .values({
-        locationId: org.locations.annex.id,
-        organizationId: org.organizationId,
-        formId: org.forms.cleaning.id,
-        weekdays: [
-          "monday",
-          "tuesday",
-          "wednesday",
-          "thursday",
-          "friday",
-          "saturday",
-          "sunday",
-        ],
-        scheduledTimes: ["10:00"],
-      })
-      .returning({ id: taskTemplates.id });
+    // An occurrence can only use a schedule and a check version of its own location.
     await db.insert(taskOccurrences).values({
       locationId: org.locations.annex.id,
       organizationId: org.organizationId,
-      taskTemplateId: annexTemplate.id,
+      taskTemplateId: org.annexForms.cleaning.templateId,
       occurrenceDate: today(),
       scheduledTime: "10:00",
       availableAt: new Date(`${today()}T00:00:00Z`),
       dueAt: new Date(`${today()}T10:00:00Z`),
       title: "Annex occurrence",
-      formVersionId: org.forms.cleaning.versionId,
+      formVersionId: org.annexForms.cleaning.versionId,
     });
 
     const activeCreate = await apiRequest(

@@ -1,5 +1,5 @@
 {
-  "id": "9738c49e-9638-4f1c-b997-03caddffd3a9",
+  "id": "bc9cd13d-97ca-4a5a-a2e7-bb3757128c71",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -140,7 +140,7 @@
           "name": "email",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "image_url": {
           "name": "image_url",
@@ -251,6 +251,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "clerk_invitation_id": {
           "name": "clerk_invitation_id",
@@ -378,6 +384,10 @@
         "organization_memberships_status_valid": {
           "name": "organization_memberships_status_valid",
           "value": "\"organization_memberships\".\"status\" IN ('draft', 'invited', 'active')"
+        },
+        "organization_memberships_position_length": {
+          "name": "organization_memberships_position_length",
+          "value": "\"organization_memberships\".\"position\" IS NULL OR char_length(\"organization_memberships\".\"position\") BETWEEN 1 AND 100"
         }
       },
       "isRLSEnabled": true
@@ -829,6 +839,12 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
+        "location_id": {
+          "name": "location_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "organization_id": {
           "name": "organization_id",
           "type": "uuid",
@@ -882,11 +898,11 @@
         }
       },
       "indexes": {
-        "forms_organization_id_name_active_unique": {
-          "name": "forms_organization_id_name_active_unique",
+        "forms_location_id_name_active_unique": {
+          "name": "forms_location_id_name_active_unique",
           "columns": [
             {
-              "expression": "organization_id",
+              "expression": "location_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -918,16 +934,31 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "forms_location_organization_fk": {
+          "name": "forms_location_organization_fk",
+          "tableFrom": "forms",
+          "tableTo": "locations",
+          "columnsFrom": [
+            "location_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "forms_id_organization_id_unique": {
-          "name": "forms_id_organization_id_unique",
+        "forms_id_location_id_unique": {
+          "name": "forms_id_location_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id",
-            "organization_id"
+            "location_id"
           ]
         }
       },
@@ -935,7 +966,7 @@
       "checkConstraints": {
         "forms_name_length": {
           "name": "forms_name_length",
-          "value": "char_length(\"forms\".\"name\") BETWEEN 1 AND 200"
+          "value": "char_length(\"forms\".\"name\") BETWEEN 1 AND 100"
         },
         "forms_applies_to_valid": {
           "name": "forms_applies_to_valid",
@@ -957,6 +988,12 @@
         },
         "form_id": {
           "name": "form_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_id": {
+          "name": "location_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -999,17 +1036,17 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "form_versions_form_organization_fk": {
-          "name": "form_versions_form_organization_fk",
+        "form_versions_form_location_fk": {
+          "name": "form_versions_form_location_fk",
           "tableFrom": "form_versions",
           "tableTo": "forms",
           "columnsFrom": [
             "form_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
             "id",
-            "organization_id"
+            "location_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1017,12 +1054,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "form_versions_id_organization_id_unique": {
-          "name": "form_versions_id_organization_id_unique",
+        "form_versions_id_location_id_unique": {
+          "name": "form_versions_id_location_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id",
-            "organization_id"
+            "location_id"
           ]
         },
         "form_versions_form_id_version_unique": {
@@ -1167,17 +1204,17 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_templates_form_organization_fk": {
-          "name": "task_templates_form_organization_fk",
+        "task_templates_form_location_fk": {
+          "name": "task_templates_form_location_fk",
           "tableFrom": "task_templates",
           "tableTo": "forms",
           "columnsFrom": [
             "form_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
             "id",
-            "organization_id"
+            "location_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1456,17 +1493,17 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_occurrences_form_version_organization_fk": {
-          "name": "task_occurrences_form_version_organization_fk",
+        "task_occurrences_form_version_location_fk": {
+          "name": "task_occurrences_form_version_location_fk",
           "tableFrom": "task_occurrences",
           "tableTo": "form_versions",
           "columnsFrom": [
             "form_version_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
             "id",
-            "organization_id"
+            "location_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -1792,17 +1829,17 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_form_version_organization_fk": {
-          "name": "task_records_form_version_organization_fk",
+        "task_records_form_version_location_fk": {
+          "name": "task_records_form_version_location_fk",
           "tableFrom": "task_records",
           "tableTo": "form_versions",
           "columnsFrom": [
             "form_version_id",
-            "organization_id"
+            "location_id"
           ],
           "columnsTo": [
             "id",
-            "organization_id"
+            "location_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"

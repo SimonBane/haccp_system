@@ -196,7 +196,7 @@ async function resetSeed(
     .from(forms)
     .where(
       and(
-        eq(forms.organizationId, organizationId),
+        eq(forms.locationId, locationId),
         inArray(forms.name, SEED_FORM_NAMES),
       ),
     );
@@ -434,7 +434,7 @@ async function seedTargets(
 async function seedForms(
   tx: DbTransaction,
   catalog: SeedCatalog,
-  organizationId: string,
+  owner: { organizationId: string; locationId: string },
   baseline: { date: string; instant: Date },
   today: string,
   timeZone: string,
@@ -445,7 +445,7 @@ async function seedForms(
     const [row] = await tx
       .insert(forms)
       .values({
-        organizationId,
+        ...owner,
         name: form.name,
         category: form.category,
         appliesTo: form.appliesTo,
@@ -469,7 +469,7 @@ async function seedForms(
         .insert(formVersions)
         .values({
           formId: row.id,
-          organizationId,
+          ...owner,
           version: index + 1,
           definition: version.definition,
           createdAt,
@@ -642,7 +642,7 @@ export async function seedOrganization(
         .from(forms)
         .where(
           and(
-            eq(forms.organizationId, organization.id),
+            eq(forms.locationId, location.id),
             isNull(forms.archivedAt),
             inArray(forms.name, SEED_FORM_NAMES),
           ),
@@ -674,7 +674,7 @@ export async function seedOrganization(
     const seededForms = await seedForms(
       tx,
       catalog,
-      organization.id,
+      { organizationId: organization.id, locationId: location.id },
       baseline,
       today,
       timeZone,

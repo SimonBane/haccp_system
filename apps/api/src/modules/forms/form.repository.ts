@@ -1,8 +1,7 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
 import { formVersions } from "../../core/db/schema/form-versions.js";
 import { forms } from "../../core/db/schema/forms.js";
-import { taskTemplateTargets } from "../../core/db/schema/task-template-targets.js";
 import { taskTemplates } from "../../core/db/schema/task-templates.js";
 
 type FormRow = typeof forms.$inferSelect;
@@ -69,14 +68,12 @@ export const formRepository = {
 
   async findManyActiveWithLatestVersion(
     db: DbClient,
-    organizationId: string,
+    locationId: string,
   ): Promise<FormWithLatestVersion[]> {
     const rows = await db
       .select()
       .from(forms)
-      .where(
-        and(eq(forms.organizationId, organizationId), isNull(forms.archivedAt)),
-      )
+      .where(and(eq(forms.locationId, locationId), isNull(forms.archivedAt)))
       .orderBy(asc(forms.name));
 
     return withLatest(
@@ -90,14 +87,14 @@ export const formRepository = {
 
   async findManyActiveOnDemandWithLatestVersion(
     db: DbClient,
-    organizationId: string,
+    locationId: string,
   ): Promise<FormWithLatestVersion[]> {
     const rows = await db
       .select()
       .from(forms)
       .where(
         and(
-          eq(forms.organizationId, organizationId),
+          eq(forms.locationId, locationId),
           eq(forms.onDemand, true),
           isNull(forms.archivedAt),
         ),
@@ -116,7 +113,7 @@ export const formRepository = {
   /** `lock` takes a row lock on the form so concurrent saves number their versions in turn. */
   async findActiveWithLatestVersion(
     db: DbClient,
-    organizationId: string,
+    locationId: string,
     formId: string,
     options: { lock?: boolean } = {},
   ): Promise<FormWithLatestVersion | null> {
@@ -126,7 +123,7 @@ export const formRepository = {
       .where(
         and(
           eq(forms.id, formId),
-          eq(forms.organizationId, organizationId),
+          eq(forms.locationId, locationId),
           isNull(forms.archivedAt),
         ),
       )
@@ -154,7 +151,7 @@ export const formRepository = {
 
   async updateActive(
     db: DbClient,
-    organizationId: string,
+    locationId: string,
     formId: string,
     updates: Partial<typeof forms.$inferInsert>,
   ) {
@@ -164,7 +161,7 @@ export const formRepository = {
       .where(
         and(
           eq(forms.id, formId),
-          eq(forms.organizationId, organizationId),
+          eq(forms.locationId, locationId),
           isNull(forms.archivedAt),
         ),
       )
@@ -175,7 +172,7 @@ export const formRepository = {
 
   async archiveActive(
     db: DbClient,
-    organizationId: string,
+    locationId: string,
     formId: string,
   ): Promise<boolean> {
     const [archived] = await db
@@ -184,7 +181,7 @@ export const formRepository = {
       .where(
         and(
           eq(forms.id, formId),
-          eq(forms.organizationId, organizationId),
+          eq(forms.locationId, locationId),
           isNull(forms.archivedAt),
         ),
       )
@@ -193,7 +190,7 @@ export const formRepository = {
     return Boolean(archived);
   },
 
-  /** Retires every schedule of the form, at every location; returns their ids to reconcile. */
+  /** Retires every schedule of the form; returns their ids to reconcile. */
   async archiveActiveTemplatesByForm(
     db: DbClient,
     formId: string,
@@ -221,26 +218,5 @@ export const formRepository = {
       );
 
     return rows.map((row) => row.id);
-  },
-
-  /** How many targets each active template using this form checks, zero included. */
-  async findTemplateTargetCountsByForm(
-    db: DbClient,
-    formId: string,
-  ): Promise<{ templateId: string; targetCount: number }[]> {
-    return db
-      .select({
-        templateId: taskTemplates.id,
-        targetCount: sql<number>`count(${taskTemplateTargets.targetId})::int`,
-      })
-      .from(taskTemplates)
-      .leftJoin(
-        taskTemplateTargets,
-        eq(taskTemplateTargets.taskTemplateId, taskTemplates.id),
-      )
-      .where(
-        and(eq(taskTemplates.formId, formId), isNull(taskTemplates.archivedAt)),
-      )
-      .groupBy(taskTemplates.id);
   },
 };

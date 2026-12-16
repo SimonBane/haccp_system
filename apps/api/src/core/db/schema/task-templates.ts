@@ -47,9 +47,9 @@ export const taskTemplates = pgTable(
       foreignColumns: [locations.id, locations.organizationId],
     }).onDelete("restrict"),
     foreignKey({
-      name: "task_templates_form_organization_fk",
-      columns: [table.formId, table.organizationId],
-      foreignColumns: [forms.id, forms.organizationId],
+      name: "task_templates_form_location_fk",
+      columns: [table.formId, table.locationId],
+      foreignColumns: [forms.id, forms.locationId],
     }).onDelete("restrict"),
     unique("task_templates_id_location_id_unique").on(
       table.id,

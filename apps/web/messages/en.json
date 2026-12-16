@@ -219,7 +219,6 @@
       "taskRecordAlreadyExists": "This task was already recorded. The latest saved value is shown.",
       "targetKindInUse": "This cannot change between equipment and area while tasks check it or items sit inside it.",
       "targetParentNotArea": "Only an area can contain other items.",
-      "formAppliesToInUse": "Schedules of this check cover items that would no longer fit. Change those schedules first.",
       "formVersionChanged": "This form was updated. Open it again to use the latest version.",
       "checkChanged": "Someone else changed this check while you were editing. Reload the page to see their changes; yours were not saved."
     }

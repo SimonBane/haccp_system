@@ -420,8 +420,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       });
     });
 
-    it("going on-demand stops the check's schedules at every location", async () => {
-      const annex = world.alpha.locations.annex.id;
+    it("going on-demand stops the check's schedules, and no other location's", async () => {
       const cleaning = world.alpha.forms.cleaning.id;
       const cleaningCheck = {
         name: "Cleaning",
@@ -429,17 +428,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         appliesTo: "location",
         definition: CLEANING_DEFINITION,
       };
-      const atAnnex = await apiRequest(
-        `${checksPath(annex)}/${cleaning}`,
-        send("PUT", {
-          ...cleaningCheck,
-          onDemand: false,
-          base: await baseOf(cleaning, annex),
-          schedules: [schedule()],
-        }),
-      );
-      expect(atAnnex.status).toBe(200);
-      expect(await activeTemplates(cleaning)).toHaveLength(2);
+      expect(await activeTemplates(cleaning)).toHaveLength(1);
 
       const response = await apiRequest(
         `${mainChecks()}/${cleaning}`,
@@ -456,45 +445,9 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       expect(body.form.onDemand).toBe(true);
       expect(body.schedules).toEqual([]);
       expect(await activeTemplates(cleaning)).toEqual([]);
-    });
-
-    it("refuses what it applies to when another location's schedules would no longer fit, and changes nothing", async () => {
-      const annex = world.alpha.locations.annex.id;
-      const annexTarget = await apiRequest(
-        `/locations/${annex}/targets`,
-        send("POST", { name: "Annex fridge", kind: "equipment" }),
-      );
-      const { id: annexFridge } = (await annexTarget.json()) as { id: string };
-      const atAnnex = await apiRequest(
-        `${checksPath(annex)}/${formId()}`,
-        send("PUT", {
-          ...fridgeCheck(),
-          base: await baseOf(formId(), annex),
-          schedules: [schedule({ targets: [{ targetId: annexFridge }] })],
-        }),
-      );
-      expect(atAnnex.status).toBe(200);
-
-      const response = await apiRequest(
-        savePath(),
-        send("PUT", {
-          ...fridgeCheck(),
-          appliesTo: "location",
-          base: await baseOf(formId(), world.alpha.locations.main.id),
-          schedules: [schedule({ id: existingId() })],
-        }),
-      );
-
-      expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({
-        error: API_ERROR_CODE.FORM_APPLIES_TO_IN_USE,
-      });
-      const [form] = await db
-        .select({ appliesTo: forms.appliesTo })
-        .from(forms)
-        .where(eq(forms.id, formId()));
-      expect(form?.appliesTo).toBe("per_item");
-      expect(await activeTemplates(formId())).toHaveLength(2);
+      expect(
+        await activeTemplates(world.alpha.annexForms.cleaning.id),
+      ).toHaveLength(1);
     });
 
     it("cannot reach another organisation's check", async () => {
@@ -540,13 +493,12 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       );
     });
 
-    it("lists a check without the schedules it has elsewhere", async () => {
+    it("lists only the location's own checks", async () => {
       const { items } = await list(world.alpha.locations.annex.id);
 
-      const fridge = items.find(
-        (item) => item.form.id === world.alpha.forms.fridgeCheck.id,
-      );
-      expect(fridge?.schedules).toEqual([]);
+      expect(items.map((item) => item.form.id)).toEqual([
+        world.alpha.annexForms.cleaning.id,
+      ]);
     });
 
     it("returns one check with its schedules", async () => {

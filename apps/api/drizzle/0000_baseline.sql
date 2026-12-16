@@ -18,7 +18,7 @@ CREATE TABLE "users" (
 	"clerk_user_id" text,
 	"first_name" text NOT NULL,
 	"last_name" text NOT NULL,
-	"email" text NOT NULL,
+	"email" text,
 	"image_url" text DEFAULT '' NOT NULL,
 	"has_image" boolean DEFAULT false NOT NULL,
 	"deleted_at" timestamp with time zone,
@@ -33,6 +33,7 @@ CREATE TABLE "organization_memberships" (
 	"user_id" uuid NOT NULL,
 	"role" text NOT NULL,
 	"status" text NOT NULL,
+	"position" text,
 	"clerk_invitation_id" text,
 	"invited_at" timestamp with time zone,
 	"deleted_at" timestamp with time zone,
@@ -40,7 +41,8 @@ CREATE TABLE "organization_memberships" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_memberships_id_organization_id_unique" UNIQUE("id","organization_id"),
 	CONSTRAINT "organization_memberships_role_valid" CHECK ("organization_memberships"."role" IN ('org:admin', 'org:employee')),
-	CONSTRAINT "organization_memberships_status_valid" CHECK ("organization_memberships"."status" IN ('draft', 'invited', 'active'))
+	CONSTRAINT "organization_memberships_status_valid" CHECK ("organization_memberships"."status" IN ('draft', 'invited', 'active')),
+	CONSTRAINT "organization_memberships_position_length" CHECK ("organization_memberships"."position" IS NULL OR char_length("organization_memberships"."position") BETWEEN 1 AND 100)
 );
 --> statement-breakpoint
 ALTER TABLE "organization_memberships" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -87,6 +89,7 @@ CREATE TABLE "targets" (
 ALTER TABLE "targets" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "forms" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"location_id" uuid NOT NULL,
 	"organization_id" uuid NOT NULL,
 	"name" text NOT NULL,
 	"category" text NOT NULL,
@@ -95,8 +98,8 @@ CREATE TABLE "forms" (
 	"archived_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "forms_id_organization_id_unique" UNIQUE("id","organization_id"),
-	CONSTRAINT "forms_name_length" CHECK (char_length("forms"."name") BETWEEN 1 AND 200),
+	CONSTRAINT "forms_id_location_id_unique" UNIQUE("id","location_id"),
+	CONSTRAINT "forms_name_length" CHECK (char_length("forms"."name") BETWEEN 1 AND 100),
 	CONSTRAINT "forms_applies_to_valid" CHECK ("forms"."applies_to" IN ('per_item', 'location'))
 );
 --> statement-breakpoint
@@ -104,12 +107,13 @@ ALTER TABLE "forms" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "form_versions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"form_id" uuid NOT NULL,
+	"location_id" uuid NOT NULL,
 	"organization_id" uuid NOT NULL,
 	"version" integer NOT NULL,
 	"definition" jsonb NOT NULL,
 	"has_measurement" boolean GENERATED ALWAYS AS (jsonb_path_exists("definition", '$.fields[*] ? (@.type == "measurement")')) STORED NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "form_versions_id_organization_id_unique" UNIQUE("id","organization_id"),
+	CONSTRAINT "form_versions_id_location_id_unique" UNIQUE("id","location_id"),
 	CONSTRAINT "form_versions_form_id_version_unique" UNIQUE("form_id","version"),
 	CONSTRAINT "form_versions_version_positive" CHECK ("form_versions"."version" > 0)
 );
@@ -237,13 +241,14 @@ ALTER TABLE "locations" ADD CONSTRAINT "locations_organization_id_organizations_
 ALTER TABLE "targets" ADD CONSTRAINT "targets_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "targets" ADD CONSTRAINT "targets_parent_area_fk" FOREIGN KEY ("parent_id","location_id","parent_kind") REFERENCES "public"."targets"("id","location_id","kind") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "forms" ADD CONSTRAINT "forms_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "form_versions" ADD CONSTRAINT "form_versions_form_organization_fk" FOREIGN KEY ("form_id","organization_id") REFERENCES "public"."forms"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "forms" ADD CONSTRAINT "forms_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "form_versions" ADD CONSTRAINT "form_versions_form_location_fk" FOREIGN KEY ("form_id","location_id") REFERENCES "public"."forms"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_form_organization_fk" FOREIGN KEY ("form_id","organization_id") REFERENCES "public"."forms"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "task_templates" ADD CONSTRAINT "task_templates_form_location_fk" FOREIGN KEY ("form_id","location_id") REFERENCES "public"."forms"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_template_targets" ADD CONSTRAINT "task_template_targets_template_location_fk" FOREIGN KEY ("task_template_id","location_id") REFERENCES "public"."task_templates"("id","location_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_template_targets" ADD CONSTRAINT "task_template_targets_target_location_fk" FOREIGN KEY ("target_id","location_id") REFERENCES "public"."targets"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_form_version_organization_fk" FOREIGN KEY ("form_version_id","organization_id") REFERENCES "public"."form_versions"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_form_version_location_fk" FOREIGN KEY ("form_version_id","location_id") REFERENCES "public"."form_versions"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_task_template_id_location_id_task_templates_id_location_id_fk" FOREIGN KEY ("task_template_id","location_id") REFERENCES "public"."task_templates"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_target_location_fk" FOREIGN KEY ("target_id","location_id") REFERENCES "public"."targets"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_occurrences" ADD CONSTRAINT "task_occurrences_target_area_location_fk" FOREIGN KEY ("target_area_id","location_id") REFERENCES "public"."targets"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -251,7 +256,7 @@ ALTER TABLE "task_records" ADD CONSTRAINT "task_records_created_by_user_id_users
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_recorded_by_user_id_users_id_fk" FOREIGN KEY ("recorded_by_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_voided_by_user_id_users_id_fk" FOREIGN KEY ("voided_by_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_location_organization_fk" FOREIGN KEY ("location_id","organization_id") REFERENCES "public"."locations"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "task_records" ADD CONSTRAINT "task_records_form_version_organization_fk" FOREIGN KEY ("form_version_id","organization_id") REFERENCES "public"."form_versions"("id","organization_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "task_records" ADD CONSTRAINT "task_records_form_version_location_fk" FOREIGN KEY ("form_version_id","location_id") REFERENCES "public"."form_versions"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_template_location_fk" FOREIGN KEY ("task_template_id","location_id") REFERENCES "public"."task_templates"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_occurrence_location_fk" FOREIGN KEY ("occurrence_id","location_id") REFERENCES "public"."task_occurrences"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task_records" ADD CONSTRAINT "task_records_target_location_fk" FOREIGN KEY ("target_id","location_id") REFERENCES "public"."targets"("id","location_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -271,7 +276,7 @@ CREATE UNIQUE INDEX "locations_organization_id_name_unique" ON "locations" USING
 CREATE UNIQUE INDEX "locations_organization_id_is_default_unique" ON "locations" USING btree ("organization_id") WHERE "locations"."is_default" = true;--> statement-breakpoint
 CREATE UNIQUE INDEX "targets_location_id_name_scope_active_unique" ON "targets" USING btree ("location_id",lower("name"),(CASE WHEN "kind" = 'component' THEN "parent_id" ELSE "location_id" END)) WHERE "targets"."archived_at" IS NULL;--> statement-breakpoint
 CREATE INDEX "targets_parent_id_idx" ON "targets" USING btree ("parent_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "forms_organization_id_name_active_unique" ON "forms" USING btree ("organization_id",lower("name")) WHERE "forms"."archived_at" IS NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "forms_location_id_name_active_unique" ON "forms" USING btree ("location_id",lower("name")) WHERE "forms"."archived_at" IS NULL;--> statement-breakpoint
 CREATE INDEX "task_templates_location_id_idx" ON "task_templates" USING btree ("location_id");--> statement-breakpoint
 CREATE INDEX "task_templates_form_id_idx" ON "task_templates" USING btree ("form_id");--> statement-breakpoint
 CREATE INDEX "task_template_targets_target_id_idx" ON "task_template_targets" USING btree ("target_id");--> statement-breakpoint

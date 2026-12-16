@@ -46,6 +46,7 @@ describe("Task record deviations", () => {
       .insert(formVersions)
       .values({
         formId: org.forms.fridgeCheck.id,
+        locationId: org.locations.main.id,
         organizationId: org.organizationId,
         version: 2,
         definition: WITH_ANSWERS,

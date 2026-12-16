@@ -19,6 +19,7 @@ export const formVersions = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     formId: uuid("form_id").notNull(),
+    locationId: uuid("location_id").notNull(),
     organizationId: uuid("organization_id").notNull(),
     version: integer("version").notNull(),
     definition: jsonb("definition").$type<FormDefinition>().notNull(),
@@ -33,15 +34,15 @@ export const formVersions = pgTable(
       .notNull(),
   },
   (table) => [
-    // Composite keys carry the organization so nothing at a location can use another organization's form.
+    // Composite keys carry the location so nothing can use another location's form.
     foreignKey({
-      name: "form_versions_form_organization_fk",
-      columns: [table.formId, table.organizationId],
-      foreignColumns: [forms.id, forms.organizationId],
+      name: "form_versions_form_location_fk",
+      columns: [table.formId, table.locationId],
+      foreignColumns: [forms.id, forms.locationId],
     }).onDelete("restrict"),
-    unique("form_versions_id_organization_id_unique").on(
+    unique("form_versions_id_location_id_unique").on(
       table.id,
-      table.organizationId,
+      table.locationId,
     ),
     unique("form_versions_form_id_version_unique").on(
       table.formId,

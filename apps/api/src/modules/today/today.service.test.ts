@@ -142,7 +142,7 @@ describe("todayService.getToday — grouping", () => {
     );
   });
 
-  it("lists the organisation's on-demand forms, the location's items and their versions", async () => {
+  it("lists the location's on-demand forms and items with their versions", async () => {
     const VERSION = "00000000-0000-4000-8000-0000000000f9";
     todayRepository.findOccurrencesWithRecords.mockResolvedValueOnce([]);
     formRepository.findManyActiveOnDemandWithLatestVersion.mockResolvedValueOnce(
@@ -192,7 +192,7 @@ describe("todayService.getToday — grouping", () => {
 
     expect(
       formRepository.findManyActiveOnDemandWithLatestVersion,
-    ).toHaveBeenCalledWith({}, ORG);
+    ).toHaveBeenCalledWith({}, LOCATION);
     expect(targetRepository.findActiveItemsByLocation).toHaveBeenCalledWith(
       {},
       LOCATION,

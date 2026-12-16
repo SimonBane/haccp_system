@@ -5,6 +5,7 @@ import { forms } from "../../src/core/db/schema/index.js";
 import {
   getCheck,
   listChecks,
+  postCheck,
   saveCheck,
   scheduleInputs,
 } from "./harness/checks.js";
@@ -111,10 +112,10 @@ describe("Task template form and target ownership", () => {
   });
 
   it("rejects a target from another location in the same org", async () => {
-    const response = await addSchedule(
+    const response = await postCheck(
+      asAdmin(world.alpha),
       world.alpha.locations.annex.id,
-      world.alpha.forms.fridgeCheck.id,
-      schedule(world.alpha),
+      { schedules: [schedule(world.alpha)] },
     );
 
     expect(response.status).toBe(404);

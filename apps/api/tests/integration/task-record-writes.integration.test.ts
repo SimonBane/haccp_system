@@ -256,6 +256,7 @@ describe("Task record writes", () => {
         .insert(formVersions)
         .values({
           formId: org.forms.fridgeCheck.id,
+          locationId: org.locations.main.id,
           organizationId: org.organizationId,
           version: 2,
           definition: {

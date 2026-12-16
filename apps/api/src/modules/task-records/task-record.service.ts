@@ -219,7 +219,7 @@ export const taskRecordService = {
 
     const found = await formRepository.findActiveWithLatestVersion(
       db,
-      scope.organizationId,
+      scope.locationId,
       scope.formId,
     );
 
