@@ -39,7 +39,6 @@ import { WhatRow, WhenRow } from "@/features/checks/components/plan-rows";
 import { WhatPanel } from "@/features/checks/components/what-panel";
 import { WhenPanel } from "@/features/checks/components/when-panel";
 import { useCheckSave } from "@/features/checks/hooks/use-check-save";
-import { useChecksQuery } from "@/features/checks/hooks/use-checks-query";
 import {
   hasPlanIssues,
   loadPlan,
@@ -48,8 +47,9 @@ import {
   samePlan,
   saveConfirmation,
   shownLocationName,
+  editorLocation,
   locationSwitchOutcome,
-  stopsSchedules,
+  stoppingScheduleCount,
   withoutSchedule,
   type CheckPlan,
   type PlanState,
@@ -161,11 +161,16 @@ export function CheckBuilder({
   const showApiError = useApiErrorToast();
   const seed = useCorrectiveSeed();
   const checkSave = useCheckSave();
-  const { data: checks } = useChecksQuery();
   const { locations, setLocationId } = useTenant();
   const { locationId, location } = useLocation();
   // A check exists at one location: the one this page was opened at.
-  const [openedAt] = useState(initialLocationId ?? locationId);
+  const [openedAt] = useState(() =>
+    editorLocation({
+      creating: mode.kind === "create",
+      renderedFor: initialLocationId,
+      active: locationId,
+    }),
+  );
   const { data: targets } = useTargetsQuery({
     initialData: initialTargets,
     initialLocationId,
@@ -268,9 +273,7 @@ export function CheckBuilder({
     publishedVersion === null || !sameDefinition(definition, savedDefinition);
   const rules = useMemo(() => failRules(builder.fields), [builder.fields]);
   const hasCorrective = correctiveOn(builder);
-  const savedScheduleCount =
-    checks?.find((item) => item.check.id === checkId)?.schedules.length ?? 0;
-  const stoppingCount = stopsSchedules(plan) ? savedScheduleCount : 0;
+  const stoppingCount = stoppingScheduleCount(plan);
 
   const selectedIndex =
     selection.kind === "field"

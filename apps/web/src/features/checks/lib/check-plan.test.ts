@@ -7,7 +7,9 @@ import {
 import {
   hasPlanIssues,
   loadPlan,
+  editorLocation,
   locationSwitchOutcome,
+  stoppingScheduleCount,
   planIssues,
   planSchedules,
   samePlan,
@@ -415,5 +417,46 @@ describe("locationSwitchOutcome", () => {
     expect(
       locationSwitchOutcome({ openedAt: "a", active: "b", dirty: true }),
     ).toBe("confirm");
+  });
+});
+
+describe("editorLocation", () => {
+  it("is the location the page was rendered for when editing a check", () => {
+    expect(
+      editorLocation({ creating: false, renderedFor: "a", active: "b" }),
+    ).toBe("a");
+  });
+
+  it("is the active location for a new check, so a switch before the editor opens counts", () => {
+    expect(
+      editorLocation({ creating: true, renderedFor: "a", active: "b" }),
+    ).toBe("b");
+  });
+
+  it("falls back to the active location when the page gave none", () => {
+    expect(
+      editorLocation({ creating: false, renderedFor: undefined, active: "b" }),
+    ).toBe("b");
+  });
+});
+
+describe("stoppingScheduleCount", () => {
+  it("counts every schedule the check was opened with when it newly becomes when-needed", () => {
+    const saved = loadPlan(false, [
+      makeSchedule({ id: S1 }),
+      makeSchedule({ id: S2 }),
+    ]);
+
+    expect(
+      stoppingScheduleCount({
+        ...saved,
+        draft: { ...saved.draft, when: "on_demand" },
+      }),
+    ).toBe(2);
+  });
+
+  it("is zero while the check stays scheduled or was already when-needed", () => {
+    expect(stoppingScheduleCount(loadPlan(false, [makeSchedule()]))).toBe(0);
+    expect(stoppingScheduleCount(loadPlan(true, []))).toBe(0);
   });
 });

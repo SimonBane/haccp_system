@@ -94,6 +94,24 @@ export function locationSwitchOutcome({
   return dirty ? "confirm" : "leave";
 }
 
+/** A new check is made where the admin is now; an existing one stays at the location its page was rendered for. */
+export function editorLocation({
+  creating,
+  renderedFor,
+  active,
+}: {
+  creating: boolean;
+  renderedFor: string | undefined;
+  active: string;
+}): string {
+  return creating ? active : (renderedFor ?? active);
+}
+
+/** Every schedule of a check is at its one location, so the draft's base is the full count. */
+export function stoppingScheduleCount(state: PlanState): number {
+  return stopsSchedules(state) ? state.base.length : 0;
+}
+
 export function stopsSchedules(state: PlanState): boolean {
   return state.draft.when === "on_demand" && state.saved.when !== "on_demand";
 }
