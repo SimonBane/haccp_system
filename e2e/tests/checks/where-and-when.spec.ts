@@ -231,7 +231,7 @@ test.describe("Check builder where and when", () => {
 
     await page.reload();
     // What and when are rows of the check's own card, not cards of their own.
-    const card = page.getByTestId("check-builder-check-card");
+    const card = page.getByTestId("check-builder-details-card");
     await expect(card.getByTestId("check-builder-when-row")).toContainText(
       "8× · every 2 h, 08:00-22:00",
     );

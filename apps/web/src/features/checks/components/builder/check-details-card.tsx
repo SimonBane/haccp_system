@@ -45,7 +45,7 @@ export function CheckDetailsCard({
   return (
     <div
       className="flex flex-col rounded-xl bg-card shadow-xs ring-1 ring-foreground/10"
-      data-testid="check-builder-form-card"
+      data-testid="check-builder-details-card"
     >
       <div
         className={cn(

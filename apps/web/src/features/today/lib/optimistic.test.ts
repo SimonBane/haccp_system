@@ -374,7 +374,7 @@ describe("applyOptimisticRecord — judged answers", () => {
     });
   });
 
-  it("completes without guessing when the form version is unknown", () => {
+  it("completes without guessing when the check version is unknown", () => {
     const orphan = task({
       checkVersionId: "00000000-0000-4000-8000-0000000000ff",
     });

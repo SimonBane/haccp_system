@@ -84,7 +84,7 @@ describe("seed catalog", () => {
   });
 
   it.each(catalogs)(
-    "%s schedules schedules the app would accept",
+    "%s schedules checks the app would accept",
     (_, catalog) => {
       const checks = new Map(catalog.checks.map((check) => [check.key, check]));
       expect(checks.size).toBe(catalog.checks.length);

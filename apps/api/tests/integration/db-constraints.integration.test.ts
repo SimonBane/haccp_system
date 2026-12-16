@@ -474,7 +474,7 @@ describe("database constraints", () => {
     }
   });
 
-  it("refuses a schedule schedule without days or times, or with unreadable ones", async () => {
+  it("refuses a schedule without days or times, or with unreadable ones", async () => {
     const setSchedule = (values: {
       weekdays?: string[];
       scheduledTimes?: string[];

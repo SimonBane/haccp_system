@@ -8,7 +8,7 @@ import { reportStatus } from "./report-rows";
 
 /** One check's rows in the report: its journal. */
 export type Journal = {
-  /** The form id, or the form version id when the version is missing from the response. */
+  /** The check id, or the check version id when the version is missing from the response. */
   id: string;
   name: string;
   items: RecordItem[];
