@@ -423,6 +423,50 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       });
     });
 
+    it("refuses whole-location while a kept schedule still checks items, and changes nothing", async () => {
+      const id = world.alpha.checks.fridgeCheck.id;
+
+      const response = await saveCheck(
+        asAdmin(world.alpha),
+        world.alpha.locations.main.id,
+        id,
+        { appliesTo: "location" },
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        details: { scheduleIndex: 0 },
+      });
+      const [row] = await db
+        .select({ appliesTo: checks.appliesTo })
+        .from(checks)
+        .where(eq(checks.id, id));
+      expect(row?.appliesTo).toBe("per_item");
+      expect(await activeSchedules(id)).toHaveLength(1);
+    });
+
+    it("refuses per-item while a kept schedule checks nothing, and changes nothing", async () => {
+      const id = world.alpha.checks.cleaning.id;
+
+      const response = await saveCheck(
+        asAdmin(world.alpha),
+        world.alpha.locations.main.id,
+        id,
+        { appliesTo: "per_item" },
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        details: { scheduleIndex: 0 },
+      });
+      const [row] = await db
+        .select({ appliesTo: checks.appliesTo })
+        .from(checks)
+        .where(eq(checks.id, id));
+      expect(row?.appliesTo).toBe("location");
+      expect(await activeSchedules(id)).toHaveLength(1);
+    });
+
     it("going on-demand stops the check's schedules, and no other location's", async () => {
       const cleaning = world.alpha.checks.cleaning.id;
       const cleaningCheck = {
