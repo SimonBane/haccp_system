@@ -14,9 +14,9 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  FALLBACK_FORM_ICON,
-  FORM_CATEGORY_ICONS,
-} from "@/features/forms/lib/category-icon";
+  FALLBACK_CHECK_ICON,
+  CHECK_CATEGORY_ICONS,
+} from "@/features/checks/lib/category-icon";
 import { CheckForm } from "./check-form";
 import { ROW_BUTTON_CLASS, StatusTile } from "./status-tile";
 
@@ -68,8 +68,8 @@ export function LogEntryPanel({
           {forms.map((item) => {
             const itemForm = checkVersions[item.checkVersionId];
             const Icon = itemForm
-              ? FORM_CATEGORY_ICONS[itemForm.category]
-              : FALLBACK_FORM_ICON;
+              ? CHECK_CATEGORY_ICONS[itemForm.category]
+              : FALLBACK_CHECK_ICON;
 
             return (
               <li key={item.checkId}>

@@ -3,7 +3,7 @@
 import type { TodayCheckItem } from "@haccp/shared";
 import { useLocale, useTranslations } from "next-intl";
 import { formatTimeOfDay } from "../lib/format";
-import type { TaskWindow, TodayGroup } from "../lib/today-day";
+import type { CheckWindow, TodayGroup } from "../lib/today-day";
 
 /** The wording a task row and its open panel share, so the two never disagree. */
 export function useTodayLabels(currentUserId: string, timeZone: string) {
@@ -29,7 +29,7 @@ export function useTodayLabels(currentUserId: string, timeZone: string) {
   }
 
   /** The completion window when the task has one, otherwise just its time. */
-  function when(window: TaskWindow | null, scheduledTime: string): string {
+  function when(window: CheckWindow | null, scheduledTime: string): string {
     if (!window) return scheduledTime;
     if (window.opensAt && window.dueAt) {
       return t("row.window.range", { from: window.opensAt, to: window.dueAt });

@@ -40,7 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { decimalSeparator } from "@/features/forms/lib/measurement";
+import { decimalSeparator } from "@/features/checks/lib/measurement";
 import { KindPicker } from "@/features/targets/components/kind-picker";
 import { RangeFields } from "@/features/targets/components/range-fields";
 import { RoomPartsField } from "@/features/targets/components/room-parts-field";

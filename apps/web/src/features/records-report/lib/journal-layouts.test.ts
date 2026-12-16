@@ -5,8 +5,8 @@ import type {
   RecordItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
-import { formatLimits } from "@/features/forms/lib/measurement";
+import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
+import { formatLimits } from "@/features/checks/lib/measurement";
 import { toDeviationRows, type DeviationRowContext } from "./deviation-rows";
 import {
   ENTRY_LOG_PORTRAIT_MAX_FIELDS,

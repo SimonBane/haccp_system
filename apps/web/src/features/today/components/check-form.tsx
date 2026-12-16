@@ -10,7 +10,7 @@ import type {
 import { useTranslations } from "next-intl";
 import type { FormEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { AnswerFields } from "@/features/forms/components/answer-fields";
+import { AnswerFields } from "@/features/checks/components/answer-fields";
 import { useRecordEntry } from "../hooks/use-record-entry";
 import { CorrectivePanel } from "./corrective-panel";
 

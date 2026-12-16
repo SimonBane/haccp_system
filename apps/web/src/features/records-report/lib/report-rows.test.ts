@@ -4,7 +4,7 @@ import type {
   RecordValues,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
+import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
 import {
   groupReportRowsByDate,
   toReportRow,

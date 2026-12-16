@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableAddButton } from "@/components/ui/data-table/data-table-add-button";
-import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
+import { useScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
 import type { CheckRow } from "../lib/check-rows";
 import { getColumns } from "./columns";
 import { ChecksMobileCard } from "./mobile-card";

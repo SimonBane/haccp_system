@@ -1,7 +1,7 @@
 import type { StarterCheck } from "@haccp/shared";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
-import { FormCreateView } from "@/features/forms/components/create/form-create-view";
+import { CheckCreateView } from "@/features/checks/components/create/check-create-view";
 import { type Locale } from "@/i18n/routing";
 import {
   getCheck,
@@ -43,7 +43,7 @@ export default async function NewCheckPage({
 
   return (
     <PageContainer width="full" className="md:pt-0">
-      <FormCreateView
+      <CheckCreateView
         duplicateOf={duplicateOf}
         initialTargets={targets.items}
         initialLocationId={locationId}

@@ -6,8 +6,8 @@ import type { useTranslations } from "next-intl";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableRowActions } from "@/components/ui/data-table/data-table-row-actions";
 import type { GetRowActions } from "@/components/ui/data-table/row-action";
-import { FORM_CATEGORY_ICONS } from "@/features/forms/lib/category-icon";
-import type { ScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
+import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
+import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
 import type { CheckRow } from "../lib/check-rows";
 import { WhenSummary } from "../components/when-summary";
 
@@ -36,7 +36,7 @@ export function getColumns({
         <DataTableColumnHeader column={column} title={t("columns.name")} />
       ),
       cell: ({ row }) => {
-        const Icon = FORM_CATEGORY_ICONS[row.original.check.category];
+        const Icon = CHECK_CATEGORY_ICONS[row.original.check.category];
         return (
           <div className="flex min-w-0 items-center gap-3">
             <span

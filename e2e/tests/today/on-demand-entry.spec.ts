@@ -32,7 +32,7 @@ test("logs an on-demand entry from Today and files it in Records", async ({
   const { id: recordId } = (await response.json()) as { id: string };
 
   await expect(
-    page.locator(`[data-testid="today-task-row"][data-row-key="${recordId}"]`),
+    page.locator(`[data-testid="today-check-row"][data-row-key="${recordId}"]`),
   ).toBeVisible();
 
   const api = await apiContext(page);

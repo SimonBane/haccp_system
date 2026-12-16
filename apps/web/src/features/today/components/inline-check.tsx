@@ -32,20 +32,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CorrectiveAnswers } from "@/features/forms/components/corrective-answers";
-import { LimitChip } from "@/features/forms/components/limit-chip";
-import { MeasurementInput } from "@/features/forms/components/measurement-input";
-import { useAnswerFormat } from "@/features/forms/hooks/use-answer-format";
+import { CorrectiveAnswers } from "@/features/checks/components/corrective-answers";
+import { LimitChip } from "@/features/checks/components/limit-chip";
+import { MeasurementInput } from "@/features/checks/components/measurement-input";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import {
   limitsFor,
   measurementDraftValue,
   type FieldDraft,
-} from "@/features/forms/lib/answer-draft";
-import { correctiveNoteShown } from "@/features/forms/lib/form-builder";
+} from "@/features/checks/lib/answer-draft";
+import { correctiveNoteShown } from "@/features/checks/lib/check-builder";
 import {
   decimalSeparator,
   measurementVerdict,
-} from "@/features/forms/lib/measurement";
+} from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
 import { useInlineDraft } from "../hooks/use-inline-draft";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";

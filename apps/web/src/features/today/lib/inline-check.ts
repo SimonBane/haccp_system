@@ -11,7 +11,7 @@ import {
   validateAnswerDraft,
   type DraftIssue,
   type FieldDraft,
-} from "@/features/forms/lib/answer-draft";
+} from "@/features/checks/lib/answer-draft";
 import type { TodayCheck } from "./today-day";
 
 /** More buttons than this no longer fit beside the item's name on a phone, so a single choice becomes a select. */

@@ -11,13 +11,13 @@ import {
   draftWindow,
   emptyDraft,
   scheduleFieldsOf,
-  type TaskDraft,
-} from "@/features/task-templates/lib/task-draft";
+  type ScheduleDraft,
+} from "@/features/checks/lib/schedule-draft";
 
 export type CheckWhen = "" | "scheduled" | "on_demand";
 
 /** `draft.targets` is the check's item list at this location. */
-export type CheckPlan = { when: CheckWhen; draft: TaskDraft };
+export type CheckPlan = { when: CheckWhen; draft: ScheduleDraft };
 
 export type PlanState = {
   saved: CheckPlan;
@@ -125,9 +125,9 @@ export function withoutSchedule(state: PlanState): CheckPlan {
 
 /** Items deleted on the Equipment page are not the check's items any more. */
 function liveTargets(
-  draft: TaskDraft,
+  draft: ScheduleDraft,
   liveTargetIds: ReadonlySet<string>,
-): TaskDraft["targets"] {
+): ScheduleDraft["targets"] {
   return draft.targets.filter(({ targetId }) => liveTargetIds.has(targetId));
 }
 

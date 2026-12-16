@@ -20,8 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ParameterOption } from "@/features/forms/components/unit-option";
-import { sanitizeMeasurementDraft } from "@/features/forms/lib/measurement";
+import { ParameterOption } from "@/features/checks/components/unit-option";
+import { sanitizeMeasurementDraft } from "@/features/checks/lib/measurement";
 import {
   emptyRange,
   nextFreeParameter,

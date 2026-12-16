@@ -2,8 +2,8 @@
 
 import { TARGET_KIND, type TargetResponse } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { UnitIcon } from "@/features/forms/components/unit-option";
-import { useAnswerFormat } from "@/features/forms/hooks/use-answer-format";
+import { UnitIcon } from "@/features/checks/components/unit-option";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import { storedRanges } from "@/features/targets/lib/item-limits";
 
 /** The item's own allowed range, in the meta line under its name. */

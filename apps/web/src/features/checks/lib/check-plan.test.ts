@@ -2,8 +2,8 @@ import type { CheckScheduleResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   emptyDraft,
-  type TaskDraft,
-} from "@/features/task-templates/lib/task-draft";
+  type ScheduleDraft,
+} from "@/features/checks/lib/schedule-draft";
 import {
   hasPlanIssues,
   loadPlan,
@@ -135,7 +135,7 @@ describe("samePlan", () => {
 
 describe("planIssues", () => {
   const live = new Set([T1]);
-  const scheduled = (patch: Partial<TaskDraft> = {}): CheckPlan => ({
+  const scheduled = (patch: Partial<ScheduleDraft> = {}): CheckPlan => ({
     when: "scheduled",
     draft: {
       ...emptyDraft(),
@@ -263,7 +263,7 @@ describe("planSchedules", () => {
   const live = new Set([T1]);
   const state = (
     when: CheckWhen,
-    patch: Partial<TaskDraft> = {},
+    patch: Partial<ScheduleDraft> = {},
   ): PlanState => {
     const base = loadPlan(false, [
       makeSchedule({

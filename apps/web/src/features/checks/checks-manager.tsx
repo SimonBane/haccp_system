@@ -15,7 +15,7 @@ import {
 import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DayPlan } from "@/features/task-templates/components/day-plan";
+import { DayPlan } from "@/features/checks/components/day-plan";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";

@@ -5,13 +5,13 @@ import { useTranslations } from "next-intl";
 import { Reveal } from "@/components/reveal";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { SwitchCard } from "@/features/forms/components/builder/switch-card";
-import { WhenFields } from "@/features/task-templates/components/builder/when-fields";
-import { WindowFields } from "@/features/task-templates/components/builder/window-fields";
+import { SwitchCard } from "@/features/checks/components/builder/switch-card";
+import { WhenFields } from "@/features/checks/components/builder/when-fields";
+import { WindowFields } from "@/features/checks/components/builder/window-fields";
 import {
   draftTimes,
-  type TaskDraft,
-} from "@/features/task-templates/lib/task-draft";
+  type ScheduleDraft,
+} from "@/features/checks/lib/schedule-draft";
 import { cn } from "@/lib/utils";
 import type { CheckPlan, CheckWhen, PlanIssues } from "../lib/check-plan";
 import { ChoiceRow } from "./choice-row";
@@ -28,7 +28,7 @@ type WhenPanelProps = {
   locationName: string | null;
   layout: "desktop" | "mobile";
   onWhenChange: (when: Exclude<CheckWhen, "">) => void;
-  onDraftChange: (patch: Partial<TaskDraft>) => void;
+  onDraftChange: (patch: Partial<ScheduleDraft>) => void;
   onRemove: () => void;
 };
 

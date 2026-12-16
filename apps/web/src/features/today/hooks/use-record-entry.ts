@@ -21,10 +21,10 @@ import {
   validateAnswerDraft,
   type AnswerDraft,
   type FieldDraft,
-} from "@/features/forms/lib/answer-draft";
-import { toggleCorrectiveAnswer } from "@/features/forms/lib/corrective-answers";
-import { correctiveNoteShown } from "@/features/forms/lib/form-builder";
-import { decimalSeparator } from "@/features/forms/lib/measurement";
+} from "@/features/checks/lib/answer-draft";
+import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
+import { correctiveNoteShown } from "@/features/checks/lib/check-builder";
+import { decimalSeparator } from "@/features/checks/lib/measurement";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
 
 const EMPTY_DEFINITION: FormDefinition = {

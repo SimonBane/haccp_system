@@ -2,7 +2,7 @@ import { TARGET_KIND, type TargetResponse } from "@haccp/shared";
 import {
   groupByRoom,
   STANDALONE_GROUP_KEY,
-} from "@/features/task-templates/lib/group-targets";
+} from "@/features/checks/lib/group-targets";
 
 export type ChecklistRoom = {
   room: TargetResponse;

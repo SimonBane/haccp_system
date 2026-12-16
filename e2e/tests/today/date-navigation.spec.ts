@@ -87,7 +87,7 @@ test("a tap during a delayed date switch never writes to the stale date", async 
 
   // The previous date's response is still on screen while the new date's fetch is
   // in flight — tapping now must not write against the (now stale) date it renders.
-  await row(page, title).getByTestId("today-task-activate").click();
+  await row(page, title).getByTestId("today-check-activate").click();
 
   // Outlive the route's own 1500ms delay before checking — unrouting here while
   // that delayed handler invocation is still pending would let Playwright

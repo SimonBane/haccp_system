@@ -17,8 +17,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { limitChipClass } from "@/features/forms/components/limit-chip";
-import { useAnswerFormat } from "@/features/forms/hooks/use-answer-format";
+import { limitChipClass } from "@/features/checks/components/limit-chip";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import { TARGET_KIND_ICONS } from "@/features/targets/lib/target-kinds";
 import { cn } from "@/lib/utils";
 import {

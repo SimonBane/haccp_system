@@ -4,8 +4,8 @@ import type { CheckCategory } from "@haccp/shared";
 import type { Row } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
 import { MobileListRow } from "@/components/ui/data-table/data-table-mobile-list";
-import { FORM_CATEGORY_ICONS } from "@/features/forms/lib/category-icon";
-import type { ScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
+import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
+import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
 import type { CheckRow } from "../lib/check-rows";
 import { scheduleLines } from "../components/when-summary";
 
@@ -22,7 +22,7 @@ export function ChecksMobileCard({
 }: ChecksMobileCardProps) {
   const t = useTranslations("ChecksPage");
   const check = row.original;
-  const Icon = FORM_CATEGORY_ICONS[check.check.category];
+  const Icon = CHECK_CATEGORY_ICONS[check.check.category];
   const lines = scheduleLines(check, labels);
   const when =
     check.mode === "on_demand"

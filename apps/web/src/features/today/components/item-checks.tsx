@@ -15,9 +15,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useAnswerFormat } from "@/features/forms/hooks/use-answer-format";
-import { primaryMeasurement } from "@/features/forms/lib/answer-summary";
-import { FORM_CATEGORY_ICONS } from "@/features/forms/lib/category-icon";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
+import { primaryMeasurement } from "@/features/checks/lib/answer-summary";
+import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import { cn } from "@/lib/utils";
 import { savedCorrective } from "../lib/corrective-action";
 import type { TodayCheck, TodayGroup } from "../lib/today-day";
@@ -55,7 +55,7 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
     setOpenKey(firstOpen(group));
   }
 
-  const CategoryIcon = FORM_CATEGORY_ICONS[form.category];
+  const CategoryIcon = CHECK_CATEGORY_ICONS[form.category];
 
   return (
     <div className="flex flex-col gap-3" data-testid="item-checks">

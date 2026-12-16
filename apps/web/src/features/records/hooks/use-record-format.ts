@@ -9,12 +9,12 @@ import {
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useTenant } from "@/features/tenant/tenant-provider";
-import { useAnswerFormat } from "@/features/forms/hooks/use-answer-format";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import {
   describeAnswers,
   primaryMeasurement,
   summarizeAnswers,
-} from "@/features/forms/lib/answer-summary";
+} from "@/features/checks/lib/answer-summary";
 import {
   actorName,
   formatRecordTimeOfDay,

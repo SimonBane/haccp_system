@@ -1,6 +1,6 @@
 import type { CheckVersionSummary, RecordItem } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
+import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
 import { toJournalDocuments } from "../../lib/journal-document";
 import type { DeviationRow } from "../../lib/deviation-rows";
 import type { JournalDocument } from "../../lib/journal-document";

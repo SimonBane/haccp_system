@@ -28,9 +28,9 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { pageWidthVariants } from "@/components/layout/page-container";
 import {
-  FALLBACK_FORM_ICON,
-  FORM_CATEGORY_ICONS,
-} from "@/features/forms/lib/category-icon";
+  FALLBACK_CHECK_ICON,
+  CHECK_CATEGORY_ICONS,
+} from "@/features/checks/lib/category-icon";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useNow } from "@/hooks/use-now";
@@ -291,8 +291,8 @@ export function TodayView({
     ],
   );
 
-  const onDemandForms = response?.onDemand.checks ?? [];
-  const canLog = day !== null && !day.isFuture && onDemandForms.length > 0;
+  const onDemandChecks = response?.onDemand.checks ?? [];
+  const canLog = day !== null && !day.isFuture && onDemandChecks.length > 0;
 
   const shown = isMobile
     ? (selection ?? lastSelection)
@@ -314,8 +314,8 @@ export function TodayView({
     const group = activeGroup;
     const form = group.form;
     const CategoryIcon = form
-      ? FORM_CATEGORY_ICONS[form.category]
-      : FALLBACK_FORM_ICON;
+      ? CHECK_CATEGORY_ICONS[form.category]
+      : FALLBACK_CHECK_ICON;
 
     heading = {
       title: group.title,
@@ -449,7 +449,7 @@ export function TodayView({
     };
     body = (
       <LogEntryPanel
-        forms={onDemandForms}
+        forms={onDemandChecks}
         items={response.onDemand.items}
         checkVersions={response.checkVersions}
         savedNote={

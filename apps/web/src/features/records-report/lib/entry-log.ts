@@ -12,7 +12,7 @@ import {
 import {
   describeAnswers,
   type AnswerFormatters,
-} from "@/features/forms/lib/answer-summary";
+} from "@/features/checks/lib/answer-summary";
 import { actorName, formatOccurrenceDate } from "@/features/records/lib/format";
 import {
   isOnDemand,

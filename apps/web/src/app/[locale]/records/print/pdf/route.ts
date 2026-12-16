@@ -7,8 +7,8 @@ import {
 } from "@haccp/shared";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
-import { formatLimits } from "@/features/forms/lib/measurement";
+import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
+import { formatLimits } from "@/features/checks/lib/measurement";
 import { formatOccurrenceDate } from "@/features/records/lib/format";
 import { renderJournalPdf } from "@/features/records-report/components/pdf/journal-pdf";
 import { toDeviationRows } from "@/features/records-report/lib/deviation-rows";

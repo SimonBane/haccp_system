@@ -118,7 +118,7 @@ test.describe("Check builder where and when", () => {
     const saved = page.waitForResponse((response) =>
       isCheckSave(tick)(response.request()),
     );
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const response = await saved;
     expect(response.ok()).toBe(true);
     const { schedules } = (await response.json()) as {
@@ -141,7 +141,7 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await page.getByRole("button", { name: "Scheduled", exact: true }).click();
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
 
     await expect(page.getByText("Add at least one time.")).toBeVisible();
     await expect(
@@ -200,7 +200,7 @@ test.describe("Check builder where and when", () => {
     ]);
     await page.getByRole("switch", { name: "Completion window" }).click();
     // Turning the window on asks for both choices before it can save.
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     await expect(page.getByText("Choose when it opens.")).toBeVisible();
     await expect(page.getByText("Choose when it is overdue.")).toBeVisible();
     await page.getByRole("combobox", { name: "Opens" }).click();
@@ -211,7 +211,7 @@ test.describe("Check builder where and when", () => {
     const saved = page.waitForResponse((response) =>
       isCheckSave(reading)(response.request()),
     );
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const response = await saved;
     expect(response.ok()).toBe(true);
     const { schedules } = (await response.json()) as {
@@ -231,11 +231,11 @@ test.describe("Check builder where and when", () => {
 
     await page.reload();
     // What and when are rows of the check's own card, not cards of their own.
-    const card = page.getByTestId("form-builder-check-card");
-    await expect(card.getByTestId("form-builder-when-row")).toContainText(
+    const card = page.getByTestId("check-builder-check-card");
+    await expect(card.getByTestId("check-builder-when-row")).toContainText(
       "8× · every 2 h, 08:00-22:00",
     );
-    const what = card.getByTestId("form-builder-what-row");
+    const what = card.getByTestId("check-builder-what-row");
     await expect(what).toContainText("2 items");
     await expect(what).not.toContainText(room);
 
@@ -268,14 +268,14 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await page.getByRole("button", { name: "Remove schedule" }).click();
-    await expect(page.getByTestId("form-builder-when-row")).toContainText(
+    await expect(page.getByTestId("check-builder-when-row")).toContainText(
       "Not scheduled",
     );
 
     const saved = page.waitForResponse((response) =>
       isCheckSave(tick)(response.request()),
     );
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const response = await saved;
     expect(response.ok()).toBe(true);
     const body = (await response.json()) as { schedules: unknown[] };
@@ -306,7 +306,7 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await pickTimes(page, ["10:00"]);
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
 
     const dialog = page.getByRole("alertdialog", {
       name: "Stop the other schedules?",
@@ -317,7 +317,7 @@ test.describe("Check builder where and when", () => {
     await page.waitForTimeout(500);
     expect(saves).toEqual([]);
 
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const saved = page.waitForResponse((response) =>
       isCheckSave(tick)(response.request()),
     );

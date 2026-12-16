@@ -25,7 +25,7 @@ test.describe("Today completions", () => {
     const target = occurrenceRow(page, task.occurrenceId);
 
     const posted = waitForOccurrenceRecord(page, task.occurrenceId, "POST");
-    await target.getByTestId("today-task-activate").click();
+    await target.getByTestId("today-check-activate").click();
     expect((await posted).status()).toBe(201);
     await expect(target).toHaveAttribute("data-completed", "true");
 
@@ -44,7 +44,7 @@ test.describe("Today completions", () => {
     const task = await ensurePending(page, title);
     const target = occurrenceRow(page, task.occurrenceId);
 
-    await target.getByTestId("today-task-activate").click();
+    await target.getByTestId("today-check-activate").click();
 
     const reading = page.getByTestId("measurement-reading");
     await expect(reading).toBeVisible();
@@ -80,12 +80,12 @@ test.describe("Today completions", () => {
         "POST",
         "PUT",
       ]);
-      await target.getByTestId("today-task-activate").click();
+      await target.getByTestId("today-check-activate").click();
       expect([200, 201]).toContain((await recorded).status());
     }
     await expect(target).toHaveAttribute("data-completed", "true");
 
-    await target.getByTestId("today-task-activate").click();
+    await target.getByTestId("today-check-activate").click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("textbox")).toHaveCount(0);
@@ -97,7 +97,7 @@ test.describe("Today completions", () => {
     await expect(sheet).toBeHidden();
 
     const reactivated = waitForOccurrenceRecord(page, task.occurrenceId, "PUT");
-    await target.getByTestId("today-task-activate").click();
+    await target.getByTestId("today-check-activate").click();
     expect((await reactivated).status()).toBe(200);
     await expect(target).toHaveAttribute("data-completed", "true");
   });

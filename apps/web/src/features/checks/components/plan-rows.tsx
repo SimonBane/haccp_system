@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
-import { draftTimes } from "@/features/task-templates/lib/task-draft";
+import { useScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
+import { draftTimes } from "@/features/checks/lib/schedule-draft";
 import { cn } from "@/lib/utils";
 import type { CheckPlan } from "../lib/check-plan";
 
@@ -151,7 +151,7 @@ export function WhatRow({
       label={t("title")}
       editLabel={t("edit")}
       line={summarize()}
-      testId="form-builder-what-row"
+      testId="check-builder-what-row"
     />
   );
 }
@@ -235,7 +235,7 @@ export function WhenRow({
           </Badge>
         )
       }
-      testId="form-builder-when-row"
+      testId="check-builder-when-row"
     />
   );
 }

@@ -3,8 +3,8 @@
 import { sortScheduledTimes } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import type { ScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
-import { checksPerDay } from "@/features/task-templates/lib/task-summary";
+import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
+import { checksPerDay } from "@/features/checks/lib/schedule-summary";
 import type { CheckRow } from "../lib/check-rows";
 
 const SHOWN_SCHEDULES = 2;

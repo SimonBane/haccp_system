@@ -59,7 +59,7 @@ test.describe("Today — per-occurrence completion windows", () => {
     await expect(target).toBeVisible();
     await expect(target).toContainText(/Available at/);
 
-    const button = target.getByTestId("today-task-activate");
+    const button = target.getByTestId("today-check-activate");
     await expect(button).toBeDisabled();
   });
 
@@ -104,8 +104,8 @@ test.describe("Today — per-occurrence completion windows", () => {
     await expect(openRow).toBeVisible();
     await expect(closedRow).toBeVisible();
 
-    await expect(openRow.getByTestId("today-task-activate")).toBeEnabled();
-    await expect(closedRow.getByTestId("today-task-activate")).toBeDisabled();
+    await expect(openRow.getByTestId("today-check-activate")).toBeEnabled();
+    await expect(closedRow.getByTestId("today-check-activate")).toBeDisabled();
     await expect(closedRow).toContainText(/Available at/);
   });
 });

@@ -24,7 +24,7 @@ export type TodayCheck = {
 };
 
 /** Org-local "HH:MM" bounds; null on a side the task leaves open. */
-export type TaskWindow = { opensAt: string | null; dueAt: string | null };
+export type CheckWindow = { opensAt: string | null; dueAt: string | null };
 
 /** Every check one task asks for at one time: the row staff see. */
 export type TodayGroup = {
@@ -41,7 +41,7 @@ export type TodayGroup = {
   /** Its window has not opened, so the API would refuse a record. */
   isLocked: boolean;
   /** Null when the task can be done at any time that day. */
-  window: TaskWindow | null;
+  window: CheckWindow | null;
   completedAt: string | null;
   completedBy: TodayCheckItem["completedBy"];
 };
@@ -96,7 +96,7 @@ function windowOf(
   task: TodayCheckItem,
   dayStart: Date,
   timeZone: string,
-): TaskWindow | null {
+): CheckWindow | null {
   const availableAt = new Date(task.availableAt);
   const opensAt =
     availableAt.getTime() > dayStart.getTime()

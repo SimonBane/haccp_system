@@ -102,12 +102,12 @@ export async function findTodayItem(
 
 /** The row card carries the state; the stretched overlay button is the click target. */
 export function row(page: Page, title: string) {
-  return page.getByTestId("today-task-row").filter({ hasText: title }).first();
+  return page.getByTestId("today-check-row").filter({ hasText: title }).first();
 }
 
 export function occurrenceRow(page: Page, occurrenceId: string) {
   return page.locator(
-    `[data-testid="today-task-row"][data-occurrence-key="${occurrenceId}"]`,
+    `[data-testid="today-check-row"][data-occurrence-key="${occurrenceId}"]`,
   );
 }
 
@@ -142,7 +142,7 @@ export async function expandGroup(page: Page, scheduledTime: string) {
 
   await expect(group).toBeVisible();
 
-  if ((await group.getByTestId("today-task-row").count()) === 0) {
+  if ((await group.getByTestId("today-check-row").count()) === 0) {
     await group.getByTestId("today-time-group-toggle").first().click();
   }
 }
@@ -163,7 +163,7 @@ export async function ensurePending(
   await expect(target).toBeVisible();
 
   if ((await target.getAttribute("data-completed")) === "true") {
-    await target.getByTestId("today-task-activate").click();
+    await target.getByTestId("today-check-activate").click();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(target).not.toHaveAttribute("data-completed", "true");
     await expect(page.getByRole("dialog")).toBeHidden();

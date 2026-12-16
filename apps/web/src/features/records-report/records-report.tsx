@@ -8,8 +8,8 @@ import {
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
-import { formatLimits } from "@/features/forms/lib/measurement";
+import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
+import { formatLimits } from "@/features/checks/lib/measurement";
 import {
   formatOccurrenceDate,
   formatRecordInstant,
