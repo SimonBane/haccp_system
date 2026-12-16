@@ -1,24 +1,24 @@
 import {
-  deriveTodayTaskStatusFromOccurrence,
+  deriveTodayCheckStatusFromOccurrence,
   RECORD_RESULT,
   RECORD_STATE,
   startOfLocalDay,
   checkTargetLabel,
   zonedDateString,
   zonedTimeString,
-  type FormVersionSummary,
+  type CheckVersionSummary,
   type TodayResponse,
-  type TodayTaskItem,
-  type TodayTaskStatus,
+  type TodayCheckItem,
+  type TodayCheckStatus,
 } from "@haccp/shared";
 import { inlineField } from "./inline-check";
-import { flatTodayTasks, todayItemKey } from "./today-grouping";
+import { flatTodayChecks, todayItemKey } from "./today-grouping";
 
 export type TodayCheck = {
   key: string;
-  task: TodayTaskItem;
+  task: TodayCheckItem;
   /** Recomputed from the clock, so a tablet left open does not show a stale state. */
-  status: TodayTaskStatus;
+  status: TodayCheckStatus;
   isDone: boolean;
   isDeviation: boolean;
 };
@@ -29,10 +29,10 @@ export type TaskWindow = { opensAt: string | null; dueAt: string | null };
 /** Every check one task asks for at one time: the row staff see. */
 export type TodayGroup = {
   key: string;
-  templateId: string | null;
+  checkScheduleId: string | null;
   title: string;
   scheduledTime: string;
-  form: FormVersionSummary | null;
+  form: CheckVersionSummary | null;
   checks: TodayCheck[];
   doneCount: number;
   isComplete: boolean;
@@ -43,13 +43,13 @@ export type TodayGroup = {
   /** Null when the task can be done at any time that day. */
   window: TaskWindow | null;
   completedAt: string | null;
-  completedBy: TodayTaskItem["completedBy"];
+  completedBy: TodayCheckItem["completedBy"];
 };
 
 export type TodayEntry = {
   key: string;
-  task: TodayTaskItem;
-  form: FormVersionSummary | null;
+  task: TodayCheckItem;
+  form: CheckVersionSummary | null;
   isDeviation: boolean;
 };
 
@@ -66,14 +66,14 @@ export type TodayDay = {
   deviationCount: number;
 };
 
-function isDeviation(task: TodayTaskItem): boolean {
+function isDeviation(task: TodayCheckItem): boolean {
   return (
     task.recordState === RECORD_STATE.ACTIVE &&
     task.result === RECORD_RESULT.FAIL
   );
 }
 
-function toCheck(task: TodayTaskItem, now: Date): TodayCheck {
+function toCheck(task: TodayCheckItem, now: Date): TodayCheck {
   const isDone = task.recordState === RECORD_STATE.ACTIVE;
 
   return {
@@ -81,7 +81,7 @@ function toCheck(task: TodayTaskItem, now: Date): TodayCheck {
     task,
     status: isDone
       ? "completed"
-      : deriveTodayTaskStatusFromOccurrence({
+      : deriveTodayCheckStatusFromOccurrence({
           recordState: RECORD_STATE.NONE,
           availableAt: new Date(task.availableAt),
           dueAt: task.dueAt === null ? null : new Date(task.dueAt),
@@ -93,7 +93,7 @@ function toCheck(task: TodayTaskItem, now: Date): TodayCheck {
 }
 
 function windowOf(
-  task: TodayTaskItem,
+  task: TodayCheckItem,
   dayStart: Date,
   timeZone: string,
 ): TaskWindow | null {
@@ -112,13 +112,13 @@ function windowOf(
 
 function toGroup(
   key: string,
-  tasks: TodayTaskItem[],
+  tasks: TodayCheckItem[],
   response: TodayResponse,
   now: Date,
   dayStart: Date,
   timeZone: string,
 ): TodayGroup {
-  const [first] = tasks as [TodayTaskItem, ...TodayTaskItem[]];
+  const [first] = tasks as [TodayCheckItem, ...TodayCheckItem[]];
   const checks = tasks.map((task) => toCheck(task, now));
   const open = checks.filter((check) => !check.isDone);
   const latest = checks
@@ -129,10 +129,10 @@ function toGroup(
 
   return {
     key,
-    templateId: first.templateId,
+    checkScheduleId: first.checkScheduleId,
     title: first.title,
     scheduledTime: first.scheduledTime,
-    form: response.formVersions[first.formVersionId] ?? null,
+    form: response.checkVersions[first.checkVersionId] ?? null,
     checks,
     doneCount: checks.length - open.length,
     isComplete: open.length === 0,
@@ -164,9 +164,9 @@ export function buildTodayDay(
   const nowTime = zonedTimeString(now, timeZone);
   const dayStart = startOfLocalDay(response.date, timeZone);
 
-  const byKey = new Map<string, TodayTaskItem[]>();
-  for (const task of flatTodayTasks(response)) {
-    const key = `${task.templateId}|${task.scheduledTime}|${task.formVersionId}`;
+  const byKey = new Map<string, TodayCheckItem[]>();
+  for (const task of flatTodayChecks(response)) {
+    const key = `${task.checkScheduleId}|${task.scheduledTime}|${task.checkVersionId}`;
     const list = byKey.get(key);
     if (list) list.push(task);
     else byKey.set(key, [task]);
@@ -192,7 +192,7 @@ export function buildTodayDay(
   const entries = response.onDemand.entries.map((task) => ({
     key: todayItemKey(task),
     task,
-    form: response.formVersions[task.formVersionId] ?? null,
+    form: response.checkVersions[task.checkVersionId] ?? null,
     isDeviation: isDeviation(task),
   }));
 

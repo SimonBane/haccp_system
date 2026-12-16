@@ -2,38 +2,38 @@ import type { FormDefinition, UpdateCheckInput } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "../../core/errors/app-errors.js";
 
-const formRepository = vi.hoisted(() => ({
+const checkRepository = vi.hoisted(() => ({
   findActiveWithLatestVersion: vi.fn(),
   updateActive: vi.fn(),
   archiveActive: vi.fn(),
-  archiveActiveTemplatesByForm: vi.fn(),
-  findActiveTemplateIdsByForm: vi.fn(),
+  archiveActiveSchedulesByCheck: vi.fn(),
+  findActiveScheduleIdsByCheck: vi.fn(),
   insertVersion: vi.fn(),
 }));
-const taskTemplateRepository = vi.hoisted(() => ({
-  findActiveVersionsByFormAndLocation: vi.fn(),
+const checkScheduleRepository = vi.hoisted(() => ({
+  findActiveVersionsByCheckAndLocation: vi.fn(),
   findActiveTargetIdsAtLocation: vi.fn(),
   archiveManyByIdsAndLocation: vi.fn(),
-  findManyActiveWithFormByFormAndLocation: vi.fn(),
-  findTargetsByTemplateIds: vi.fn(),
+  findManyActiveWithCheckByCheckAndLocation: vi.fn(),
+  findTargetsByScheduleIds: vi.fn(),
 }));
-const taskOccurrenceService = vi.hoisted(() => ({
-  reconcileTemplateIds: vi.fn(),
+const checkOccurrenceService = vi.hoisted(() => ({
+  reconcileScheduleIds: vi.fn(),
 }));
 
-vi.mock("../forms/form.repository.js", () => ({ formRepository }));
-vi.mock("../task-templates/task-template.repository.js", () => ({
-  taskTemplateRepository,
+vi.mock("./check.repository.js", () => ({ checkRepository }));
+vi.mock("../check-schedules/check-schedule.repository.js", () => ({
+  checkScheduleRepository,
 }));
-vi.mock("../task-occurrences/task-occurrence.service.js", () => ({
-  taskOccurrenceService,
+vi.mock("../check-occurrences/check-occurrence.service.js", () => ({
+  checkOccurrenceService,
 }));
 
 const { checkService } = await import("./check.service.js");
 
 const LOCATION_ID = "00000000-0000-4000-8000-0000000000b1";
-const FORM_ID = "00000000-0000-4000-8000-0000000000d1";
-const TEMPLATE_ID = "00000000-0000-4000-8000-0000000000f1";
+const CHECK_ID = "00000000-0000-4000-8000-0000000000d1";
+const SCHEDULE_ID = "00000000-0000-4000-8000-0000000000f1";
 const scope = {
   locationId: LOCATION_ID,
   timeZone: "Europe/Sofia",
@@ -52,8 +52,8 @@ const UPDATED_AT = new Date("2026-10-01T00:00:00Z");
 
 function stored(overrides: { onDemand?: boolean } = {}) {
   return {
-    form: {
-      id: FORM_ID,
+    check: {
+      id: CHECK_ID,
       locationId: LOCATION_ID,
       name: "Cleaning",
       category: "cleaning",
@@ -65,7 +65,7 @@ function stored(overrides: { onDemand?: boolean } = {}) {
     },
     latestVersion: {
       id: "00000000-0000-4000-8000-0000000000e1",
-      formId: FORM_ID,
+      checkId: CHECK_ID,
       locationId: LOCATION_ID,
       version: 1,
       definition,
@@ -90,97 +90,108 @@ function save(overrides: Partial<UpdateCheckInput> = {}): UpdateCheckInput {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  formRepository.findActiveWithLatestVersion.mockResolvedValue(stored());
-  formRepository.findActiveTemplateIdsByForm.mockResolvedValue([TEMPLATE_ID]);
-  formRepository.archiveActiveTemplatesByForm.mockResolvedValue([TEMPLATE_ID]);
-  taskTemplateRepository.findActiveVersionsByFormAndLocation.mockResolvedValue(
+  checkRepository.findActiveWithLatestVersion.mockResolvedValue(stored());
+  checkRepository.findActiveScheduleIdsByCheck.mockResolvedValue([SCHEDULE_ID]);
+  checkRepository.archiveActiveSchedulesByCheck.mockResolvedValue([
+    SCHEDULE_ID,
+  ]);
+  checkScheduleRepository.findActiveVersionsByCheckAndLocation.mockResolvedValue(
     [],
   );
-  taskTemplateRepository.findActiveTargetIdsAtLocation.mockResolvedValue(
+  checkScheduleRepository.findActiveTargetIdsAtLocation.mockResolvedValue(
     new Set(),
   );
-  taskTemplateRepository.archiveManyByIdsAndLocation.mockResolvedValue([]);
-  taskTemplateRepository.findManyActiveWithFormByFormAndLocation.mockResolvedValue(
+  checkScheduleRepository.archiveManyByIdsAndLocation.mockResolvedValue([]);
+  checkScheduleRepository.findManyActiveWithCheckByCheckAndLocation.mockResolvedValue(
     [],
   );
-  taskTemplateRepository.findTargetsByTemplateIds.mockResolvedValue([]);
+  checkScheduleRepository.findTargetsByScheduleIds.mockResolvedValue([]);
 });
 
 describe("checkService.delete", () => {
   it("archives the check and reconciles the schedules it stopped", async () => {
-    formRepository.archiveActive.mockResolvedValue(true);
+    checkRepository.archiveActive.mockResolvedValue(true);
 
-    await checkService.delete(db, scope, FORM_ID);
+    await checkService.delete(db, scope, CHECK_ID);
 
-    expect(formRepository.archiveActive).toHaveBeenCalledWith(
+    expect(checkRepository.archiveActive).toHaveBeenCalledWith(
       db,
       LOCATION_ID,
-      FORM_ID,
+      CHECK_ID,
     );
-    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
+    expect(checkOccurrenceService.reconcileScheduleIds).toHaveBeenCalledWith(
       db,
-      { templateIds: [TEMPLATE_ID], timeZone: scope.timeZone },
+      { scheduleIds: [SCHEDULE_ID], timeZone: scope.timeZone },
     );
   });
 
   it("is not found when there is no active check", async () => {
-    formRepository.archiveActive.mockResolvedValue(false);
+    checkRepository.archiveActive.mockResolvedValue(false);
 
     await expect(
-      checkService.delete(db, scope, FORM_ID),
+      checkService.delete(db, scope, CHECK_ID),
     ).rejects.toBeInstanceOf(NotFoundError);
-    expect(formRepository.archiveActiveTemplatesByForm).not.toHaveBeenCalled();
+    expect(
+      checkRepository.archiveActiveSchedulesByCheck,
+    ).not.toHaveBeenCalled();
   });
 });
 
 describe("checkService.update", () => {
   it("renames the upcoming checks of its schedules when the name changes", async () => {
-    await checkService.update(db, scope, FORM_ID, save({ name: "Deep clean" }));
-
-    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
+    await checkService.update(
       db,
-      { templateIds: [TEMPLATE_ID], timeZone: scope.timeZone },
+      scope,
+      CHECK_ID,
+      save({ name: "Deep clean" }),
+    );
+
+    expect(checkOccurrenceService.reconcileScheduleIds).toHaveBeenCalledWith(
+      db,
+      { scheduleIds: [SCHEDULE_ID], timeZone: scope.timeZone },
     );
   });
 
   it("leaves upcoming checks alone when neither the name nor the fields changed", async () => {
-    await checkService.update(db, scope, FORM_ID, save());
+    await checkService.update(db, scope, CHECK_ID, save());
 
-    expect(formRepository.findActiveTemplateIdsByForm).not.toHaveBeenCalled();
-    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
+    expect(checkRepository.findActiveScheduleIdsByCheck).not.toHaveBeenCalled();
+    expect(checkOccurrenceService.reconcileScheduleIds).toHaveBeenCalledWith(
       db,
-      { templateIds: [], timeZone: scope.timeZone },
+      { scheduleIds: [], timeZone: scope.timeZone },
     );
   });
 
   it("stops every schedule when the check switches to logging when needed", async () => {
-    await checkService.update(db, scope, FORM_ID, save({ onDemand: true }));
+    await checkService.update(db, scope, CHECK_ID, save({ onDemand: true }));
 
-    expect(formRepository.archiveActiveTemplatesByForm).toHaveBeenCalledWith(
+    expect(checkRepository.archiveActiveSchedulesByCheck).toHaveBeenCalledWith(
       db,
-      FORM_ID,
+      CHECK_ID,
     );
-    expect(taskOccurrenceService.reconcileTemplateIds).toHaveBeenCalledWith(
+    expect(checkOccurrenceService.reconcileScheduleIds).toHaveBeenCalledWith(
       db,
-      { templateIds: [TEMPLATE_ID], timeZone: scope.timeZone },
+      { scheduleIds: [SCHEDULE_ID], timeZone: scope.timeZone },
     );
   });
 
   it("stops nothing for a check already logged when needed", async () => {
-    formRepository.findActiveWithLatestVersion.mockResolvedValue(
+    checkRepository.findActiveWithLatestVersion.mockResolvedValue(
       stored({ onDemand: true }),
     );
 
-    await checkService.update(db, scope, FORM_ID, save({ onDemand: true }));
+    await checkService.update(db, scope, CHECK_ID, save({ onDemand: true }));
 
-    expect(formRepository.archiveActiveTemplatesByForm).not.toHaveBeenCalled();
+    expect(
+      checkRepository.archiveActiveSchedulesByCheck,
+    ).not.toHaveBeenCalled();
   });
 
   it("is not found for an archived or foreign check", async () => {
-    formRepository.findActiveWithLatestVersion.mockResolvedValue(null);
+    checkRepository.findActiveWithLatestVersion.mockResolvedValue(null);
 
     await expect(
-      checkService.update(db, scope, FORM_ID, save()),
+      checkService.update(db, scope, CHECK_ID, save()),
     ).rejects.toBeInstanceOf(NotFoundError);
   });
 });

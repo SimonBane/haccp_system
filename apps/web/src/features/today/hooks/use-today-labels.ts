@@ -1,6 +1,6 @@
 "use client";
 
-import type { TodayTaskItem } from "@haccp/shared";
+import type { TodayCheckItem } from "@haccp/shared";
 import { useLocale, useTranslations } from "next-intl";
 import { formatTimeOfDay } from "../lib/format";
 import type { TaskWindow, TodayGroup } from "../lib/today-day";
@@ -10,7 +10,7 @@ export function useTodayLabels(currentUserId: string, timeZone: string) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
 
-  function who(user: TodayTaskItem["completedBy"]): string {
+  function who(user: TodayCheckItem["completedBy"]): string {
     if (!user) return "";
     if (user.id === currentUserId) return t("audit.you");
     return `${user.firstName} ${user.lastName}`.trim();
@@ -18,7 +18,7 @@ export function useTodayLabels(currentUserId: string, timeZone: string) {
 
   function completion(
     completedAt: string | null,
-    user: TodayTaskItem["completedBy"],
+    user: TodayCheckItem["completedBy"],
   ): string {
     return [
       completedAt ? formatTimeOfDay(completedAt, locale, timeZone) : "",

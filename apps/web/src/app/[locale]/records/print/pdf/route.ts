@@ -101,7 +101,7 @@ export async function GET(
       symbol(unit),
       tForms("measurement.rangeTo"),
     );
-  const context = { formVersions: report.formVersions, format, limits };
+  const context = { checkVersions: report.checkVersions, format, limits };
 
   const location = tenant.locations.find(
     (candidate) => candidate.id === parsed.params.locationId,

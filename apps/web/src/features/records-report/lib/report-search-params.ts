@@ -67,7 +67,7 @@ export function reportApiQuery(params: RecordsReportSearchParams): string {
     | "state"
     | "result"
     | "timing"
-    | "form"
+    | "check"
     | "target"
     | "recordedBy"
   > = {
@@ -83,7 +83,7 @@ export function reportApiQuery(params: RecordsReportSearchParams): string {
     "state",
     "result",
     "timing",
-    "form",
+    "check",
     "target",
     "recordedBy",
   ] as const) {

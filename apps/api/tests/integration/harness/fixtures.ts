@@ -3,16 +3,16 @@ import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../../../src/core/db/client.js";
 import {
-  forms,
-  formVersions,
+  checks,
+  checkVersions,
   locations,
   organizationMemberLocations,
   organizationMemberships,
   organizations,
   targets,
-  taskOccurrences,
-  taskTemplates,
-  taskTemplateTargets,
+  checkOccurrences,
+  checkSchedules,
+  checkScheduleTargets,
   users,
 } from "../../../src/core/db/schema/index.js";
 import { MEMBERSHIP_STATUS } from "../../../src/core/db/schema/organization-memberships.js";
@@ -46,15 +46,15 @@ export type SeededOrg = {
   employee: SeededActor;
   targets: { fridge: { id: string; name: string } };
   /** Checks of the `main` location. */
-  forms: {
+  checks: {
     fridgeCheck: { id: string; versionId: string };
     cleaning: { id: string; versionId: string };
   };
   /** A separate check at `annex` named like main's, with its own version and schedule. */
-  annexForms: {
-    cleaning: { id: string; versionId: string; templateId: string };
+  annexChecks: {
+    cleaning: { id: string; versionId: string; checkScheduleId: string };
   };
-  templates: {
+  schedules: {
     temperature: { id: string; title: string };
     cleaning: { id: string; title: string };
   };
@@ -63,7 +63,7 @@ export type SeededOrg = {
 export const FRIDGE_FIELD_ID = "temperature";
 export const CLEANING_FIELD_ID = "cleaned";
 
-/** 0–5 °C, corrective action required when out of range: the old temperature task as a form. */
+/** 0–5 °C, corrective action required when out of range: the old temperature schedule as a check. */
 export const FRIDGE_CHECK_DEFINITION: FormDefinition = {
   fields: [
     {
@@ -222,8 +222,8 @@ export async function seedOrganization(
       })
       .returning();
 
-    const insertedForms = await tx
-      .insert(forms)
+    const insertedChecks = await tx
+      .insert(checks)
       .values([
         {
           locationId: main.id,
@@ -245,33 +245,33 @@ export async function seedOrganization(
         },
       ])
       .returning();
-    const fridgeForm = insertedForms.find(
+    const fridgeCheck = insertedChecks.find(
       (row) => row.category === "temperature",
     )!;
-    const cleaningForm = insertedForms.find(
+    const cleaningCheck = insertedChecks.find(
       (row) => row.category === "cleaning" && row.locationId === main.id,
     )!;
-    const annexCleaningForm = insertedForms.find(
+    const annexCleaningCheck = insertedChecks.find(
       (row) => row.locationId === annex.id,
     )!;
 
     const insertedVersions = await tx
-      .insert(formVersions)
+      .insert(checkVersions)
       .values([
         {
-          formId: fridgeForm.id,
+          checkId: fridgeCheck.id,
           locationId: main.id,
           version: 1,
           definition: FRIDGE_CHECK_DEFINITION,
         },
         {
-          formId: cleaningForm.id,
+          checkId: cleaningCheck.id,
           locationId: main.id,
           version: 1,
           definition: CLEANING_DEFINITION,
         },
         {
-          formId: annexCleaningForm.id,
+          checkId: annexCleaningCheck.id,
           locationId: annex.id,
           version: 1,
           definition: CLEANING_DEFINITION,
@@ -279,51 +279,51 @@ export async function seedOrganization(
       ])
       .returning();
     const annexCleaningVersion = insertedVersions.find(
-      (row) => row.formId === annexCleaningForm.id,
+      (row) => row.checkId === annexCleaningCheck.id,
     )!;
     const fridgeVersion = insertedVersions.find(
-      (row) => row.formId === fridgeForm.id,
+      (row) => row.checkId === fridgeCheck.id,
     )!;
     const cleaningVersion = insertedVersions.find(
-      (row) => row.formId === cleaningForm.id,
+      (row) => row.checkId === cleaningCheck.id,
     )!;
 
-    const insertedTemplates = await tx
-      .insert(taskTemplates)
+    const insertedSchedules = await tx
+      .insert(checkSchedules)
       .values([
         {
           locationId: main.id,
-          formId: fridgeForm.id,
+          checkId: fridgeCheck.id,
           weekdays: ALL_WEEKDAYS,
           scheduledTimes: ["08:00"],
         },
         {
           locationId: main.id,
-          formId: cleaningForm.id,
+          checkId: cleaningCheck.id,
           weekdays: ALL_WEEKDAYS,
           scheduledTimes: ["09:00"],
         },
         {
           locationId: annex.id,
-          formId: annexCleaningForm.id,
+          checkId: annexCleaningCheck.id,
           weekdays: ALL_WEEKDAYS,
           scheduledTimes: ["09:00"],
         },
       ])
       .returning();
-    const annexCleaningTemplate = insertedTemplates.find(
-      (row) => row.formId === annexCleaningForm.id,
+    const annexCleaningSchedule = insertedSchedules.find(
+      (row) => row.checkId === annexCleaningCheck.id,
     )!;
 
-    const temperatureTemplate = insertedTemplates.find(
-      (row) => row.formId === fridgeForm.id,
+    const temperatureSchedule = insertedSchedules.find(
+      (row) => row.checkId === fridgeCheck.id,
     )!;
-    const cleaningTemplate = insertedTemplates.find(
-      (row) => row.formId === cleaningForm.id,
+    const cleaningSchedule = insertedSchedules.find(
+      (row) => row.checkId === cleaningCheck.id,
     )!;
 
-    await tx.insert(taskTemplateTargets).values({
-      taskTemplateId: temperatureTemplate.id,
+    await tx.insert(checkScheduleTargets).values({
+      checkScheduleId: temperatureSchedule.id,
       targetId: fridge.id,
       locationId: main.id,
     });
@@ -373,26 +373,26 @@ export async function seedOrganization(
         locationIds: [main.id],
       },
       targets: { fridge: { id: fridge.id, name: fridge.name } },
-      forms: {
-        fridgeCheck: { id: fridgeForm.id, versionId: fridgeVersion.id },
-        cleaning: { id: cleaningForm.id, versionId: cleaningVersion.id },
+      checks: {
+        fridgeCheck: { id: fridgeCheck.id, versionId: fridgeVersion.id },
+        cleaning: { id: cleaningCheck.id, versionId: cleaningVersion.id },
       },
-      annexForms: {
+      annexChecks: {
         cleaning: {
-          id: annexCleaningForm.id,
+          id: annexCleaningCheck.id,
           versionId: annexCleaningVersion.id,
-          templateId: annexCleaningTemplate.id,
+          checkScheduleId: annexCleaningSchedule.id,
         },
       },
-      templates: {
-        temperature: { id: temperatureTemplate.id, title: fridgeForm.name },
-        cleaning: { id: cleaningTemplate.id, title: cleaningForm.name },
+      schedules: {
+        temperature: { id: temperatureSchedule.id, title: fridgeCheck.name },
+        cleaning: { id: cleaningSchedule.id, title: cleaningCheck.name },
       },
     } satisfies SeededOrg;
   });
 }
 
-/** Direct template inserts skip reconciliation, so tests mint the stored occurrence themselves. */
+/** Direct schedule inserts skip reconciliation, so tests mint the stored occurrence themselves. */
 export async function seedOccurrence(
   db: Db,
   org: SeededOrg,
@@ -411,12 +411,12 @@ export async function seedOccurrence(
   const isTemperature = overrides.type === "temperature";
 
   const [row] = await db
-    .insert(taskOccurrences)
+    .insert(checkOccurrences)
     .values({
       locationId,
-      taskTemplateId: isTemperature
-        ? org.templates.temperature.id
-        : org.templates.cleaning.id,
+      checkScheduleId: isTemperature
+        ? org.schedules.temperature.id
+        : org.schedules.cleaning.id,
       occurrenceDate: overrides.occurrenceDate,
       scheduledTime,
       availableAt:
@@ -429,18 +429,18 @@ export async function seedOccurrence(
       title:
         overrides.title ??
         (isTemperature
-          ? org.templates.temperature.title
-          : org.templates.cleaning.title),
-      formVersionId: isTemperature
-        ? org.forms.fridgeCheck.versionId
-        : org.forms.cleaning.versionId,
+          ? org.schedules.temperature.title
+          : org.schedules.cleaning.title),
+      checkVersionId: isTemperature
+        ? org.checks.fridgeCheck.versionId
+        : org.checks.cleaning.versionId,
       targetId: isTemperature ? org.targets.fridge.id : null,
       targetName: isTemperature ? org.targets.fridge.name : null,
       resolvedLimits: isTemperature
         ? { [FRIDGE_FIELD_ID]: { min: 0, max: 5 } }
         : {},
     })
-    .returning({ id: taskOccurrences.id });
+    .returning({ id: checkOccurrences.id });
 
   return row.id;
 }
@@ -466,8 +466,8 @@ export async function seedTwoTenants(db: Db): Promise<TwoTenantWorld> {
 export async function recordContextFor(db: Db, occurrenceId: string) {
   const [occurrence] = await db
     .select()
-    .from(taskOccurrences)
-    .where(eq(taskOccurrences.id, occurrenceId));
+    .from(checkOccurrences)
+    .where(eq(checkOccurrences.id, occurrenceId));
 
   if (!occurrence) {
     throw new Error(`No occurrence ${occurrenceId} to record against`);
@@ -475,10 +475,10 @@ export async function recordContextFor(db: Db, occurrenceId: string) {
 
   return {
     locationId: occurrence.locationId,
-    taskTemplateId: occurrence.taskTemplateId,
+    checkScheduleId: occurrence.checkScheduleId,
     occurrenceId: occurrence.id,
     title: occurrence.title,
-    formVersionId: occurrence.formVersionId,
+    checkVersionId: occurrence.checkVersionId,
     targetId: occurrence.targetId,
     targetName: occurrence.targetName,
     targetAreaId: occurrence.targetAreaId,

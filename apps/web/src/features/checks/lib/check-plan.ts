@@ -1,9 +1,9 @@
 import {
-  FORM_APPLIES_TO,
+  CHECK_APPLIES_TO,
   type CheckBase,
   type CheckScheduleInput,
-  type FormAppliesTo,
-  type TaskTemplateResponse,
+  type CheckAppliesTo,
+  type CheckScheduleResponse,
 } from "@haccp/shared";
 import {
   draftFromSchedule,
@@ -39,7 +39,7 @@ export type PlanIssues = {
 
 export function loadPlan(
   onDemand: boolean,
-  schedules: readonly TaskTemplateResponse[],
+  schedules: readonly CheckScheduleResponse[],
 ): PlanState {
   const [kept] = [...schedules].sort((a, b) =>
     a.createdAt.localeCompare(b.createdAt),
@@ -133,7 +133,7 @@ function liveTargets(
 
 export function planIssues(
   plan: CheckPlan,
-  appliesTo: FormAppliesTo | "",
+  appliesTo: CheckAppliesTo | "",
   published: boolean,
   liveTargetIds: ReadonlySet<string>,
 ): PlanIssues {
@@ -143,14 +143,14 @@ export function planIssues(
   if (appliesTo === "") issues.what = "undecided";
   else if (
     plan.when === "scheduled" &&
-    appliesTo === FORM_APPLIES_TO.PER_ITEM &&
+    appliesTo === CHECK_APPLIES_TO.PER_ITEM &&
     !hasItems
   ) {
     issues.what = "items";
   }
 
   if (plan.when === "") {
-    const used = appliesTo === FORM_APPLIES_TO.PER_ITEM && hasItems;
+    const used = appliesTo === CHECK_APPLIES_TO.PER_ITEM && hasItems;
     if (!published || used) issues.when = "undecided";
   } else if (plan.when === "scheduled") {
     if (plan.draft.weekdays.length === 0) issues.when = "days";
@@ -173,7 +173,7 @@ export function hasPlanIssues(issues: PlanIssues): boolean {
 
 export function planSchedules(
   state: PlanState,
-  appliesTo: FormAppliesTo,
+  appliesTo: CheckAppliesTo,
   liveTargetIds: ReadonlySet<string>,
 ): CheckScheduleInput[] {
   const { when, draft } = state.draft;

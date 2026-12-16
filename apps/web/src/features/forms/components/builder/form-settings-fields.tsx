@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  FORM_CATEGORY_VALUES,
-  FORM_NAME_MAX_LENGTH,
-  type FormCategory,
+  CHECK_CATEGORY_VALUES,
+  CHECK_NAME_MAX_LENGTH,
+  type CheckCategory,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { CharacterCount } from "@/components/character-count";
@@ -48,7 +48,7 @@ export function FormSettingsFields({
   const t = useTranslations("FormsPage.builder");
   const tForms = useTranslations("Forms");
   const nameInvalid = Boolean(issues?.name) || nameTaken;
-  const categoryItems = FORM_CATEGORY_VALUES.map((category) => ({
+  const categoryItems = CHECK_CATEGORY_VALUES.map((category) => ({
     value: category,
     label: tForms(`categories.${category}`),
   }));
@@ -63,12 +63,12 @@ export function FormSettingsFields({
           >
             {t("nameLabel")}
           </FieldLabel>
-          <CharacterCount value={state.name} max={FORM_NAME_MAX_LENGTH} />
+          <CharacterCount value={state.name} max={CHECK_NAME_MAX_LENGTH} />
         </div>
         <Input
           id={`${idPrefix}-name`}
           value={state.name}
-          maxLength={FORM_NAME_MAX_LENGTH}
+          maxLength={CHECK_NAME_MAX_LENGTH}
           placeholder={t("namePlaceholder")}
           aria-invalid={nameInvalid}
           autoFocus={autoFocusName}
@@ -103,7 +103,7 @@ export function FormSettingsFields({
             className="w-full"
           >
             <SelectValue>
-              {(value: FormCategory | null) => {
+              {(value: CheckCategory | null) => {
                 if (!value) return t("categoryPlaceholder");
                 const Icon = FORM_CATEGORY_ICONS[value];
                 return (

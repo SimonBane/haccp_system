@@ -2,7 +2,7 @@ import {
   RECORD_DISPLAY_STATE,
   RECORD_RESULT,
   RECORD_TIMING,
-  type FormVersionSummaryMap,
+  type CheckVersionSummaryMap,
   type RecordItem,
   checkTargetLabel,
   correctiveText,
@@ -56,7 +56,7 @@ export function reportStatus(item: RecordItem): ReportStatus {
 }
 
 export type ReportRowContext = {
-  formVersions: FormVersionSummaryMap;
+  checkVersions: CheckVersionSummaryMap;
   format: AnswerFormatters;
 };
 
@@ -83,7 +83,7 @@ export function toReportRow(
 
   if (record) {
     const lines = describeAnswers(
-      context.formVersions[item.formVersionId]?.definition ?? null,
+      context.checkVersions[item.checkVersionId]?.definition ?? null,
       record.values,
       context.format,
     );

@@ -23,7 +23,7 @@ type LocationFormProps = {
   onSubmit: (values: { name: string }) => Promise<void>;
 };
 
-const LOCATION_FORM_ID = "location-form";
+const LOCATION_CHECK_ID = "location-form";
 
 export function LocationForm({
   open,
@@ -92,7 +92,7 @@ export function LocationForm({
       </Button>
       <Button
         type="submit"
-        form={LOCATION_FORM_ID}
+        form={LOCATION_CHECK_ID}
         isLoading={isSubmitting}
         disabled={isEditing && !hasChanges}
       >
@@ -111,7 +111,11 @@ export function LocationForm({
       closeLabel={t("cancel")}
       footer={formFooter}
     >
-      <form id={LOCATION_FORM_ID} className="space-y-4" onSubmit={handleSubmit}>
+      <form
+        id={LOCATION_CHECK_ID}
+        className="space-y-4"
+        onSubmit={handleSubmit}
+      >
         <FieldGroup>
           <FormField
             control={form.control}

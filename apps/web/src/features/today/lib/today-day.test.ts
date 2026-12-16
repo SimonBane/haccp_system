@@ -1,7 +1,7 @@
 import type {
-  FormVersionSummary,
+  CheckVersionSummary,
   TodayResponse,
-  TodayTaskItem,
+  TodayCheckItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
@@ -14,7 +14,7 @@ import {
 /** Europe/Sofia on a fixed winter date so the offset is a flat UTC+2. */
 const SOFIA = "Europe/Sofia";
 const DATE = "2026-01-15";
-const FORM_VERSION = "00000000-0000-4000-8000-0000000000c1";
+const CHECK_VERSION = "00000000-0000-4000-8000-0000000000c1";
 const TEMPLATE = "00000000-0000-4000-8000-0000000000a1";
 const OTHER_TEMPLATE = "00000000-0000-4000-8000-0000000000a2";
 
@@ -35,16 +35,16 @@ function uuid(): string {
 }
 
 /** No window by default: open from the start of the day and never overdue. */
-function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
+function task(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
   const date = overrides.date ?? DATE;
 
   return {
     kind: "scheduled",
     occurrenceId: uuid(),
     recordId: null,
-    templateId: TEMPLATE,
+    checkScheduleId: TEMPLATE,
     title: "Fridge temperatures",
-    formVersionId: FORM_VERSION,
+    checkVersionId: CHECK_VERSION,
     targetId: null,
     targetName: null,
     targetKind: null,
@@ -66,7 +66,7 @@ function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
   };
 }
 
-function done(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
+function done(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
   return task({
     recordId: uuid(),
     recordState: "active",
@@ -79,31 +79,31 @@ function done(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
   });
 }
 
-function form(fields: FormVersionSummary["definition"]["fields"]) {
+function form(fields: CheckVersionSummary["definition"]["fields"]) {
   return {
-    id: FORM_VERSION,
-    formId: uuid(),
-    formName: "Form",
+    id: CHECK_VERSION,
+    checkId: uuid(),
+    checkName: "Form",
     category: "temperature",
     appliesTo: "per_item",
     onDemand: false,
     version: 1,
     publishedAt: "2026-01-01T00:00:00.000Z",
     definition: { fields, correctiveAction: "required_on_fail" },
-  } satisfies FormVersionSummary;
+  } satisfies CheckVersionSummary;
 }
 
 function response(
-  tasks: TodayTaskItem[],
+  tasks: TodayCheckItem[],
   overrides: Partial<TodayResponse> = {},
 ): TodayResponse {
   return {
     date: DATE,
     locationId: uuid(),
     currentUserId: uuid(),
-    formVersions: {},
+    checkVersions: {},
     sections: { morning: tasks, afternoon: [], evening: [] },
-    onDemand: { forms: [], items: [], entries: [] },
+    onDemand: { checks: [], items: [], entries: [] },
     ...overrides,
   };
 }
@@ -115,7 +115,7 @@ describe("buildTodayDay", () => {
         task({ targetName: "Fridge 1" }),
         task({ targetName: "Fridge 2" }),
         task({ scheduledTime: "16:00", targetName: "Fridge 1" }),
-        task({ templateId: OTHER_TEMPLATE, title: "Cleaning" }),
+        task({ checkScheduleId: OTHER_TEMPLATE, title: "Cleaning" }),
       ]),
       at("09:00"),
       SOFIA,
@@ -163,7 +163,7 @@ describe("buildTodayDay", () => {
   it("puts a check past its window first in To do, flagged late", () => {
     const day = buildTodayDay(
       response([
-        task({ templateId: OTHER_TEMPLATE, title: "Cleaning" }),
+        task({ checkScheduleId: OTHER_TEMPLATE, title: "Cleaning" }),
         task({
           scheduledTime: "08:30",
           availableAt: instant(DATE, "08:00"),
@@ -248,7 +248,7 @@ describe("buildTodayDay", () => {
   it("lists on-demand entries apart from the scheduled total", () => {
     const entry = done({ kind: "on_demand", occurrenceId: null });
     const day = buildTodayDay(
-      response([], { onDemand: { forms: [], items: [], entries: [entry] } }),
+      response([], { onDemand: { checks: [], items: [], entries: [entry] } }),
       at("09:00"),
       SOFIA,
     );
@@ -271,13 +271,13 @@ describe("buildTodayDay", () => {
 
 describe("checkShape", () => {
   function shapeOf(
-    fields: FormVersionSummary["definition"]["fields"],
+    fields: CheckVersionSummary["definition"]["fields"],
     count: number,
   ) {
     const day = buildTodayDay(
       response(
         Array.from({ length: count }, () => task()),
-        { formVersions: { [FORM_VERSION]: form(fields) } },
+        { checkVersions: { [CHECK_VERSION]: form(fields) } },
       ),
       at("09:00"),
       SOFIA,
@@ -321,7 +321,7 @@ describe("groupChecksByArea", () => {
   const changing = { id: uuid(), name: "Changing room" };
   const toilet = { id: uuid(), name: "Toilet" };
 
-  function rowsFor(tasks: TodayTaskItem[]) {
+  function rowsFor(tasks: TodayCheckItem[]) {
     const day = buildTodayDay(response(tasks), at("09:00"), SOFIA);
     return groupChecksByArea(day.todo[0].checks, labels).map((group) => ({
       heading: group.heading,

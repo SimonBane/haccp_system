@@ -1,7 +1,7 @@
 "use client";
 
-import type { CheckResponse, FormCategory } from "@haccp/shared";
-import { FORM_CATEGORY_VALUES } from "@haccp/shared";
+import type { CheckResponse, CheckCategory } from "@haccp/shared";
+import { CHECK_CATEGORY_VALUES } from "@haccp/shared";
 import { ChartGanttIcon, ListIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
@@ -57,26 +57,26 @@ export function ChecksManager({
   const categoryLabels = useMemo(
     () =>
       Object.fromEntries(
-        FORM_CATEGORY_VALUES.map((category) => [
+        CHECK_CATEGORY_VALUES.map((category) => [
           category,
           tForms(`categories.${category}`),
         ]),
-      ) as Record<FormCategory, string>,
+      ) as Record<CheckCategory, string>,
     [tForms],
   );
 
   const appliesToById = useMemo(
-    () => new Map(rows.map(({ form }) => [form.id, form.appliesTo])),
+    () => new Map(rows.map(({ check }) => [check.id, check.appliesTo])),
     [rows],
   );
 
   const handleAdd = useCallback(() => router.push(newCheckPath()), [router]);
   const handleEdit = useCallback(
-    (row: CheckRow) => router.push(checkPath(row.form.id)),
+    (row: CheckRow) => router.push(checkPath(row.check.id)),
     [router],
   );
   const handleDuplicate = useCallback(
-    (row: CheckRow) => router.push(newCheckPath(row.form.id)),
+    (row: CheckRow) => router.push(newCheckPath(row.check.id)),
     [router],
   );
   const handleDelete = useCallback((row: CheckRow) => {
@@ -88,7 +88,7 @@ export function ChecksManager({
     if (!deleteTarget || isDeleting) return;
     setIsDeleting(true);
     try {
-      await remove.mutateAsync(deleteTarget.form.id);
+      await remove.mutateAsync(deleteTarget.check.id);
       toast.success(t("toast.deleteSuccess"));
       setDeleteTarget(null);
     } catch (error) {
@@ -135,8 +135,10 @@ export function ChecksManager({
       ) : view === "plan" && !isMobile ? (
         <DayPlan
           items={schedules}
-          appliesToOf={(schedule) => appliesToById.get(schedule.formId) ?? null}
-          onEdit={(schedule) => router.push(whenCardPath(schedule.formId))}
+          appliesToOf={(schedule) =>
+            appliesToById.get(schedule.checkId) ?? null
+          }
+          onEdit={(schedule) => router.push(whenCardPath(schedule.checkId))}
         />
       ) : (
         <ChecksData
@@ -158,10 +160,10 @@ export function ChecksManager({
         description={
           scheduleCount > 0
             ? t("deleteConfirmScheduled", {
-                name: deleteTarget?.form.name ?? "",
+                name: deleteTarget?.check.name ?? "",
                 count: scheduleCount,
               })
-            : t("deleteConfirm", { name: deleteTarget?.form.name ?? "" })
+            : t("deleteConfirm", { name: deleteTarget?.check.name ?? "" })
         }
         cancelLabel={t("deleteDialog.cancel")}
         confirmLabel={t("deleteDialog.confirm")}

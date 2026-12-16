@@ -11,7 +11,7 @@ import {
   type AnswersInput,
   type CorrectiveInput,
   type FormField,
-  type FormVersionSummary,
+  type CheckVersionSummary,
 } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -70,7 +70,7 @@ export type CheckSave = {
 
 type Props = {
   group: TodayGroup;
-  form: FormVersionSummary;
+  form: CheckVersionSummary;
   field: FormField;
   drafts: InlineDrafts;
   setDrafts: Dispatch<SetStateAction<InlineDrafts>>;

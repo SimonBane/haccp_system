@@ -1,4 +1,4 @@
-import type { FormVersionSummaryMap, RecordItem } from "@haccp/shared";
+import type { CheckVersionSummaryMap, RecordItem } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import type { DeviationRow } from "../lib/deviation-rows";
 import {
@@ -16,7 +16,7 @@ import { ReadingsGridTable } from "./readings-grid-table";
 
 type JournalPackProps = {
   items: readonly RecordItem[];
-  formVersions: FormVersionSummaryMap;
+  checkVersions: CheckVersionSummaryMap;
   format: JournalDocumentContext["format"];
   limits: JournalDocumentContext["limits"];
   /** "Organization · Location · Period", repeated on every journal so a page stands on its own. */
@@ -71,14 +71,18 @@ function JournalBodyView({ document }: { document: JournalDocument }) {
 
 export function JournalPack({
   items,
-  formVersions,
+  checkVersions,
   format,
   limits,
   context,
   deviations,
 }: JournalPackProps) {
   const tDeviations = useTranslations("RecordsReportPage.deviations");
-  const documents = toJournalDocuments(items, { formVersions, format, limits });
+  const documents = toJournalDocuments(items, {
+    checkVersions,
+    format,
+    limits,
+  });
 
   return (
     <>

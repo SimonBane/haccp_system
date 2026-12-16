@@ -22,8 +22,8 @@ type ApiErrorMessageKey =
   | "codes.defaultLocationDeleteForbidden"
   | "codes.lastLocationDeleteForbidden"
   | "codes.locationHasDependencies"
-  | "codes.taskRecordAlreadyExists"
-  | "codes.formVersionChanged";
+  | "codes.checkRecordAlreadyExists"
+  | "codes.checkVersionChanged";
 
 type Translate = (
   key: ApiErrorMessageKey,
@@ -39,7 +39,7 @@ const actionableCodeKeys: Record<string, ApiErrorMessageKey> = {
   [API_ERROR_CODE.TARGET_NAME_EXISTS]: "codes.targetNameExists",
   [API_ERROR_CODE.TARGET_KIND_IN_USE]: "codes.targetKindInUse",
   [API_ERROR_CODE.TARGET_PARENT_NOT_AREA]: "codes.targetParentNotArea",
-  [API_ERROR_CODE.FORM_NAME_EXISTS]: "codes.formNameExists",
+  [API_ERROR_CODE.CHECK_NAME_EXISTS]: "codes.formNameExists",
   [API_ERROR_CODE.CHECK_CHANGED]: "codes.checkChanged",
   [API_ERROR_CODE.EMPLOYEE_EMAIL_EXISTS]: "codes.employeeEmailExists",
   [API_ERROR_CODE.EMPLOYEE_EMAIL_REQUIRED]: "codes.employeeEmailRequired",
@@ -51,8 +51,9 @@ const actionableCodeKeys: Record<string, ApiErrorMessageKey> = {
   [API_ERROR_CODE.LAST_LOCATION_DELETE_FORBIDDEN]:
     "codes.lastLocationDeleteForbidden",
   [API_ERROR_CODE.LOCATION_HAS_DEPENDENCIES]: "codes.locationHasDependencies",
-  [API_ERROR_CODE.TASK_RECORD_ALREADY_EXISTS]: "codes.taskRecordAlreadyExists",
-  [API_ERROR_CODE.FORM_VERSION_CHANGED]: "codes.formVersionChanged",
+  [API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS]:
+    "codes.checkRecordAlreadyExists",
+  [API_ERROR_CODE.CHECK_VERSION_CHANGED]: "codes.checkVersionChanged",
 };
 
 function fallbackKey(error: ApiRequestError): ApiErrorMessageKey {

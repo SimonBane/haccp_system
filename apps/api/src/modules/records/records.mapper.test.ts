@@ -4,7 +4,7 @@ import { toCorrectivesByRecord, toRecordItem } from "./records.mapper.js";
 import type { RecordRow } from "./records.repository.js";
 
 const OCCURRENCE_ID = "11111111-1111-4111-8111-111111111111";
-const TEMPLATE_ID = "22222222-2222-4222-8222-222222222222";
+const SCHEDULE_ID = "22222222-2222-4222-8222-222222222222";
 const TARGET_ID = "33333333-3333-4333-8333-333333333333";
 const VERSION_ID = "88888888-8888-4888-8888-888888888888";
 const RECORD_ID = "44444444-4444-4444-8444-444444444444";
@@ -19,13 +19,13 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
   return {
     rowId: RECORD_ID,
     occurrenceId: OCCURRENCE_ID,
-    taskTemplateId: TEMPLATE_ID,
+    checkScheduleId: SCHEDULE_ID,
     entryDate: "2026-08-23",
     entryTime: "08:00",
     availableAt: new Date("2026-08-23T00:00:00.000Z"),
     dueAt: DUE_AT,
     title: "Morning fridge check",
-    formVersionId: VERSION_ID,
+    checkVersionId: VERSION_ID,
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
@@ -89,12 +89,12 @@ describe("toRecordItem stored occurrence values", () => {
       id: RECORD_ID,
       kind: "scheduled",
       occurrenceId: OCCURRENCE_ID,
-      taskTemplateId: TEMPLATE_ID,
+      checkScheduleId: SCHEDULE_ID,
       entryDate: "2026-08-23",
       entryTime: "08:00",
       dueAt: DUE_AT.toISOString(),
       title: "Morning fridge check",
-      formVersionId: VERSION_ID,
+      checkVersionId: VERSION_ID,
       category: "temperature",
       targetId: TARGET_ID,
       targetName: "Fridge 1",
@@ -358,18 +358,18 @@ describe("toCorrectivesByRecord", () => {
   it("gathers each record's answers in the order they arrive, with its note", () => {
     const byRecord = toCorrectivesByRecord([
       {
-        taskRecordId: RECORD_ID,
+        checkRecordId: RECORD_ID,
         note: "Door was open",
         answerId: "a_moved",
         label: "Moved product",
       },
       {
-        taskRecordId: RECORD_ID,
+        checkRecordId: RECORD_ID,
         note: "Door was open",
         answerId: "a_manager",
         label: "Notified manager",
       },
-      { taskRecordId: OTHER_RECORD, note: null, answerId: null, label: null },
+      { checkRecordId: OTHER_RECORD, note: null, answerId: null, label: null },
     ]);
 
     expect(byRecord.get(RECORD_ID)).toEqual({

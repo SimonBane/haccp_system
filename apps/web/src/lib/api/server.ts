@@ -105,11 +105,11 @@ export async function listChecks(
 /** Null for a check that is archived, missing or out of reach, so the page can 404. */
 export async function getCheck(
   locationId: string,
-  formId: string,
+  checkId: string,
 ): Promise<CheckResponse | null> {
   try {
     return await fetchJson(
-      `${locationScopedPath(locationId, "checks")}/${encodeURIComponent(formId)}`,
+      `${locationScopedPath(locationId, "checks")}/${encodeURIComponent(checkId)}`,
       checkResponseSchema,
     );
   } catch (error) {

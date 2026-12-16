@@ -33,9 +33,9 @@ const DATE_TO = "2026-08-23";
 const TODAY = "2026-08-23";
 
 const OCCURRENCE_ID = "11111111-1111-4111-8111-111111111111";
-const TEMPLATE_ID = "22222222-2222-4222-8222-222222222222";
+const SCHEDULE_ID = "22222222-2222-4222-8222-222222222222";
 const TARGET_ID = "33333333-3333-4333-8333-333333333333";
-const FORM_VERSION_ID = "77777777-7777-4777-8777-777777777777";
+const CHECK_VERSION_ID = "77777777-7777-4777-8777-777777777777";
 const RECORD_ID = "44444444-4444-4444-8444-444444444444";
 const USER_ID = "55555555-5555-4555-8555-555555555555";
 const AREA_ID = "66666666-6666-4666-8666-666666666666";
@@ -53,13 +53,13 @@ function item(overrides: Record<string, unknown> = {}) {
     id: RECORD_ID,
     kind: "scheduled",
     occurrenceId: OCCURRENCE_ID,
-    taskTemplateId: TEMPLATE_ID,
+    checkScheduleId: SCHEDULE_ID,
     entryDate: DATE_TO,
     entryTime: "08:00",
     availableAt: "2026-08-23T00:00:00.000Z",
     dueAt: "2026-08-23T05:00:00.000Z",
     title: "Morning fridge check",
-    formVersionId: FORM_VERSION_ID,
+    checkVersionId: CHECK_VERSION_ID,
     category: "temperature",
     targetId: TARGET_ID,
     targetName: "Fridge 1",
@@ -248,19 +248,19 @@ describe("recordsListQuerySchema filters", () => {
     });
   });
 
-  it.each(["form", "target", "recordedBy"])(
+  it.each(["check", "target", "recordedBy"])(
     "parses %s as a deduplicated, sorted id list",
     (key) => {
       expect(
         parse({ [key]: `${USER_ID}, ${TARGET_ID},${USER_ID}` }).data?.[
-          key as "form"
+          key as "check"
         ],
       ).toEqual([TARGET_ID, USER_ID].sort());
-      expect(parse({ [key]: "" }).data?.[key as "form"]).toBeUndefined();
+      expect(parse({ [key]: "" }).data?.[key as "check"]).toBeUndefined();
     },
   );
 
-  it.each(["form", "target", "recordedBy"])(
+  it.each(["check", "target", "recordedBy"])(
     "rejects a %s value that is not a uuid",
     (key) => {
       expect(parse({ [key]: "fridge-1" }).success).toBe(false);
@@ -379,7 +379,7 @@ describe("recordsListResponseSchema", () => {
     const parsed = recordsListResponseSchema.parse({
       items: [item()],
       total: 18,
-      formVersions: {},
+      checkVersions: {},
     });
 
     expect(parsed.total).toBe(18);
@@ -722,7 +722,7 @@ describe("recordsReportQuerySchema", () => {
       category: undefined,
       state: undefined,
       result: undefined,
-      form: undefined,
+      check: undefined,
       target: undefined,
       recordedBy: undefined,
     });
@@ -860,7 +860,7 @@ describe("recordsReportResponseSchema", () => {
       generatedAt,
       total: 1,
       items: [item()],
-      formVersions: {},
+      checkVersions: {},
     });
 
     expect(result.success).toBe(true);
@@ -872,7 +872,7 @@ describe("recordsReportResponseSchema", () => {
       generatedAt,
       total: 0,
       items: [],
-      formVersions: {},
+      checkVersions: {},
     });
 
     expect(result.success).toBe(true);
@@ -903,7 +903,7 @@ describe("recordsReportResponseSchema", () => {
 });
 
 describe("print scope filters", () => {
-  const FORM_A = "66666666-6666-4666-8666-666666666666";
+  const CHECK_A = "66666666-6666-4666-8666-666666666666";
   const OTHER_TARGET = "88888888-8888-4888-8888-888888888888";
 
   it("accepts late as the only timing filter", () => {
@@ -915,19 +915,19 @@ describe("print scope filters", () => {
     const parsed = recordsReportQuerySchema.parse({
       dateFrom: DATE_FROM,
       dateTo: DATE_TO,
-      exclude: `${FORM_A}:${OTHER_TARGET},${FORM_A}:${TARGET_ID},${FORM_A}:${OTHER_TARGET}`,
+      exclude: `${CHECK_A}:${OTHER_TARGET},${CHECK_A}:${TARGET_ID},${CHECK_A}:${OTHER_TARGET}`,
     });
 
     expect(parsed.exclude).toEqual([
-      { formId: FORM_A, targetId: TARGET_ID },
-      { formId: FORM_A, targetId: OTHER_TARGET },
+      { checkId: CHECK_A, targetId: TARGET_ID },
+      { checkId: CHECK_A, targetId: OTHER_TARGET },
     ]);
   });
 
   it("round-trips through the serializer", () => {
     const pairs = [
-      { formId: FORM_A, targetId: OTHER_TARGET },
-      { formId: FORM_A, targetId: TARGET_ID },
+      { checkId: CHECK_A, targetId: OTHER_TARGET },
+      { checkId: CHECK_A, targetId: TARGET_ID },
     ];
     const parsed = recordsReportQuerySchema.parse({
       dateFrom: DATE_FROM,
@@ -943,18 +943,18 @@ describe("print scope filters", () => {
   it("rejects a malformed pair and too many pairs", () => {
     const base = { dateFrom: DATE_FROM, dateTo: DATE_TO };
     expect(
-      recordsReportQuerySchema.safeParse({ ...base, exclude: FORM_A }).success,
+      recordsReportQuerySchema.safeParse({ ...base, exclude: CHECK_A }).success,
     ).toBe(false);
     expect(
       recordsReportQuerySchema.safeParse({
         ...base,
-        exclude: `${FORM_A}:not-a-uuid`,
+        exclude: `${CHECK_A}:not-a-uuid`,
       }).success,
     ).toBe(false);
     const tooMany = Array.from(
       { length: RECORDS_ID_FILTER_MAX + 1 },
       (_, index) =>
-        `${FORM_A}:${String(index).padStart(8, "0")}-0000-4000-8000-000000000000`,
+        `${CHECK_A}:${String(index).padStart(8, "0")}-0000-4000-8000-000000000000`,
     ).join(",");
     expect(
       recordsReportQuerySchema.safeParse({ ...base, exclude: tooMany }).success,
@@ -978,7 +978,7 @@ describe("print scope filters", () => {
       recordsJournalsResponseSchema.safeParse({
         items: [
           {
-            formId: FORM_A,
+            checkId: CHECK_A,
             name: "Fridge temperature",
             total: 3,
             targets: [
@@ -991,7 +991,7 @@ describe("print scope filters", () => {
               },
             ],
           },
-          { formId: OTHER_TARGET, name: "Opening", total: 1, targets: [] },
+          { checkId: OTHER_TARGET, name: "Opening", total: 1, targets: [] },
         ],
       }).success,
     ).toBe(true);

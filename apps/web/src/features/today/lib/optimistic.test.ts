@@ -1,7 +1,7 @@
 import type {
   FormDefinition,
   TodayResponse,
-  TodayTaskItem,
+  TodayCheckItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { applyOptimisticRecord, applyOptimisticVoid } from "./optimistic";
@@ -41,8 +41,8 @@ const FRIDGE_CHECK: FormDefinition = {
 function summary(id: string, definition: FormDefinition) {
   return {
     id,
-    formId: "00000000-0000-4000-8000-0000000000f0",
-    formName: "Form",
+    checkId: "00000000-0000-4000-8000-0000000000f0",
+    checkName: "Form",
     category: "hygiene" as const,
     appliesTo: "per_item" as const,
     onDemand: false,
@@ -52,14 +52,14 @@ function summary(id: string, definition: FormDefinition) {
   };
 }
 
-function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
+function task(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
   return {
     kind: "scheduled",
     occurrenceId: OCCURRENCE_A,
     recordId: null,
-    templateId: TEMPLATE_A,
+    checkScheduleId: TEMPLATE_A,
     title: "Task",
-    formVersionId: CLEANING_VERSION,
+    checkVersionId: CLEANING_VERSION,
     targetId: null,
     targetName: null,
     targetKind: null,
@@ -82,16 +82,16 @@ function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
 }
 
 function response(tasks: {
-  morning?: TodayTaskItem[];
-  afternoon?: TodayTaskItem[];
-  evening?: TodayTaskItem[];
-  entries?: TodayTaskItem[];
+  morning?: TodayCheckItem[];
+  afternoon?: TodayCheckItem[];
+  evening?: TodayCheckItem[];
+  entries?: TodayCheckItem[];
 }): TodayResponse {
   return {
     date: DATE,
     locationId: "00000000-0000-4000-8000-0000000000loc",
     currentUserId: USER,
-    formVersions: {
+    checkVersions: {
       [CLEANING_VERSION]: summary(CLEANING_VERSION, CLEANING),
       [FRIDGE_VERSION]: summary(FRIDGE_VERSION, FRIDGE_CHECK),
     },
@@ -100,7 +100,7 @@ function response(tasks: {
       afternoon: tasks.afternoon ?? [],
       evening: tasks.evening ?? [],
     },
-    onDemand: { forms: [], items: [], entries: tasks.entries ?? [] },
+    onDemand: { checks: [], items: [], entries: tasks.entries ?? [] },
   };
 }
 
@@ -277,7 +277,7 @@ describe("applyOptimisticVoid", () => {
 
 describe("applyOptimisticRecord — judged answers", () => {
   const fridge = task({
-    formVersionId: FRIDGE_VERSION,
+    checkVersionId: FRIDGE_VERSION,
     targetId: "00000000-0000-4000-8000-0000000000eq",
     targetName: "Fridge 1",
     // The occurrence's own limits, narrower than the form's 0–8 default.
@@ -376,7 +376,7 @@ describe("applyOptimisticRecord — judged answers", () => {
 
   it("completes without guessing when the form version is unknown", () => {
     const orphan = task({
-      formVersionId: "00000000-0000-4000-8000-0000000000ff",
+      checkVersionId: "00000000-0000-4000-8000-0000000000ff",
     });
     const before = response({ morning: [orphan] });
     const after = applyOptimisticRecord(

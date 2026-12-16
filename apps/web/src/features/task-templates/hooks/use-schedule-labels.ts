@@ -3,7 +3,7 @@
 import {
   sortScheduledTimes,
   sortWeekdays,
-  type TaskTemplateWeekday,
+  type CheckScheduleWeekday,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -42,7 +42,7 @@ export function useScheduleLabels() {
     const duration = (minutes: number) =>
       formatDuration(minutes, windowLabels.duration);
 
-    const days = (weekdays: readonly TaskTemplateWeekday[]) => {
+    const days = (weekdays: readonly CheckScheduleWeekday[]) => {
       const preset = matchDayPreset(weekdays);
       if (preset === "every") return t("presets.everyDay");
       if (preset === "weekdays") return t("presets.weekdays");

@@ -1,9 +1,9 @@
 import {
-  TASK_TEMPLATE_ALL_WEEKDAYS,
-  TASK_TEMPLATE_WEEKDAYS,
+  CHECK_SCHEDULE_ALL_WEEKDAYS,
+  CHECK_SCHEDULE_WEEKDAYS,
   parseScheduledTimeToMinutes,
   sortScheduledTimes,
-  type TaskTemplateWeekday,
+  type CheckScheduleWeekday,
 } from "@haccp/shared";
 import { isStartOfDay } from "./completion-window";
 
@@ -13,11 +13,11 @@ const REPEAT_INTERVALS = [30, 60, 120, 180, 240, 360] as const;
 
 export type DayPreset = "every" | "weekdays" | "weekends";
 
-const WEEKEND_DAYS: TaskTemplateWeekday[] = ["saturday", "sunday"];
+const WEEKEND_DAYS: CheckScheduleWeekday[] = ["saturday", "sunday"];
 
-const PRESET_DAYS: Record<DayPreset, readonly TaskTemplateWeekday[]> = {
-  every: TASK_TEMPLATE_ALL_WEEKDAYS,
-  weekdays: TASK_TEMPLATE_WEEKDAYS,
+const PRESET_DAYS: Record<DayPreset, readonly CheckScheduleWeekday[]> = {
+  every: CHECK_SCHEDULE_ALL_WEEKDAYS,
+  weekdays: CHECK_SCHEDULE_WEEKDAYS,
   weekends: WEEKEND_DAYS,
 };
 
@@ -28,12 +28,12 @@ export function minutesToTime(minutes: number): string {
   return `${hours}:${String(wrapped % 60).padStart(2, "0")}`;
 }
 
-export function daysForPreset(preset: DayPreset): TaskTemplateWeekday[] {
+export function daysForPreset(preset: DayPreset): CheckScheduleWeekday[] {
   return [...PRESET_DAYS[preset]];
 }
 
 export function matchDayPreset(
-  days: readonly TaskTemplateWeekday[],
+  days: readonly CheckScheduleWeekday[],
 ): DayPreset | null {
   const set = new Set(days);
   for (const preset of ["every", "weekdays", "weekends"] as const) {
@@ -49,13 +49,13 @@ export function matchDayPreset(
 export type DaysMode = "every" | "weekdays" | "custom";
 
 /** Custom days that make up every day or Monday to Friday read back as that choice. */
-export function daysModeOf(days: readonly TaskTemplateWeekday[]): DaysMode {
+export function daysModeOf(days: readonly CheckScheduleWeekday[]): DaysMode {
   const preset = matchDayPreset(days);
   return preset === "every" || preset === "weekdays" ? preset : "custom";
 }
 
 /** Custom starts empty rather than carrying over the preset picked before it. */
-export function daysForMode(mode: DaysMode): TaskTemplateWeekday[] {
+export function daysForMode(mode: DaysMode): CheckScheduleWeekday[] {
   return mode === "custom" ? [] : daysForPreset(mode);
 }
 

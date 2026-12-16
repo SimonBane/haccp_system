@@ -3,12 +3,12 @@
 import {
   API_ERROR_CODE,
   CORRECTIVE_ACTION_MODE,
-  FORM_APPLIES_TO,
+  CHECK_APPLIES_TO,
   getMeasurementFields,
   type FieldType,
-  type FormResponse,
+  type CheckDetails,
   type TargetResponse,
-  type TaskTemplateResponse,
+  type CheckScheduleResponse,
 } from "@haccp/shared";
 import {
   ArrowDownIcon,
@@ -105,7 +105,7 @@ const UNDO_TOAST_MS = 4_000;
 
 type FormBuilderMode =
   | { kind: "create"; initial: BuilderState; onBack?: () => void }
-  | { kind: "edit"; form: FormResponse };
+  | { kind: "edit"; check: CheckDetails };
 
 type View = CheckTab;
 type Sheet = BuilderSelection["kind"] | "add";
@@ -114,10 +114,10 @@ function initialState(mode: FormBuilderMode, separator: string): BuilderState {
   if (mode.kind === "create") return mode.initial;
   return toBuilderState(
     {
-      name: mode.form.name,
-      category: mode.form.category,
-      appliesTo: mode.form.appliesTo,
-      definition: mode.form.latestVersion.definition,
+      name: mode.check.name,
+      category: mode.check.category,
+      appliesTo: mode.check.appliesTo,
+      definition: mode.check.latestVersion.definition,
     },
     separator,
   );
@@ -126,7 +126,7 @@ function initialState(mode: FormBuilderMode, separator: string): BuilderState {
 type FormBuilderProps = {
   mode: FormBuilderMode;
   initialView?: View;
-  initialSchedules?: TaskTemplateResponse[];
+  initialSchedules?: CheckScheduleResponse[];
   initialTargets?: TargetResponse[];
   initialLocationId?: string;
   /** Opens with this card selected, as the day plan and old schedule links do. */
@@ -174,21 +174,21 @@ export function FormBuilder({
 
   const [saved, setSaved] = useState(() => initialState(mode, separator));
   const [builder, setBuilder] = useState(saved);
-  const [formId, setFormId] = useState(
-    mode.kind === "edit" ? mode.form.id : null,
+  const [checkId, setCheckId] = useState(
+    mode.kind === "edit" ? mode.check.id : null,
   );
   const [publishedVersion, setPublishedVersion] = useState<number | null>(
-    mode.kind === "edit" ? mode.form.latestVersion.version : null,
+    mode.kind === "edit" ? mode.check.latestVersion.version : null,
   );
   const [formUpdatedAt, setFormUpdatedAt] = useState(
-    mode.kind === "edit" ? mode.form.updatedAt : null,
+    mode.kind === "edit" ? mode.check.updatedAt : null,
   );
   const [plan, setPlan] = useState<PlanState>(() =>
     loadPlan(
-      mode.kind === "edit" && mode.form.onDemand,
+      mode.kind === "edit" && mode.check.onDemand,
       mode.kind === "edit"
         ? (initialSchedules ?? []).filter(
-            (item) => item.formId === mode.form.id,
+            (item) => item.checkId === mode.check.id,
           )
         : [],
     ),
@@ -229,7 +229,7 @@ export function FormBuilder({
     liveTargetIds.has(targetId),
   ).length;
   const itemCount =
-    builder.appliesTo === FORM_APPLIES_TO.LOCATION ? 1 : chosenCount;
+    builder.appliesTo === CHECK_APPLIES_TO.LOCATION ? 1 : chosenCount;
 
   const issues = validateBuilder(builder);
   const planProblems = planIssues(
@@ -269,7 +269,7 @@ export function FormBuilder({
   const rules = useMemo(() => failRules(builder.fields), [builder.fields]);
   const hasCorrective = correctiveOn(builder);
   const savedScheduleCount =
-    checks?.find((item) => item.form.id === formId)?.schedules.length ?? 0;
+    checks?.find((item) => item.check.id === checkId)?.schedules.length ?? 0;
   const stoppingCount = stopsSchedules(plan) ? savedScheduleCount : 0;
 
   const selectedIndex =
@@ -527,36 +527,36 @@ export function FormBuilder({
     setIsSaving(true);
     try {
       const response =
-        formId === null || formUpdatedAt === null
+        checkId === null || formUpdatedAt === null
           ? await checkSave.mutateAsync({
               locationId: openedAt,
-              formId: null,
+              checkId: null,
               input,
             })
           : await checkSave.mutateAsync({
               locationId: openedAt,
-              formId,
+              checkId,
               input: {
                 ...input,
                 base: { updatedAt: formUpdatedAt, schedules: plan.base },
               },
             });
 
-      setFormId(response.form.id);
-      setFormUpdatedAt(response.form.updatedAt);
-      setPublishedVersion(response.form.latestVersion.version);
+      setCheckId(response.check.id);
+      setFormUpdatedAt(response.check.updatedAt);
+      setPublishedVersion(response.check.latestVersion.version);
       setSaved(builder);
-      setPlan(loadPlan(response.form.onDemand, response.schedules));
+      setPlan(loadPlan(response.check.onDemand, response.schedules));
       setConfirmStop(false);
       setConfirmFields(false);
       toast.success(t("toast.updated"));
       // A new check's page has no id to reload into, so it goes back to the list.
-      if (formId === null) router.push(CHECKS_PATH);
+      if (checkId === null) router.push(CHECKS_PATH);
     } catch (error) {
       setConfirmStop(false);
       setConfirmFields(false);
       if (error instanceof ApiRequestError) {
-        if (error.code === API_ERROR_CODE.FORM_NAME_EXISTS) {
+        if (error.code === API_ERROR_CODE.CHECK_NAME_EXISTS) {
           setNameTaken(true);
           setView("build");
           open({ kind: "form" });
@@ -893,7 +893,7 @@ export function FormBuilder({
           {view === "preview" ? (
             <FormPreview
               definition={definition}
-              formName={builder.name.trim()}
+              checkName={builder.name.trim()}
             />
           ) : (
             <>
@@ -1091,7 +1091,7 @@ export function FormBuilder({
           <div className="@container rounded-xl bg-muted px-4 py-8">
             <FormPreview
               definition={definition}
-              formName={builder.name.trim()}
+              checkName={builder.name.trim()}
             />
           </div>
         ) : (

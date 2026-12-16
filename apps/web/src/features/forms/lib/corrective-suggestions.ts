@@ -1,4 +1,4 @@
-import { FORM_CATEGORY, type FormCategory } from "@haccp/shared";
+import { CHECK_CATEGORY, type CheckCategory } from "@haccp/shared";
 
 export type CorrectiveSuggestionKey =
   | "movedProduct"
@@ -11,10 +11,10 @@ export type CorrectiveSuggestionKey =
   | "notifiedManager";
 
 const SUGGESTIONS_BY_CATEGORY: Record<
-  FormCategory,
+  CheckCategory,
   readonly CorrectiveSuggestionKey[]
 > = {
-  [FORM_CATEGORY.TEMPERATURE]: [
+  [CHECK_CATEGORY.TEMPERATURE]: [
     "movedProduct",
     "adjustedThermostat",
     "notifiedManager",
@@ -22,14 +22,14 @@ const SUGGESTIONS_BY_CATEGORY: Record<
     "rechecked",
     "discardedProduct",
   ],
-  [FORM_CATEGORY.GOODS_IN]: [
+  [CHECK_CATEGORY.GOODS_IN]: [
     "rejectedDelivery",
     "discardedProduct",
     "notifiedManager",
   ],
-  [FORM_CATEGORY.CLEANING]: ["recleaned", "notifiedManager", "rechecked"],
-  [FORM_CATEGORY.HYGIENE]: ["recleaned", "notifiedManager", "rechecked"],
-  [FORM_CATEGORY.PEST_CONTROL]: ["calledService", "notifiedManager"],
+  [CHECK_CATEGORY.CLEANING]: ["recleaned", "notifiedManager", "rechecked"],
+  [CHECK_CATEGORY.HYGIENE]: ["recleaned", "notifiedManager", "rechecked"],
+  [CHECK_CATEGORY.PEST_CONTROL]: ["calledService", "notifiedManager"],
 };
 
 const GENERIC_SUGGESTIONS: readonly CorrectiveSuggestionKey[] = [
@@ -41,7 +41,7 @@ const GENERIC_SUGGESTIONS: readonly CorrectiveSuggestionKey[] = [
 export const CORRECTIVE_SEED_COUNT = 4;
 
 export function correctiveSuggestionsFor(
-  category: FormCategory | "" | null,
+  category: CheckCategory | "" | null,
 ): readonly CorrectiveSuggestionKey[] {
   return category ? SUGGESTIONS_BY_CATEGORY[category] : GENERIC_SUGGESTIONS;
 }

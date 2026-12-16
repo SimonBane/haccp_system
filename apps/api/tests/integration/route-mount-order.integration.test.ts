@@ -59,10 +59,10 @@ describe("route mount order", () => {
   });
 
   it.each([
-    ["GET", "/forms"],
-    ["POST", "/forms"],
-    ["GET", "/locations/:locationId/task-templates"],
-    ["POST", "/locations/:locationId/task-templates"],
+    ["GET", "/checks"],
+    ["POST", "/checks"],
+    ["GET", "/locations/:locationId/check-schedules"],
+    ["POST", "/locations/:locationId/check-schedules"],
   ])("no longer serves %s %s", async (method, path) => {
     const response = await apiRequest(
       path.replace(":locationId", org.locations.main.id),

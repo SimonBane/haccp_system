@@ -14,16 +14,16 @@ const targetRepository = vi.hoisted(() => ({
   insert: vi.fn(),
   updateActive: vi.fn(),
   archive: vi.fn(),
-  findActiveTemplateIdsByTargets: vi.fn(),
-  deleteTemplateLinks: vi.fn(),
+  findActiveScheduleIdsByTargets: vi.fn(),
+  deleteScheduleLinks: vi.fn(),
 }));
-const taskOccurrenceService = vi.hoisted(() => ({
-  reconcileTemplatesAtLocation: vi.fn(),
+const checkOccurrenceService = vi.hoisted(() => ({
+  reconcileSchedulesAtLocation: vi.fn(),
 }));
 
 vi.mock("./target.repository.js", () => ({ targetRepository }));
-vi.mock("../task-occurrences/task-occurrence.service.js", () => ({
-  taskOccurrenceService,
+vi.mock("../check-occurrences/check-occurrence.service.js", () => ({
+  checkOccurrenceService,
 }));
 
 const { targetService } = await import("./target.service.js");
@@ -57,7 +57,7 @@ function targetRow(
       createdAt: new Date("2026-10-01T00:00:00Z"),
       updatedAt: new Date("2026-10-01T00:00:00Z"),
     },
-    taskCount: 2,
+    scheduleCount: 2,
   };
 }
 
@@ -77,7 +77,7 @@ const hierarchy = [
 beforeEach(() => {
   vi.clearAllMocks();
   targetRepository.findActiveHierarchyByLocation.mockResolvedValue(hierarchy);
-  targetRepository.findActiveTemplateIdsByTargets.mockResolvedValue([]);
+  targetRepository.findActiveScheduleIdsByTargets.mockResolvedValue([]);
 });
 
 describe("targetService.create", () => {
@@ -144,7 +144,7 @@ describe("targetService.create", () => {
     expect(result).toMatchObject({ kind: "component", parentId: KITCHEN_ID });
   });
 
-  it("creates equipment inside an area and returns its task count", async () => {
+  it("creates equipment inside an area and returns its schedule count", async () => {
     const created = targetRow(
       "00000000-0000-4000-8000-0000000000c4",
       "Dairy fridge",
@@ -170,7 +170,7 @@ describe("targetService.create", () => {
       parentId: COLD_ROOM_ID,
       limits: {},
       kind: "equipment",
-      taskCount: 2,
+      scheduleCount: 2,
     });
   });
 
@@ -224,8 +224,8 @@ describe("targetService.update", () => {
     expect(targetRepository.updateActive).not.toHaveBeenCalled();
   });
 
-  it("lets tasks keep checking an item whose kind changes", async () => {
-    targetRepository.findActiveTemplateIdsByTargets.mockResolvedValue(["t1"]);
+  it("lets schedules keep checking an item whose kind changes", async () => {
+    targetRepository.findActiveScheduleIdsByTargets.mockResolvedValue(["t1"]);
     targetRepository.updateActive.mockResolvedValue({ id: FRIDGE_ID });
     targetRepository.findActiveById.mockResolvedValue(
       targetRow(FRIDGE_ID, "Fish fridge", "area", COLD_ROOM_ID),
@@ -240,13 +240,13 @@ describe("targetService.update", () => {
 
     expect(result.kind).toBe("area");
     expect(
-      taskOccurrenceService.reconcileTemplatesAtLocation,
+      checkOccurrenceService.reconcileSchedulesAtLocation,
     ).toHaveBeenCalledWith(db, LOCATION_ID, ["t1"]);
   });
 
   it("stores an item's own range and rebuilds the checks that judge against it", async () => {
     targetRepository.updateActive.mockResolvedValue({ id: FRIDGE_ID });
-    targetRepository.findActiveTemplateIdsByTargets.mockResolvedValue(["t1"]);
+    targetRepository.findActiveScheduleIdsByTargets.mockResolvedValue(["t1"]);
     targetRepository.findActiveById.mockResolvedValue(
       targetRow(FRIDGE_ID, "Fish fridge", "equipment", COLD_ROOM_ID),
     );
@@ -266,13 +266,13 @@ describe("targetService.update", () => {
       expect.objectContaining({ limits }),
     );
     expect(
-      taskOccurrenceService.reconcileTemplatesAtLocation,
+      checkOccurrenceService.reconcileSchedulesAtLocation,
     ).toHaveBeenCalledWith(db, LOCATION_ID, ["t1"]);
   });
 
-  it("rebuilds upcoming occurrences of templates that check it", async () => {
+  it("rebuilds upcoming occurrences of schedules that check it", async () => {
     targetRepository.updateActive.mockResolvedValue({ id: FRIDGE_ID });
-    targetRepository.findActiveTemplateIdsByTargets.mockResolvedValue([
+    targetRepository.findActiveScheduleIdsByTargets.mockResolvedValue([
       "t1",
       "t2",
     ]);
@@ -289,13 +289,13 @@ describe("targetService.update", () => {
 
     expect(result.name).toBe("Dairy fridge");
     expect(
-      taskOccurrenceService.reconcileTemplatesAtLocation,
+      checkOccurrenceService.reconcileSchedulesAtLocation,
     ).toHaveBeenCalledWith(db, LOCATION_ID, ["t1", "t2"]);
   });
 
-  it("renaming an area also rebuilds occurrences of tasks that check its components", async () => {
+  it("renaming an area also rebuilds occurrences of schedules that check its components", async () => {
     targetRepository.updateActive.mockResolvedValue({ id: KITCHEN_ID });
-    targetRepository.findActiveTemplateIdsByTargets.mockResolvedValue([
+    targetRepository.findActiveScheduleIdsByTargets.mockResolvedValue([
       "t1",
       "t3",
     ]);
@@ -311,14 +311,14 @@ describe("targetService.update", () => {
     });
 
     expect(
-      targetRepository.findActiveTemplateIdsByTargets,
+      targetRepository.findActiveScheduleIdsByTargets,
     ).toHaveBeenCalledWith(db, [KITCHEN_ID, WALLS_ID]);
     expect(
-      taskOccurrenceService.reconcileTemplatesAtLocation,
+      checkOccurrenceService.reconcileSchedulesAtLocation,
     ).toHaveBeenCalledWith(db, LOCATION_ID, ["t1", "t3"]);
   });
 
-  it("renaming an area also rebuilds occurrences of tasks that check equipment standing in it", async () => {
+  it("renaming an area also rebuilds occurrences of schedules that check equipment standing in it", async () => {
     targetRepository.updateActive.mockResolvedValue({ id: COLD_ROOM_ID });
     targetRepository.findActiveById.mockResolvedValue(
       targetRow(COLD_ROOM_ID, "Cold store", "area"),
@@ -332,11 +332,11 @@ describe("targetService.update", () => {
     });
 
     expect(
-      targetRepository.findActiveTemplateIdsByTargets,
+      targetRepository.findActiveScheduleIdsByTargets,
     ).toHaveBeenCalledWith(db, [COLD_ROOM_ID, FRIDGE_ID]);
   });
 
-  it("leaves component tasks alone when the area keeps its name", async () => {
+  it("leaves component schedules alone when the area keeps its name", async () => {
     targetRepository.updateActive.mockResolvedValue({ id: KITCHEN_ID });
     targetRepository.findActiveById.mockResolvedValue(
       targetRow(KITCHEN_ID, "Kitchen", "area"),
@@ -350,7 +350,7 @@ describe("targetService.update", () => {
     });
 
     expect(
-      targetRepository.findActiveTemplateIdsByTargets,
+      targetRepository.findActiveScheduleIdsByTargets,
     ).toHaveBeenCalledWith(db, [KITCHEN_ID]);
   });
 
@@ -368,19 +368,19 @@ describe("targetService.update", () => {
 });
 
 describe("targetService.delete", () => {
-  it("archives, unlinks it from templates and rebuilds their occurrences", async () => {
+  it("archives, unlinks it from schedules and rebuilds their occurrences", async () => {
     targetRepository.archive.mockResolvedValue({ id: FRIDGE_ID });
     targetRepository.hasActiveChildren.mockResolvedValue(false);
-    targetRepository.deleteTemplateLinks.mockResolvedValue(["t1"]);
+    targetRepository.deleteScheduleLinks.mockResolvedValue(["t1"]);
 
     await targetService.delete(db, LOCATION_ID, FRIDGE_ID);
 
-    expect(targetRepository.deleteTemplateLinks).toHaveBeenCalledWith(
+    expect(targetRepository.deleteScheduleLinks).toHaveBeenCalledWith(
       db,
       FRIDGE_ID,
     );
     expect(
-      taskOccurrenceService.reconcileTemplatesAtLocation,
+      checkOccurrenceService.reconcileSchedulesAtLocation,
     ).toHaveBeenCalledWith(db, LOCATION_ID, ["t1"]);
   });
 
@@ -391,7 +391,7 @@ describe("targetService.delete", () => {
     await expect(
       targetService.delete(db, LOCATION_ID, KITCHEN_ID),
     ).rejects.toBeInstanceOf(ConflictError);
-    expect(targetRepository.deleteTemplateLinks).not.toHaveBeenCalled();
+    expect(targetRepository.deleteScheduleLinks).not.toHaveBeenCalled();
   });
 
   it("is not found for an archived or foreign target", async () => {

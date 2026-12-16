@@ -3,10 +3,10 @@ import type { OccurrenceWithRecordRow } from "./today.repository.js";
 import {
   sortItemsByScheduledTime,
   toTodayEntryItem,
-  toTodayOnDemandForm,
-  toTodayTaskItem,
+  toTodayOnDemandCheck,
+  toTodayCheckItem,
 } from "./today.mapper.js";
-import type { TodayTaskItem } from "@haccp/shared";
+import type { TodayCheckItem } from "@haccp/shared";
 
 const OCCURRENCE_A = "00000000-0000-4000-8000-00000000000a";
 const OCCURRENCE_B = "00000000-0000-4000-8000-00000000000b";
@@ -17,8 +17,8 @@ describe("sortItemsByScheduledTime", () => {
     occurrenceId = OCCURRENCE_A,
     targetName: string | null = null,
     title = "Check",
-  ): TodayTaskItem =>
-    ({ scheduledTime, occurrenceId, targetName, title }) as TodayTaskItem;
+  ): TodayCheckItem =>
+    ({ scheduledTime, occurrenceId, targetName, title }) as TodayCheckItem;
 
   it("orders by clock time, not string order", () => {
     // Lexical "09:00" > "12:00"; clock order must put 9am first.
@@ -47,7 +47,7 @@ describe("sortItemsByScheduledTime", () => {
     ]);
   });
 
-  it("keeps a room's components together across tasks at the same time", () => {
+  it("keeps a room's components together across schedules at the same time", () => {
     const component = (
       name: string,
       room: string,
@@ -58,7 +58,7 @@ describe("sortItemsByScheduledTime", () => {
         ...item("22:00", occurrenceId, name, title),
         targetKind: "component",
         area: { id: room, name: room },
-      }) as TodayTaskItem;
+      }) as TodayCheckItem;
 
     const sorted = sortItemsByScheduledTime([
       component("Walls", "Kitchen 2", OCCURRENCE_A, "Weekly walls"),
@@ -85,7 +85,7 @@ describe("sortItemsByScheduledTime", () => {
   });
 });
 
-describe("toTodayTaskItem", () => {
+describe("toTodayCheckItem", () => {
   const NOW = new Date("2026-01-15T08:00:00Z");
 
   function occurrenceRow(
@@ -94,9 +94,9 @@ describe("toTodayTaskItem", () => {
     return {
       occurrenceId: OCCURRENCE_A,
       recordId: null,
-      taskTemplateId: "00000000-0000-4000-8000-00000000000t",
+      checkScheduleId: "00000000-0000-4000-8000-00000000000t",
       title: "Check walk-in fridge",
-      formVersionId: "00000000-0000-4000-8000-0000000000f1",
+      checkVersionId: "00000000-0000-4000-8000-0000000000f1",
       targetId: "00000000-0000-4000-8000-00000000000e",
       targetName: "Walk-in fridge",
       targetKind: "equipment",
@@ -123,7 +123,7 @@ describe("toTodayTaskItem", () => {
   }
 
   it("returns what was chosen and written about a failed check", () => {
-    const item = toTodayTaskItem(
+    const item = toTodayCheckItem(
       occurrenceRow({
         recordId: "00000000-0000-4000-8000-0000000000c1",
         recordedAt: new Date("2026-01-15T07:10:00Z"),
@@ -142,15 +142,15 @@ describe("toTodayTaskItem", () => {
       note: "Door was open",
     });
     expect(item).not.toHaveProperty("correctiveAction");
-    expect(toTodayTaskItem(occurrenceRow(), NOW).corrective).toBeNull();
+    expect(toTodayCheckItem(occurrenceRow(), NOW).corrective).toBeNull();
   });
 
   it("puts a check in its room: the area itself, or the area holding the item", () => {
     const KITCHEN = "00000000-0000-4000-8000-0000000000a2";
 
-    expect(toTodayTaskItem(occurrenceRow(), NOW).area).toBeNull();
+    expect(toTodayCheckItem(occurrenceRow(), NOW).area).toBeNull();
     expect(
-      toTodayTaskItem(
+      toTodayCheckItem(
         occurrenceRow({
           targetId: KITCHEN,
           targetKind: "area",
@@ -161,7 +161,7 @@ describe("toTodayTaskItem", () => {
       ).area,
     ).toEqual({ id: KITCHEN, name: "Main kitchen" });
     expect(
-      toTodayTaskItem(
+      toTodayCheckItem(
         occurrenceRow({
           targetKind: "component",
           targetName: "Walls",
@@ -176,7 +176,7 @@ describe("toTodayTaskItem", () => {
       area: { id: KITCHEN, name: "Kitchen" },
     });
     expect(
-      toTodayTaskItem(
+      toTodayCheckItem(
         occurrenceRow({
           targetId: null,
           targetName: null,
@@ -189,7 +189,7 @@ describe("toTodayTaskItem", () => {
   });
 
   it("maps an unrecorded occurrence to recordState none and status overdue past dueAt", () => {
-    const item = toTodayTaskItem(occurrenceRow(), NOW);
+    const item = toTodayCheckItem(occurrenceRow(), NOW);
 
     expect(item.occurrenceId).toBe(OCCURRENCE_A);
     expect(item.recordState).toBe("none");
@@ -202,7 +202,7 @@ describe("toTodayTaskItem", () => {
   });
 
   it("maps an unopened occurrence to status upcoming before availableAt", () => {
-    const item = toTodayTaskItem(
+    const item = toTodayCheckItem(
       occurrenceRow({ availableAt: new Date("2026-01-15T09:00:00Z") }),
       NOW,
     );
@@ -211,7 +211,7 @@ describe("toTodayTaskItem", () => {
   });
 
   it("maps a no-deadline occurrence to pending, never overdue, and a null dueAt", () => {
-    const item = toTodayTaskItem(
+    const item = toTodayCheckItem(
       occurrenceRow({ dueAt: null }),
       new Date("2026-06-01T00:00:00Z"),
     );
@@ -240,7 +240,7 @@ describe("toTodayTaskItem", () => {
       },
     });
 
-    const item = toTodayTaskItem(row, NOW);
+    const item = toTodayCheckItem(row, NOW);
 
     expect(item.recordState).toBe("active");
     expect(item.status).toBe("completed");
@@ -277,7 +277,7 @@ describe("toTodayTaskItem", () => {
       },
     });
 
-    const item = toTodayTaskItem(row, NOW);
+    const item = toTodayCheckItem(row, NOW);
 
     expect(item.recordState).toBe("voided");
     expect(item.completedAt).toBeNull();
@@ -292,7 +292,7 @@ describe("toTodayEntryItem", () => {
     const item = toTodayEntryItem({
       recordId: "00000000-0000-4000-8000-0000000000c1",
       title: "Cooling log",
-      formVersionId: "00000000-0000-4000-8000-0000000000f1",
+      checkVersionId: "00000000-0000-4000-8000-0000000000f1",
       targetId: "00000000-0000-4000-8000-00000000000e",
       targetName: "Blast chiller",
       targetKind: "equipment",
@@ -326,10 +326,10 @@ describe("toTodayEntryItem", () => {
   });
 });
 
-describe("toTodayOnDemandForm", () => {
-  it("offers the latest version with the form's own limits", () => {
-    const form = toTodayOnDemandForm({
-      form: {
+describe("toTodayOnDemandCheck", () => {
+  it("offers the latest version with the check's own limits", () => {
+    const check = toTodayOnDemandCheck({
+      check: {
         id: "00000000-0000-4000-8000-0000000000f8",
         locationId: "00000000-0000-4000-8000-0000000000b1",
         name: "Cooling log",
@@ -342,7 +342,7 @@ describe("toTodayOnDemandForm", () => {
       },
       latestVersion: {
         id: "00000000-0000-4000-8000-0000000000f9",
-        formId: "00000000-0000-4000-8000-0000000000f8",
+        checkId: "00000000-0000-4000-8000-0000000000f8",
         locationId: "00000000-0000-4000-8000-0000000000b1",
         version: 3,
         hasMeasurement: true,
@@ -364,10 +364,10 @@ describe("toTodayOnDemandForm", () => {
       },
     });
 
-    expect(form).toEqual({
-      formId: "00000000-0000-4000-8000-0000000000f8",
+    expect(check).toEqual({
+      checkId: "00000000-0000-4000-8000-0000000000f8",
       name: "Cooling log",
-      formVersionId: "00000000-0000-4000-8000-0000000000f9",
+      checkVersionId: "00000000-0000-4000-8000-0000000000f9",
       appliesTo: "per_item",
       resolvedLimits: { temperature: { min: null, max: 5 } },
     });

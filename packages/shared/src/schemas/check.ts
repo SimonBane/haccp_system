@@ -1,91 +1,119 @@
 import { z } from "zod";
-import { createFormSchema, formResponseSchema } from "./form.js";
-import {
-  scheduleFieldsSchema,
-  taskTemplateResponseSchema,
-} from "./task-template.js";
+import { formDefinitionSchema } from "./form.js";
 
-/** A check's schedules at one location; more than this is a sign of a mistake, not a plan. */
-export const CHECK_MAX_SCHEDULES = 10;
+export const CHECK_CATEGORY = {
+  TEMPERATURE: "temperature",
+  CLEANING: "cleaning",
+  HYGIENE: "hygiene",
+  PEST_CONTROL: "pest_control",
+  GOODS_IN: "goods_in",
+} as const;
 
-/** A schedule in a check's draft: with `id` it changes that schedule, without it adds one. */
-export const checkScheduleInputSchema = scheduleFieldsSchema.extend({
-  id: z.uuid().optional(),
-});
+export const CHECK_CATEGORY_VALUES = [
+  CHECK_CATEGORY.TEMPERATURE,
+  CHECK_CATEGORY.CLEANING,
+  CHECK_CATEGORY.HYGIENE,
+  CHECK_CATEGORY.PEST_CONTROL,
+  CHECK_CATEGORY.GOODS_IN,
+] as const;
 
-export type CheckScheduleInput = z.infer<typeof checkScheduleInputSchema>;
+export const checkCategorySchema = z.enum(CHECK_CATEGORY_VALUES);
 
-const schedulesSchema = z
-  .array(checkScheduleInputSchema)
-  .max(CHECK_MAX_SCHEDULES)
-  .default([])
-  .superRefine((value, ctx) => {
-    const ids = value.flatMap((schedule) => (schedule.id ? [schedule.id] : []));
-    if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({ code: "custom", message: "Schedules must be unique" });
-    }
-  });
+export type CheckCategory = z.infer<typeof checkCategorySchema>;
 
-function noScheduleWhenOnDemand(
-  value: { onDemand: boolean; schedules: unknown[] },
-  ctx: z.RefinementCtx,
-) {
-  if (value.onDemand && value.schedules.length > 0) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["schedules"],
-      message: "A check logged when needed has no schedule",
-    });
+export const CHECK_APPLIES_TO = {
+  /** One check per item a schedule picks: equipment, areas and components in any mix. */
+  PER_ITEM: "per_item",
+  /** One check per time slot, for no item. */
+  LOCATION: "location",
+} as const;
+
+export const CHECK_APPLIES_TO_VALUES = [
+  CHECK_APPLIES_TO.PER_ITEM,
+  CHECK_APPLIES_TO.LOCATION,
+] as const;
+
+export const checkAppliesToSchema = z.enum(CHECK_APPLIES_TO_VALUES);
+
+export type CheckAppliesTo = z.infer<typeof checkAppliesToSchema>;
+
+export type ScheduleTargetsIssue = "targets_required" | "targets_not_allowed";
+
+/** A per-item form's schedule needs something to check; a whole-location form's schedule checks nothing. */
+export function checkScheduleTargets(
+  appliesTo: CheckAppliesTo,
+  targetCount: number,
+): ScheduleTargetsIssue | null {
+  if (appliesTo === CHECK_APPLIES_TO.LOCATION) {
+    return targetCount === 0 ? null : "targets_not_allowed";
   }
+  return targetCount === 0 ? "targets_required" : null;
 }
 
-export const createCheckSchema = createFormSchema
-  .extend({
-    /** The location's schedules after saving: any it has that are left out stop. */
-    schedules: schedulesSchema,
-  })
-  .superRefine(noScheduleWhenOnDemand);
+/** Mirrored by the `checks_name_length` check in the database. */
+export const CHECK_NAME_MAX_LENGTH = 100;
 
-export type CreateCheckInput = z.infer<typeof createCheckSchema>;
+const checkNameSchema = z.string().trim().min(1).max(CHECK_NAME_MAX_LENGTH);
 
-export const checkBaseSchema = z.object({
+export const checkFieldsSchema = z.object({
+  name: checkNameSchema,
+  category: checkCategorySchema,
+  appliesTo: checkAppliesToSchema,
+  /** Staff can log it from Today whenever it happens. */
+  onDemand: z.boolean().default(false),
+  definition: formDefinitionSchema,
+});
+
+export type CheckFieldsInput = z.infer<typeof checkFieldsSchema>;
+
+export const checkIdParamSchema = z.object({
+  checkId: z.uuid(),
+});
+
+export const checkVersionResponseSchema = z.object({
+  id: z.uuid(),
+  checkId: z.uuid(),
+  version: z.int().positive(),
+  definition: formDefinitionSchema,
+  createdAt: z.iso.datetime(),
+});
+
+export type CheckVersionResponse = z.infer<typeof checkVersionResponseSchema>;
+
+export const checkDetailsSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  category: checkCategorySchema,
+  appliesTo: checkAppliesToSchema,
+  onDemand: z.boolean(),
+  latestVersion: checkVersionResponseSchema,
+  createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  schedules: z.array(z.object({ id: z.uuid(), updatedAt: z.iso.datetime() })),
 });
 
-export type CheckBase = z.infer<typeof checkBaseSchema>;
+export type CheckDetails = z.infer<typeof checkDetailsSchema>;
 
-export const updateCheckSchema = createFormSchema
-  .extend({
-    schedules: schedulesSchema,
-    /** The check as the draft was opened; a save over someone else's change is refused. */
-    base: checkBaseSchema,
-  })
-  .superRefine(noScheduleWhenOnDemand);
-
-export type UpdateCheckInput = z.infer<typeof updateCheckSchema>;
-
-export const checkResponseSchema = z.object({
-  form: formResponseSchema,
-  /** The check's schedules at the location it was saved for. */
-  schedules: z.array(taskTemplateResponseSchema),
+/** What a Today or Records page needs to render answers recorded against one version. */
+export const checkVersionSummarySchema = z.object({
+  id: z.uuid(),
+  checkId: z.uuid(),
+  checkName: z.string(),
+  category: checkCategorySchema,
+  appliesTo: checkAppliesToSchema,
+  onDemand: z.boolean(),
+  version: z.int().positive(),
+  /** When this version was published: the edition date a printed journal shows. */
+  publishedAt: z.iso.datetime(),
+  definition: formDefinitionSchema,
 });
 
-export type CheckResponse = z.infer<typeof checkResponseSchema>;
+export type CheckVersionSummary = z.infer<typeof checkVersionSummarySchema>;
 
-export const checkListResponseSchema = z.object({
-  items: z.array(checkResponseSchema),
-});
+export const checkVersionSummaryMapSchema = z.record(
+  z.uuid(),
+  checkVersionSummarySchema,
+);
 
-export type CheckListResponse = z.infer<typeof checkListResponseSchema>;
-
-/** The draft's starting point, so a save can tell whether someone else changed the check meanwhile. */
-export function checkBaseOf(
-  form: { updatedAt: string },
-  schedules: { id: string; updatedAt: string }[],
-): CheckBase {
-  return {
-    updatedAt: form.updatedAt,
-    schedules: schedules.map(({ id, updatedAt }) => ({ id, updatedAt })),
-  };
-}
+export type CheckVersionSummaryMap = z.infer<
+  typeof checkVersionSummaryMapSchema
+>;

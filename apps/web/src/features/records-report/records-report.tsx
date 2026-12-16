@@ -93,7 +93,7 @@ export function RecordsReport(props: {
 
   const deviationRows = () =>
     toDeviationRows(report.items, {
-      formVersions: report.formVersions,
+      checkVersions: report.checkVersions,
       format,
       limits,
     });
@@ -127,7 +127,7 @@ export function RecordsReport(props: {
         ) : journals ? (
           <JournalPack
             items={report.items}
-            formVersions={report.formVersions}
+            checkVersions={report.checkVersions}
             format={format}
             limits={limits}
             deviations={props.params.deviations ? deviationRows() : null}
@@ -142,7 +142,7 @@ export function RecordsReport(props: {
         ) : (
           <ReportBody
             rows={toReportRows(report.items, {
-              formVersions: report.formVersions,
+              checkVersions: report.checkVersions,
               format,
             })}
           />

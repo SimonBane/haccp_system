@@ -1,4 +1,4 @@
-import type { StarterForm } from "@haccp/shared";
+import type { StarterCheck } from "@haccp/shared";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
 import { FormCreateView } from "@/features/forms/components/create/form-create-view";
@@ -27,10 +27,10 @@ export default async function NewCheckPage({
     typeof from === "string" ? getCheck(locationId, from) : null,
     listTargets(locationId),
   ]);
-  const original = source?.form ?? null;
+  const original = source?.check ?? null;
   const t = await getTranslations("FormsPage");
 
-  const duplicateOf: StarterForm | null = original
+  const duplicateOf: StarterCheck | null = original
     ? {
         key: original.id,
         name: t("duplicateSuggestedName", { name: original.name }),

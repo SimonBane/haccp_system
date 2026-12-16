@@ -13,8 +13,8 @@ import { checkApiPath } from "@/features/checks/lib/paths";
 import { queryKeys } from "@/lib/api/query-keys";
 
 export type CheckSave =
-  | { locationId: string; formId: null; input: CreateCheckInput }
-  | { locationId: string; formId: string; input: UpdateCheckInput };
+  | { locationId: string; checkId: null; input: CreateCheckInput }
+  | { locationId: string; checkId: string; input: UpdateCheckInput };
 
 /** Saves a check with its schedules at one location, in one request. */
 export function useCheckSave() {
@@ -25,10 +25,10 @@ export function useCheckSave() {
     meta: { handlesError: true },
     mutationFn: async (save: CheckSave) => {
       const [method, payload] =
-        save.formId === null
+        save.checkId === null
           ? ["POST", createCheckSchema.parse(save.input)]
           : ["PUT", updateCheckSchema.parse(save.input)];
-      const path = checkApiPath(save.locationId, save.formId);
+      const path = checkApiPath(save.locationId, save.checkId);
       return fetchJson(path, checkResponseSchema, {
         method,
         headers: { "Content-Type": "application/json" },

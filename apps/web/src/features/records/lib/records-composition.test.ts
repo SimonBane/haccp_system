@@ -22,13 +22,13 @@ const LOCATION_B = "22222222-2222-4222-8222-222222222222";
 const RANGE = { dateFrom: "2026-08-17", dateTo: "2026-08-23" };
 const OTHER_RANGE = { dateFrom: "2026-06-01", dateTo: "2026-07-31" };
 
-const FORM_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const FORM_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const CHECK_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const CHECK_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const TARGET_A = "33333333-3333-4333-8333-333333333333";
 const USER_A = "55555555-5555-4555-8555-555555555555";
 
 const LABELS = {
-  form: "Check",
+  check: "Check",
   target: "Item",
   recordedBy: "Recorded by",
   status: "Status",
@@ -45,9 +45,9 @@ const LABELS = {
 };
 
 const OPTIONS = {
-  forms: [
-    { id: FORM_A, name: "Fridge temperatures", archived: false },
-    { id: FORM_B, name: "Old cleaning card", archived: true },
+  checks: [
+    { id: CHECK_A, name: "Fridge temperatures", archived: false },
+    { id: CHECK_B, name: "Old cleaning card", archived: true },
   ],
   targets: [{ id: TARGET_A, name: "Cold room › Floor", archived: false }],
   people: [{ id: USER_A, firstName: "Maria", lastName: "Ivanova" }],
@@ -65,17 +65,17 @@ describe("list query", () => {
       range: RANGE,
       filters: {
         target: [TARGET_A],
-        form: [FORM_B, FORM_A, FORM_A],
+        check: [CHECK_B, CHECK_A, CHECK_A],
         state: [],
       },
     });
     const b = recordsListBaseQuery({
       range: RANGE,
-      filters: { form: [FORM_A, FORM_B], target: [TARGET_A] },
+      filters: { check: [CHECK_A, CHECK_B], target: [TARGET_A] },
     });
 
     expect(a).toBe(b);
-    expect(a).toContain(`form=${FORM_A}%2C${FORM_B}`);
+    expect(a).toContain(`check=${CHECK_A}%2C${CHECK_B}`);
     expect(a).not.toContain("state=");
   });
 
@@ -159,7 +159,7 @@ describe("initial-page seeding", () => {
         locationId: LOCATION_A,
         baseQuery: recordsListBaseQuery({
           range: RANGE,
-          filters: { form: [FORM_A] },
+          filters: { check: [CHECK_A] },
         }),
       },
       { locationId: LOCATION_B, baseQuery: initialBaseQuery },
@@ -205,7 +205,7 @@ describe("facet definitions", () => {
         (definition) => definition.key,
       ),
     ).toEqual([
-      RECORDS_FILTER_KEY.FORM,
+      RECORDS_FILTER_KEY.CHECK,
       RECORDS_FILTER_KEY.TARGET,
       RECORDS_FILTER_KEY.RECORDED_BY,
       RECORDS_FILTER_KEY.OUTCOME,
@@ -235,20 +235,20 @@ describe("facet definitions", () => {
         options: { ...OPTIONS, people: [] },
       }).map((definition) => definition.key),
     ).toEqual([
-      RECORDS_FILTER_KEY.FORM,
+      RECORDS_FILTER_KEY.CHECK,
       RECORDS_FILTER_KEY.TARGET,
       RECORDS_FILTER_KEY.OUTCOME,
     ]);
   });
 
   it("sends ids and labels archived checks", () => {
-    const [forms] = buildRecordsFilterDefinitions({
+    const [checks] = buildRecordsFilterDefinitions({
       labels: LABELS,
       options: OPTIONS,
     });
-    expect(forms?.options).toEqual([
-      { value: FORM_A, label: "Fridge temperatures" },
-      { value: FORM_B, label: "Old cleaning card (archived)" },
+    expect(checks?.options).toEqual([
+      { value: CHECK_A, label: "Fridge temperatures" },
+      { value: CHECK_B, label: "Old cleaning card (archived)" },
     ]);
   });
 });
@@ -261,19 +261,19 @@ describe("report URL", () => {
       range: RANGE,
       filters: {},
       exclude: [
-        { formId: FORM_B, targetId: TARGET_A },
-        { formId: FORM_A, targetId: TARGET_A },
+        { checkId: CHECK_B, targetId: TARGET_A },
+        { checkId: CHECK_A, targetId: TARGET_A },
       ],
     });
     const params = new URLSearchParams(url.split("?")[1]);
     expect(params.get("exclude")).toBe(
-      `${FORM_A}:${TARGET_A},${FORM_B}:${TARGET_A}`,
+      `${CHECK_A}:${TARGET_A},${CHECK_B}:${TARGET_A}`,
     );
     expect(
       recordsReportSearchParamsSchema.parse(Object.fromEntries(params)).exclude,
     ).toEqual([
-      { formId: FORM_A, targetId: TARGET_A },
-      { formId: FORM_B, targetId: TARGET_A },
+      { checkId: CHECK_A, targetId: TARGET_A },
+      { checkId: CHECK_B, targetId: TARGET_A },
     ]);
   });
 
@@ -381,7 +381,7 @@ describe("report URL", () => {
       locationId: LOCATION_A,
       range: RANGE,
       filters: {
-        form: [FORM_B, FORM_A],
+        check: [CHECK_B, CHECK_A],
         target: [TARGET_A],
         recordedBy: [USER_A],
       },
@@ -391,7 +391,7 @@ describe("report URL", () => {
       Object.fromEntries(new URLSearchParams(url.split("?")[1])),
     );
     expect(parsed).toMatchObject({
-      form: [FORM_A, FORM_B],
+      check: [CHECK_A, CHECK_B],
       target: [TARGET_A],
       recordedBy: [USER_A],
       layout: "list",

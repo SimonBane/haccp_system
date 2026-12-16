@@ -1,8 +1,8 @@
 import {
   FIELD_TYPE,
   RECORD_TIMING,
-  type FormVersionSummary,
-  type FormVersionSummaryMap,
+  type CheckVersionSummary,
+  type CheckVersionSummaryMap,
   type MeasurementLimits,
   type MeasurementUnit,
   type RecordItem,
@@ -70,7 +70,7 @@ export type EntryLogGroup = {
 };
 
 export type EntryLogContext = {
-  formVersions: FormVersionSummaryMap;
+  checkVersions: CheckVersionSummaryMap;
   format: AnswerFormatters;
   limits?: (limits: MeasurementLimits, unit: MeasurementUnit) => string | null;
 };
@@ -84,7 +84,7 @@ export type EntryLog = {
 
 /** Field ids are stable across versions, so one column per id holds the same question all period. */
 export function entryLogColumns(
-  versions: readonly FormVersionSummary[],
+  versions: readonly CheckVersionSummary[],
 ): EntryLogColumn[] {
   const newestFirst = [...versions].sort((a, b) => b.version - a.version);
   const columns = new Map<string, EntryLogColumn>();
@@ -107,11 +107,11 @@ export function entryLogColumns(
 
 function versionsOf(
   items: readonly RecordItem[],
-  formVersions: FormVersionSummaryMap,
-): FormVersionSummary[] {
-  return [...new Set(items.map((item) => item.formVersionId))]
+  checkVersions: CheckVersionSummaryMap,
+): CheckVersionSummary[] {
+  return [...new Set(items.map((item) => item.checkVersionId))]
     .flatMap((id) => {
-      const version = formVersions[id];
+      const version = checkVersions[id];
       return version ? [version] : [];
     })
     .sort((a, b) => b.version - a.version);
@@ -125,10 +125,10 @@ function newestFirst(a: RecordItem, b: RecordItem): number {
 }
 
 /** The newest definition of each column's field, so a norm reads as the form asks it today. */
-function fieldsById(versions: readonly FormVersionSummary[]) {
+function fieldsById(versions: readonly CheckVersionSummary[]) {
   const fields = new Map<
     string,
-    FormVersionSummary["definition"]["fields"][number]
+    CheckVersionSummary["definition"]["fields"][number]
   >();
   for (const version of versions) {
     for (const field of version.definition.fields) {
@@ -144,7 +144,7 @@ export function entryLogNorms(
   items: readonly RecordItem[],
   context: EntryLogContext,
 ): (string | null)[] {
-  const fields = fieldsById(versionsOf(items, context.formVersions));
+  const fields = fieldsById(versionsOf(items, context.checkVersions));
   const latest = [...items].sort(newestFirst);
 
   return columns.map((column) => {
@@ -189,14 +189,14 @@ export function toEntryLog(
   items: readonly RecordItem[],
   context: EntryLogContext,
 ): EntryLog {
-  const columns = entryLogColumns(versionsOf(items, context.formVersions));
+  const columns = entryLogColumns(versionsOf(items, context.checkVersions));
 
   const rows = items.map((item): EntryLogRow => {
     const record = item.record;
     const answers = new Map(
       record
         ? describeAnswers(
-            context.formVersions[item.formVersionId]?.definition ?? null,
+            context.checkVersions[item.checkVersionId]?.definition ?? null,
             record.values,
             context.format,
           ).map((line) => [line.fieldId, line])

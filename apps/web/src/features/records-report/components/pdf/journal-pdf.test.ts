@@ -1,4 +1,4 @@
-import type { FormVersionSummary, RecordItem } from "@haccp/shared";
+import type { CheckVersionSummary, RecordItem } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
 import { toJournalDocuments } from "../../lib/journal-document";
@@ -17,10 +17,10 @@ import {
 } from "./journal-pdf";
 
 const VERSION = "00000000-0000-4000-8000-000000000001";
-const FORM: FormVersionSummary = {
+const FORM: CheckVersionSummary = {
   id: VERSION,
-  formId: "00000000-0000-4000-8000-000000000002",
-  formName: "Хладилни камери",
+  checkId: "00000000-0000-4000-8000-000000000002",
+  checkName: "Хладилни камери",
   category: "temperature",
   appliesTo: "per_item",
   onDemand: false,
@@ -48,13 +48,13 @@ function reading(entryDate: string, value: number): RecordItem {
     id,
     kind: "scheduled",
     occurrenceId: id,
-    taskTemplateId: null,
+    checkScheduleId: null,
     entryDate,
     entryTime: "08:00",
     availableAt: null,
     dueAt: null,
-    title: FORM.formName,
-    formVersionId: VERSION,
+    title: FORM.checkName,
+    checkVersionId: VERSION,
     category: "temperature",
     targetId: "00000000-0000-4000-8000-000000000003",
     targetName: "Камера 1",
@@ -91,11 +91,11 @@ function reading(entryDate: string, value: number): RecordItem {
 }
 
 const CLEANING_VERSION = "00000000-0000-4000-8000-000000000011";
-const CLEANING: FormVersionSummary = {
+const CLEANING: CheckVersionSummary = {
   ...FORM,
   id: CLEANING_VERSION,
-  formId: "00000000-0000-4000-8000-000000000012",
-  formName: "Почистване",
+  checkId: "00000000-0000-4000-8000-000000000012",
+  checkName: "Почистване",
   category: "cleaning",
   definition: {
     correctiveAction: "optional",
@@ -125,8 +125,8 @@ function cleaned(
     ...reading("2026-11-01", 3),
     id,
     occurrenceId: id,
-    title: CLEANING.formName,
-    formVersionId: CLEANING_VERSION,
+    title: CLEANING.checkName,
+    checkVersionId: CLEANING_VERSION,
     category: "cleaning",
     targetId: id,
     targetName,
@@ -219,7 +219,7 @@ describe("renderJournalPdf", () => {
 
   it("renders journals built from records, one plan per journal", async () => {
     const context = {
-      formVersions: { [VERSION]: FORM, [CLEANING_VERSION]: CLEANING },
+      checkVersions: { [VERSION]: FORM, [CLEANING_VERSION]: CLEANING },
       format: buildAnswerFormatters({
         locale: "bg",
         symbol: () => "°C",

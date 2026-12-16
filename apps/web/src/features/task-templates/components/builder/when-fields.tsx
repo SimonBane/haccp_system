@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  TASK_TEMPLATE_ALL_WEEKDAYS,
-  TASK_TEMPLATE_MAX_SCHEDULED_TIMES,
-  type TaskTemplateWeekday,
+  CHECK_SCHEDULE_ALL_WEEKDAYS,
+  CHECK_SCHEDULE_MAX_SCHEDULED_TIMES,
+  type CheckScheduleWeekday,
 } from "@haccp/shared";
 import { CalendarIcon, Clock3Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -57,7 +57,7 @@ export function WhenFields({
   );
   const daysMode = customPicked ? "custom" : daysModeOf(draft.weekdays);
   const times = draftTimes(draft);
-  const max = TASK_TEMPLATE_MAX_SCHEDULED_TIMES;
+  const max = CHECK_SCHEDULE_MAX_SCHEDULED_TIMES;
 
   const daysLabelId = `${idPrefix}-days-label`;
 
@@ -104,13 +104,13 @@ export function WhenFields({
               value={draft.weekdays}
               onValueChange={(next) =>
                 onChange({
-                  weekdays: TASK_TEMPLATE_ALL_WEEKDAYS.filter((day) =>
-                    (next as TaskTemplateWeekday[]).includes(day),
+                  weekdays: CHECK_SCHEDULE_ALL_WEEKDAYS.filter((day) =>
+                    (next as CheckScheduleWeekday[]).includes(day),
                   ),
                 })
               }
             >
-              {TASK_TEMPLATE_ALL_WEEKDAYS.map((day) => (
+              {CHECK_SCHEDULE_ALL_WEEKDAYS.map((day) => (
                 <ToggleGroupItem
                   key={day}
                   value={day}

@@ -72,55 +72,6 @@ export const ITEM_RANGE_PARAMETERS: readonly MeasurementParameter[] =
     (parameter) => MEASUREMENT_PARAMETERS[parameter].itemRange,
   );
 
-export const FORM_CATEGORY = {
-  TEMPERATURE: "temperature",
-  CLEANING: "cleaning",
-  HYGIENE: "hygiene",
-  PEST_CONTROL: "pest_control",
-  GOODS_IN: "goods_in",
-} as const;
-
-export const FORM_CATEGORY_VALUES = [
-  FORM_CATEGORY.TEMPERATURE,
-  FORM_CATEGORY.CLEANING,
-  FORM_CATEGORY.HYGIENE,
-  FORM_CATEGORY.PEST_CONTROL,
-  FORM_CATEGORY.GOODS_IN,
-] as const;
-
-export const formCategorySchema = z.enum(FORM_CATEGORY_VALUES);
-
-export type FormCategory = z.infer<typeof formCategorySchema>;
-
-export const FORM_APPLIES_TO = {
-  /** One check per item a task picks: equipment, areas and components in any mix. */
-  PER_ITEM: "per_item",
-  /** One check per time slot, for no item. */
-  LOCATION: "location",
-} as const;
-
-export const FORM_APPLIES_TO_VALUES = [
-  FORM_APPLIES_TO.PER_ITEM,
-  FORM_APPLIES_TO.LOCATION,
-] as const;
-
-export const formAppliesToSchema = z.enum(FORM_APPLIES_TO_VALUES);
-
-export type FormAppliesTo = z.infer<typeof formAppliesToSchema>;
-
-export type TemplateTargetsIssue = "targets_required" | "targets_not_allowed";
-
-/** A per-item form's task needs something to check; a whole-location form's task checks nothing. */
-export function checkTemplateTargets(
-  appliesTo: FormAppliesTo,
-  targetCount: number,
-): TemplateTargetsIssue | null {
-  if (appliesTo === FORM_APPLIES_TO.LOCATION) {
-    return targetCount === 0 ? null : "targets_not_allowed";
-  }
-  return targetCount === 0 ? "targets_required" : null;
-}
-
 export const FIELD_TYPE = {
   CHECKBOX: "checkbox",
   MEASUREMENT: "measurement",
@@ -175,8 +126,6 @@ export const TEXT_ANSWER_MAX_LENGTH = 500;
 export const CORRECTIVE_ACTION_MAX_LENGTH = 500;
 export const CORRECTIVE_MAX_ANSWERS = 5;
 export const CORRECTIVE_ANSWER_LABEL_MAX_LENGTH = 80;
-/** Mirrored by the `forms_name_length` check in the database. */
-export const FORM_NAME_MAX_LENGTH = 100;
 export const FORM_FIELD_LABEL_MAX_LENGTH = 60;
 export const FORM_FIELD_HELP_MAX_LENGTH = 200;
 export const CHOICE_OPTION_LABEL_MAX_LENGTH = 60;
@@ -465,66 +414,3 @@ export type FormDefinition = z.infer<typeof formDefinitionSchema>;
 export function isCalendarDateString(value: string): boolean {
   return isCalendarDate(value) && addCalendarDays(value, 0) === value;
 }
-
-const formNameSchema = z.string().trim().min(1).max(FORM_NAME_MAX_LENGTH);
-
-export const createFormSchema = z.object({
-  name: formNameSchema,
-  category: formCategorySchema,
-  appliesTo: formAppliesToSchema,
-  /** Staff can log it from Today whenever it happens. */
-  onDemand: z.boolean().default(false),
-  definition: formDefinitionSchema,
-});
-
-export type CreateFormInput = z.infer<typeof createFormSchema>;
-
-export const formIdParamSchema = z.object({
-  formId: z.uuid(),
-});
-
-export const formVersionResponseSchema = z.object({
-  id: z.uuid(),
-  formId: z.uuid(),
-  version: z.int().positive(),
-  definition: formDefinitionSchema,
-  createdAt: z.iso.datetime(),
-});
-
-export type FormVersionResponse = z.infer<typeof formVersionResponseSchema>;
-
-export const formResponseSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  category: formCategorySchema,
-  appliesTo: formAppliesToSchema,
-  onDemand: z.boolean(),
-  latestVersion: formVersionResponseSchema,
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-});
-
-export type FormResponse = z.infer<typeof formResponseSchema>;
-
-/** What a Today or Records page needs to render answers recorded against one version. */
-export const formVersionSummarySchema = z.object({
-  id: z.uuid(),
-  formId: z.uuid(),
-  formName: z.string(),
-  category: formCategorySchema,
-  appliesTo: formAppliesToSchema,
-  onDemand: z.boolean(),
-  version: z.int().positive(),
-  /** When this version was published: the edition date a printed journal shows. */
-  publishedAt: z.iso.datetime(),
-  definition: formDefinitionSchema,
-});
-
-export type FormVersionSummary = z.infer<typeof formVersionSummarySchema>;
-
-export const formVersionSummaryMapSchema = z.record(
-  z.uuid(),
-  formVersionSummarySchema,
-);
-
-export type FormVersionSummaryMap = z.infer<typeof formVersionSummaryMapSchema>;

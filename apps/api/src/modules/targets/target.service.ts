@@ -15,7 +15,7 @@ import {
   ValidationError,
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
-import { taskOccurrenceService } from "../task-occurrences/task-occurrence.service.js";
+import { checkOccurrenceService } from "../check-occurrences/check-occurrence.service.js";
 import { toTargetResponse } from "./target.mapper.js";
 import {
   targetRepository,
@@ -215,15 +215,15 @@ export const targetService = {
                     row.parentId === targetId && row.kind !== TARGET_KIND.AREA,
                 )
                 .map((row) => row.id);
-        const templateIds =
-          await targetRepository.findActiveTemplateIdsByTargets(tx, [
+        const scheduleIds =
+          await targetRepository.findActiveScheduleIdsByTargets(tx, [
             targetId,
             ...roomMemberIds,
           ]);
-        await taskOccurrenceService.reconcileTemplatesAtLocation(
+        await checkOccurrenceService.reconcileSchedulesAtLocation(
           tx,
           locationId,
-          templateIds,
+          scheduleIds,
         );
 
         return loadResponse(tx, locationId, targetId);
@@ -286,7 +286,7 @@ export const targetService = {
     }
   },
 
-  /** Archives: records keep pointing at it, and templates stop scheduling it. */
+  /** Archives: records keep pointing at it, and schedules stop scheduling it. */
   async delete(db: Db, locationId: string, targetId: string): Promise<void> {
     await db.transaction(async (tx) => {
       const archived = await targetRepository.archive(tx, locationId, targetId);
@@ -302,14 +302,14 @@ export const targetService = {
         );
       }
 
-      const templateIds = await targetRepository.deleteTemplateLinks(
+      const scheduleIds = await targetRepository.deleteScheduleLinks(
         tx,
         targetId,
       );
-      await taskOccurrenceService.reconcileTemplatesAtLocation(
+      await checkOccurrenceService.reconcileSchedulesAtLocation(
         tx,
         locationId,
-        templateIds,
+        scheduleIds,
       );
     });
   },

@@ -7,7 +7,7 @@ import {
 import { expect, test } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
-import { ON_DEMAND_FORM_NAME } from "../../support/forms.js";
+import { ON_DEMAND_CHECK_NAME } from "../../support/checks.js";
 
 test("logs an on-demand entry from Today and files it in Records", async ({
   page,
@@ -17,14 +17,14 @@ test("logs an on-demand entry from Today and files it in Records", async ({
   await page.getByTestId("log-entry").click();
   const panel = page.getByTestId("log-entry-panel");
   await panel
-    .getByRole("button", { name: new RegExp(ON_DEMAND_FORM_NAME) })
+    .getByRole("button", { name: new RegExp(ON_DEMAND_CHECK_NAME) })
     .click();
   await panel.getByLabel("Cleaned").check();
 
   const created = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
-      /\/today\/forms\/[^/]+\/records$/.test(response.url()),
+      /\/today\/checks\/[^/]+\/records$/.test(response.url()),
   );
   await panel.getByTestId("record-save").click();
   const response = await created;
@@ -51,7 +51,7 @@ test("logs an on-demand entry from Today and files it in Records", async ({
     );
     expect(records.items.find((item) => item.id === recordId)).toMatchObject({
       kind: "on_demand",
-      taskTemplateId: null,
+      checkScheduleId: null,
     });
 
     // Leave the day as it was for journeys that count Today's rows.

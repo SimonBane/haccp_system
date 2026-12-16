@@ -1,7 +1,7 @@
 import type {
   FormDefinition,
-  FormVersionSummary,
-  FormVersionSummaryMap,
+  CheckVersionSummary,
+  CheckVersionSummaryMap,
   RecordItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
@@ -42,11 +42,11 @@ const TEMPERATURE: FormDefinition["fields"][number] = {
 };
 
 function version(
-  overrides: Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">,
-): FormVersionSummary {
+  overrides: Partial<CheckVersionSummary> & Pick<CheckVersionSummary, "id">,
+): CheckVersionSummary {
   return {
-    formId: FRIDGE_FORM,
-    formName: "Хладилни камери",
+    checkId: FRIDGE_FORM,
+    checkName: "Хладилни камери",
     category: "temperature",
     appliesTo: "per_item",
     onDemand: false,
@@ -57,7 +57,7 @@ function version(
   };
 }
 
-const FORM_VERSIONS: FormVersionSummaryMap = {
+const CHECK_VERSIONS: CheckVersionSummaryMap = {
   [FRIDGE_V1]: version({ id: FRIDGE_V1 }),
   [FRIDGE_V2]: version({
     id: FRIDGE_V2,
@@ -66,8 +66,8 @@ const FORM_VERSIONS: FormVersionSummaryMap = {
   }),
   [CLEANING_V1]: version({
     id: CLEANING_V1,
-    formId: CLEANING_FORM,
-    formName: "Почистване и дезинфекция",
+    checkId: CLEANING_FORM,
+    checkName: "Почистване и дезинфекция",
     category: "cleaning",
     definition: {
       correctiveAction: "optional",
@@ -84,15 +84,15 @@ const FORM_VERSIONS: FormVersionSummaryMap = {
   }),
   [COOKING_V1]: version({
     id: COOKING_V1,
-    formId: COOKING_FORM,
-    formName: "Варене",
+    checkId: COOKING_FORM,
+    checkName: "Варене",
     onDemand: true,
     appliesTo: "location",
   }),
 };
 
 const CONTEXT: JournalDocumentContext = {
-  formVersions: FORM_VERSIONS,
+  checkVersions: CHECK_VERSIONS,
   format: buildAnswerFormatters({
     locale: "bg",
     symbol: (unit) => (unit === "celsius" ? "°C" : unit),
@@ -111,13 +111,13 @@ function item(overrides: Partial<RecordItem> = {}): RecordItem {
     id: rowId,
     kind: "scheduled",
     occurrenceId: rowId,
-    taskTemplateId: id(),
+    checkScheduleId: id(),
     entryDate: "2026-11-02",
     entryTime: "08:00",
     availableAt: "2026-11-02T06:00:00.000Z",
     dueAt: null,
     title: "Хладилни камери",
-    formVersionId: FRIDGE_V2,
+    checkVersionId: FRIDGE_V2,
     category: "temperature",
     targetId: CHAMBER_1,
     targetName: "Камера 1",
@@ -173,7 +173,7 @@ function cleaned(label: string, overrides: Partial<RecordItem> = {}) {
   const prefix = `${HALL.name} › `;
   const inHall = label.startsWith(prefix);
   return item({
-    formVersionId: CLEANING_V1,
+    checkVersionId: CLEANING_V1,
     title: "Почистване и дезинфекция",
     category: "cleaning",
     targetId: id(),
@@ -203,12 +203,12 @@ function cleaned(label: string, overrides: Partial<RecordItem> = {}) {
   });
 }
 
-const FRIDGE = [FORM_VERSIONS[FRIDGE_V2]];
-const CLEANING = [FORM_VERSIONS[CLEANING_V1]];
+const FRIDGE = [CHECK_VERSIONS[FRIDGE_V2]];
+const CLEANING = [CHECK_VERSIONS[CLEANING_V1]];
 
 describe("journalShape", () => {
   it("logs on-demand checks entry by entry", () => {
-    expect(journalShape([FORM_VERSIONS[COOKING_V1]], [item()])).toBe(
+    expect(journalShape([CHECK_VERSIONS[COOKING_V1]], [item()])).toBe(
       JOURNAL_SHAPE.LOG,
     );
   });
@@ -459,7 +459,7 @@ describe("toDailyChecklist", () => {
         cleaned("Мивка"),
         cleaned("Цех › Под", { result: "fail" }),
         item({
-          formVersionId: CLEANING_V1,
+          checkVersionId: CLEANING_V1,
           targetName: "Стени",
           targetKind: "component",
           area: HALL,
@@ -486,7 +486,7 @@ describe("toJournalDocuments", () => {
         cleaned("Цех › Под"),
         cleaned("Цех › Стени"),
         item({
-          formVersionId: COOKING_V1,
+          checkVersionId: COOKING_V1,
           title: "Варене",
           targetId: null,
           targetName: null,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CLEANING_FORM_NAME } from "../../support/forms.js";
+import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import { ensurePending, row } from "../../support/today.js";
 
@@ -69,7 +69,7 @@ test("a tap during a delayed date switch never writes to the stale date", async 
   page,
 }) => {
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
-  const title = CLEANING_FORM_NAME;
+  const title = CLEANING_CHECK_NAME;
   await ensurePending(page, title);
 
   let writeCount = 0;

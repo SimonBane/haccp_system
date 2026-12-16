@@ -45,7 +45,7 @@ describe("Locations", () => {
     });
     const kiosk = locationResponseSchema.parse(await createdResponse.json());
     const check = await createCheck(asAdmin(org), kiosk.id, { name: "Temp" });
-    const archived = await deleteCheck(asAdmin(org), kiosk.id, check.form.id);
+    const archived = await deleteCheck(asAdmin(org), kiosk.id, check.check.id);
     expect(archived.status).toBe(204);
 
     const response = await apiRequest(`/locations/${kiosk.id}`, {

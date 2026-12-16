@@ -2,14 +2,14 @@ import type { TodayResponse } from "@haccp/shared";
 import { isValidTimeZone } from "@haccp/shared";
 import type { Db } from "../../core/db/client.js";
 import { InternalError } from "../../core/errors/app-errors.js";
-import { toFormVersionSummaryMap } from "../forms/form.mapper.js";
-import { formRepository } from "../forms/form.repository.js";
+import { toCheckVersionSummaryMap } from "../checks/check.mapper.js";
+import { checkRepository } from "../checks/check.repository.js";
 import { targetRepository } from "../targets/target.repository.js";
 import {
   sortItemsByScheduledTime,
   toTodayEntryItem,
-  toTodayOnDemandForm,
-  toTodayTaskItem,
+  toTodayOnDemandCheck,
+  toTodayCheckItem,
 } from "./today.mapper.js";
 import { todayRepository } from "./today.repository.js";
 
@@ -30,11 +30,11 @@ export const todayService = {
     const [rows, entryRows, onDemandRows, items] = await Promise.all([
       todayRepository.findOccurrencesWithRecords(db, locationId, date),
       todayRepository.findOnDemandEntries(db, locationId, date),
-      formRepository.findManyActiveOnDemandWithLatestVersion(db, locationId),
+      checkRepository.findManyActiveOnDemandWithLatestVersion(db, locationId),
       targetRepository.findActiveItemsByLocation(db, locationId),
     ]);
 
-    const onDemandForms = onDemandRows.map(toTodayOnDemandForm);
+    const onDemandChecks = onDemandRows.map(toTodayOnDemandCheck);
 
     const sections: TodayResponse["sections"] = {
       morning: [],
@@ -42,16 +42,16 @@ export const todayService = {
       evening: [],
     };
 
-    const versionRows = await formRepository.findVersionSummariesByIds(db, [
+    const versionRows = await checkRepository.findVersionSummariesByIds(db, [
       ...new Set([
-        ...rows.map((row) => row.formVersionId),
-        ...entryRows.map((row) => row.formVersionId),
-        ...onDemandForms.map((form) => form.formVersionId),
+        ...rows.map((row) => row.checkVersionId),
+        ...entryRows.map((row) => row.checkVersionId),
+        ...onDemandChecks.map((check) => check.checkVersionId),
       ]),
     ]);
 
     for (const row of rows) {
-      const item = toTodayTaskItem(row, now);
+      const item = toTodayCheckItem(row, now);
       sections[item.timeSlot].push(item);
     }
 
@@ -59,14 +59,14 @@ export const todayService = {
       date,
       locationId,
       currentUserId,
-      formVersions: toFormVersionSummaryMap(versionRows),
+      checkVersions: toCheckVersionSummaryMap(versionRows),
       sections: {
         morning: sortItemsByScheduledTime(sections.morning),
         afternoon: sortItemsByScheduledTime(sections.afternoon),
         evening: sortItemsByScheduledTime(sections.evening),
       },
       onDemand: {
-        forms: onDemandForms,
+        checks: onDemandChecks,
         items: items.map(({ targetId, targetLabel, limits }) => ({
           targetId,
           targetName: targetLabel,

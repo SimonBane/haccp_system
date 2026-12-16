@@ -14,16 +14,18 @@ import {
 import { recordValuesSchema } from "../lib/form-answers.js";
 import {
   correctiveAnswerSchema,
-  FORM_CATEGORY_VALUES,
-  formCategorySchema,
-  formVersionSummaryMapSchema,
   RECORD_RESULT,
   recordResultSchema,
   resolvedLimitsSchema,
   type RecordResult,
 } from "./form.js";
+import {
+  CHECK_CATEGORY_VALUES,
+  checkCategorySchema,
+  checkVersionSummaryMapSchema,
+} from "./check.js";
 import { targetAreaSchema, targetKindSchema } from "./target.js";
-import { scheduledTimeSchema } from "./task-template.js";
+import { scheduledTimeSchema } from "./check-schedule.js";
 import { userSummarySchema } from "./user.js";
 
 export const RECORD_KIND = {
@@ -101,7 +103,7 @@ export const RECORDS_DEFAULT_SORT = {
   sortOrder: SORT_ORDER.ASC,
 } as const;
 
-export const RECORDS_CATEGORY_FILTER_VALUES = FORM_CATEGORY_VALUES;
+export const RECORDS_CATEGORY_FILTER_VALUES = CHECK_CATEGORY_VALUES;
 
 export const RECORDS_STATE_FILTER_VALUES = [
   RECORD_DISPLAY_STATE.SUBMITTED,
@@ -145,13 +147,13 @@ export const RECORDS_ID_FILTER_MAX = 100;
 
 /** Check, item and person filters: ids, so their options come from the location's own data. */
 const recordsIdFilters = {
-  form: createGridIdFilterSchema(RECORDS_ID_FILTER_MAX),
+  check: createGridIdFilterSchema(RECORDS_ID_FILTER_MAX),
   target: createGridIdFilterSchema(RECORDS_ID_FILTER_MAX),
   recordedBy: createGridIdFilterSchema(RECORDS_ID_FILTER_MAX),
 };
 
-/** One check's item left out of a printed journal, as `formId:targetId`. */
-export type RecordsExcludedItem = { formId: string; targetId: string };
+/** One check's item left out of a printed journal, as `checkId:targetId`. */
+export type RecordsExcludedItem = { checkId: string; targetId: string };
 
 /** Pairs are what let one journal cover only some items while another covers them all. */
 export const recordsExcludeFilterSchema = z
@@ -172,23 +174,23 @@ export const recordsExcludeFilterSchema = z
           .string()
           .transform((pair) => pair.split(":"))
           .pipe(z.tuple([z.uuid(), z.uuid()]))
-          .transform(([formId, targetId]) => ({ formId, targetId })),
+          .transform(([checkId, targetId]) => ({ checkId, targetId })),
       )
       .max(RECORDS_ID_FILTER_MAX),
   )
   .transform((parsed): RecordsExcludedItem[] | undefined => {
     if (parsed.length === 0) return undefined;
     const unique = new Map(
-      parsed.map((pair) => [`${pair.formId}:${pair.targetId}`, pair]),
+      parsed.map((pair) => [`${pair.checkId}:${pair.targetId}`, pair]),
     );
     return [...unique.keys()].sort().map((key) => unique.get(key)!);
   });
 
-/** The wire form `recordsExcludeFilterSchema` parses back to the same canonical list. */
+/** The wire check `recordsExcludeFilterSchema` parses back to the same canonical list. */
 export function serializeRecordsExclude(
   pairs: readonly RecordsExcludedItem[],
 ): string {
-  return [...new Set(pairs.map((pair) => `${pair.formId}:${pair.targetId}`))]
+  return [...new Set(pairs.map((pair) => `${pair.checkId}:${pair.targetId}`))]
     .sort()
     .join(",");
 }
@@ -344,7 +346,7 @@ export type RecordsReportSearchParams = z.infer<
   typeof recordsReportSearchParamsSchema
 >;
 
-/** What was done about a failed check: the form's own answers as worded then, and the note. */
+/** What was done about a failed check: the check's own answers as worded then, and the note. */
 export const recordCorrectiveSchema = z.object({
   answers: z.array(correctiveAnswerSchema),
   note: z.string().nullable(),
@@ -373,14 +375,14 @@ export const recordItemSchema = z.object({
   id: z.uuid(),
   kind: recordKindSchema,
   occurrenceId: z.uuid().nullable(),
-  taskTemplateId: z.uuid().nullable(),
+  checkScheduleId: z.uuid().nullable(),
   entryDate: recordsCalendarDateSchema,
   entryTime: scheduledTimeSchema,
   availableAt: z.iso.datetime().nullable(),
   dueAt: z.iso.datetime().nullable(),
   title: z.string(),
-  formVersionId: z.uuid(),
-  category: formCategorySchema,
+  checkVersionId: z.uuid(),
+  category: checkCategorySchema,
   targetId: z.uuid().nullable(),
   /** The item's own name; a component's says nothing without `area`, so show `checkTargetLabel`. */
   targetName: z.string().nullable(),
@@ -402,7 +404,7 @@ export type RecordItem = z.infer<typeof recordItemSchema>;
 export const recordsListResponseSchema = createGridPageSchema(
   recordItemSchema,
 ).extend({
-  formVersions: formVersionSummaryMapSchema,
+  checkVersions: checkVersionSummaryMapSchema,
 });
 
 export type RecordsListResponse = z.infer<typeof recordsListResponseSchema>;
@@ -417,7 +419,7 @@ export const recordsReportResponseSchema = z.discriminatedUnion("status", [
     generatedAt: z.iso.datetime(),
     total: z.int().nonnegative(),
     items: z.array(recordItemSchema),
-    formVersions: formVersionSummaryMapSchema,
+    checkVersions: checkVersionSummaryMapSchema,
   }),
   z.strictObject({
     status: z.literal(RECORDS_REPORT_STATUS.TOO_LARGE),
@@ -524,7 +526,7 @@ export type RecordsFilterOption = z.infer<typeof recordsFilterOptionSchema>;
 
 /** The checks with rows at this location, its items, and everyone who has recorded there. */
 export const recordsFilterOptionsResponseSchema = z.object({
-  forms: z.array(recordsFilterOptionSchema),
+  checks: z.array(recordsFilterOptionSchema),
   targets: z.array(recordsFilterOptionSchema),
   people: z.array(userSummarySchema),
 });
@@ -546,7 +548,7 @@ export type RecordsJournalTarget = z.infer<typeof recordsJournalTargetSchema>;
 
 /** How many Records rows one check has under a query: what the print dialog offers as a journal. */
 export const recordsJournalSummarySchema = z.object({
-  formId: z.uuid(),
+  checkId: z.uuid(),
   name: z.string(),
   /** Every row, the ones with no item included. */
   total: z.int().positive(),

@@ -21,7 +21,7 @@ const FLOOR = "44444444-4444-4444-8444-444444444444";
 
 const JOURNALS: RecordsJournalSummary[] = [
   {
-    formId: FRIDGE,
+    checkId: FRIDGE,
     name: "Fridge temperature",
     total: 30,
     targets: [
@@ -42,7 +42,7 @@ const JOURNALS: RecordsJournalSummary[] = [
     ],
   },
   {
-    formId: CLEANING,
+    checkId: CLEANING,
     name: "Cleaning",
     total: 12,
     targets: [
@@ -62,7 +62,7 @@ const JOURNALS: RecordsJournalSummary[] = [
       },
     ],
   },
-  { formId: OPENING, name: "Opening checklist", total: 26, targets: [] },
+  { checkId: OPENING, name: "Opening checklist", total: 26, targets: [] },
 ];
 const [fridge, cleaning, opening] = JOURNALS as [
   RecordsJournalSummary,
@@ -141,8 +141,8 @@ describe("print scope", () => {
     let selection = toggleJournal(EMPTY_PRINT_SELECTION, cleaning);
     selection = setJournalItems(selection, fridge, [T1], true);
     expect(printScope({ filters: {}, journals: JOURNALS, selection })).toEqual({
-      filters: { form: [FRIDGE, CLEANING] },
-      exclude: [{ formId: FRIDGE, targetId: T2 }],
+      filters: { check: [FRIDGE, CLEANING] },
+      exclude: [{ checkId: FRIDGE, targetId: T2 }],
     });
   });
 

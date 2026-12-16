@@ -11,9 +11,9 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
-  forms,
-  taskOccurrences,
-  taskTemplates,
+  checks,
+  checkOccurrences,
+  checkSchedules,
 } from "../../src/core/db/schema/index.js";
 import { addSchedule, getCheck, saveCheck } from "./harness/checks.js";
 import {
@@ -58,30 +58,33 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
   }
 
   async function baseOf(
-    formId: string,
+    checkId: string,
     locationId: string,
   ): Promise<CheckBase> {
-    const check = await getCheck(asAdmin(world.alpha), locationId, formId);
-    return checkBaseOf(check.form, check.schedules);
+    const check = await getCheck(asAdmin(world.alpha), locationId, checkId);
+    return checkBaseOf(check.check, check.schedules);
   }
 
-  async function activeTemplates(formId: string) {
+  async function activeSchedules(checkId: string) {
     return db
-      .select({ id: taskTemplates.id, locationId: taskTemplates.locationId })
-      .from(taskTemplates)
+      .select({ id: checkSchedules.id, locationId: checkSchedules.locationId })
+      .from(checkSchedules)
       .where(
-        and(eq(taskTemplates.formId, formId), isNull(taskTemplates.archivedAt)),
+        and(
+          eq(checkSchedules.checkId, checkId),
+          isNull(checkSchedules.archivedAt),
+        ),
       );
   }
 
-  async function upcomingCount(templateId: string): Promise<number> {
+  async function upcomingCount(checkScheduleId: string): Promise<number> {
     const rows = await db
-      .select({ id: taskOccurrences.id })
-      .from(taskOccurrences)
+      .select({ id: checkOccurrences.id })
+      .from(checkOccurrences)
       .where(
         and(
-          eq(taskOccurrences.taskTemplateId, templateId),
-          gt(taskOccurrences.availableAt, new Date()),
+          eq(checkOccurrences.checkScheduleId, checkScheduleId),
+          gt(checkOccurrences.availableAt, new Date()),
         ),
       );
     return rows.length;
@@ -98,7 +101,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
   });
 
   describe("creating", () => {
-    it("creates the form, its first version and this location's schedules together", async () => {
+    it("creates the check, its first version and this location's schedules together", async () => {
       const response = await apiRequest(
         mainChecks(),
         send("POST", {
@@ -124,14 +127,14 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
       expect(response.status).toBe(201);
       const body = checkResponseSchema.parse(await response.json());
-      expect(body.form).toMatchObject({
+      expect(body.check).toMatchObject({
         name: "Freezer check",
         latestVersion: { version: 1 },
       });
       expect(body.schedules).toHaveLength(2);
       expect(body.schedules[1]).toMatchObject({
         locationId: world.alpha.locations.main.id,
-        formId: body.form.id,
+        checkId: body.check.id,
         scheduledTimes: ["23:15", "23:30"],
         targets: [{ targetId: world.alpha.targets.fridge.id }],
         completionOpensBeforeMinutes: 30,
@@ -162,9 +165,9 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         details: { scheduleIndex: 1 },
       });
       const created = await db
-        .select({ id: forms.id })
-        .from(forms)
-        .where(eq(forms.name, "Freezer check"));
+        .select({ id: checks.id })
+        .from(checks)
+        .where(eq(checks.name, "Freezer check"));
       expect(created).toEqual([]);
     });
 
@@ -206,7 +209,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       expect(response.status).toBe(400);
     });
 
-    it("keeps form names unique", async () => {
+    it("keeps check names unique", async () => {
       const response = await apiRequest(
         mainChecks(),
         send("POST", { ...fridgeCheck(), schedules: [] }),
@@ -214,7 +217,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
       expect(response.status).toBe(409);
       expect(await response.json()).toMatchObject({
-        error: API_ERROR_CODE.FORM_NAME_EXISTS,
+        error: API_ERROR_CODE.CHECK_NAME_EXISTS,
       });
     });
 
@@ -234,12 +237,12 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
   });
 
   describe("saving", () => {
-    const formId = () => world.alpha.forms.fridgeCheck.id;
-    const savePath = () => `${mainChecks()}/${formId()}`;
-    const existingId = () => world.alpha.templates.temperature.id;
+    const checkId = () => world.alpha.checks.fridgeCheck.id;
+    const savePath = () => `${mainChecks()}/${checkId()}`;
+    const existingId = () => world.alpha.schedules.temperature.id;
 
     it("edits, adds and stops schedules at once, without a new version when the fields are unchanged", async () => {
-      const base = await baseOf(formId(), world.alpha.locations.main.id);
+      const base = await baseOf(checkId(), world.alpha.locations.main.id);
       expect(base.schedules).toHaveLength(1);
 
       const response = await apiRequest(
@@ -258,10 +261,10 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
       expect(response.status).toBe(200);
       const body = checkResponseSchema.parse(await response.json());
-      expect(body.form.latestVersion.version).toBe(1);
+      expect(body.check.latestVersion.version).toBe(1);
       expect(body.schedules).toHaveLength(1);
       expect(body.schedules[0].id).not.toBe(existingId());
-      expect(await activeTemplates(formId())).toEqual([
+      expect(await activeSchedules(checkId())).toEqual([
         {
           id: body.schedules[0].id,
           locationId: world.alpha.locations.main.id,
@@ -273,7 +276,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         savePath(),
         send("PUT", {
           ...fridgeCheck(),
-          base: await baseOf(formId(), world.alpha.locations.main.id),
+          base: await baseOf(checkId(), world.alpha.locations.main.id),
           schedules: [
             schedule({
               id: body.schedules[0].id,
@@ -313,7 +316,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         send("PUT", {
           ...fridgeCheck(definition),
           name: "Fridge temperatures",
-          base: await baseOf(formId(), world.alpha.locations.main.id),
+          base: await baseOf(checkId(), world.alpha.locations.main.id),
           schedules: [
             schedule({
               id: existingId(),
@@ -325,17 +328,17 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
       expect(response.status).toBe(200);
       const body = checkResponseSchema.parse(await response.json());
-      expect(body.form).toMatchObject({
+      expect(body.check).toMatchObject({
         name: "Fridge temperatures",
         latestVersion: { version: 2 },
       });
       const upcoming = await db
-        .select({ title: taskOccurrences.title })
-        .from(taskOccurrences)
+        .select({ title: checkOccurrences.title })
+        .from(checkOccurrences)
         .where(
           and(
-            eq(taskOccurrences.taskTemplateId, existingId()),
-            eq(taskOccurrences.formVersionId, body.form.latestVersion.id),
+            eq(checkOccurrences.checkScheduleId, existingId()),
+            eq(checkOccurrences.checkVersionId, body.check.latestVersion.id),
           ),
         );
       expect(upcoming.length).toBeGreaterThan(0);
@@ -345,11 +348,11 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
     });
 
     it("refuses a save over a schedule someone else added meanwhile, and changes nothing", async () => {
-      const base = await baseOf(formId(), world.alpha.locations.main.id);
+      const base = await baseOf(checkId(), world.alpha.locations.main.id);
       await addSchedule(
         asAdmin(world.alpha),
         world.alpha.locations.main.id,
-        formId(),
+        checkId(),
         {
           weekdays: ["monday"],
           scheduledTimes: ["08:00"],
@@ -366,15 +369,15 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       expect(await response.json()).toMatchObject({
         error: API_ERROR_CODE.CHECK_CHANGED,
       });
-      expect(await activeTemplates(formId())).toHaveLength(2);
+      expect(await activeSchedules(checkId())).toHaveLength(2);
     });
 
     it("refuses a save over a check someone else saved meanwhile", async () => {
-      const base = await baseOf(formId(), world.alpha.locations.main.id);
+      const base = await baseOf(checkId(), world.alpha.locations.main.id);
       const renamed = await saveCheck(
         asAdmin(world.alpha),
         world.alpha.locations.main.id,
-        formId(),
+        checkId(),
         { name: "Renamed elsewhere" },
       );
       expect(renamed.status).toBe(200);
@@ -404,10 +407,10 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         savePath(),
         send("PUT", {
           ...fridgeCheck(),
-          base: await baseOf(formId(), world.alpha.locations.main.id),
+          base: await baseOf(checkId(), world.alpha.locations.main.id),
           schedules: [
             schedule({
-              id: world.alpha.templates.cleaning.id,
+              id: world.alpha.schedules.cleaning.id,
               targets: [{ targetId: world.alpha.targets.fridge.id }],
             }),
           ],
@@ -421,14 +424,14 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
     });
 
     it("going on-demand stops the check's schedules, and no other location's", async () => {
-      const cleaning = world.alpha.forms.cleaning.id;
+      const cleaning = world.alpha.checks.cleaning.id;
       const cleaningCheck = {
         name: "Cleaning",
         category: "cleaning",
         appliesTo: "location",
         definition: CLEANING_DEFINITION,
       };
-      expect(await activeTemplates(cleaning)).toHaveLength(1);
+      expect(await activeSchedules(cleaning)).toHaveLength(1);
 
       const response = await apiRequest(
         `${mainChecks()}/${cleaning}`,
@@ -442,17 +445,17 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
       expect(response.status).toBe(200);
       const body = checkResponseSchema.parse(await response.json());
-      expect(body.form.onDemand).toBe(true);
+      expect(body.check.onDemand).toBe(true);
       expect(body.schedules).toEqual([]);
-      expect(await activeTemplates(cleaning)).toEqual([]);
+      expect(await activeSchedules(cleaning)).toEqual([]);
       expect(
-        await activeTemplates(world.alpha.annexForms.cleaning.id),
+        await activeSchedules(world.alpha.annexChecks.cleaning.id),
       ).toHaveLength(1);
     });
 
     it("cannot reach another organisation's check", async () => {
       const response = await apiRequest(
-        `${mainChecks()}/${world.beta.forms.fridgeCheck.id}`,
+        `${mainChecks()}/${world.beta.checks.fridgeCheck.id}`,
         send("PUT", {
           ...fridgeCheck(),
           base: { updatedAt: new Date().toISOString(), schedules: [] },
@@ -477,10 +480,10 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       const { items } = await list(world.alpha.locations.main.id);
 
       const fridge = items.find(
-        (item) => item.form.id === world.alpha.forms.fridgeCheck.id,
+        (item) => item.check.id === world.alpha.checks.fridgeCheck.id,
       );
       expect(fridge?.schedules.map((schedule) => schedule.id)).toEqual([
-        world.alpha.templates.temperature.id,
+        world.alpha.schedules.temperature.id,
       ]);
       expect(fridge?.schedules[0]?.targets).toEqual([
         {
@@ -488,35 +491,35 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
           targetName: world.alpha.targets.fridge.name,
         },
       ]);
-      expect(items.map((item) => item.form.id)).not.toContain(
-        world.beta.forms.fridgeCheck.id,
+      expect(items.map((item) => item.check.id)).not.toContain(
+        world.beta.checks.fridgeCheck.id,
       );
     });
 
     it("lists only the location's own checks", async () => {
       const { items } = await list(world.alpha.locations.annex.id);
 
-      expect(items.map((item) => item.form.id)).toEqual([
-        world.alpha.annexForms.cleaning.id,
+      expect(items.map((item) => item.check.id)).toEqual([
+        world.alpha.annexChecks.cleaning.id,
       ]);
     });
 
     it("returns one check with its schedules", async () => {
       const response = await apiRequest(
-        `${mainChecks()}/${world.alpha.forms.fridgeCheck.id}`,
+        `${mainChecks()}/${world.alpha.checks.fridgeCheck.id}`,
         { actor: asAdmin(world.alpha) },
       );
 
       expect(response.status).toBe(200);
       const check = checkResponseSchema.parse(await response.json());
-      expect(check.form.id).toBe(world.alpha.forms.fridgeCheck.id);
+      expect(check.check.id).toBe(world.alpha.checks.fridgeCheck.id);
       expect(check.schedules.map((schedule) => schedule.id)).toEqual([
-        world.alpha.templates.temperature.id,
+        world.alpha.schedules.temperature.id,
       ]);
     });
 
     it("answers 404 for a check that does not exist or is another organisation's", async () => {
-      for (const id of [randomUUID(), world.beta.forms.fridgeCheck.id]) {
+      for (const id of [randomUUID(), world.beta.checks.fridgeCheck.id]) {
         const response = await apiRequest(`${mainChecks()}/${id}`, {
           actor: asAdmin(world.alpha),
         });
@@ -525,7 +528,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
     });
 
     it("deletes a check: it leaves the list and its schedules stop", async () => {
-      const id = world.alpha.forms.cleaning.id;
+      const id = world.alpha.checks.cleaning.id;
 
       const response = await apiRequest(`${mainChecks()}/${id}`, {
         method: "DELETE",
@@ -534,12 +537,15 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
 
       expect(response.status).toBe(204);
       const { items } = await list(world.alpha.locations.main.id);
-      expect(items.map((item) => item.form.id)).not.toContain(id);
+      expect(items.map((item) => item.check.id)).not.toContain(id);
       const active = await db
-        .select({ id: taskTemplates.id })
-        .from(taskTemplates)
+        .select({ id: checkSchedules.id })
+        .from(checkSchedules)
         .where(
-          and(eq(taskTemplates.formId, id), isNull(taskTemplates.archivedAt)),
+          and(
+            eq(checkSchedules.checkId, id),
+            isNull(checkSchedules.archivedAt),
+          ),
         );
       expect(active).toEqual([]);
     });

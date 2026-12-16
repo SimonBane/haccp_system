@@ -1,9 +1,9 @@
 import type { Page, Request } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { apiContext, json } from "./api.js";
-import { CLEANING_ANSWERS } from "./forms.js";
+import { CLEANING_ANSWERS } from "./checks.js";
 import { fetchTodayItems } from "./today.js";
-import { todayItemForTask } from "./tasks.js";
+import { todayItemForTask } from "./schedules.js";
 import { LOCALE_PREFIX } from "./env.js";
 
 export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
@@ -12,7 +12,7 @@ export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
  * A submitted record is Records-eligible immediately, even before its due time, so
  * one API write gives the grid a deterministic row without waiting for a due slot.
  */
-/** Only for tasks on a tick form: the record is a single required tick. Returns the record id. */
+/** Only for tasks on a tick check: the record is a single required tick. Returns the record id. */
 export async function ensureSubmittedRecord(
   page: Page,
   task: { title: string } | { taskId: string },

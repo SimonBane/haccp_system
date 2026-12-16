@@ -1,20 +1,20 @@
 import type {
   CheckResponse,
-  FormResponse,
-  TaskTemplateResponse,
+  CheckDetails,
+  CheckScheduleResponse,
 } from "@haccp/shared";
 
 export type CheckMode = "on_demand" | "scheduled" | "unscheduled";
 
 /** A check is its form plus the schedules it has at the active location. */
 export type CheckRow = {
-  form: FormResponse;
-  schedules: TaskTemplateResponse[];
+  check: CheckDetails;
+  schedules: CheckScheduleResponse[];
   mode: CheckMode;
 };
 
 export function checkMode(
-  form: Pick<FormResponse, "onDemand">,
+  form: Pick<CheckDetails, "onDemand">,
   scheduleCount: number,
 ): CheckMode {
   if (form.onDemand) return "on_demand";
@@ -22,9 +22,9 @@ export function checkMode(
 }
 
 export function toCheckRows(checks: readonly CheckResponse[]): CheckRow[] {
-  return checks.map(({ form, schedules }) => ({
-    form,
+  return checks.map(({ check, schedules }) => ({
+    check,
     schedules,
-    mode: checkMode(form, schedules.length),
+    mode: checkMode(check, schedules.length),
   }));
 }

@@ -1,9 +1,9 @@
 import { zonedMinutesOfDay } from "@haccp/shared";
 import { expect, test } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { ensureE2eForms } from "../../support/forms.js";
+import { ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
-import { createTask, todayItemForTask } from "../../support/tasks.js";
+import { createTask, todayItemForTask } from "../../support/schedules.js";
 import { expandGroup, occurrenceRow } from "../../support/today.js";
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -36,14 +36,14 @@ test.describe("Today — per-occurrence completion windows", () => {
   }) => {
     await page.goto(`${LOCALE_PREFIX}/dashboard`);
     const api = await apiContext(page);
-    const forms = await ensureE2eForms(api);
+    const checks = await ensureE2eChecks(api);
 
     const tenant = await json<Tenant>(api, "get", "/tenant/current");
     const location =
       tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
     const scheduledTime = nearFutureTime(tenant.organization.timezone, 15);
     const taskId = await createTask(api, location.id, {
-      formId: forms.scratchTick,
+      checkId: checks.scratchTick,
       scheduledTimes: [scheduledTime],
       completionOpensBeforeMinutes: 0,
       completionDueAfterMinutes: 0,
@@ -68,7 +68,7 @@ test.describe("Today — per-occurrence completion windows", () => {
   }) => {
     await page.goto(`${LOCALE_PREFIX}/dashboard`);
     const api = await apiContext(page);
-    const forms = await ensureE2eForms(api);
+    const checks = await ensureE2eChecks(api);
 
     const tenant = await json<Tenant>(api, "get", "/tenant/current");
     const location =
@@ -76,7 +76,7 @@ test.describe("Today — per-occurrence completion windows", () => {
     const scheduledTime = nearFutureTime(tenant.organization.timezone, 20);
     // Opens from the start of the day — already available despite the future scheduled time.
     const openTaskId = await createTask(api, location.id, {
-      formId: forms.scratchTick,
+      checkId: checks.scratchTick,
       scheduledTimes: [scheduledTime],
       completionOpensBeforeMinutes: 1440,
       completionDueAfterMinutes: 0,
@@ -84,7 +84,7 @@ test.describe("Today — per-occurrence completion windows", () => {
 
     // Opens exactly at the scheduled time — still closed right now.
     const closedTaskId = await createTask(api, location.id, {
-      formId: forms.scratchTick,
+      checkId: checks.scratchTick,
       scheduledTimes: [scheduledTime],
       completionOpensBeforeMinutes: 0,
       completionDueAfterMinutes: 0,

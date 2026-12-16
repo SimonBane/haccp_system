@@ -1,19 +1,19 @@
 import {
-  FORM_APPLIES_TO,
-  TASK_TEMPLATE_ALL_WEEKDAYS,
+  CHECK_APPLIES_TO,
+  CHECK_SCHEDULE_ALL_WEEKDAYS,
   scheduledTimeSchema,
   sortScheduledTimes,
   sortWeekdays,
-  type FormAppliesTo,
+  type CheckAppliesTo,
   type ScheduleFieldsInput,
-  type TaskTemplateWeekday,
+  type CheckScheduleWeekday,
 } from "@haccp/shared";
 import { NO_WINDOW, windowOf } from "./completion-window";
 import type { TargetSelection } from "./form-helpers";
 
 export type TaskDraft = {
   targets: TargetSelection[];
-  weekdays: TaskTemplateWeekday[];
+  weekdays: CheckScheduleWeekday[];
   /** One per time input, in the order added; "" while an input is still blank. */
   times: string[];
   windowOn: boolean;
@@ -26,7 +26,7 @@ export type TaskDraft = {
 export function emptyDraft(): TaskDraft {
   return {
     targets: [],
-    weekdays: [...TASK_TEMPLATE_ALL_WEEKDAYS],
+    weekdays: [...CHECK_SCHEDULE_ALL_WEEKDAYS],
     times: [],
     windowOn: false,
     opensBefore: null,
@@ -84,12 +84,12 @@ export function draftWindowFields(draft: TaskDraft): {
 /** A whole-location check keeps no items, whatever was picked before it changed. */
 export function scheduleFieldsOf(
   draft: TaskDraft,
-  appliesTo: FormAppliesTo | null,
+  appliesTo: CheckAppliesTo | null,
 ): ScheduleFieldsInput {
   return {
     weekdays: sortWeekdays(draft.weekdays),
     scheduledTimes: draftTimes(draft),
-    targets: appliesTo === FORM_APPLIES_TO.LOCATION ? [] : draft.targets,
+    targets: appliesTo === CHECK_APPLIES_TO.LOCATION ? [] : draft.targets,
     ...draftWindowFields(draft),
   };
 }

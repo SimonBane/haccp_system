@@ -2,7 +2,7 @@ import {
   CORRECTIVE_ACTION_MODE,
   CORRECTIVE_MAX_ANSWERS,
   formDefinitionSchema,
-  getStarterForms,
+  getStarterChecks,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
@@ -52,7 +52,7 @@ describe("mintElementId", () => {
 
 describe("toBuilderState and toDefinition", () => {
   it("round-trips every starter form without a change", () => {
-    for (const starter of getStarterForms("bg")) {
+    for (const starter of getStarterChecks("bg")) {
       const state = toBuilderState(starter, ",");
 
       expect(hasBuilderIssues(validateBuilder(state))).toBe(false);
@@ -222,7 +222,7 @@ describe("moveFieldTo", () => {
 
 describe("sameDefinition", () => {
   it("ignores key order but not field order", () => {
-    const [goodsIn] = getStarterForms("en").filter(
+    const [goodsIn] = getStarterChecks("en").filter(
       (form) => form.key === "goods_in",
     );
     const definition = goodsIn.definition;
@@ -642,7 +642,7 @@ describe("new-check defaults", () => {
   });
 
   describe("starterBuilderState", () => {
-    const starter = getStarterForms("en")[0];
+    const starter = getStarterChecks("en")[0];
 
     it("keeps the starter's kind, turns corrective action off, and seeds its answers", () => {
       const state = starterBuilderState(starter, ".", [

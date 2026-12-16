@@ -4,7 +4,7 @@ import {
   todayResponseSchema,
   zonedDateString,
   zonedMinutesOfDay,
-  type TodayTaskItem,
+  type TodayCheckItem,
 } from "@haccp/shared";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
@@ -19,7 +19,7 @@ function formatClock(minutes: number): string {
 }
 
 /**
- * Two HH:mm slots still due today. Template create skips same-day occurrences
+ * Two HH:mm slots still due today. Schedule create skips same-day occurrences
  * whose dueAt is already past createdAt, so 08:00/09:00 vanish after morning.
  */
 export function upcomingSameDayTimes(
@@ -33,7 +33,7 @@ export function upcomingSameDayTimes(
 
   if (first <= current) {
     throw new Error(
-      `Cannot seed same-day Today occurrences: local time in ${timeZone} is ${formatClock(current)}. Reconciliation skips slots whose dueAt is already past template.createdAt.`,
+      `Cannot seed same-day Today occurrences: local time in ${timeZone} is ${formatClock(current)}. Reconciliation skips slots whose dueAt is already past schedule.createdAt.`,
     );
   }
 
@@ -41,13 +41,13 @@ export function upcomingSameDayTimes(
 }
 
 /** A scheduled check on Today; its occurrence id is always set. */
-export type ScheduledTodayItem = TodayTaskItem & { occurrenceId: string };
+export type ScheduledTodayItem = TodayCheckItem & { occurrenceId: string };
 
 function flattenTodayItems(response: {
   sections: {
-    morning: TodayTaskItem[];
-    afternoon: TodayTaskItem[];
-    evening: TodayTaskItem[];
+    morning: TodayCheckItem[];
+    afternoon: TodayCheckItem[];
+    evening: TodayCheckItem[];
   };
 }): ScheduledTodayItem[] {
   return [
@@ -61,7 +61,7 @@ function flattenTodayItems(response: {
   );
 }
 
-/** Locate Today's stored occurrences — never reconstruct template/date/time identities. */
+/** Locate Today's stored occurrences — never reconstruct schedule/date/time identities. */
 export async function fetchTodayItems(
   api: APIRequestContext,
 ): Promise<ScheduledTodayItem[]> {
@@ -77,7 +77,7 @@ export async function fetchTodayItems(
 }
 
 /**
- * A same-day reseed advances a template's scheduledTimes, so the old, already-recorded
+ * A same-day reseed advances a schedule's scheduledTimes, so the old, already-recorded
  * occurrence stays on Today alongside the fresh unrecorded one (reconciliation protects
  * recorded rows — HACCP-16 scenario 19). Prefer the unrecorded match by recordState, not
  * by status: the fresh occurrence's short due window means it may already read "overdue"

@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  TASK_TEMPLATE_ALL_WEEKDAYS,
+  CHECK_SCHEDULE_ALL_WEEKDAYS,
   getWeekdayFromDate,
   sortScheduledTimes,
   zonedDateString,
-  type FormAppliesTo,
-  type TaskTemplateResponse,
-  type TaskTemplateWeekday,
+  type CheckAppliesTo,
+  type CheckScheduleResponse,
+  type CheckScheduleWeekday,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -25,9 +25,9 @@ import { buildTimeline } from "@/features/task-templates/lib/schedule";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 
 type DayPlanProps = {
-  items: TaskTemplateResponse[];
-  appliesToOf: (task: TaskTemplateResponse) => FormAppliesTo | null;
-  onEdit: (task: TaskTemplateResponse) => void;
+  items: CheckScheduleResponse[];
+  appliesToOf: (task: CheckScheduleResponse) => CheckAppliesTo | null;
+  onEdit: (task: CheckScheduleResponse) => void;
 };
 
 /** Every check of the chosen weekday on one 24 h strip per task, so gaps and busy hours stand out. */
@@ -35,7 +35,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
   const t = useTranslations("TasksPage");
   const labels = useScheduleLabels();
   const timeZone = useOrgTimeZone();
-  const [day, setDay] = useState<TaskTemplateWeekday>(() =>
+  const [day, setDay] = useState<CheckScheduleWeekday>(() =>
     getWeekdayFromDate(zonedDateString(new Date(), timeZone)),
   );
 
@@ -66,11 +66,11 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
           spacing={2}
           value={[day]}
           onValueChange={(next) => {
-            const value = next.at(-1) as TaskTemplateWeekday | undefined;
+            const value = next.at(-1) as CheckScheduleWeekday | undefined;
             if (value) setDay(value);
           }}
         >
-          {TASK_TEMPLATE_ALL_WEEKDAYS.map((weekday) => (
+          {CHECK_SCHEDULE_ALL_WEEKDAYS.map((weekday) => (
             <ToggleGroupItem
               key={weekday}
               value={weekday}
@@ -102,7 +102,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
               >
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">
-                    {task.formName}
+                    {task.checkName}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {t("plan.rowSub", {
@@ -115,7 +115,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
                   times={times}
                   window={window}
                   gridHours={HOUR_MARKS.wide}
-                  label={`${task.formName}: ${times.join(", ")}`}
+                  label={`${task.checkName}: ${times.join(", ")}`}
                   className="h-7"
                 />
               </button>

@@ -1,11 +1,11 @@
-import type { TodayResponse, TodayTaskItem } from "@haccp/shared";
+import type { TodayResponse, TodayCheckItem } from "@haccp/shared";
 
 /** A scheduled check is keyed by its occurrence; an on-demand entry by its record. */
-export function todayItemKey(task: TodayTaskItem): string {
+export function todayItemKey(task: TodayCheckItem): string {
   return task.occurrenceId ?? task.recordId ?? "";
 }
 
-export function flatTodayTasks(response: TodayResponse): TodayTaskItem[] {
+export function flatTodayChecks(response: TodayResponse): TodayCheckItem[] {
   return [
     ...response.sections.morning,
     ...response.sections.afternoon,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormCategory } from "@haccp/shared";
+import type { CheckCategory } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -13,7 +13,7 @@ import { getCheckRowActions } from "./row-actions";
 
 type ChecksDataProps = {
   rows: CheckRow[];
-  categoryLabels: Record<FormCategory, string>;
+  categoryLabels: Record<CheckCategory, string>;
   onAdd: () => void;
   onEdit: (row: CheckRow) => void;
   onDuplicate: (row: CheckRow) => void;
@@ -67,11 +67,11 @@ export function ChecksData({
       enablePagination
       pageSize={10}
       enableColumnVisibility
-      getRowId={(row) => row.form.id}
+      getRowId={(row) => row.check.id}
       onRowClick={(row) => onEdit(row.original)}
       renderMobileRow={renderMobileRow}
       getRowActions={(row) => getRowActions(row.original)}
-      getRowLabel={(row) => row.original.form.name}
+      getRowLabel={(row) => row.original.check.name}
     />
   );
 }

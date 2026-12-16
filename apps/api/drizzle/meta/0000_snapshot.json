@@ -1,5 +1,5 @@
 {
-  "id": "d71b1f04-5c4c-4638-9bbc-2c77ae4b94be",
+  "id": "cee62b51-60f4-47e6-a412-009d9b5349f4",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -828,8 +828,8 @@
       },
       "isRLSEnabled": true
     },
-    "public.forms": {
-      "name": "forms",
+    "public.checks": {
+      "name": "checks",
       "schema": "",
       "columns": {
         "id": {
@@ -892,8 +892,8 @@
         }
       },
       "indexes": {
-        "forms_location_id_name_active_unique": {
-          "name": "forms_location_id_name_active_unique",
+        "checks_location_id_name_active_unique": {
+          "name": "checks_location_id_name_active_unique",
           "columns": [
             {
               "expression": "location_id",
@@ -909,16 +909,16 @@
             }
           ],
           "isUnique": true,
-          "where": "\"forms\".\"archived_at\" IS NULL",
+          "where": "\"checks\".\"archived_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "forms_location_fk": {
-          "name": "forms_location_fk",
-          "tableFrom": "forms",
+        "checks_location_fk": {
+          "name": "checks_location_fk",
+          "tableFrom": "checks",
           "tableTo": "locations",
           "columnsFrom": [
             "location_id"
@@ -932,8 +932,8 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "forms_id_location_id_unique": {
-          "name": "forms_id_location_id_unique",
+        "checks_id_location_id_unique": {
+          "name": "checks_id_location_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id",
@@ -943,19 +943,19 @@
       },
       "policies": {},
       "checkConstraints": {
-        "forms_name_length": {
-          "name": "forms_name_length",
-          "value": "char_length(\"forms\".\"name\") BETWEEN 1 AND 100"
+        "checks_name_length": {
+          "name": "checks_name_length",
+          "value": "char_length(\"checks\".\"name\") BETWEEN 1 AND 100"
         },
-        "forms_applies_to_valid": {
-          "name": "forms_applies_to_valid",
-          "value": "\"forms\".\"applies_to\" IN ('per_item', 'location')"
+        "checks_applies_to_valid": {
+          "name": "checks_applies_to_valid",
+          "value": "\"checks\".\"applies_to\" IN ('per_item', 'location')"
         }
       },
       "isRLSEnabled": true
     },
-    "public.form_versions": {
-      "name": "form_versions",
+    "public.check_versions": {
+      "name": "check_versions",
       "schema": "",
       "columns": {
         "id": {
@@ -965,8 +965,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "form_id": {
-          "name": "form_id",
+        "check_id": {
+          "name": "check_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1009,12 +1009,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "form_versions_form_location_fk": {
-          "name": "form_versions_form_location_fk",
-          "tableFrom": "form_versions",
-          "tableTo": "forms",
+        "check_versions_check_location_fk": {
+          "name": "check_versions_check_location_fk",
+          "tableFrom": "check_versions",
+          "tableTo": "checks",
           "columnsFrom": [
-            "form_id",
+            "check_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1027,34 +1027,34 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "form_versions_id_location_id_unique": {
-          "name": "form_versions_id_location_id_unique",
+        "check_versions_id_location_id_unique": {
+          "name": "check_versions_id_location_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id",
             "location_id"
           ]
         },
-        "form_versions_form_id_version_unique": {
-          "name": "form_versions_form_id_version_unique",
+        "check_versions_check_id_version_unique": {
+          "name": "check_versions_check_id_version_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "form_id",
+            "check_id",
             "version"
           ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "form_versions_version_positive": {
-          "name": "form_versions_version_positive",
-          "value": "\"form_versions\".\"version\" > 0"
+        "check_versions_version_positive": {
+          "name": "check_versions_version_positive",
+          "value": "\"check_versions\".\"version\" > 0"
         }
       },
       "isRLSEnabled": true
     },
-    "public.task_templates": {
-      "name": "task_templates",
+    "public.check_schedules": {
+      "name": "check_schedules",
       "schema": "",
       "columns": {
         "id": {
@@ -1070,8 +1070,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "form_id": {
-          "name": "form_id",
+        "check_id": {
+          "name": "check_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1124,8 +1124,8 @@
         }
       },
       "indexes": {
-        "task_templates_location_id_idx": {
-          "name": "task_templates_location_id_idx",
+        "check_schedules_location_id_idx": {
+          "name": "check_schedules_location_id_idx",
           "columns": [
             {
               "expression": "location_id",
@@ -1139,11 +1139,11 @@
           "method": "btree",
           "with": {}
         },
-        "task_templates_form_id_idx": {
-          "name": "task_templates_form_id_idx",
+        "check_schedules_check_id_idx": {
+          "name": "check_schedules_check_id_idx",
           "columns": [
             {
-              "expression": "form_id",
+              "expression": "check_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1156,9 +1156,9 @@
         }
       },
       "foreignKeys": {
-        "task_templates_location_fk": {
-          "name": "task_templates_location_fk",
-          "tableFrom": "task_templates",
+        "check_schedules_location_fk": {
+          "name": "check_schedules_location_fk",
+          "tableFrom": "check_schedules",
           "tableTo": "locations",
           "columnsFrom": [
             "location_id"
@@ -1169,12 +1169,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_templates_form_location_fk": {
-          "name": "task_templates_form_location_fk",
-          "tableFrom": "task_templates",
-          "tableTo": "forms",
+        "check_schedules_check_location_fk": {
+          "name": "check_schedules_check_location_fk",
+          "tableFrom": "check_schedules",
+          "tableTo": "checks",
           "columnsFrom": [
-            "form_id",
+            "check_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1187,8 +1187,8 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "task_templates_id_location_id_unique": {
-          "name": "task_templates_id_location_id_unique",
+        "check_schedules_id_location_id_unique": {
+          "name": "check_schedules_id_location_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id",
@@ -1198,31 +1198,31 @@
       },
       "policies": {},
       "checkConstraints": {
-        "task_templates_weekdays_valid": {
-          "name": "task_templates_weekdays_valid",
-          "value": "cardinality(\"task_templates\".\"weekdays\") > 0 AND \"task_templates\".\"weekdays\" <@ ARRAY['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']::text[]"
+        "check_schedules_weekdays_valid": {
+          "name": "check_schedules_weekdays_valid",
+          "value": "cardinality(\"check_schedules\".\"weekdays\") > 0 AND \"check_schedules\".\"weekdays\" <@ ARRAY['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']::text[]"
         },
-        "task_templates_scheduled_times_valid": {
-          "name": "task_templates_scheduled_times_valid",
-          "value": "array_to_string(\"task_templates\".\"scheduled_times\", ',', '?') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*$'"
+        "check_schedules_scheduled_times_valid": {
+          "name": "check_schedules_scheduled_times_valid",
+          "value": "array_to_string(\"check_schedules\".\"scheduled_times\", ',', '?') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*$'"
         },
-        "task_templates_completion_opens_before_range": {
-          "name": "task_templates_completion_opens_before_range",
-          "value": "\"task_templates\".\"completion_opens_before_minutes\" >= 0 AND \"task_templates\".\"completion_opens_before_minutes\" <= 1440"
+        "check_schedules_completion_opens_before_range": {
+          "name": "check_schedules_completion_opens_before_range",
+          "value": "\"check_schedules\".\"completion_opens_before_minutes\" >= 0 AND \"check_schedules\".\"completion_opens_before_minutes\" <= 1440"
         },
-        "task_templates_completion_due_after_range": {
-          "name": "task_templates_completion_due_after_range",
-          "value": "\"task_templates\".\"completion_due_after_minutes\" IS NULL OR (\"task_templates\".\"completion_due_after_minutes\" >= 0 AND \"task_templates\".\"completion_due_after_minutes\" <= 1440)"
+        "check_schedules_completion_due_after_range": {
+          "name": "check_schedules_completion_due_after_range",
+          "value": "\"check_schedules\".\"completion_due_after_minutes\" IS NULL OR (\"check_schedules\".\"completion_due_after_minutes\" >= 0 AND \"check_schedules\".\"completion_due_after_minutes\" <= 1440)"
         }
       },
       "isRLSEnabled": true
     },
-    "public.task_template_targets": {
-      "name": "task_template_targets",
+    "public.check_schedule_targets": {
+      "name": "check_schedule_targets",
       "schema": "",
       "columns": {
-        "task_template_id": {
-          "name": "task_template_id",
+        "check_schedule_id": {
+          "name": "check_schedule_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1241,8 +1241,8 @@
         }
       },
       "indexes": {
-        "task_template_targets_target_id_idx": {
-          "name": "task_template_targets_target_id_idx",
+        "check_schedule_targets_target_id_idx": {
+          "name": "check_schedule_targets_target_id_idx",
           "columns": [
             {
               "expression": "target_id",
@@ -1258,12 +1258,12 @@
         }
       },
       "foreignKeys": {
-        "task_template_targets_template_location_fk": {
-          "name": "task_template_targets_template_location_fk",
-          "tableFrom": "task_template_targets",
-          "tableTo": "task_templates",
+        "check_schedule_targets_schedule_location_fk": {
+          "name": "check_schedule_targets_schedule_location_fk",
+          "tableFrom": "check_schedule_targets",
+          "tableTo": "check_schedules",
           "columnsFrom": [
-            "task_template_id",
+            "check_schedule_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1273,9 +1273,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "task_template_targets_target_location_fk": {
-          "name": "task_template_targets_target_location_fk",
-          "tableFrom": "task_template_targets",
+        "check_schedule_targets_target_location_fk": {
+          "name": "check_schedule_targets_target_location_fk",
+          "tableFrom": "check_schedule_targets",
           "tableTo": "targets",
           "columnsFrom": [
             "target_id",
@@ -1290,10 +1290,10 @@
         }
       },
       "compositePrimaryKeys": {
-        "task_template_targets_task_template_id_target_id_pk": {
-          "name": "task_template_targets_task_template_id_target_id_pk",
+        "check_schedule_targets_check_schedule_id_target_id_pk": {
+          "name": "check_schedule_targets_check_schedule_id_target_id_pk",
           "columns": [
-            "task_template_id",
+            "check_schedule_id",
             "target_id"
           ]
         }
@@ -1303,8 +1303,8 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.task_occurrences": {
-      "name": "task_occurrences",
+    "public.check_occurrences": {
+      "name": "check_occurrences",
       "schema": "",
       "columns": {
         "id": {
@@ -1320,8 +1320,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "task_template_id": {
-          "name": "task_template_id",
+        "check_schedule_id": {
+          "name": "check_schedule_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1356,8 +1356,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "form_version_id": {
-          "name": "form_version_id",
+        "check_version_id": {
+          "name": "check_version_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1402,8 +1402,8 @@
         }
       },
       "indexes": {
-        "task_occurrences_location_date_time_id_idx": {
-          "name": "task_occurrences_location_date_time_id_idx",
+        "check_occurrences_location_date_time_id_idx": {
+          "name": "check_occurrences_location_date_time_id_idx",
           "columns": [
             {
               "expression": "location_id",
@@ -1437,9 +1437,9 @@
         }
       },
       "foreignKeys": {
-        "task_occurrences_location_fk": {
-          "name": "task_occurrences_location_fk",
-          "tableFrom": "task_occurrences",
+        "check_occurrences_location_fk": {
+          "name": "check_occurrences_location_fk",
+          "tableFrom": "check_occurrences",
           "tableTo": "locations",
           "columnsFrom": [
             "location_id"
@@ -1450,12 +1450,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_occurrences_form_version_location_fk": {
-          "name": "task_occurrences_form_version_location_fk",
-          "tableFrom": "task_occurrences",
-          "tableTo": "form_versions",
+        "check_occurrences_check_version_location_fk": {
+          "name": "check_occurrences_check_version_location_fk",
+          "tableFrom": "check_occurrences",
+          "tableTo": "check_versions",
           "columnsFrom": [
-            "form_version_id",
+            "check_version_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1465,12 +1465,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_occurrences_task_template_id_location_id_task_templates_id_location_id_fk": {
-          "name": "task_occurrences_task_template_id_location_id_task_templates_id_location_id_fk",
-          "tableFrom": "task_occurrences",
-          "tableTo": "task_templates",
+        "check_occurrences_check_schedule_id_location_id_check_schedules_id_location_id_fk": {
+          "name": "check_occurrences_check_schedule_id_location_id_check_schedules_id_location_id_fk",
+          "tableFrom": "check_occurrences",
+          "tableTo": "check_schedules",
           "columnsFrom": [
-            "task_template_id",
+            "check_schedule_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1480,9 +1480,9 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_occurrences_target_location_fk": {
-          "name": "task_occurrences_target_location_fk",
-          "tableFrom": "task_occurrences",
+        "check_occurrences_target_location_fk": {
+          "name": "check_occurrences_target_location_fk",
+          "tableFrom": "check_occurrences",
           "tableTo": "targets",
           "columnsFrom": [
             "target_id",
@@ -1495,9 +1495,9 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_occurrences_target_area_location_fk": {
-          "name": "task_occurrences_target_area_location_fk",
-          "tableFrom": "task_occurrences",
+        "check_occurrences_target_area_location_fk": {
+          "name": "check_occurrences_target_area_location_fk",
+          "tableFrom": "check_occurrences",
           "tableTo": "targets",
           "columnsFrom": [
             "target_area_id",
@@ -1513,18 +1513,18 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "task_occurrences_template_target_date_time_unique": {
-          "name": "task_occurrences_template_target_date_time_unique",
+        "check_occurrences_schedule_target_date_time_unique": {
+          "name": "check_occurrences_schedule_target_date_time_unique",
           "nullsNotDistinct": true,
           "columns": [
-            "task_template_id",
+            "check_schedule_id",
             "target_id",
             "occurrence_date",
             "scheduled_time"
           ]
         },
-        "task_occurrences_id_location_id_unique": {
-          "name": "task_occurrences_id_location_id_unique",
+        "check_occurrences_id_location_id_unique": {
+          "name": "check_occurrences_id_location_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id",
@@ -1534,15 +1534,15 @@
       },
       "policies": {},
       "checkConstraints": {
-        "task_occurrences_scheduled_time_valid": {
-          "name": "task_occurrences_scheduled_time_valid",
-          "value": "\"task_occurrences\".\"scheduled_time\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
+        "check_occurrences_scheduled_time_valid": {
+          "name": "check_occurrences_scheduled_time_valid",
+          "value": "\"check_occurrences\".\"scheduled_time\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
         }
       },
       "isRLSEnabled": true
     },
-    "public.task_records": {
-      "name": "task_records",
+    "public.check_records": {
+      "name": "check_records",
       "schema": "",
       "columns": {
         "id": {
@@ -1558,8 +1558,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "task_template_id": {
-          "name": "task_template_id",
+        "check_schedule_id": {
+          "name": "check_schedule_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -1576,8 +1576,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "form_version_id": {
-          "name": "form_version_id",
+        "check_version_id": {
+          "name": "check_version_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1676,8 +1676,8 @@
         }
       },
       "indexes": {
-        "task_records_occurrence_id_unique": {
-          "name": "task_records_occurrence_id_unique",
+        "check_records_occurrence_id_unique": {
+          "name": "check_records_occurrence_id_unique",
           "columns": [
             {
               "expression": "occurrence_id",
@@ -1691,8 +1691,8 @@
           "method": "btree",
           "with": {}
         },
-        "task_records_location_entry_idx": {
-          "name": "task_records_location_entry_idx",
+        "check_records_location_entry_idx": {
+          "name": "check_records_location_entry_idx",
           "columns": [
             {
               "expression": "location_id",
@@ -1726,9 +1726,9 @@
         }
       },
       "foreignKeys": {
-        "task_records_created_by_user_id_users_id_fk": {
-          "name": "task_records_created_by_user_id_users_id_fk",
-          "tableFrom": "task_records",
+        "check_records_created_by_user_id_users_id_fk": {
+          "name": "check_records_created_by_user_id_users_id_fk",
+          "tableFrom": "check_records",
           "tableTo": "users",
           "columnsFrom": [
             "created_by_user_id"
@@ -1739,9 +1739,9 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_recorded_by_user_id_users_id_fk": {
-          "name": "task_records_recorded_by_user_id_users_id_fk",
-          "tableFrom": "task_records",
+        "check_records_recorded_by_user_id_users_id_fk": {
+          "name": "check_records_recorded_by_user_id_users_id_fk",
+          "tableFrom": "check_records",
           "tableTo": "users",
           "columnsFrom": [
             "recorded_by_user_id"
@@ -1752,9 +1752,9 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_voided_by_user_id_users_id_fk": {
-          "name": "task_records_voided_by_user_id_users_id_fk",
-          "tableFrom": "task_records",
+        "check_records_voided_by_user_id_users_id_fk": {
+          "name": "check_records_voided_by_user_id_users_id_fk",
+          "tableFrom": "check_records",
           "tableTo": "users",
           "columnsFrom": [
             "voided_by_user_id"
@@ -1765,9 +1765,9 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_location_fk": {
-          "name": "task_records_location_fk",
-          "tableFrom": "task_records",
+        "check_records_location_fk": {
+          "name": "check_records_location_fk",
+          "tableFrom": "check_records",
           "tableTo": "locations",
           "columnsFrom": [
             "location_id"
@@ -1778,12 +1778,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_form_version_location_fk": {
-          "name": "task_records_form_version_location_fk",
-          "tableFrom": "task_records",
-          "tableTo": "form_versions",
+        "check_records_check_version_location_fk": {
+          "name": "check_records_check_version_location_fk",
+          "tableFrom": "check_records",
+          "tableTo": "check_versions",
           "columnsFrom": [
-            "form_version_id",
+            "check_version_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1793,12 +1793,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_template_location_fk": {
-          "name": "task_records_template_location_fk",
-          "tableFrom": "task_records",
-          "tableTo": "task_templates",
+        "check_records_schedule_location_fk": {
+          "name": "check_records_schedule_location_fk",
+          "tableFrom": "check_records",
+          "tableTo": "check_schedules",
           "columnsFrom": [
-            "task_template_id",
+            "check_schedule_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1808,10 +1808,10 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_occurrence_location_fk": {
-          "name": "task_records_occurrence_location_fk",
-          "tableFrom": "task_records",
-          "tableTo": "task_occurrences",
+        "check_records_occurrence_location_fk": {
+          "name": "check_records_occurrence_location_fk",
+          "tableFrom": "check_records",
+          "tableTo": "check_occurrences",
           "columnsFrom": [
             "occurrence_id",
             "location_id"
@@ -1823,9 +1823,9 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_target_location_fk": {
-          "name": "task_records_target_location_fk",
-          "tableFrom": "task_records",
+        "check_records_target_location_fk": {
+          "name": "check_records_target_location_fk",
+          "tableFrom": "check_records",
           "tableTo": "targets",
           "columnsFrom": [
             "target_id",
@@ -1838,9 +1838,9 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "task_records_target_area_location_fk": {
-          "name": "task_records_target_area_location_fk",
-          "tableFrom": "task_records",
+        "check_records_target_area_location_fk": {
+          "name": "check_records_target_area_location_fk",
+          "tableFrom": "check_records",
           "tableTo": "targets",
           "columnsFrom": [
             "target_area_id",
@@ -1856,8 +1856,8 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "task_records_id_location_id_unique": {
-          "name": "task_records_id_location_id_unique",
+        "check_records_id_location_id_unique": {
+          "name": "check_records_id_location_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "id",
@@ -1867,31 +1867,31 @@
       },
       "policies": {},
       "checkConstraints": {
-        "task_records_template_with_occurrence": {
-          "name": "task_records_template_with_occurrence",
-          "value": "(\"task_records\".\"occurrence_id\" IS NULL) = (\"task_records\".\"task_template_id\" IS NULL)"
+        "check_records_schedule_with_occurrence": {
+          "name": "check_records_schedule_with_occurrence",
+          "value": "(\"check_records\".\"occurrence_id\" IS NULL) = (\"check_records\".\"check_schedule_id\" IS NULL)"
         },
-        "task_records_voided_with_actor": {
-          "name": "task_records_voided_with_actor",
-          "value": "(\"task_records\".\"voided_at\" IS NULL) = (\"task_records\".\"voided_by_user_id\" IS NULL)"
+        "check_records_voided_with_actor": {
+          "name": "check_records_voided_with_actor",
+          "value": "(\"check_records\".\"voided_at\" IS NULL) = (\"check_records\".\"voided_by_user_id\" IS NULL)"
         },
-        "task_records_entry_time_valid": {
-          "name": "task_records_entry_time_valid",
-          "value": "\"task_records\".\"entry_time\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
+        "check_records_entry_time_valid": {
+          "name": "check_records_entry_time_valid",
+          "value": "\"check_records\".\"entry_time\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
         },
-        "task_records_result_valid": {
-          "name": "task_records_result_valid",
-          "value": "\"task_records\".\"result\" IN ('pass', 'fail', 'not_evaluated')"
+        "check_records_result_valid": {
+          "name": "check_records_result_valid",
+          "value": "\"check_records\".\"result\" IN ('pass', 'fail', 'not_evaluated')"
         }
       },
       "isRLSEnabled": true
     },
-    "public.task_record_readings": {
-      "name": "task_record_readings",
+    "public.check_record_readings": {
+      "name": "check_record_readings",
       "schema": "",
       "columns": {
-        "task_record_id": {
-          "name": "task_record_id",
+        "check_record_id": {
+          "name": "check_record_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1952,8 +1952,8 @@
         }
       },
       "indexes": {
-        "task_record_readings_target_field_recorded_at_idx": {
-          "name": "task_record_readings_target_field_recorded_at_idx",
+        "check_record_readings_target_field_recorded_at_idx": {
+          "name": "check_record_readings_target_field_recorded_at_idx",
           "columns": [
             {
               "expression": "target_id",
@@ -1981,12 +1981,12 @@
         }
       },
       "foreignKeys": {
-        "task_record_readings_record_location_fk": {
-          "name": "task_record_readings_record_location_fk",
-          "tableFrom": "task_record_readings",
-          "tableTo": "task_records",
+        "check_record_readings_record_location_fk": {
+          "name": "check_record_readings_record_location_fk",
+          "tableFrom": "check_record_readings",
+          "tableTo": "check_records",
           "columnsFrom": [
-            "task_record_id",
+            "check_record_id",
             "location_id"
           ],
           "columnsTo": [
@@ -1996,9 +1996,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "task_record_readings_target_location_fk": {
-          "name": "task_record_readings_target_location_fk",
-          "tableFrom": "task_record_readings",
+        "check_record_readings_target_location_fk": {
+          "name": "check_record_readings_target_location_fk",
+          "tableFrom": "check_record_readings",
           "tableTo": "targets",
           "columnsFrom": [
             "target_id",
@@ -2013,10 +2013,10 @@
         }
       },
       "compositePrimaryKeys": {
-        "task_record_readings_task_record_id_field_id_pk": {
-          "name": "task_record_readings_task_record_id_field_id_pk",
+        "check_record_readings_check_record_id_field_id_pk": {
+          "name": "check_record_readings_check_record_id_field_id_pk",
           "columns": [
-            "task_record_id",
+            "check_record_id",
             "field_id"
           ]
         }
@@ -2026,8 +2026,8 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.task_record_deviation_answers": {
-      "name": "task_record_deviation_answers",
+    "public.check_record_deviation_answers": {
+      "name": "check_record_deviation_answers",
       "schema": "",
       "columns": {
         "deviation_id": {
@@ -2057,10 +2057,10 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "task_record_deviation_answers_deviation_id_task_record_deviations_id_fk": {
-          "name": "task_record_deviation_answers_deviation_id_task_record_deviations_id_fk",
-          "tableFrom": "task_record_deviation_answers",
-          "tableTo": "task_record_deviations",
+        "check_record_deviation_answers_deviation_id_check_record_deviations_id_fk": {
+          "name": "check_record_deviation_answers_deviation_id_check_record_deviations_id_fk",
+          "tableFrom": "check_record_deviation_answers",
+          "tableTo": "check_record_deviations",
           "columnsFrom": [
             "deviation_id"
           ],
@@ -2072,8 +2072,8 @@
         }
       },
       "compositePrimaryKeys": {
-        "task_record_deviation_answers_deviation_id_answer_id_pk": {
-          "name": "task_record_deviation_answers_deviation_id_answer_id_pk",
+        "check_record_deviation_answers_deviation_id_answer_id_pk": {
+          "name": "check_record_deviation_answers_deviation_id_answer_id_pk",
           "columns": [
             "deviation_id",
             "answer_id"
@@ -2085,8 +2085,8 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.task_record_deviations": {
-      "name": "task_record_deviations",
+    "public.check_record_deviations": {
+      "name": "check_record_deviations",
       "schema": "",
       "columns": {
         "id": {
@@ -2096,8 +2096,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "task_record_id": {
-          "name": "task_record_id",
+        "check_record_id": {
+          "name": "check_record_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -2110,11 +2110,11 @@
         }
       },
       "indexes": {
-        "task_record_deviations_task_record_id_unique": {
-          "name": "task_record_deviations_task_record_id_unique",
+        "check_record_deviations_check_record_id_unique": {
+          "name": "check_record_deviations_check_record_id_unique",
           "columns": [
             {
-              "expression": "task_record_id",
+              "expression": "check_record_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2127,12 +2127,12 @@
         }
       },
       "foreignKeys": {
-        "task_record_deviations_task_record_id_task_records_id_fk": {
-          "name": "task_record_deviations_task_record_id_task_records_id_fk",
-          "tableFrom": "task_record_deviations",
-          "tableTo": "task_records",
+        "check_record_deviations_check_record_id_check_records_id_fk": {
+          "name": "check_record_deviations_check_record_id_check_records_id_fk",
+          "tableFrom": "check_record_deviations",
+          "tableTo": "check_records",
           "columnsFrom": [
-            "task_record_id"
+            "check_record_id"
           ],
           "columnsTo": [
             "id"

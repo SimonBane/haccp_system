@@ -9,11 +9,11 @@ import { and, asc, eq, gte } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
-  forms,
-  formVersions,
-  taskOccurrences,
-  taskRecords,
-  taskTemplates,
+  checks,
+  checkVersions,
+  checkOccurrences,
+  checkRecords,
+  checkSchedules,
 } from "../../src/core/db/schema/index.js";
 import {
   createCheck,
@@ -75,37 +75,37 @@ describe("check ownership by location", () => {
     expect(response.status).toBe(200);
     return todayResponseSchema
       .parse(await response.json())
-      .onDemand.forms.map((form) => form.formId);
+      .onDemand.checks.map((check) => check.checkId);
   }
 
   /** Everything a check at the location is made of, so an untouched location compares equal. */
   async function snapshot(locationId: string) {
     return {
-      forms: await db
+      checks: await db
         .select()
-        .from(forms)
-        .where(eq(forms.locationId, locationId))
-        .orderBy(asc(forms.id)),
+        .from(checks)
+        .where(eq(checks.locationId, locationId))
+        .orderBy(asc(checks.id)),
       versions: await db
         .select()
-        .from(formVersions)
-        .where(eq(formVersions.locationId, locationId))
-        .orderBy(asc(formVersions.id)),
+        .from(checkVersions)
+        .where(eq(checkVersions.locationId, locationId))
+        .orderBy(asc(checkVersions.id)),
       schedules: await db
         .select()
-        .from(taskTemplates)
-        .where(eq(taskTemplates.locationId, locationId))
-        .orderBy(asc(taskTemplates.id)),
+        .from(checkSchedules)
+        .where(eq(checkSchedules.locationId, locationId))
+        .orderBy(asc(checkSchedules.id)),
       upcoming: await db
         .select()
-        .from(taskOccurrences)
+        .from(checkOccurrences)
         .where(
           and(
-            eq(taskOccurrences.locationId, locationId),
-            gte(taskOccurrences.occurrenceDate, today()),
+            eq(checkOccurrences.locationId, locationId),
+            gte(checkOccurrences.occurrenceDate, today()),
           ),
         )
-        .orderBy(asc(taskOccurrences.id)),
+        .orderBy(asc(checkOccurrences.id)),
     };
   }
 
@@ -113,34 +113,34 @@ describe("check ownership by location", () => {
     const check = await createCheck(admin(), main(), { name: "Fridge log" });
 
     const annexList = await listChecks(admin(), annex());
-    expect(annexList.items.map((item) => item.form.id)).not.toContain(
-      check.form.id,
+    expect(annexList.items.map((item) => item.check.id)).not.toContain(
+      check.check.id,
     );
 
-    const path = `/locations/${annex()}/checks/${check.form.id}`;
+    const path = `/locations/${annex()}/checks/${check.check.id}`;
     expect((await apiRequest(path, { actor: admin() })).status).toBe(404);
     const save = await apiRequest(path, {
       method: "PUT",
       actor: admin(),
       body: JSON.stringify({
         name: "Hijacked",
-        category: check.form.category,
-        appliesTo: check.form.appliesTo,
+        category: check.check.category,
+        appliesTo: check.check.appliesTo,
         onDemand: false,
-        definition: check.form.latestVersion.definition,
+        definition: check.check.latestVersion.definition,
         schedules: [],
-        base: { updatedAt: check.form.updatedAt, schedules: [] },
+        base: { updatedAt: check.check.updatedAt, schedules: [] },
       }),
     });
     expect(save.status).toBe(404);
-    expect((await deleteCheck(admin(), annex(), check.form.id)).status).toBe(
+    expect((await deleteCheck(admin(), annex(), check.check.id)).status).toBe(
       404,
     );
 
     const [row] = await db
-      .select({ name: forms.name, archivedAt: forms.archivedAt })
-      .from(forms)
-      .where(eq(forms.id, check.form.id));
+      .select({ name: checks.name, archivedAt: checks.archivedAt })
+      .from(checks)
+      .where(eq(checks.id, check.check.id));
     expect(row).toEqual({ name: "Fridge log", archivedAt: null });
   });
 
@@ -155,7 +155,7 @@ describe("check ownership by location", () => {
     const again = await postCheck(admin(), main(), { name: "opening CHECKS" });
     expect(again.status).toBe(409);
     expect(await again.json()).toMatchObject({
-      error: API_ERROR_CODE.FORM_NAME_EXISTS,
+      error: API_ERROR_CODE.CHECK_NAME_EXISTS,
     });
   });
 
@@ -170,7 +170,7 @@ describe("check ownership by location", () => {
 
   it("a deleted check frees its name at that location", async () => {
     const first = await createCheck(admin(), main(), { name: "Weekly clean" });
-    expect((await deleteCheck(admin(), main(), first.form.id)).status).toBe(
+    expect((await deleteCheck(admin(), main(), first.check.id)).status).toBe(
       204,
     );
 
@@ -188,18 +188,18 @@ describe("check ownership by location", () => {
       definition: CLEANING_DEFINITION,
     });
 
-    expect(await onDemandIds(main())).toContain(check.form.id);
-    expect(await onDemandIds(annex())).not.toContain(check.form.id);
+    expect(await onDemandIds(main())).toContain(check.check.id);
+    expect(await onDemandIds(annex())).not.toContain(check.check.id);
 
     const anHourAgo = new Date(Date.now() - 60 * 60 * 1000);
     const logAt = (locationId: string) =>
       apiRequest(
-        `/locations/${locationId}/today/forms/${check.form.id}/records`,
+        `/locations/${locationId}/today/checks/${check.check.id}/records`,
         {
           method: "POST",
           actor: admin(),
           body: JSON.stringify({
-            formVersionId: check.form.latestVersion.id,
+            checkVersionId: check.check.latestVersion.id,
             targetId: null,
             values: { [CLEANING_FIELD_ID]: true },
             entryDate: zonedDateString(anHourAgo, org.timeZone),
@@ -211,9 +211,9 @@ describe("check ownership by location", () => {
     expect((await logAt(annex())).status).toBe(404);
     expect((await logAt(main())).status).toBe(201);
     const records = await db
-      .select({ id: taskRecords.id })
-      .from(taskRecords)
-      .where(eq(taskRecords.locationId, annex()));
+      .select({ id: checkRecords.id })
+      .from(checkRecords)
+      .where(eq(checkRecords.locationId, annex()));
     expect(records).toEqual([]);
   });
 
@@ -226,10 +226,10 @@ describe("check ownership by location", () => {
       schedules: [{ weekdays: [...EVERY_DAY], scheduledTimes: ["23:59"] }],
     });
     const before = await snapshot(annex());
-    expect(before.forms.length).toBeGreaterThan(0);
+    expect(before.checks.length).toBeGreaterThan(0);
     expect(before.upcoming.length).toBeGreaterThan(0);
 
-    const renamed = await saveCheck(admin(), main(), org.forms.cleaning.id, {
+    const renamed = await saveCheck(admin(), main(), org.checks.cleaning.id, {
       name: "Renamed",
       definition: CHANGED_DEFINITION,
     });
@@ -237,7 +237,7 @@ describe("check ownership by location", () => {
     const deleted = await deleteCheck(
       admin(),
       main(),
-      org.forms.fridgeCheck.id,
+      org.checks.fridgeCheck.id,
     );
     expect(deleted.status).toBe(204);
 

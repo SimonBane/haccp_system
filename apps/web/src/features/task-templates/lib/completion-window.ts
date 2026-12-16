@@ -1,4 +1,4 @@
-import { TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES } from "@haccp/shared";
+import { CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES } from "@haccp/shared";
 
 /** "Opens" choices in minutes before each time; 1440 is the start of the day. */
 export const OPENS_OPTIONS = [0, 30, 60, 1440] as const;
@@ -8,12 +8,12 @@ export const DUE_OPTIONS = [30, 60, "never"] as const;
 /** No window is stored as opening at the start of the day with no deadline — the API's own "always available". */
 export const NO_WINDOW = {
   completionOpensBeforeMinutes:
-    TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+    CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
   completionDueAfterMinutes: null,
 } as const;
 
 export function isStartOfDay(opensBefore: number): boolean {
-  return opensBefore >= TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES;
+  return opensBefore >= CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES;
 }
 
 export function hasWindow(task: {

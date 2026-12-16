@@ -17,7 +17,7 @@ import {
   type ResolvedCorrective,
   type ResolvedLimits,
 } from "@haccp/shared";
-import type { SeedForm } from "./catalog.js";
+import type { SeedCheck } from "./catalog.js";
 
 export type Rng = () => number;
 
@@ -44,13 +44,13 @@ export function randomInt(rng: Rng, min: number, max: number): number {
 }
 
 export type AnswerContext = {
-  form: SeedForm;
+  check: SeedCheck;
   definition: FormDefinition;
   resolvedLimits: ResolvedLimits;
   typicalTemperature?: [number, number];
   entryDate: string;
   staffNames: string[];
-  /** The employee an entry is about, for forms filled once per person. */
+  /** The employee an entry is about, for checks filled once per person. */
   employeeName?: string;
   rng: Rng;
 };
@@ -89,8 +89,8 @@ function typicalRange(
   if (field.parameter === "temperature" && context.typicalTemperature) {
     return context.typicalTemperature;
   }
-  const fromForm = context.form.typicalMeasurements?.[field.id];
-  if (fromForm) return fromForm;
+  const fromCheck = context.check.typicalMeasurements?.[field.id];
+  if (fromCheck) return fromCheck;
   if (limits.min !== null && limits.max !== null) {
     const span = limits.max - limits.min;
     return [limits.min + span * 0.25, limits.max - span * 0.25];
@@ -147,7 +147,7 @@ function choiceAnswer(
 }
 
 function textAnswer(field: FormField, context: AnswerContext): string {
-  const samples = context.form.textSamples?.[field.id];
+  const samples = context.check.textSamples?.[field.id];
   if (!samples) return "";
   const sample = pick(context.rng, samples);
   if (sample === "@staff") {
@@ -167,7 +167,7 @@ export function generateEntry(context: AnswerContext): GeneratedEntry {
     isFailable(field, context.resolvedLimits),
   );
   const failFieldId =
-    failable.length > 0 && rng() < context.form.failRate
+    failable.length > 0 && rng() < context.check.failRate
       ? pick(rng, failable).id
       : null;
 
@@ -214,7 +214,7 @@ export function generateEntry(context: AnswerContext): GeneratedEntry {
 
   if (corrective.issue) {
     throw new Error(
-      `Seed corrective for "${context.form.name}" is invalid: ${corrective.issue}`,
+      `Seed corrective for "${context.check.name}" is invalid: ${corrective.issue}`,
     );
   }
 

@@ -1,5 +1,5 @@
 import type {
-  FormVersionSummaryMap,
+  CheckVersionSummaryMap,
   RecordItem,
   RecordValues,
 } from "@haccp/shared";
@@ -14,11 +14,11 @@ import {
 
 const FRIDGE_VERSION = "55555555-5555-4555-8555-555555555555";
 
-const FORM_VERSIONS: FormVersionSummaryMap = {
+const CHECK_VERSIONS: CheckVersionSummaryMap = {
   [FRIDGE_VERSION]: {
     id: FRIDGE_VERSION,
-    formId: "66666666-6666-4666-8666-666666666666",
-    formName: "Хладилник",
+    checkId: "66666666-6666-4666-8666-666666666666",
+    checkName: "Хладилник",
     category: "temperature",
     appliesTo: "per_item",
     onDemand: false,
@@ -42,7 +42,7 @@ const FORM_VERSIONS: FormVersionSummaryMap = {
 };
 
 const CONTEXT: ReportRowContext = {
-  formVersions: FORM_VERSIONS,
+  checkVersions: CHECK_VERSIONS,
   format: buildAnswerFormatters({
     locale: "bg",
     symbol: (unit) => (unit === "celsius" ? "°C" : unit),
@@ -81,13 +81,13 @@ function item(overrides: Partial<RecordItem> = {}): RecordItem {
     id: OCCURRENCE_ID,
     kind: "scheduled",
     occurrenceId: OCCURRENCE_ID,
-    taskTemplateId: "22222222-2222-4222-8222-222222222222",
+    checkScheduleId: "22222222-2222-4222-8222-222222222222",
     entryDate: "2026-08-23",
     entryTime: "08:00",
     availableAt: "2026-08-23T00:00:00.000Z",
     dueAt: "2026-08-23T05:00:00.000Z",
     title: "Сутрешна проверка на хладилника",
-    formVersionId: FRIDGE_VERSION,
+    checkVersionId: FRIDGE_VERSION,
     category: "temperature",
     targetId: "33333333-3333-4333-8333-333333333333",
     targetName: "Хладилник 1",
@@ -287,7 +287,7 @@ describe("toReportRow minimal facts", () => {
   it("labels each answer when the form asks several questions", () => {
     const row = toReportRow(
       item({
-        formVersionId: "77777777-7777-4777-8777-777777777777",
+        checkVersionId: "77777777-7777-4777-8777-777777777777",
         record: record({
           values: {
             ...reading(3, false),

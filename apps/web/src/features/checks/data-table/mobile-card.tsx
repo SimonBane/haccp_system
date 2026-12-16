@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormCategory } from "@haccp/shared";
+import type { CheckCategory } from "@haccp/shared";
 import type { Row } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
 import { MobileListRow } from "@/components/ui/data-table/data-table-mobile-list";
@@ -12,7 +12,7 @@ import { scheduleLines } from "../components/when-summary";
 type ChecksMobileCardProps = {
   row: Row<CheckRow>;
   labels: ScheduleLabels;
-  categoryLabels: Record<FormCategory, string>;
+  categoryLabels: Record<CheckCategory, string>;
 };
 
 export function ChecksMobileCard({
@@ -22,7 +22,7 @@ export function ChecksMobileCard({
 }: ChecksMobileCardProps) {
   const t = useTranslations("ChecksPage");
   const check = row.original;
-  const Icon = FORM_CATEGORY_ICONS[check.form.category];
+  const Icon = FORM_CATEGORY_ICONS[check.check.category];
   const lines = scheduleLines(check, labels);
   const when =
     check.mode === "on_demand"
@@ -36,8 +36,8 @@ export function ChecksMobileCard({
   return (
     <MobileListRow
       leading={<Icon className="size-5 text-muted-foreground" aria-hidden />}
-      title={check.form.name}
-      subtitle={`${categoryLabels[check.form.category]} · ${when}`}
+      title={check.check.name}
+      subtitle={`${categoryLabels[check.check.category]} · ${when}`}
     />
   );
 }

@@ -1,4 +1,4 @@
-import type { TaskTemplateResponse } from "@haccp/shared";
+import type { CheckScheduleResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   emptyDraft,
@@ -26,14 +26,14 @@ const T1 = "00000000-0000-4000-8000-0000000000f1";
 const T2 = "00000000-0000-4000-8000-0000000000f2";
 
 function makeSchedule(
-  overrides: Partial<TaskTemplateResponse> = {},
-): TaskTemplateResponse {
+  overrides: Partial<CheckScheduleResponse> = {},
+): CheckScheduleResponse {
   return {
     id: S1,
     locationId: "00000000-0000-4000-8000-000000000002",
-    formId: "00000000-0000-4000-8000-000000000003",
-    formName: "Fridge check",
-    formCategory: "temperature",
+    checkId: "00000000-0000-4000-8000-000000000003",
+    checkName: "Fridge check",
+    checkCategory: "temperature",
     weekdays: ["monday"],
     scheduledTimes: ["08:00"],
     targets: [{ targetId: T1, targetName: "Fridge" }],

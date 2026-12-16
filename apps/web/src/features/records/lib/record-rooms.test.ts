@@ -48,13 +48,13 @@ function surface(
     id,
     kind: RECORD_KIND.SCHEDULED,
     occurrenceId: id,
-    taskTemplateId: "22222222-2222-4222-8222-222222222222",
+    checkScheduleId: "22222222-2222-4222-8222-222222222222",
     entryDate: "2026-11-26",
     entryTime: "08:00",
     availableAt: "2026-11-26T06:00:00.000Z",
     dueAt: "2026-11-26T07:00:00.000Z",
     title: "Cleaning",
-    formVersionId: "77777777-7777-4777-8777-777777777777",
+    checkVersionId: "77777777-7777-4777-8777-777777777777",
     category: "cleaning",
     targetId: id,
     targetName: name,
@@ -88,7 +88,7 @@ function surface(
           [
             item.entryDate,
             item.entryTime,
-            item.taskTemplateId ?? item.formVersionId,
+            item.checkScheduleId ?? item.checkVersionId,
             area.id,
           ].join("|"),
   };
@@ -152,7 +152,7 @@ describe("foldRecordsByRoom", () => {
   });
 
   it("keeps rooms, checks, times and days apart", () => {
-    const other = { taskTemplateId: "33333333-3333-4333-8333-333333333333" };
+    const other = { checkScheduleId: "33333333-3333-4333-8333-333333333333" };
     const rows = foldRecordsByRoom([
       surface("Floor"),
       surface("Walls"),
@@ -182,7 +182,7 @@ describe("foldRecordsByRoom", () => {
     const onDemand = {
       kind: RECORD_KIND.ON_DEMAND,
       occurrenceId: null,
-      taskTemplateId: null,
+      checkScheduleId: null,
     };
     const rows = foldRecordsByRoom([
       surface("Floor"),

@@ -1,7 +1,7 @@
 import {
-  FORM_CATEGORY,
+  CHECK_CATEGORY,
   type FieldType,
-  type FormCategory,
+  type CheckCategory,
   type MeasurementUnit,
 } from "@haccp/shared";
 import {
@@ -24,12 +24,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export const FORM_CATEGORY_ICONS: Record<FormCategory, LucideIcon> = {
-  [FORM_CATEGORY.TEMPERATURE]: ThermometerIcon,
-  [FORM_CATEGORY.CLEANING]: SparklesIcon,
-  [FORM_CATEGORY.HYGIENE]: HandIcon,
-  [FORM_CATEGORY.PEST_CONTROL]: BugIcon,
-  [FORM_CATEGORY.GOODS_IN]: TruckIcon,
+export const FORM_CATEGORY_ICONS: Record<CheckCategory, LucideIcon> = {
+  [CHECK_CATEGORY.TEMPERATURE]: ThermometerIcon,
+  [CHECK_CATEGORY.CLEANING]: SparklesIcon,
+  [CHECK_CATEGORY.HYGIENE]: HandIcon,
+  [CHECK_CATEGORY.PEST_CONTROL]: BugIcon,
+  [CHECK_CATEGORY.GOODS_IN]: TruckIcon,
 };
 
 /** For a task whose form is not loaded, so there is no category to pick from. */

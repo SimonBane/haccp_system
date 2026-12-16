@@ -8,7 +8,7 @@ import {
   zonedTimeString,
   type AnswersInput,
   type CorrectiveInput,
-  type TodayOnDemandForm,
+  type TodayOnDemandCheck,
   type TodayOnDemandItem,
   type TodayResponse,
 } from "@haccp/shared";
@@ -248,7 +248,7 @@ export function TodayView({
 
   const handleCreateEntry = useCallback(
     async (
-      form: TodayOnDemandForm,
+      form: TodayOnDemandCheck,
       item: TodayOnDemandItem | null,
       values: AnswersInput,
       corrective?: CorrectiveInput,
@@ -256,8 +256,8 @@ export function TodayView({
       tapFeedback();
       try {
         await runCreateEntry({
-          formId: form.formId,
-          formVersionId: form.formVersionId,
+          checkId: form.checkId,
+          checkVersionId: form.checkVersionId,
           targetId: item?.targetId ?? null,
           values,
           ...correctiveFields(corrective),
@@ -272,7 +272,7 @@ export function TodayView({
         showApiError(createError);
         if (
           createError instanceof ApiRequestError &&
-          createError.code === API_ERROR_CODE.FORM_VERSION_CHANGED
+          createError.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
         ) {
           // The answers no longer fit the form; start again from the fresh one.
           setSelection(null);
@@ -291,7 +291,7 @@ export function TodayView({
     ],
   );
 
-  const onDemandForms = response?.onDemand.forms ?? [];
+  const onDemandForms = response?.onDemand.checks ?? [];
   const canLog = day !== null && !day.isFuture && onDemandForms.length > 0;
 
   const shown = isMobile
@@ -451,7 +451,7 @@ export function TodayView({
       <LogEntryPanel
         forms={onDemandForms}
         items={response.onDemand.items}
-        formVersions={response.formVersions}
+        checkVersions={response.checkVersions}
         savedNote={
           day?.isToday
             ? t("logEntry.savedNow", { time: zonedTimeString(now, timeZone) })

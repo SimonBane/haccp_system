@@ -1,6 +1,6 @@
 "use client";
 
-import type { StarterForm, TargetResponse } from "@haccp/shared";
+import type { StarterCheck, TargetResponse } from "@haccp/shared";
 import { useLocale } from "next-intl";
 import { useMemo, useState } from "react";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
@@ -17,7 +17,7 @@ import { TemplateStep } from "./template-step";
 
 type Props = {
   /** A form to copy, which skips choosing a starting point. */
-  duplicateOf: StarterForm | null;
+  duplicateOf: StarterCheck | null;
   initialTargets?: TargetResponse[];
   initialLocationId?: string;
 };

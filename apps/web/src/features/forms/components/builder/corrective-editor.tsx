@@ -5,7 +5,7 @@ import {
   CORRECTIVE_ANSWER_LABEL_MAX_LENGTH,
   type CorrectiveActionMode,
   type CorrectiveSettings,
-  type FormCategory,
+  type CheckCategory,
 } from "@haccp/shared";
 import { PlusIcon, WrenchIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -30,7 +30,7 @@ import { SwitchCard } from "./switch-card";
 
 type Props = {
   idPrefix: string;
-  category: FormCategory | "";
+  category: CheckCategory | "";
   corrective: CorrectiveSettings;
   mode: CorrectiveActionMode;
   /** Indexes of answers with an empty label, once issues are shown. */

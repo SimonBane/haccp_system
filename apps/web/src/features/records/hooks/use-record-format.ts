@@ -2,7 +2,7 @@
 
 import {
   addCalendarDays,
-  type FormVersionSummaryMap,
+  type CheckVersionSummaryMap,
   type RecordItem,
   type UserSummary,
 } from "@haccp/shared";
@@ -29,14 +29,14 @@ function utcDate(date: string): Date {
 
 /** Everything a records row or the record view prints, in the reader's language and the site's zone. */
 export function useRecordFormat(input: {
-  formVersions: FormVersionSummaryMap;
+  checkVersions: CheckVersionSummaryMap;
   today: string;
 }) {
   const t = useTranslations("RecordsPage");
   const format = useAnswerFormat();
   const { organization } = useTenant();
   const timeZone = organization.timezone;
-  const { formVersions, today } = input;
+  const { checkVersions, today } = input;
 
   return useMemo(() => {
     const locale = format.locale;
@@ -54,7 +54,7 @@ export function useRecordFormat(input: {
     });
 
     const definitionOf = (item: RecordItem) =>
-      formVersions[item.formVersionId]?.definition ?? null;
+      checkVersions[item.checkVersionId]?.definition ?? null;
 
     const lines = (item: RecordItem) =>
       item.record
@@ -114,7 +114,7 @@ export function useRecordFormat(input: {
         return label;
       },
     };
-  }, [format, formVersions, t, timeZone, today]);
+  }, [format, checkVersions, t, timeZone, today]);
 }
 
 export type RecordFormat = ReturnType<typeof useRecordFormat>;

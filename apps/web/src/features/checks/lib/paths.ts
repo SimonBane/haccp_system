@@ -5,18 +5,18 @@ export const CHECKS_PATH = "/dashboard/checks";
 /** The API path a check is saved to: the collection for a new one, the check itself otherwise. */
 export function checkApiPath(
   locationId: string,
-  formId: string | null,
+  checkId: string | null,
 ): string {
   const checks = locationScopedPath(locationId, "checks");
-  return formId === null ? checks : `${checks}/${formId}`;
+  return checkId === null ? checks : `${checks}/${checkId}`;
 }
 
 export type CheckTab = "build" | "preview";
 
 export type CheckCard = "what" | "when";
 
-export function checkPath(formId: string, tab?: CheckTab): string {
-  const path = `${CHECKS_PATH}/${formId}`;
+export function checkPath(checkId: string, tab?: CheckTab): string {
+  const path = `${CHECKS_PATH}/${checkId}`;
   return tab && tab !== "build" ? `${path}?tab=${tab}` : path;
 }
 
@@ -30,8 +30,8 @@ export function parseCheckTab(value: unknown): CheckTab {
   return value === "preview" ? value : "build";
 }
 
-export function whenCardPath(formId: string): string {
-  return `${checkPath(formId)}?card=when`;
+export function whenCardPath(checkId: string): string {
+  return `${checkPath(checkId)}?card=when`;
 }
 
 /** Old schedule links (`?tab=schedule`, `?schedule=<id>`) open the When card. */

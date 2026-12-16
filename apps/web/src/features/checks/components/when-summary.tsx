@@ -36,7 +36,7 @@ export function WhenSummary({
 
   const lines = scheduleLines(row, labels);
   const perDay = row.schedules.reduce(
-    (sum, schedule) => sum + checksPerDay(schedule, row.form.appliesTo),
+    (sum, schedule) => sum + checksPerDay(schedule, row.check.appliesTo),
     0,
   );
   return (

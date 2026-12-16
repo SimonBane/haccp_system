@@ -1,6 +1,6 @@
 import {
   API_ERROR_CODE,
-  checkTemplateTargets,
+  checkScheduleTargets,
   sortScheduledTimes,
   sortWeekdays,
   type CheckBase,
@@ -8,8 +8,8 @@ import {
   type CheckResponse,
   type CheckScheduleInput,
   type CreateCheckInput,
-  type FormAppliesTo,
-  type TemplateTargetsIssue,
+  type CheckAppliesTo,
+  type ScheduleTargetsIssue,
   type UpdateCheckInput,
 } from "@haccp/shared";
 import type { Db, DbClient } from "../../core/db/client.js";
@@ -21,21 +21,21 @@ import {
   ValidationError,
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
-import { toFormResponse } from "../forms/form.mapper.js";
-import { formRepository } from "../forms/form.repository.js";
-import { nameExists, publishIfChanged } from "../forms/form.rules.js";
-import { taskOccurrenceService } from "../task-occurrences/task-occurrence.service.js";
-import { toTaskTemplateResponses } from "../task-templates/task-template.mapper.js";
-import { taskTemplateRepository } from "../task-templates/task-template.repository.js";
+import { toCheckDetails } from "./check.mapper.js";
+import { checkRepository } from "./check.repository.js";
+import { nameExists, publishIfChanged } from "./check.rules.js";
+import { checkOccurrenceService } from "../check-occurrences/check-occurrence.service.js";
+import { toCheckScheduleResponses } from "../check-schedules/check-schedule.mapper.js";
+import { checkScheduleRepository } from "../check-schedules/check-schedule.repository.js";
 
 export type CheckScope = {
   locationId: string;
   timeZone: string;
 };
 
-const TARGETS_ISSUE_MESSAGES: Record<TemplateTargetsIssue, string> = {
-  targets_required: "Choose at least one item for this form to check",
-  targets_not_allowed: "This form is filled in for the whole location",
+const TARGETS_ISSUE_MESSAGES: Record<ScheduleTargetsIssue, string> = {
+  targets_required: "Choose at least one item for this check to check",
+  targets_not_allowed: "This check is filled in for the whole location",
 };
 
 function checkChanged(): ConflictError {
@@ -71,7 +71,7 @@ function scheduleColumns(schedule: CheckScheduleInput) {
 async function assertSchedulesUsable(
   tx: DbClient,
   scope: CheckScope,
-  appliesTo: FormAppliesTo,
+  appliesTo: CheckAppliesTo,
   schedules: CheckScheduleInput[],
   activeIds: ReadonlySet<string>,
 ): Promise<void> {
@@ -82,7 +82,7 @@ async function assertSchedulesUsable(
       ),
     ),
   ];
-  const found = await taskTemplateRepository.findActiveTargetIdsAtLocation(
+  const found = await checkScheduleRepository.findActiveTargetIdsAtLocation(
     tx,
     scope.locationId,
     targetIds,
@@ -96,23 +96,23 @@ async function assertSchedulesUsable(
     if (schedule.targets.some((target) => !found.has(target.targetId))) {
       throw new NotFoundError("Equipment or area not found", { details });
     }
-    const issue = checkTemplateTargets(appliesTo, schedule.targets.length);
+    const issue = checkScheduleTargets(appliesTo, schedule.targets.length);
     if (issue) {
       throw new ValidationError(TARGETS_ISSUE_MESSAGES[issue], { details });
     }
   });
 }
 
-/** Leaves the location with exactly these schedules; returns every template written or stopped. */
+/** Leaves the location with exactly these schedules; returns every schedule written or stopped. */
 async function writeSchedules(
   tx: DbClient,
   scope: CheckScope,
-  formId: string,
+  checkId: string,
   schedules: CheckScheduleInput[],
   activeIds: string[],
 ): Promise<string[]> {
   const kept = new Set(schedules.flatMap(({ id }) => (id ? [id] : [])));
-  const stopped = await taskTemplateRepository.archiveManyByIdsAndLocation(
+  const stopped = await checkScheduleRepository.archiveManyByIdsAndLocation(
     tx,
     scope.locationId,
     activeIds.filter((id) => !kept.has(id)),
@@ -122,20 +122,20 @@ async function writeSchedules(
   for (const schedule of schedules) {
     const columns = scheduleColumns(schedule);
     const row = schedule.id
-      ? await taskTemplateRepository.updateActiveByIdAndLocation(
+      ? await checkScheduleRepository.updateActiveByIdAndLocation(
           tx,
           scope.locationId,
           schedule.id,
           columns,
         )
-      : await taskTemplateRepository.insert(tx, {
+      : await checkScheduleRepository.insert(tx, {
           ...columns,
-          formId,
+          checkId,
           locationId: scope.locationId,
         });
     if (!row) throw new InternalError("Failed to save schedule");
 
-    await taskTemplateRepository.replaceTargets(
+    await checkScheduleRepository.replaceTargets(
       tx,
       row.id,
       scope.locationId,
@@ -150,38 +150,38 @@ async function writeSchedules(
 async function findCheck(
   tx: DbClient,
   scope: CheckScope,
-  formId: string,
+  checkId: string,
 ): Promise<CheckResponse | null> {
-  const found = await formRepository.findActiveWithLatestVersion(
+  const found = await checkRepository.findActiveWithLatestVersion(
     tx,
     scope.locationId,
-    formId,
+    checkId,
   );
   if (!found) return null;
 
   const rows =
-    await taskTemplateRepository.findManyActiveWithFormByFormAndLocation(
+    await checkScheduleRepository.findManyActiveWithCheckByCheckAndLocation(
       tx,
-      formId,
+      checkId,
       scope.locationId,
     );
-  const targets = await taskTemplateRepository.findTargetsByTemplateIds(
+  const targets = await checkScheduleRepository.findTargetsByScheduleIds(
     tx,
-    rows.map((row) => row.template.id),
+    rows.map((row) => row.schedule.id),
   );
 
   return {
-    form: toFormResponse(found),
-    schedules: toTaskTemplateResponses(rows, targets),
+    check: toCheckDetails(found),
+    schedules: toCheckScheduleResponses(rows, targets),
   };
 }
 
 async function loadCheck(
   tx: DbClient,
   scope: CheckScope,
-  formId: string,
+  checkId: string,
 ): Promise<CheckResponse> {
-  const check = await findCheck(tx, scope, formId);
+  const check = await findCheck(tx, scope, checkId);
   if (!check) throw new InternalError("Check vanished after write");
   return check;
 }
@@ -198,52 +198,56 @@ function mapWriteError(error: unknown): never {
 export const checkService = {
   async list(db: Db, scope: CheckScope): Promise<CheckListResponse> {
     const [found, rows] = await Promise.all([
-      formRepository.findManyActiveWithLatestVersion(db, scope.locationId),
-      taskTemplateRepository.findManyActiveWithFormByLocation(
+      checkRepository.findManyActiveWithLatestVersion(db, scope.locationId),
+      checkScheduleRepository.findManyActiveWithCheckByLocation(
         db,
         scope.locationId,
       ),
     ]);
-    const targets = await taskTemplateRepository.findTargetsByTemplateIds(
+    const targets = await checkScheduleRepository.findTargetsByScheduleIds(
       db,
-      rows.map((row) => row.template.id),
+      rows.map((row) => row.schedule.id),
     );
 
-    const schedulesByForm = new Map<string, CheckResponse["schedules"]>();
-    for (const schedule of toTaskTemplateResponses(rows, targets)) {
-      const list = schedulesByForm.get(schedule.formId) ?? [];
+    const schedulesByCheck = new Map<string, CheckResponse["schedules"]>();
+    for (const schedule of toCheckScheduleResponses(rows, targets)) {
+      const list = schedulesByCheck.get(schedule.checkId) ?? [];
       list.push(schedule);
-      schedulesByForm.set(schedule.formId, list);
+      schedulesByCheck.set(schedule.checkId, list);
     }
 
     return {
       items: found.map((row) => ({
-        form: toFormResponse(row),
-        schedules: schedulesByForm.get(row.form.id) ?? [],
+        check: toCheckDetails(row),
+        schedules: schedulesByCheck.get(row.check.id) ?? [],
       })),
     };
   },
 
-  async get(db: Db, scope: CheckScope, formId: string): Promise<CheckResponse> {
-    const check = await findCheck(db, scope, formId);
+  async get(
+    db: Db,
+    scope: CheckScope,
+    checkId: string,
+  ): Promise<CheckResponse> {
+    const check = await findCheck(db, scope, checkId);
     if (!check) throw new NotFoundError("Check not found");
     return check;
   },
 
   /** Archives the check with its schedules; past records keep pointing at it. */
-  async delete(db: Db, scope: CheckScope, formId: string): Promise<void> {
+  async delete(db: Db, scope: CheckScope, checkId: string): Promise<void> {
     await db.transaction(async (tx) => {
-      const archived = await formRepository.archiveActive(
+      const archived = await checkRepository.archiveActive(
         tx,
         scope.locationId,
-        formId,
+        checkId,
       );
       if (!archived) throw new NotFoundError("Check not found");
 
-      await taskOccurrenceService.reconcileTemplateIds(tx, {
-        templateIds: await formRepository.archiveActiveTemplatesByForm(
+      await checkOccurrenceService.reconcileScheduleIds(tx, {
+        scheduleIds: await checkRepository.archiveActiveSchedulesByCheck(
           tx,
-          formId,
+          checkId,
         ),
         timeZone: scope.timeZone,
       });
@@ -265,35 +269,35 @@ export const checkService = {
           new Set(),
         );
 
-        const form = await formRepository.insertForm(tx, {
+        const check = await checkRepository.insertCheck(tx, {
           locationId: scope.locationId,
           name: input.name,
           category: input.category,
           appliesTo: input.appliesTo,
           onDemand: input.onDemand,
         });
-        if (!form) throw new InternalError("Failed to create form");
+        if (!check) throw new InternalError("Failed to create check");
 
-        const version = await formRepository.insertVersion(tx, {
-          formId: form.id,
+        const version = await checkRepository.insertVersion(tx, {
+          checkId: check.id,
           locationId: scope.locationId,
           version: 1,
           definition: input.definition,
         });
-        if (!version) throw new InternalError("Failed to create form version");
+        if (!version) throw new InternalError("Failed to create check version");
 
-        await taskOccurrenceService.reconcileTemplateIds(tx, {
-          templateIds: await writeSchedules(
+        await checkOccurrenceService.reconcileScheduleIds(tx, {
+          scheduleIds: await writeSchedules(
             tx,
             scope,
-            form.id,
+            check.id,
             input.schedules,
             [],
           ),
           timeZone: scope.timeZone,
         });
 
-        return loadCheck(tx, scope, form.id);
+        return loadCheck(tx, scope, check.id);
       });
     } catch (error) {
       mapWriteError(error);
@@ -303,27 +307,27 @@ export const checkService = {
   async update(
     db: Db,
     scope: CheckScope,
-    formId: string,
+    checkId: string,
     input: UpdateCheckInput,
   ): Promise<CheckResponse> {
     try {
       return await db.transaction(async (tx) => {
-        const current = await formRepository.findActiveWithLatestVersion(
+        const current = await checkRepository.findActiveWithLatestVersion(
           tx,
           scope.locationId,
-          formId,
+          checkId,
           { lock: true },
         );
-        if (!current) throw new NotFoundError("Form not found");
+        if (!current) throw new NotFoundError("Check not found");
 
         const active =
-          await taskTemplateRepository.findActiveVersionsByFormAndLocation(
+          await checkScheduleRepository.findActiveVersionsByCheckAndLocation(
             tx,
-            formId,
+            checkId,
             scope.locationId,
           );
         if (
-          current.form.updatedAt.toISOString() !== input.base.updatedAt ||
+          current.check.updatedAt.toISOString() !== input.base.updatedAt ||
           !sameSchedules(input.base.schedules, active)
         ) {
           throw checkChanged();
@@ -342,41 +346,41 @@ export const checkService = {
 
         // A check is either scheduled or logged when needed, so going on-demand stops its schedules.
         const stopped =
-          input.onDemand && !current.form.onDemand
-            ? await formRepository.archiveActiveTemplatesByForm(tx, formId)
+          input.onDemand && !current.check.onDemand
+            ? await checkRepository.archiveActiveSchedulesByCheck(tx, checkId)
             : [];
 
         const written = await writeSchedules(
           tx,
           scope,
-          formId,
+          checkId,
           input.schedules,
           input.onDemand ? [] : activeIds,
         );
 
-        await formRepository.updateActive(tx, scope.locationId, formId, {
+        await checkRepository.updateActive(tx, scope.locationId, checkId, {
           name: input.name,
           category: input.category,
           appliesTo: input.appliesTo,
           onDemand: input.onDemand,
         });
 
-        const templateIds = new Set([...stopped, ...written]);
+        const scheduleIds = new Set([...stopped, ...written]);
         // Upcoming checks take a new version or name.
-        if (published || current.form.name !== input.name) {
-          for (const id of await formRepository.findActiveTemplateIdsByForm(
+        if (published || current.check.name !== input.name) {
+          for (const id of await checkRepository.findActiveScheduleIdsByCheck(
             tx,
-            formId,
+            checkId,
           )) {
-            templateIds.add(id);
+            scheduleIds.add(id);
           }
         }
-        await taskOccurrenceService.reconcileTemplateIds(tx, {
-          templateIds: [...templateIds],
+        await checkOccurrenceService.reconcileScheduleIds(tx, {
+          scheduleIds: [...scheduleIds],
           timeZone: scope.timeZone,
         });
 
-        return loadCheck(tx, scope, formId);
+        return loadCheck(tx, scope, checkId);
       });
     } catch (error) {
       mapWriteError(error);

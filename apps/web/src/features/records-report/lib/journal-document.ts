@@ -1,9 +1,9 @@
 import {
   FIELD_TYPE,
-  FORM_APPLIES_TO,
+  CHECK_APPLIES_TO,
   checkTargetLabel,
-  type FormVersionSummary,
-  type FormVersionSummaryMap,
+  type CheckVersionSummary,
+  type CheckVersionSummaryMap,
   type RecordItem,
 } from "@haccp/shared";
 import { actorName, formatOccurrenceDate } from "@/features/records/lib/format";
@@ -119,11 +119,11 @@ export type JournalDocumentContext = DeviationRowContext;
 
 function versionsOf(
   items: readonly RecordItem[],
-  formVersions: FormVersionSummaryMap,
-): FormVersionSummary[] {
-  return [...new Set(items.map((item) => item.formVersionId))]
+  checkVersions: CheckVersionSummaryMap,
+): CheckVersionSummary[] {
+  return [...new Set(items.map((item) => item.checkVersionId))]
     .flatMap((id) => {
-      const version = formVersions[id];
+      const version = checkVersions[id];
       return version ? [version] : [];
     })
     .sort((a, b) => b.version - a.version);
@@ -152,7 +152,7 @@ function distinctTargets(items: readonly RecordItem[]): number {
 
 /** Decided from the form, never by the reader, so the same check always prints the same way. */
 export function journalShape(
-  newestFirst: readonly FormVersionSummary[],
+  newestFirst: readonly CheckVersionSummary[],
   items: readonly RecordItem[],
 ): JournalShape {
   const newest = newestFirst[0];
@@ -164,7 +164,7 @@ export function journalShape(
   );
 
   if (
-    newest.appliesTo === FORM_APPLIES_TO.PER_ITEM &&
+    newest.appliesTo === CHECK_APPLIES_TO.PER_ITEM &&
     !hasMeasurement &&
     distinctTargets(items) >= 2
   ) {
@@ -284,7 +284,7 @@ export function toReadingsGrid(
       });
 
       const fields = entryLogColumns(
-        versionsOf(blockItems, context.formVersions),
+        versionsOf(blockItems, context.checkVersions),
       );
       return {
         key,
@@ -375,7 +375,7 @@ function toJournalDocument(
   journal: Journal,
   context: JournalDocumentContext,
 ): JournalDocument {
-  const versions = versionsOf(journal.items, context.formVersions);
+  const versions = versionsOf(journal.items, context.checkVersions);
   const shape = journalShape(versions, journal.items);
   const base = {
     id: journal.id,
@@ -409,7 +409,7 @@ export function toJournalDocuments(
   items: readonly RecordItem[],
   context: JournalDocumentContext,
 ): JournalDocument[] {
-  return splitIntoJournals(items, context.formVersions).map((journal) =>
+  return splitIntoJournals(items, context.checkVersions).map((journal) =>
     toJournalDocument(journal, context),
   );
 }

@@ -2,22 +2,22 @@ import { resolveLimits, type ResolvedLimits } from "@haccp/shared";
 import { correctiveText } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { createRng, generateEntry, type AnswerContext } from "./answers.js";
-import { SEED_FORMS, SEED_TARGETS, type SeedForm } from "./catalog.js";
+import { SEED_CHECKS, SEED_TARGETS, type SeedCheck } from "./catalog.js";
 
 const STAFF = ["Иван Петров", "Мария Георгиева"];
 
-function formByKey(key: string): SeedForm {
-  return SEED_FORMS.find((form) => form.key === key)!;
+function checkByKey(key: string): SeedCheck {
+  return SEED_CHECKS.find((check) => check.key === key)!;
 }
 
 function contextFor(
-  form: SeedForm,
+  check: SeedCheck,
   seed: string,
   overrides: Partial<AnswerContext> = {},
 ): AnswerContext {
-  const definition = form.versions.at(-1)!.definition;
+  const definition = check.versions.at(-1)!.definition;
   return {
-    form,
+    check,
     definition,
     resolvedLimits: resolveLimits(definition, null),
     entryDate: "2026-11-20",
@@ -29,17 +29,17 @@ function contextFor(
 
 describe("generateEntry", () => {
   it("reproduces the same entries from the same seed", () => {
-    const form = formByKey("cooking");
-    const first = generateEntry(contextFor(form, "same"));
-    const second = generateEntry(contextFor(form, "same"));
+    const check = checkByKey("cooking");
+    const first = generateEntry(contextFor(check, "same"));
+    const second = generateEntry(contextFor(check, "same"));
     expect(second).toEqual(first);
   });
 
-  it("fails roughly at the form's rate and always records a corrective action", () => {
-    const form = { ...formByKey("sterilizer"), failRate: 0.5 };
+  it("fails roughly at the check's rate and always records a corrective action", () => {
+    const check = { ...checkByKey("sterilizer"), failRate: 0.5 };
     const rng = createRng("rate");
     const entries = Array.from({ length: 400 }, () =>
-      generateEntry(contextFor(form, "unused", { rng })),
+      generateEntry(contextFor(check, "unused", { rng })),
     );
     const failed = entries.filter((entry) => entry.result === "fail");
 
@@ -55,9 +55,9 @@ describe("generateEntry", () => {
   });
 
   it("judges against the item's own limits", () => {
-    const form = { ...formByKey("storage"), failRate: 0 };
+    const check = { ...checkByKey("storage"), failRate: 0 };
     const freezer = SEED_TARGETS.find((target) => target.key === "chamber1")!;
-    const definition = form.versions.at(-1)!.definition;
+    const definition = check.versions.at(-1)!.definition;
     const resolvedLimits: ResolvedLimits = resolveLimits(
       definition,
       freezer.limits,
@@ -66,7 +66,7 @@ describe("generateEntry", () => {
 
     for (let index = 0; index < 50; index += 1) {
       const entry = generateEntry(
-        contextFor(form, "unused", {
+        contextFor(check, "unused", {
           rng,
           resolvedLimits,
           typicalTemperature: freezer.typicalTemperature,
@@ -82,7 +82,7 @@ describe("generateEntry", () => {
 
   it("names the employee a per-person check is about", () => {
     const entry = generateEntry(
-      contextFor(formByKey("hygiene"), "person", {
+      contextFor(checkByKey("hygiene"), "person", {
         employeeName: "Елена Николова",
       }),
     );

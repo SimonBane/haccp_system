@@ -3,7 +3,7 @@ import {
   checkListResponseSchema,
   checkResponseSchema,
   createCheckSchema,
-  formIdParamSchema,
+  checkIdParamSchema,
   updateCheckSchema,
 } from "@haccp/shared";
 import type { Context } from "hono";
@@ -48,10 +48,10 @@ const listRouteDef = createRoute({
 
 const getRouteDef = createRoute({
   method: "get",
-  path: "/{formId}",
+  path: "/{checkId}",
   tags: [TAG],
   security: bearerSecurity,
-  request: { params: formIdParamSchema },
+  request: { params: checkIdParamSchema },
   responses: {
     200: jsonResponse(checkResponseSchema),
     400: errorResponse("Validation error"),
@@ -63,11 +63,11 @@ const getRouteDef = createRoute({
 
 const deleteRouteDef = createRoute({
   method: "delete",
-  path: "/{formId}",
+  path: "/{checkId}",
   tags: [TAG],
   security: bearerSecurity,
   description: "Archives the check with its schedules; past records keep it.",
-  request: { params: formIdParamSchema },
+  request: { params: checkIdParamSchema },
   responses: {
     204: { description: "Archived" },
     400: errorResponse("Validation error"),
@@ -83,7 +83,7 @@ const createRouteDef = createRoute({
   tags: [TAG],
   security: bearerSecurity,
   description:
-    "Creates a check — its form, first version and this location's schedules — in one transaction.",
+    "Creates a check — its check, first version and this location's schedules — in one transaction.",
   request: {
     body: { content: { "application/json": { schema: createCheckSchema } } },
   },
@@ -99,13 +99,13 @@ const createRouteDef = createRoute({
 
 const saveRouteDef = createRoute({
   method: "put",
-  path: "/{formId}",
+  path: "/{checkId}",
   tags: [TAG],
   security: bearerSecurity,
   description:
     "Saves a check and this location's schedules in one transaction, publishing a version only when its fields changed.",
   request: {
-    params: formIdParamSchema,
+    params: checkIdParamSchema,
     body: { content: { "application/json": { schema: updateCheckSchema } } },
   },
   responses: {
@@ -128,16 +128,16 @@ checkRoutes.openapi(
 checkRoutes.openapi(
   getRouteDef,
   defineRouteHandler(getRouteDef, async (c) => {
-    const { formId } = c.req.valid("param");
-    return c.json(await checkService.get(getDb(c), scopeOf(c), formId), 200);
+    const { checkId } = c.req.valid("param");
+    return c.json(await checkService.get(getDb(c), scopeOf(c), checkId), 200);
   }),
 );
 
 checkRoutes.openapi(
   deleteRouteDef,
   defineRouteHandler(deleteRouteDef, async (c) => {
-    const { formId } = c.req.valid("param");
-    await checkService.delete(getDb(c), scopeOf(c), formId);
+    const { checkId } = c.req.valid("param");
+    await checkService.delete(getDb(c), scopeOf(c), checkId);
     return c.body(null, 204);
   }),
 );
@@ -157,11 +157,11 @@ checkRoutes.openapi(
 checkRoutes.openapi(
   saveRouteDef,
   defineRouteHandler(saveRouteDef, async (c) => {
-    const { formId } = c.req.valid("param");
+    const { checkId } = c.req.valid("param");
     const saved = await checkService.update(
       getDb(c),
       scopeOf(c),
-      formId,
+      checkId,
       c.req.valid("json"),
     );
     return c.json(saved, 200);

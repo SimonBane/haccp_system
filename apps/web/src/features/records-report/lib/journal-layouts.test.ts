@@ -1,6 +1,6 @@
 import type {
-  FormVersionSummary,
-  FormVersionSummaryMap,
+  CheckVersionSummary,
+  CheckVersionSummaryMap,
   RecordCorrective,
   RecordItem,
 } from "@haccp/shared";
@@ -22,11 +22,11 @@ const FRIDGE_V2 = "55555555-5555-4555-8555-555555555552";
 const COOKING_V1 = "88888888-8888-4888-8888-888888888881";
 
 function version(
-  overrides: Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">,
-): FormVersionSummary {
+  overrides: Partial<CheckVersionSummary> & Pick<CheckVersionSummary, "id">,
+): CheckVersionSummary {
   return {
-    formId: FRIDGE_FORM,
-    formName: "Хладилници",
+    checkId: FRIDGE_FORM,
+    checkName: "Хладилници",
     category: "temperature",
     version: 1,
     definition: {
@@ -44,11 +44,11 @@ function version(
       ],
     },
     ...overrides,
-  } as FormVersionSummary;
+  } as CheckVersionSummary;
 }
 
-const FORM_VERSIONS: FormVersionSummaryMap = {
-  [FRIDGE_V1]: version({ id: FRIDGE_V1, formName: "Хладилници (стар)" }),
+const CHECK_VERSIONS: CheckVersionSummaryMap = {
+  [FRIDGE_V1]: version({ id: FRIDGE_V1, checkName: "Хладилници (стар)" }),
   [FRIDGE_V2]: version({
     id: FRIDGE_V2,
     version: 2,
@@ -75,8 +75,8 @@ const FORM_VERSIONS: FormVersionSummaryMap = {
   }),
   [COOKING_V1]: version({
     id: COOKING_V1,
-    formId: COOKING_FORM,
-    formName: "Термична обработка",
+    checkId: COOKING_FORM,
+    checkName: "Термична обработка",
     definition: {
       correctiveAction: "optional",
       fields: [
@@ -92,7 +92,7 @@ const FORM_VERSIONS: FormVersionSummaryMap = {
         },
       ],
     },
-  } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">),
+  } as Partial<CheckVersionSummary> & Pick<CheckVersionSummary, "id">),
 };
 
 const FORMAT = buildAnswerFormatters({
@@ -116,13 +116,13 @@ function item(overrides: Partial<RecordItem> = {}): RecordItem {
     id: rowId,
     kind: "scheduled",
     occurrenceId: rowId,
-    taskTemplateId: id(),
+    checkScheduleId: id(),
     entryDate: "2026-11-02",
     entryTime: "08:00",
     availableAt: "2026-11-02T06:00:00.000Z",
     dueAt: null,
     title: "Хладилници",
-    formVersionId: FRIDGE_V2,
+    checkVersionId: FRIDGE_V2,
     category: "temperature",
     targetId: id(),
     targetName: "Хладилник 1",
@@ -178,14 +178,17 @@ function temperature(value: number, fails = false) {
 
 describe("splitIntoJournals", () => {
   it("groups by form across versions, keeps API order and names journals by the newest version", () => {
-    const first = recorded(temperature(3), { formVersionId: FRIDGE_V1 });
+    const first = recorded(temperature(3), { checkVersionId: FRIDGE_V1 });
     const cooking = recorded(
       { product: { type: "text", value: "Кренвирши" } },
-      { formVersionId: COOKING_V1, title: "Термична обработка" },
+      { checkVersionId: COOKING_V1, title: "Термична обработка" },
     );
     const second = recorded(temperature(2));
 
-    const journals = splitIntoJournals([first, cooking, second], FORM_VERSIONS);
+    const journals = splitIntoJournals(
+      [first, cooking, second],
+      CHECK_VERSIONS,
+    );
 
     expect(journals.map((journal) => journal.name)).toEqual([
       "Термична обработка",
@@ -196,10 +199,10 @@ describe("splitIntoJournals", () => {
   });
 
   it("falls back to the row title when the version is missing", () => {
-    const orphan = item({ formVersionId: id(), title: "Стара проверка" });
+    const orphan = item({ checkVersionId: id(), title: "Стара проверка" });
 
     expect(splitIntoJournals([orphan], {})).toEqual([
-      { id: orphan.formVersionId, name: "Стара проверка", items: [orphan] },
+      { id: orphan.checkVersionId, name: "Стара проверка", items: [orphan] },
     ]);
   });
 
@@ -216,7 +219,7 @@ describe("splitIntoJournals", () => {
         item(),
         item({ displayState: "open" }),
       ],
-      FORM_VERSIONS,
+      CHECK_VERSIONS,
     );
 
     expect(summarizeJournal(journal)).toMatchObject({
@@ -248,9 +251,9 @@ describe("entryLogColumns", () => {
           },
         ],
       },
-    } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
+    } as Partial<CheckVersionSummary> & Pick<CheckVersionSummary, "id">);
 
-    expect(entryLogColumns([old, FORM_VERSIONS[FRIDGE_V2]])).toEqual([
+    expect(entryLogColumns([old, CHECK_VERSIONS[FRIDGE_V2]])).toEqual([
       {
         fieldId: "door",
         label: "Вратата е затворена",
@@ -291,7 +294,7 @@ describe("entryLogColumns", () => {
 });
 
 describe("toEntryLog", () => {
-  const context = { formVersions: FORM_VERSIONS, format: FORMAT };
+  const context = { checkVersions: CHECK_VERSIONS, format: FORMAT };
 
   it("puts each answer in its field's column and marks a failed one", () => {
     const log = toEntryLog(
@@ -326,7 +329,7 @@ describe("toEntryLog", () => {
   it("leaves an empty cell for a field the record's version did not have", () => {
     const log = toEntryLog(
       [
-        recorded(temperature(3), { formVersionId: FRIDGE_V1 }),
+        recorded(temperature(3), { checkVersionId: FRIDGE_V1 }),
         recorded(temperature(2)),
       ],
       context,
@@ -405,7 +408,7 @@ describe("toEntryLog", () => {
         recorded(
           { product: { type: "text", value: "Кренвирши" } },
           {
-            formVersionId: COOKING_V1,
+            checkVersionId: COOKING_V1,
             targetId: null,
             targetName: null,
             kind: "on_demand",
@@ -457,10 +460,10 @@ describe("toEntryLog", () => {
           { id: "note", type: "text", label: "Бележка", required: false },
         ],
       },
-    } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
+    } as Partial<CheckVersionSummary> & Pick<CheckVersionSummary, "id">);
 
-    const log = toEntryLog([item({ formVersionId: seal.id })], {
-      formVersions: { [seal.id]: seal },
+    const log = toEntryLog([item({ checkVersionId: seal.id })], {
+      checkVersions: { [seal.id]: seal },
       format: FORMAT,
       limits: () => null,
     });
@@ -500,12 +503,12 @@ describe("toEntryLog", () => {
     const wide = version({
       id: id(),
       definition: { correctiveAction: "optional", fields },
-    } as Partial<FormVersionSummary> & Pick<FormVersionSummary, "id">);
+    } as Partial<CheckVersionSummary> & Pick<CheckVersionSummary, "id">);
 
     const versions = { [wide.id]: wide };
     expect(
-      toEntryLog([item({ formVersionId: wide.id })], {
-        formVersions: versions,
+      toEntryLog([item({ checkVersionId: wide.id })], {
+        checkVersions: versions,
         format: FORMAT,
       }).wide,
     ).toBe(true);
@@ -515,7 +518,7 @@ describe("toEntryLog", () => {
 
 describe("toDeviationRows", () => {
   const context: DeviationRowContext = {
-    formVersions: FORM_VERSIONS,
+    checkVersions: CHECK_VERSIONS,
     format: FORMAT,
     limits: (limits, unit) =>
       formatLimits(limits, unit, "bg", unit === "celsius" ? "°C" : unit, "до"),
@@ -560,7 +563,7 @@ describe("toDeviationRows", () => {
   });
 
   it("prints no limit for a failed choice", () => {
-    const versions: FormVersionSummaryMap = {
+    const versions: CheckVersionSummaryMap = {
       [FRIDGE_V2]: version({
         id: FRIDGE_V2,
         definition: {
@@ -589,7 +592,7 @@ describe("toDeviationRows", () => {
           { result: "fail", resolvedLimits: {} },
         ),
       ],
-      { ...context, formVersions: versions },
+      { ...context, checkVersions: versions },
     );
 
     expect(rows[0].failed).toEqual([

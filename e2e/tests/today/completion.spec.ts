@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { CLEANING_FORM_NAME, FRIDGE_FORM_NAME } from "../../support/forms.js";
+import {
+  CLEANING_CHECK_NAME,
+  FRIDGE_CHECK_NAME,
+} from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
   ensurePending,
@@ -15,7 +18,7 @@ test.describe("Today completions", () => {
   });
 
   test("completing a task survives a reload", async ({ page }) => {
-    const title = CLEANING_FORM_NAME;
+    const title = CLEANING_CHECK_NAME;
     // A retry of this same test leaves the task completed from the failed
     // attempt, collapsing its group — reset it so the row is there to click.
     const task = await ensurePending(page, title);
@@ -37,7 +40,7 @@ test.describe("Today completions", () => {
   });
 
   test("recording a temperature survives a reload", async ({ page }) => {
-    const title = FRIDGE_FORM_NAME;
+    const title = FRIDGE_CHECK_NAME;
     const task = await ensurePending(page, title);
     const target = occurrenceRow(page, task.occurrenceId);
 
@@ -63,7 +66,7 @@ test.describe("Today completions", () => {
   test("Undo voids without a reason, then completion reactivates through PUT", async ({
     page,
   }) => {
-    const title = CLEANING_FORM_NAME;
+    const title = CLEANING_CHECK_NAME;
     const task = await findTodayItem(page, title);
     await expandGroup(page, task.scheduledTime);
     const target = occurrenceRow(page, task.occurrenceId);

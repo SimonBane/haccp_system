@@ -3,7 +3,7 @@
 import type {
   AnswersInput,
   CorrectiveInput,
-  FormVersionSummary,
+  CheckVersionSummary,
 } from "@haccp/shared";
 import { checkTargetLabel } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
@@ -26,7 +26,7 @@ import { StatusTile } from "./status-tile";
 
 type Props = {
   group: TodayGroup;
-  form: FormVersionSummary;
+  form: CheckVersionSummary;
   onSave: (
     check: TodayCheck,
     values: AnswersInput,

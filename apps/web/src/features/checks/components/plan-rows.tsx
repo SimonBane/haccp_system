@@ -1,6 +1,6 @@
 "use client";
 
-import { FORM_APPLIES_TO, type FormAppliesTo } from "@haccp/shared";
+import { CHECK_APPLIES_TO, type CheckAppliesTo } from "@haccp/shared";
 import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
@@ -104,7 +104,7 @@ function PlanRow({
 }
 
 type WhatRowProps = RowProps & {
-  appliesTo: FormAppliesTo | "";
+  appliesTo: CheckAppliesTo | "";
   plan: CheckPlan;
   /** Names of the items that still exist. */
   /** Chosen items that still exist at this location. */
@@ -129,7 +129,7 @@ export function WhatRow({
     if (appliesTo === "") {
       return { text: t("summary.undecided"), tone: "todo" };
     }
-    if (appliesTo === FORM_APPLIES_TO.LOCATION) {
+    if (appliesTo === CHECK_APPLIES_TO.LOCATION) {
       return { text: t("summary.location") };
     }
     if (plan.when === "on_demand") return { text: t("summary.anyItem") };

@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormCategory } from "@haccp/shared";
+import type { CheckCategory } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import {
@@ -12,7 +12,7 @@ import {
 export function useCorrectiveSeed() {
   const t = useTranslations("FormsPage.builder.corrective.suggestions");
   return useCallback(
-    (category: FormCategory | "") =>
+    (category: CheckCategory | "") =>
       correctiveSuggestionsFor(category)
         .slice(0, CORRECTIVE_SEED_COUNT)
         .map((key) => t(key)),

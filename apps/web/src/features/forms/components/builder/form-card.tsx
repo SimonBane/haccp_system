@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormCategory } from "@haccp/shared";
+import type { CheckCategory } from "@haccp/shared";
 import { ChevronRightIcon, PencilIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -11,7 +11,7 @@ import { FORM_CATEGORY_ICONS } from "../../lib/category-icon";
 
 type Props = {
   name: string;
-  category: FormCategory | "";
+  category: CheckCategory | "";
   selected: boolean;
   /** Issues are being shown and the name or category is missing. */
   hasIssues: boolean;

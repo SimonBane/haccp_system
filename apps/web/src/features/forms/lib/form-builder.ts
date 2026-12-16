@@ -12,13 +12,13 @@ import {
   type CorrectiveActionMode,
   type CorrectiveSettings,
   type FieldType,
-  type FormAppliesTo,
-  type FormCategory,
+  type CheckAppliesTo,
+  type CheckCategory,
   type FormDefinition,
   type FormField,
   type MeasurementField,
   type MeasurementUnit,
-  type StarterForm,
+  type StarterCheck,
 } from "@haccp/shared";
 import { formatMeasurementDraft, parseMeasurementDraft } from "./measurement";
 
@@ -34,8 +34,8 @@ export type BuilderField =
 
 export type BuilderState = {
   name: string;
-  category: FormCategory | "";
-  appliesTo: FormAppliesTo | "";
+  category: CheckCategory | "";
+  appliesTo: CheckAppliesTo | "";
   correctiveAction: CorrectiveActionMode;
   /** Answer labels stay as typed until save, so one can be blank mid-edit. */
   corrective: CorrectiveSettings;
@@ -128,7 +128,7 @@ export function seedCorrectiveAnswers(
 /** The first category picked on a blank form brings its usual answers; switching later keeps the admin's. */
 export function chooseCategory(
   state: BuilderState,
-  category: FormCategory,
+  category: CheckCategory,
   seedLabels: readonly string[],
 ): BuilderState {
   const next = { ...state, category };
@@ -159,8 +159,8 @@ export function correctiveNoteShown(corrective: CorrectiveSettings): boolean {
 export function toBuilderState(
   source: {
     name: string;
-    category: FormCategory;
-    appliesTo: FormAppliesTo;
+    category: CheckCategory;
+    appliesTo: CheckAppliesTo;
     definition: FormDefinition;
   },
   separator: string,
@@ -183,7 +183,7 @@ export function toBuilderState(
 }
 
 export function starterBuilderState(
-  starter: StarterForm,
+  starter: StarterCheck,
   separator: string,
   seedLabels: readonly string[],
 ): BuilderState {

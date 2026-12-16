@@ -26,9 +26,9 @@ export const openApiDocument = {
       name: "Targets",
       description: "Equipment and areas that checks are about",
     },
-    { name: "Forms", description: "Versioned check forms built by admins" },
-    { name: "Task Templates", description: "Recurring HACCP task templates" },
-    { name: "Today", description: "Daily task board and completions" },
+    { name: "Checks", description: "Versioned check checks built by admins" },
+    { name: "Check Schedules", description: "Recurring HACCP check schedules" },
+    { name: "Today", description: "Daily check board and completions" },
   ],
   components: {
     securitySchemes: {

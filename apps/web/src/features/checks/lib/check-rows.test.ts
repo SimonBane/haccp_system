@@ -1,17 +1,17 @@
-import type { CheckResponse, TaskTemplateResponse } from "@haccp/shared";
+import type { CheckResponse, CheckScheduleResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { checkMode, toCheckRows } from "./check-rows";
 
-function schedule(id: string, formId: string): TaskTemplateResponse {
-  return { id, formId } as TaskTemplateResponse;
+function schedule(id: string, checkId: string): CheckScheduleResponse {
+  return { id, checkId } as CheckScheduleResponse;
 }
 
 function check(
   id: string,
-  overrides: { onDemand?: boolean; schedules?: TaskTemplateResponse[] } = {},
+  overrides: { onDemand?: boolean; schedules?: CheckScheduleResponse[] } = {},
 ): CheckResponse {
   return {
-    form: { id, onDemand: overrides.onDemand ?? false },
+    check: { id, onDemand: overrides.onDemand ?? false },
     schedules: overrides.schedules ?? [],
   } as CheckResponse;
 }
@@ -35,7 +35,7 @@ describe("toCheckRows", () => {
 
     expect(
       rows.map((row) => [
-        row.form.id,
+        row.check.id,
         row.schedules.map((s) => s.id),
         row.mode,
       ]),

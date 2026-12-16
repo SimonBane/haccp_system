@@ -13,10 +13,13 @@ export function useCheckDelete() {
 
   return useMutation({
     meta: { handlesError: true },
-    mutationFn: async (formId: string) => {
-      await fetchVoid(`${locationScopedPath(locationId, "checks")}/${formId}`, {
-        method: "DELETE",
-      });
+    mutationFn: async (checkId: string) => {
+      await fetchVoid(
+        `${locationScopedPath(locationId, "checks")}/${checkId}`,
+        {
+          method: "DELETE",
+        },
+      );
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({

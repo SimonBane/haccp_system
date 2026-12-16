@@ -216,10 +216,10 @@
       "defaultLocationDeleteForbidden": "Choose another default location before deleting this one.",
       "lastLocationDeleteForbidden": "The last location cannot be deleted.",
       "locationHasDependencies": "This location cannot be deleted while it has equipment, areas, checks or records.",
-      "taskRecordAlreadyExists": "This task was already recorded. The latest saved value is shown.",
+      "checkRecordAlreadyExists": "This task was already recorded. The latest saved value is shown.",
       "targetKindInUse": "This cannot change between equipment and area while tasks check it or items sit inside it.",
       "targetParentNotArea": "Only an area can contain other items.",
-      "formVersionChanged": "This form was updated. Open it again to use the latest version.",
+      "checkVersionChanged": "This form was updated. Open it again to use the latest version.",
       "checkChanged": "Someone else changed this check while you were editing. Reload the page to see their changes; yours were not saved."
     }
   },
@@ -1025,7 +1025,7 @@
       "history": "History",
       "details": "Details",
       "form": "Form",
-      "formVersion": "{name} · version {version}",
+      "checkVersion": "{name} · version {version}",
       "target": "Equipment or area",
       "category": "Category",
       "type": "Type",

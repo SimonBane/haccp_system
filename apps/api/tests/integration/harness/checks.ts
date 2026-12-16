@@ -6,7 +6,7 @@ import {
   type CheckListResponse,
   type CheckResponse,
   type createCheckSchema,
-  type TaskTemplateResponse,
+  type CheckScheduleResponse,
   type updateCheckSchema,
 } from "@haccp/shared";
 import { randomUUID } from "node:crypto";
@@ -63,9 +63,9 @@ export async function createCheck(
 export async function getCheck(
   actor: Actor,
   locationId: string,
-  formId: string,
+  checkId: string,
 ): Promise<CheckResponse> {
-  const response = await apiRequest(`${checksPath(locationId)}/${formId}`, {
+  const response = await apiRequest(`${checksPath(locationId)}/${checkId}`, {
     actor,
   });
   if (response.status !== 200) {
@@ -101,21 +101,21 @@ export function scheduleInputs(check: CheckResponse): ScheduleDraft[] {
 export async function saveCheck(
   actor: Actor,
   locationId: string,
-  formId: string,
+  checkId: string,
   change: CheckChange = {},
 ): Promise<Response> {
-  const current = await getCheck(actor, locationId, formId);
+  const current = await getCheck(actor, locationId, checkId);
   const body: z.input<typeof updateCheckSchema> = {
-    name: current.form.name,
-    category: current.form.category,
-    appliesTo: current.form.appliesTo,
-    onDemand: current.form.onDemand,
-    definition: current.form.latestVersion.definition,
+    name: current.check.name,
+    category: current.check.category,
+    appliesTo: current.check.appliesTo,
+    onDemand: current.check.onDemand,
+    definition: current.check.latestVersion.definition,
     schedules: scheduleInputs(current),
     ...change,
-    base: checkBaseOf(current.form, current.schedules),
+    base: checkBaseOf(current.check, current.schedules),
   };
-  return apiRequest(`${checksPath(locationId)}/${formId}`, {
+  return apiRequest(`${checksPath(locationId)}/${checkId}`, {
     method: "PUT",
     actor,
     body: JSON.stringify(body),
@@ -126,12 +126,12 @@ export async function saveCheck(
 export async function addSchedule(
   actor: Actor,
   locationId: string,
-  formId: string,
+  checkId: string,
   schedule: Omit<ScheduleDraft, "id">,
-): Promise<TaskTemplateResponse> {
-  const current = await getCheck(actor, locationId, formId);
+): Promise<CheckScheduleResponse> {
+  const current = await getCheck(actor, locationId, checkId);
   const known = new Set(current.schedules.map(({ id }) => id));
-  const response = await saveCheck(actor, locationId, formId, {
+  const response = await saveCheck(actor, locationId, checkId, {
     schedules: [...scheduleInputs(current), schedule],
   });
   if (response.status !== 200) {
@@ -146,9 +146,9 @@ export async function addSchedule(
 export function deleteCheck(
   actor: Actor,
   locationId: string,
-  formId: string,
+  checkId: string,
 ): Promise<Response> {
-  return apiRequest(`${checksPath(locationId)}/${formId}`, {
+  return apiRequest(`${checksPath(locationId)}/${checkId}`, {
     method: "DELETE",
     actor,
   });

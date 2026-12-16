@@ -3,7 +3,7 @@
 import {
   RECORD_DISPLAY_STATE,
   RECORD_TIMING,
-  type FormVersionSummary,
+  type CheckVersionSummary,
   type RecordItem,
   checkTargetLabel,
   correctiveText,
@@ -37,7 +37,7 @@ type RecordSheetProps = {
   /** The rows prev/next step through: the table's page, or everything loaded on a phone. */
   siblings: readonly RecordItem[];
   onNavigate: (item: RecordItem) => void;
-  formVersion: FormVersionSummary | null;
+  checkVersion: CheckVersionSummary | null;
   format: RecordFormat;
   /** Named only when the organization has more than one. */
   locationName: string | null;
@@ -49,7 +49,7 @@ export function RecordSheet({
   item,
   siblings,
   onNavigate,
-  formVersion,
+  checkVersion,
   format,
   locationName,
 }: RecordSheetProps) {
@@ -118,7 +118,7 @@ export function RecordSheet({
       {item ? (
         <RecordBody
           item={item}
-          formVersion={formVersion}
+          checkVersion={checkVersion}
           format={format}
           locationName={locationName}
           // The phone's app bar has room for the name only.
@@ -138,20 +138,20 @@ export function RecordSheet({
 
 function RecordBody({
   item,
-  formVersion,
+  checkVersion,
   format,
   locationName,
   intro,
 }: {
   item: RecordItem;
-  formVersion: FormVersionSummary | null;
+  checkVersion: CheckVersionSummary | null;
   format: RecordFormat;
   locationName: string | null;
   intro: ReactNode;
 }) {
   const t = useTranslations("RecordsPage.record");
   const tForms = useTranslations("Forms");
-  const definition = formVersion?.definition ?? null;
+  const definition = checkVersion?.definition ?? null;
   const readings = recordReadings(item, definition);
   const readingIds = new Set(readings.map((reading) => reading.fieldId));
   const answers = format
@@ -170,10 +170,10 @@ function RecordBody({
   const facts: [string, string][] = [
     [
       t("form"),
-      formVersion
-        ? t("formVersion", {
-            name: formVersion.formName,
-            version: formVersion.version,
+      checkVersion
+        ? t("checkVersion", {
+            name: checkVersion.checkName,
+            version: checkVersion.version,
           })
         : item.title,
     ],

@@ -1,19 +1,18 @@
 import { z } from "zod";
 import { recordValuesSchema } from "../lib/form-answers.js";
 import {
-  formAppliesToSchema,
-  formVersionSummaryMapSchema,
   itemLimitsSchema,
   recordResultSchema,
   resolvedLimitsSchema,
 } from "./form.js";
+import { checkAppliesToSchema, checkVersionSummaryMapSchema } from "./check.js";
 import {
   deriveTimeSlotFromTime,
   scheduledTimeSchema,
-  taskTemplateTimeSlotSchema,
-  taskTemplateWeekdaySchema,
-  TASK_TEMPLATE_ALL_WEEKDAYS,
-} from "./task-template.js";
+  checkScheduleTimeSlotSchema,
+  checkScheduleWeekdaySchema,
+  CHECK_SCHEDULE_ALL_WEEKDAYS,
+} from "./check-schedule.js";
 import {
   RECORD_KIND,
   recordCorrectiveSchema,
@@ -28,14 +27,14 @@ import {
 } from "./target.js";
 import { userSummarySchema } from "./user.js";
 
-export const todayTaskStatusSchema = z.enum([
+export const todayCheckStatusSchema = z.enum([
   "upcoming",
   "pending",
   "completed",
   "overdue",
 ]);
 
-export type TodayTaskStatus = z.infer<typeof todayTaskStatusSchema>;
+export type TodayCheckStatus = z.infer<typeof todayCheckStatusSchema>;
 
 export const RECORD_STATE = {
   NONE: "none",
@@ -61,16 +60,16 @@ export const todayDateQuerySchema = z.object({
 
 export type TodayDateQuery = z.infer<typeof todayDateQuerySchema>;
 
-export const todayTaskItemSchema = z.object({
+export const todayCheckItemSchema = z.object({
   kind: recordKindSchema,
   /** Null for an on-demand entry, which has no scheduled occurrence. */
   occurrenceId: z.uuid().nullable(),
   /** Set whenever a record exists, voided or not, so edits and voids can address it. */
   recordId: z.uuid().nullable(),
-  /** Null for an on-demand entry, which is logged against its form, not a task. */
-  templateId: z.uuid().nullable(),
+  /** Null for an on-demand entry, which is logged against its check, not a schedule. */
+  checkScheduleId: z.uuid().nullable(),
   title: z.string(),
-  formVersionId: z.uuid(),
+  checkVersionId: z.uuid(),
   targetId: z.uuid().nullable(),
   targetName: z.string().nullable(),
   targetKind: targetKindSchema.nullable(),
@@ -78,13 +77,13 @@ export const todayTaskItemSchema = z.object({
   area: targetAreaSchema.nullable(),
   resolvedLimits: resolvedLimitsSchema,
   scheduledTime: scheduledTimeSchema,
-  timeSlot: taskTemplateTimeSlotSchema,
+  timeSlot: checkScheduleTimeSlotSchema,
   date: isoDateSchema,
   /** For an on-demand entry, when it was first logged. */
   availableAt: z.iso.datetime(),
   dueAt: z.iso.datetime().nullable(),
   recordState: recordStateSchema,
-  status: todayTaskStatusSchema,
+  status: todayCheckStatusSchema,
   completedAt: z.iso.datetime().nullable(),
   completedBy: userSummarySchema.nullable(),
   /** Only an active record's answers; a voided record renders as not done. */
@@ -93,20 +92,20 @@ export const todayTaskItemSchema = z.object({
   corrective: recordCorrectiveSchema.nullable(),
 });
 
-export type TodayTaskItem = z.infer<typeof todayTaskItemSchema>;
+export type TodayCheckItem = z.infer<typeof todayCheckItemSchema>;
 
-/** A form staff can log whenever it happens; `resolvedLimits` are its defaults, before an item's own range. */
-export const todayOnDemandFormSchema = z.object({
-  formId: z.uuid(),
+/** A check staff can log whenever it happens; `resolvedLimits` are its defaults, before an item's own range. */
+export const todayOnDemandCheckSchema = z.object({
+  checkId: z.uuid(),
   name: z.string(),
-  formVersionId: z.uuid(),
-  appliesTo: formAppliesToSchema,
+  checkVersionId: z.uuid(),
+  appliesTo: checkAppliesToSchema,
   resolvedLimits: resolvedLimitsSchema,
 });
 
-export type TodayOnDemandForm = z.infer<typeof todayOnDemandFormSchema>;
+export type TodayOnDemandCheck = z.infer<typeof todayOnDemandCheckSchema>;
 
-/** An item at the location a per-item on-demand form can be logged against. */
+/** An item at the location a per-item on-demand check can be logged against. */
 export const todayOnDemandItemSchema = z.object({
   targetId: z.uuid(),
   targetName: z.string(),
@@ -119,18 +118,18 @@ export const todayResponseSchema = z.object({
   date: isoDateSchema,
   locationId: z.uuid(),
   currentUserId: z.uuid(),
-  formVersions: formVersionSummaryMapSchema,
+  checkVersions: checkVersionSummaryMapSchema,
   sections: z.object({
-    morning: z.array(todayTaskItemSchema),
-    afternoon: z.array(todayTaskItemSchema),
-    evening: z.array(todayTaskItemSchema),
+    morning: z.array(todayCheckItemSchema),
+    afternoon: z.array(todayCheckItemSchema),
+    evening: z.array(todayCheckItemSchema),
   }),
   onDemand: z.object({
-    forms: z.array(todayOnDemandFormSchema),
-    /** Shared by every per-item form: any active item at the location. */
+    checks: z.array(todayOnDemandCheckSchema),
+    /** Shared by every per-item check: any active item at the location. */
     items: z.array(todayOnDemandItemSchema),
     /** Active on-demand entries on this date, oldest first. */
-    entries: z.array(todayTaskItemSchema),
+    entries: z.array(todayCheckItemSchema),
   }),
 });
 
@@ -138,9 +137,9 @@ export type TodayResponse = z.infer<typeof todayResponseSchema>;
 
 function jsDayToWeekday(
   day: number,
-): z.infer<typeof taskTemplateWeekdaySchema> {
+): z.infer<typeof checkScheduleWeekdaySchema> {
   // JS weekday 0=Sunday.
-  const map: Array<z.infer<typeof taskTemplateWeekdaySchema>> = [
+  const map: Array<z.infer<typeof checkScheduleWeekdaySchema>> = [
     "sunday",
     "monday",
     "tuesday",
@@ -154,7 +153,7 @@ function jsDayToWeekday(
 
 export function getWeekdayFromDate(
   date: string,
-): z.infer<typeof taskTemplateWeekdaySchema> {
+): z.infer<typeof checkScheduleWeekdaySchema> {
   const [yearS, monthS, dayS] = date.split("-");
   const year = Number(yearS);
   const month = Number(monthS);
@@ -164,31 +163,31 @@ export function getWeekdayFromDate(
   const utcDate = new Date(Date.UTC(year, month - 1, day));
   const weekday = jsDayToWeekday(utcDate.getUTCDay());
 
-  if (!TASK_TEMPLATE_ALL_WEEKDAYS.includes(weekday)) {
+  if (!CHECK_SCHEDULE_ALL_WEEKDAYS.includes(weekday)) {
     throw new Error(`Invalid weekday derived from ${date}`);
   }
 
   return weekday;
 }
 
-export type ActiveTaskRecordCandidate = {
+export type ActiveCheckRecordCandidate = {
   recordedAt: Date;
   voidedAt: Date | null;
 };
 
 export function deriveRecordState(
-  record: ActiveTaskRecordCandidate | null,
+  record: ActiveCheckRecordCandidate | null,
 ): RecordState {
   if (!record) return RECORD_STATE.NONE;
   return record.voidedAt === null ? RECORD_STATE.ACTIVE : RECORD_STATE.VOIDED;
 }
 
-export function deriveTodayTaskStatusFromOccurrence(params: {
+export function deriveTodayCheckStatusFromOccurrence(params: {
   recordState: RecordState;
   availableAt: Date;
   dueAt: Date | null;
   now: Date;
-}): TodayTaskStatus {
+}): TodayCheckStatus {
   if (params.recordState === RECORD_STATE.ACTIVE) return "completed";
   if (params.now.getTime() < params.availableAt.getTime()) return "upcoming";
   if (params.dueAt !== null && params.now.getTime() >= params.dueAt.getTime()) {
@@ -198,31 +197,31 @@ export function deriveTodayTaskStatusFromOccurrence(params: {
 }
 
 export type TodayRecordAnswers = {
-  result: TodayTaskItem["result"];
-  values: TodayTaskItem["values"];
+  result: TodayCheckItem["result"];
+  values: TodayCheckItem["values"];
   corrective: RecordCorrective | null;
 };
 
-export function buildTodayTaskItemFromOccurrence(params: {
+export function buildTodayCheckItemFromOccurrence(params: {
   occurrenceId: string;
   recordId: string | null;
-  templateId: string;
+  checkScheduleId: string;
   title: string;
-  formVersionId: string;
+  checkVersionId: string;
   targetId: string | null;
   targetName: string | null;
   targetKind?: TargetKind | null;
   area?: TargetArea | null;
-  resolvedLimits: TodayTaskItem["resolvedLimits"];
-  scheduledTime: TodayTaskItem["scheduledTime"];
-  date: TodayTaskItem["date"];
+  resolvedLimits: TodayCheckItem["resolvedLimits"];
+  scheduledTime: TodayCheckItem["scheduledTime"];
+  date: TodayCheckItem["date"];
   availableAt: Date;
   dueAt: Date | null;
   now: Date;
-  record: ActiveTaskRecordCandidate | null;
+  record: ActiveCheckRecordCandidate | null;
   recordedBy: z.infer<typeof userSummarySchema> | null;
   answers?: TodayRecordAnswers | null;
-}): TodayTaskItem {
+}): TodayCheckItem {
   const recordState = deriveRecordState(params.record);
   const active = recordState === RECORD_STATE.ACTIVE;
   const timeSlot = deriveTimeSlotFromTime(params.scheduledTime);
@@ -232,9 +231,9 @@ export function buildTodayTaskItemFromOccurrence(params: {
     kind: RECORD_KIND.SCHEDULED,
     occurrenceId: params.occurrenceId,
     recordId: params.recordId,
-    templateId: params.templateId,
+    checkScheduleId: params.checkScheduleId,
     title: params.title,
-    formVersionId: params.formVersionId,
+    checkVersionId: params.checkVersionId,
     targetId: params.targetId,
     targetName: params.targetName,
     targetKind: params.targetKind ?? null,
@@ -246,7 +245,7 @@ export function buildTodayTaskItemFromOccurrence(params: {
     availableAt: params.availableAt.toISOString(),
     dueAt: params.dueAt === null ? null : params.dueAt.toISOString(),
     recordState,
-    status: deriveTodayTaskStatusFromOccurrence({
+    status: deriveTodayCheckStatusFromOccurrence({
       recordState,
       availableAt: params.availableAt,
       dueAt: params.dueAt,
@@ -263,26 +262,26 @@ export function buildTodayTaskItemFromOccurrence(params: {
 export function buildTodayEntryItem(params: {
   recordId: string;
   title: string;
-  formVersionId: string;
+  checkVersionId: string;
   targetId: string | null;
   targetName: string | null;
   targetKind?: TargetKind | null;
   area?: TargetArea | null;
-  resolvedLimits: TodayTaskItem["resolvedLimits"];
-  entryDate: TodayTaskItem["date"];
-  entryTime: TodayTaskItem["scheduledTime"];
+  resolvedLimits: TodayCheckItem["resolvedLimits"];
+  entryDate: TodayCheckItem["date"];
+  entryTime: TodayCheckItem["scheduledTime"];
   createdAt: Date;
   recordedAt: Date;
   recordedBy: z.infer<typeof userSummarySchema> | null;
   answers: TodayRecordAnswers;
-}): TodayTaskItem {
+}): TodayCheckItem {
   return {
     kind: RECORD_KIND.ON_DEMAND,
     occurrenceId: null,
     recordId: params.recordId,
-    templateId: null,
+    checkScheduleId: null,
     title: params.title,
-    formVersionId: params.formVersionId,
+    checkVersionId: params.checkVersionId,
     targetId: params.targetId,
     targetName: params.targetName,
     targetKind: params.targetKind ?? null,

@@ -1,17 +1,17 @@
 import {
   CORRECTIVE_ACTION_MODE,
-  FORM_APPLIES_TO,
-  FORM_CATEGORY,
+  CHECK_APPLIES_TO,
+  CHECK_CATEGORY,
   TARGET_KIND,
-  TASK_TEMPLATE_ALL_WEEKDAYS,
-  TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
-  TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
-  type FormAppliesTo,
-  type FormCategory,
+  CHECK_SCHEDULE_ALL_WEEKDAYS,
+  CHECK_SCHEDULE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
+  CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+  type CheckAppliesTo,
+  type CheckCategory,
   type FormDefinition,
   type ItemLimits,
   type TargetKind,
-  type TaskTemplateWeekday,
+  type CheckScheduleWeekday,
 } from "@haccp/shared";
 
 /** A Bulgarian meat-processing site modelled on the partner's paper journals (Еко Мес, ФРП 03-xx). */
@@ -26,19 +26,19 @@ export type SeedTarget = {
   typicalTemperature?: [number, number];
 };
 
-type SeedFormVersion = {
+type SeedCheckVersion = {
   /** Days before the first history day; the first version is published before any history. */
   publishedDaysAgo: number | null;
   definition: FormDefinition;
 };
 
-export type SeedForm = {
+export type SeedCheck = {
   key: string;
   name: string;
-  category: FormCategory;
-  appliesTo: FormAppliesTo;
+  category: CheckCategory;
+  appliesTo: CheckAppliesTo;
   onDemand: boolean;
-  versions: SeedFormVersion[];
+  versions: SeedCheckVersion[];
   /** Chance that a record fails one of its failable fields. */
   failRate: number;
   /** Text answers drawn per field id; "@staff" draws an employee's full name. */
@@ -47,16 +47,16 @@ export type SeedForm = {
   typicalMeasurements?: Record<string, [number, number]>;
 };
 
-type SeedTemplate = {
-  form: string;
-  weekdays: TaskTemplateWeekday[];
+type SeedSchedule = {
+  check: string;
+  weekdays: CheckScheduleWeekday[];
   times: string[];
   targets: string[];
 };
 
 export type SeedOnDemand = {
-  form: string;
-  weekdays: TaskTemplateWeekday[];
+  check: string;
+  weekdays: CheckScheduleWeekday[];
   /** Entries per working day: one per employee, or a random count in the range. */
   perDay: "each_staff" | [number, number];
   window: [string, string];
@@ -65,10 +65,10 @@ export type SeedOnDemand = {
 
 export type SeedStaff = { firstName: string; lastName: string; slug: string };
 
-const WORK_WEEK: TaskTemplateWeekday[] = TASK_TEMPLATE_ALL_WEEKDAYS.filter(
+const WORK_WEEK: CheckScheduleWeekday[] = CHECK_SCHEDULE_ALL_WEEKDAYS.filter(
   (weekday) => weekday !== "sunday",
 );
-const MON_FRI: TaskTemplateWeekday[] = WORK_WEEK.filter(
+const MON_FRI: CheckScheduleWeekday[] = WORK_WEEK.filter(
   (weekday) => weekday !== "saturday",
 );
 
@@ -396,12 +396,12 @@ const HYGIENE_DEFINITION: FormDefinition = {
   },
 };
 
-export const SEED_FORMS: SeedForm[] = [
+export const SEED_CHECKS: SeedCheck[] = [
   {
     key: "cleaning",
     name: "Контролна карта за почистване и дезинфекция",
-    category: FORM_CATEGORY.CLEANING,
-    appliesTo: FORM_APPLIES_TO.PER_ITEM,
+    category: CHECK_CATEGORY.CLEANING,
+    appliesTo: CHECK_APPLIES_TO.PER_ITEM,
     onDemand: false,
     versions: [{ publishedDaysAgo: null, definition: CLEANING_DEFINITION }],
     failRate: 0.02,
@@ -409,8 +409,8 @@ export const SEED_FORMS: SeedForm[] = [
   {
     key: "storage",
     name: "Чек лист ККТ – температура на хладилници и работни помещения",
-    category: FORM_CATEGORY.TEMPERATURE,
-    appliesTo: FORM_APPLIES_TO.PER_ITEM,
+    category: CHECK_CATEGORY.TEMPERATURE,
+    appliesTo: CHECK_APPLIES_TO.PER_ITEM,
     onDemand: false,
     versions: [
       { publishedDaysAgo: null, definition: STORAGE_TEMPERATURE_V1 },
@@ -421,8 +421,8 @@ export const SEED_FORMS: SeedForm[] = [
   {
     key: "sterilizer",
     name: "Стерилизатор за ножове – обезкостяване и оформяне",
-    category: FORM_CATEGORY.TEMPERATURE,
-    appliesTo: FORM_APPLIES_TO.PER_ITEM,
+    category: CHECK_CATEGORY.TEMPERATURE,
+    appliesTo: CHECK_APPLIES_TO.PER_ITEM,
     onDemand: false,
     versions: [{ publishedDaysAgo: null, definition: STERILIZER_DEFINITION }],
     failRate: 0.03,
@@ -431,8 +431,8 @@ export const SEED_FORMS: SeedForm[] = [
   {
     key: "cooking",
     name: "ККТ №2Б – термична обработка (варене)",
-    category: FORM_CATEGORY.TEMPERATURE,
-    appliesTo: FORM_APPLIES_TO.PER_ITEM,
+    category: CHECK_CATEGORY.TEMPERATURE,
+    appliesTo: CHECK_APPLIES_TO.PER_ITEM,
     onDemand: true,
     versions: [{ publishedDaysAgo: null, definition: COOKING_DEFINITION }],
     failRate: 0.04,
@@ -442,8 +442,8 @@ export const SEED_FORMS: SeedForm[] = [
   {
     key: "hygiene",
     name: "Контролна карта за лична хигиена и здраве на персонала",
-    category: FORM_CATEGORY.HYGIENE,
-    appliesTo: FORM_APPLIES_TO.LOCATION,
+    category: CHECK_CATEGORY.HYGIENE,
+    appliesTo: CHECK_APPLIES_TO.LOCATION,
     onDemand: true,
     versions: [{ publishedDaysAgo: null, definition: HYGIENE_DEFINITION }],
     failRate: 0.03,
@@ -457,21 +457,21 @@ const CLEANING_TARGETS = SEED_TARGETS.filter(
     ["mincer", "mixer", "filler", "scale"].includes(target.key),
 ).map((target) => target.key);
 
-const SEED_TEMPLATES: SeedTemplate[] = [
+const SEED_SCHEDULES: SeedSchedule[] = [
   {
-    form: "cleaning",
+    check: "cleaning",
     weekdays: WORK_WEEK,
     times: ["17:30"],
     targets: CLEANING_TARGETS,
   },
   {
-    form: "storage",
-    weekdays: TASK_TEMPLATE_ALL_WEEKDAYS,
+    check: "storage",
+    weekdays: CHECK_SCHEDULE_ALL_WEEKDAYS,
     times: ["08:00", "14:00", "20:00"],
     targets: ["chamber1", "chamber2", "finished", "mincing", "packing"],
   },
   {
-    form: "sterilizer",
+    check: "sterilizer",
     weekdays: WORK_WEEK,
     times: ["09:00", "15:00"],
     targets: ["sterilizerDeboning", "sterilizerShaping"],
@@ -480,14 +480,14 @@ const SEED_TEMPLATES: SeedTemplate[] = [
 
 export const SEED_ON_DEMAND: SeedOnDemand[] = [
   {
-    form: "cooking",
+    check: "cooking",
     weekdays: MON_FRI,
     perDay: [3, 6],
     window: ["09:00", "16:30"],
     targets: ["atmos24", "atmos25", "atmos26"],
   },
   {
-    form: "hygiene",
+    check: "hygiene",
     weekdays: WORK_WEEK,
     perDay: "each_staff",
     window: ["07:00", "07:45"],
@@ -495,11 +495,11 @@ export const SEED_ON_DEMAND: SeedOnDemand[] = [
   },
 ];
 
-const TEMPERATURE_FORM: SeedForm = {
+const TEMPERATURE_CHECK: SeedCheck = {
   key: "temperature",
   name: "Контрол на температурата",
-  category: FORM_CATEGORY.TEMPERATURE,
-  appliesTo: FORM_APPLIES_TO.PER_ITEM,
+  category: CHECK_CATEGORY.TEMPERATURE,
+  appliesTo: CHECK_APPLIES_TO.PER_ITEM,
   onDemand: false,
   versions: [{ publishedDaysAgo: null, definition: STORAGE_TEMPERATURE_V1 }],
   failRate: 0.04,
@@ -514,53 +514,53 @@ export const SEED_VARIANT = {
 export type SeedVariant = (typeof SEED_VARIANT)[keyof typeof SEED_VARIANT];
 
 export type SeedCatalog = {
-  forms: SeedForm[];
-  templates: SeedTemplate[];
+  checks: SeedCheck[];
+  schedules: SeedSchedule[];
   completionOpensBeforeMinutes: number;
   completionDueAfterMinutes: number | null;
 };
 
 export const SEED_CATALOGS: Record<SeedVariant, SeedCatalog> = {
   [SEED_VARIANT.STANDARD]: {
-    forms: SEED_FORMS,
-    templates: SEED_TEMPLATES,
+    checks: SEED_CHECKS,
+    schedules: SEED_SCHEDULES,
     completionOpensBeforeMinutes:
-      TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+      CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
     completionDueAfterMinutes:
-      TASK_TEMPLATE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
+      CHECK_SCHEDULE_COMPLETION_DUE_AFTER_DEFAULT_MINUTES,
   },
   // Opening at the start of the day and never overdue is the app's "no window".
   [SEED_VARIANT.NO_WINDOWS]: {
-    forms: [...SEED_FORMS, TEMPERATURE_FORM],
-    templates: [
-      ...SEED_TEMPLATES.map((template) =>
-        template.form === "storage"
+    checks: [...SEED_CHECKS, TEMPERATURE_CHECK],
+    schedules: [
+      ...SEED_SCHEDULES.map((schedule) =>
+        schedule.check === "storage"
           ? {
-              ...template,
-              targets: template.targets.filter(
+              ...schedule,
+              targets: schedule.targets.filter(
                 (key) => !COLD_ROOMS.includes(key),
               ),
             }
-          : template,
+          : schedule,
       ),
       {
-        form: TEMPERATURE_FORM.key,
-        weekdays: TASK_TEMPLATE_ALL_WEEKDAYS,
+        check: TEMPERATURE_CHECK.key,
+        weekdays: CHECK_SCHEDULE_ALL_WEEKDAYS,
         times: ["08:00", "14:00", "20:00"],
         targets: COLD_ROOMS,
       },
     ],
     completionOpensBeforeMinutes:
-      TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+      CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
     completionDueAfterMinutes: null,
   },
 };
 
-/** Every variant's form names, so a reset clears whichever variant ran before. */
-export const SEED_FORM_NAMES = [
+/** Every variant's check names, so a reset clears whichever variant ran before. */
+export const SEED_CHECK_NAMES = [
   ...new Set(
     Object.values(SEED_CATALOGS).flatMap((catalog) =>
-      catalog.forms.map((form) => form.name),
+      catalog.checks.map((check) => check.name),
     ),
   ),
 ];

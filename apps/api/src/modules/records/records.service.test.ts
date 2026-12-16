@@ -17,7 +17,7 @@ import {
   normalizeRecordsReportQuery,
   recordsService,
 } from "./records.service.js";
-import { formRepository } from "../forms/form.repository.js";
+import { checkRepository } from "../checks/check.repository.js";
 import {
   recordsRepository,
   type RecordRow,
@@ -27,8 +27,8 @@ import {
 const LOCATION_ID = "11111111-1111-4111-8111-111111111111";
 const ORGANIZATION_ID = "22222222-2222-4222-8222-222222222222";
 const TIME_ZONE = "Europe/Sofia";
-const FORM_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const FORM_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const CHECK_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const CHECK_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const TARGET_ID = "33333333-3333-4333-8333-333333333333";
 const USER_ID = "55555555-5555-4555-8555-555555555555";
 const AREA_ID = "66666666-6666-4666-8666-666666666666";
@@ -74,7 +74,7 @@ function listAt(instant: string, input: RecordsListQuery = query()) {
 }
 
 beforeEach(() => {
-  vi.spyOn(formRepository, "findVersionSummariesByIds").mockResolvedValue([]);
+  vi.spyOn(checkRepository, "findVersionSummariesByIds").mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -129,7 +129,7 @@ describe("normalizeRecordsQuery", () => {
       state: ["submitted", "voided"],
       result: ["fail"],
       timing: undefined,
-      form: undefined,
+      check: undefined,
       target: undefined,
       recordedBy: undefined,
       search: undefined,
@@ -168,10 +168,10 @@ describe("normalizeRecordsQuery", () => {
   it("carries the check, item and person filters through", () => {
     expect(
       normalizeRecordsQuery(
-        query({ form: FORM_A, target: TARGET_ID, recordedBy: USER_ID }),
+        query({ check: CHECK_A, target: TARGET_ID, recordedBy: USER_ID }),
       ).filters,
     ).toMatchObject({
-      form: [FORM_A],
+      check: [CHECK_A],
       target: [TARGET_ID],
       recordedBy: [USER_ID],
     });
@@ -324,7 +324,7 @@ describe("repository dispatch", () => {
 
     await expect(
       listAt("2026-08-23T09:00:00.000Z", query({ page: "9", pageSize: "25" })),
-    ).resolves.toEqual({ items: [], total: 18, formVersions: {} });
+    ).resolves.toEqual({ items: [], total: 18, checkVersions: {} });
   });
 
   it("loads what was done about the page's failing records in one query", async () => {
@@ -346,7 +346,7 @@ describe("repository dispatch", () => {
       .spyOn(recordsRepository, "findCorrectivesByRecordIds")
       .mockResolvedValue([
         {
-          taskRecordId: recordId,
+          checkRecordId: recordId,
           note: "Door was open",
           answerId: "a_moved",
           label: "Moved product",
@@ -394,13 +394,13 @@ function row(occurrenceId: string): RecordRow {
   return {
     rowId: occurrenceId,
     occurrenceId,
-    taskTemplateId: "33333333-3333-4333-8333-333333333333",
+    checkScheduleId: "33333333-3333-4333-8333-333333333333",
     entryDate: "2026-08-23",
     entryTime: "08:00",
     availableAt: new Date("2026-08-23T00:00:00.000Z"),
     dueAt: new Date("2026-08-23T05:00:00.000Z"),
     title: "Morning fridge check",
-    formVersionId: "44444444-4444-4444-8444-444444444444",
+    checkVersionId: "44444444-4444-4444-8444-444444444444",
     category: "temperature",
     targetId: null,
     targetName: null,
@@ -478,7 +478,7 @@ describe("normalizeRecordsReportQuery", () => {
         state: undefined,
         result: undefined,
         timing: undefined,
-        form: undefined,
+        check: undefined,
         target: undefined,
         recordedBy: undefined,
         exclude: undefined,
@@ -491,14 +491,14 @@ describe("normalizeRecordsReportQuery", () => {
       normalizeRecordsReportQuery(
         reportQuery({
           timing: "late",
-          exclude: `${FORM_B}:${TARGET_ID},${FORM_A}:${TARGET_ID}`,
+          exclude: `${CHECK_B}:${TARGET_ID},${CHECK_A}:${TARGET_ID}`,
         }),
       ).filters,
     ).toMatchObject({
       timing: ["late"],
       exclude: [
-        { formId: FORM_A, targetId: TARGET_ID },
-        { formId: FORM_B, targetId: TARGET_ID },
+        { checkId: CHECK_A, targetId: TARGET_ID },
+        { checkId: CHECK_B, targetId: TARGET_ID },
       ],
     });
   });
@@ -656,8 +656,8 @@ function journalRow(
   overrides: Partial<RecordsJournalCountRow> = {},
 ): RecordsJournalCountRow {
   return {
-    formId: FORM_A,
-    formName: "Fridges",
+    checkId: CHECK_A,
+    checkName: "Fridges",
     targetId: null,
     targetName: null,
     targetKind: null,
@@ -668,21 +668,21 @@ function journalRow(
 }
 
 describe("mergeJournalCounts", () => {
-  it("sums a form and an item counted by both branches and drops empty groups", () => {
+  it("sums a check and an item counted by both branches and drops empty groups", () => {
     expect(
       mergeJournalCounts([
         journalRow({
-          formId: FORM_B,
-          formName: "Fridges",
+          checkId: CHECK_B,
+          checkName: "Fridges",
           targetId: TARGET_ID,
           targetName: "Fridge 1",
           targetKind: "equipment",
           total: 3,
         }),
-        journalRow({ formId: FORM_A, formName: "Cleaning", total: 0 }),
+        journalRow({ checkId: CHECK_A, checkName: "Cleaning", total: 0 }),
         journalRow({
-          formId: FORM_B,
-          formName: "Fridges",
+          checkId: CHECK_B,
+          checkName: "Fridges",
           targetId: TARGET_ID,
           targetName: "Fridge 1",
           targetKind: "equipment",
@@ -691,7 +691,7 @@ describe("mergeJournalCounts", () => {
       ]),
     ).toEqual([
       {
-        formId: FORM_B,
+        checkId: CHECK_B,
         name: "Fridges",
         total: 5,
         targets: [
@@ -707,7 +707,7 @@ describe("mergeJournalCounts", () => {
     ]);
   });
 
-  it("counts rows with no item in the form's total but lists no item for them", () => {
+  it("counts rows with no item in the check's total but lists no item for them", () => {
     expect(
       mergeJournalCounts([
         journalRow({ total: 4 }),
@@ -726,7 +726,7 @@ describe("mergeJournalCounts", () => {
     ]);
 
     expect(mergeJournalCounts([journalRow({ total: 3 })])).toEqual([
-      { formId: FORM_A, name: "Fridges", total: 3, targets: [] },
+      { checkId: CHECK_A, name: "Fridges", total: 3, targets: [] },
     ]);
   });
 
@@ -766,17 +766,17 @@ describe("mergeJournalCounts", () => {
     ]);
   });
 
-  it("orders forms by name, then id, so equal names stay stable", () => {
+  it("orders checks by name, then id, so equal names stay stable", () => {
     expect(
       mergeJournalCounts([
-        journalRow({ formId: FORM_B, formName: "Fridges" }),
-        journalRow({ formId: FORM_A, formName: "Fridges" }),
-        journalRow({ formId: TARGET_ID, formName: "Cleaning" }),
-      ]).map((journal) => [journal.name, journal.formId]),
+        journalRow({ checkId: CHECK_B, checkName: "Fridges" }),
+        journalRow({ checkId: CHECK_A, checkName: "Fridges" }),
+        journalRow({ checkId: TARGET_ID, checkName: "Cleaning" }),
+      ]).map((journal) => [journal.name, journal.checkId]),
     ).toEqual([
       ["Cleaning", TARGET_ID],
-      ["Fridges", FORM_A],
-      ["Fridges", FORM_B],
+      ["Fridges", CHECK_A],
+      ["Fridges", CHECK_B],
     ]);
   });
 });
@@ -785,8 +785,8 @@ describe("listJournals", () => {
   it("counts under the same filters and captured scope as the report", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-23T09:00:00.000Z"));
-    const countByFormAndTarget = vi
-      .spyOn(recordsRepository, "countByFormAndTarget")
+    const countByCheckAndTarget = vi
+      .spyOn(recordsRepository, "countByCheckAndTarget")
       .mockResolvedValue([journalRow({ total: 4 })]);
 
     const result = await recordsService.listJournals(db, {
@@ -801,9 +801,9 @@ describe("listJournals", () => {
     });
 
     expect(result).toEqual({
-      items: [{ formId: FORM_A, name: "Fridges", total: 4, targets: [] }],
+      items: [{ checkId: CHECK_A, name: "Fridges", total: 4, targets: [] }],
     });
-    expect(countByFormAndTarget.mock.calls[0][1]).toMatchObject({
+    expect(countByCheckAndTarget.mock.calls[0][1]).toMatchObject({
       locationId: LOCATION_ID,
       organizationId: ORGANIZATION_ID,
       now: new Date("2026-08-23T09:00:00.000Z"),
@@ -814,18 +814,18 @@ describe("listJournals", () => {
   it("ignores excluded items, so the print dialog can still offer them", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-23T09:00:00.000Z"));
-    const countByFormAndTarget = vi
-      .spyOn(recordsRepository, "countByFormAndTarget")
+    const countByCheckAndTarget = vi
+      .spyOn(recordsRepository, "countByCheckAndTarget")
       .mockResolvedValue([]);
 
     await recordsService.listJournals(db, {
       locationId: LOCATION_ID,
       organizationId: ORGANIZATION_ID,
       timeZone: TIME_ZONE,
-      query: reportQuery({ exclude: `${FORM_A}:${TARGET_ID}` }),
+      query: reportQuery({ exclude: `${CHECK_A}:${TARGET_ID}` }),
     });
 
-    expect(countByFormAndTarget.mock.calls[0][1].filters).not.toHaveProperty(
+    expect(countByCheckAndTarget.mock.calls[0][1].filters).not.toHaveProperty(
       "exclude",
     );
   });
@@ -833,9 +833,9 @@ describe("listJournals", () => {
   it("rejects a range ending after the organization's current date", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-23T09:00:00.000Z"));
-    const countByFormAndTarget = vi.spyOn(
+    const countByCheckAndTarget = vi.spyOn(
       recordsRepository,
-      "countByFormAndTarget",
+      "countByCheckAndTarget",
     );
 
     await expect(
@@ -846,18 +846,18 @@ describe("listJournals", () => {
         query: reportQuery({ dateTo: "2026-08-25" }),
       }),
     ).rejects.toBeInstanceOf(ValidationError);
-    expect(countByFormAndTarget).not.toHaveBeenCalled();
+    expect(countByCheckAndTarget).not.toHaveBeenCalled();
   });
 });
 
 describe("getFilterOptions", () => {
   it("flags archived options and sorts items by their label", async () => {
-    vi.spyOn(recordsRepository, "findFormsUsedAtLocation").mockResolvedValue([
-      { id: FORM_A, name: "Fridges", archivedAt: new Date() },
+    vi.spyOn(recordsRepository, "findChecksUsedAtLocation").mockResolvedValue([
+      { id: CHECK_A, name: "Fridges", archivedAt: new Date() },
     ]);
     vi.spyOn(recordsRepository, "findTargetsOfLocation").mockResolvedValue([
       { id: TARGET_ID, name: "Kitchen › Walls", archivedAt: null },
-      { id: FORM_B, name: "Fridge 1", archivedAt: null },
+      { id: CHECK_B, name: "Fridge 1", archivedAt: null },
     ]);
     vi.spyOn(recordsRepository, "findRecordersAtLocation").mockResolvedValue([
       { id: USER_ID, firstName: "Maria", lastName: "Ivanova" },
@@ -869,9 +869,9 @@ describe("getFilterOptions", () => {
         organizationId: ORGANIZATION_ID,
       }),
     ).toEqual({
-      forms: [{ id: FORM_A, name: "Fridges", archived: true }],
+      checks: [{ id: CHECK_A, name: "Fridges", archived: true }],
       targets: [
-        { id: FORM_B, name: "Fridge 1", archived: false },
+        { id: CHECK_B, name: "Fridge 1", archived: false },
         { id: TARGET_ID, name: "Kitchen › Walls", archived: false },
       ],
       people: [{ id: USER_ID, firstName: "Maria", lastName: "Ivanova" }],

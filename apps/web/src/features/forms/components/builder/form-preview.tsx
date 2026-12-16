@@ -43,7 +43,7 @@ import { AnswerFields } from "../answer-fields";
 
 type Props = {
   definition: FormDefinition;
-  formName: string;
+  checkName: string;
 };
 
 type Outcome = "pass" | "fail" | "incomplete";
@@ -73,7 +73,7 @@ const OUTCOME_BADGE = {
 } as const;
 
 /** Staff's form with live pass/fail judging, using the form's own limits; nothing is saved. */
-export function FormPreview({ definition, formName }: Props) {
+export function FormPreview({ definition, checkName }: Props) {
   const t = useTranslations("FormsPage.preview");
   const locale = useLocale();
   const isMobile = useIsMobile();
@@ -203,7 +203,7 @@ export function FormPreview({ definition, formName }: Props) {
     <div className="flex flex-wrap items-start justify-center gap-6 @min-[62rem]:grid @min-[62rem]:grid-cols-[minmax(0,40rem)_20rem]">
       <Card className="w-[40rem] max-w-full gap-0 py-0 shadow-lg">
         <div className="flex flex-col gap-1 px-6 pt-5 pb-4">
-          <h2 className="truncate text-base font-medium">{formName}</h2>
+          <h2 className="truncate text-base font-medium">{checkName}</h2>
         </div>
         <div className="flex flex-col gap-5 px-6 pb-5">
           {fields}
