@@ -150,12 +150,8 @@ recordsRoutes.openapi(
   filterOptionsRoute,
   defineRouteHandler(filterOptionsRoute, async (c) => {
     const { id: locationId } = getCurrentLocation(c);
-    const { organizationId } = requireOrgContext(c);
 
-    const result = await recordsService.getFilterOptions(getDb(c), {
-      locationId,
-      organizationId,
-    });
+    const result = await recordsService.getFilterOptions(getDb(c), locationId);
 
     return c.json(result, 200);
   }),

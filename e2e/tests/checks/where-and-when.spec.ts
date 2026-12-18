@@ -7,20 +7,21 @@ import {
 import { apiContext, json } from "../../support/api.js";
 import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 import {
-  ensureE2eForms,
-  SCRATCH_READING_FORM_NAME,
-  SCRATCH_TICK_FORM_NAME,
-} from "../../support/forms.js";
-import { createTask } from "../../support/tasks.js";
+  SCRATCH_READING_CHECK_NAME,
+  SCRATCH_TICK_CHECK_NAME,
+  clearSchedules,
+  ensureE2eChecks,
+} from "../../support/checks.js";
+import { createSchedule } from "../../support/schedules.js";
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
-type Named = { id: string; name?: string; formName?: string; kind?: string };
+type Named = { id: string; name?: string; checkName?: string; kind?: string };
 
-const cardPath = (formId: string, card: "what" | "when") =>
-  `${LOCALE_PREFIX}/dashboard/checks/${formId}?card=${card}`;
+const cardPath = (checkId: string, card: "what" | "when") =>
+  `${LOCALE_PREFIX}/dashboard/checks/${checkId}?card=${card}`;
 const isCheckSave =
-  (formId: string) => (request: { method(): string; url(): string }) =>
-    request.method() === "PUT" && request.url().endsWith(`/checks/${formId}`);
+  (checkId: string) => (request: { method(): string; url(): string }) =>
+    request.method() === "PUT" && request.url().endsWith(`/checks/${checkId}`);
 
 const INLINE_ITEM_PREFIX = `${E2E_PREFIX} Inline`;
 
@@ -33,16 +34,12 @@ async function defaultLocation(api: APIRequestContext) {
 
 /** The scratch checks keep schedules from earlier runs; saving over several asks to stop the others. */
 async function clearScratchSchedules(api: APIRequestContext) {
-  const { base } = await defaultLocation(api);
-  const scratch = new Set([SCRATCH_TICK_FORM_NAME, SCRATCH_READING_FORM_NAME]);
-  const { items } = await json<{ items: Named[] }>(
+  const { id } = await defaultLocation(api);
+  await clearSchedules(
     api,
-    "get",
-    `${base}/task-templates`,
+    id,
+    new Set([SCRATCH_TICK_CHECK_NAME, SCRATCH_READING_CHECK_NAME]),
   );
-  for (const task of items.filter((row) => scratch.has(row.formName ?? ""))) {
-    await json(api, "delete", `${base}/task-templates/${task.id}`);
-  }
 }
 
 test.beforeEach(async ({ page }) => {
@@ -83,11 +80,11 @@ test.afterEach(async ({ page }) => {
   }
 });
 
-async function scratchFormIds(page: Page) {
+async function scratchCheckIds(page: Page) {
   const api = await apiContext(page);
   try {
-    const forms = await ensureE2eForms(api);
-    return { tick: forms.scratchTick, reading: forms.scratchReading };
+    const checks = await ensureE2eChecks(api);
+    return { tick: checks.scratchTick, reading: checks.scratchReading };
   } finally {
     await api.dispose();
   }
@@ -109,7 +106,7 @@ test.describe("Check builder where and when", () => {
   test("a schedule with no window is saved from the When card", async ({
     page,
   }) => {
-    const { tick } = await scratchFormIds(page);
+    const { tick } = await scratchCheckIds(page);
     await page.goto(cardPath(tick, "when"));
 
     await page.getByRole("button", { name: "Scheduled", exact: true }).click();
@@ -121,7 +118,7 @@ test.describe("Check builder where and when", () => {
     const saved = page.waitForResponse((response) =>
       isCheckSave(tick)(response.request()),
     );
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const response = await saved;
     expect(response.ok()).toBe(true);
     const { schedules } = (await response.json()) as {
@@ -136,7 +133,7 @@ test.describe("Check builder where and when", () => {
   test("an incomplete schedule points at the When card instead of saving", async ({
     page,
   }) => {
-    const { tick } = await scratchFormIds(page);
+    const { tick } = await scratchCheckIds(page);
     const saves: string[] = [];
     page.on("request", (request) => {
       if (isCheckSave(tick)(request)) saves.push(request.url());
@@ -144,7 +141,7 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await page.getByRole("button", { name: "Scheduled", exact: true }).click();
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
 
     await expect(page.getByText("Add at least one time.")).toBeVisible();
     await expect(
@@ -155,7 +152,7 @@ test.describe("Check builder where and when", () => {
   });
 
   test("items, eight times and a window survive a reload", async ({ page }) => {
-    const { reading } = await scratchFormIds(page);
+    const { reading } = await scratchCheckIds(page);
     const stamp = Date.now();
     const equipment = `${INLINE_ITEM_PREFIX} ${stamp}`;
     const room = `${INLINE_ITEM_PREFIX} Room ${stamp}`;
@@ -203,7 +200,7 @@ test.describe("Check builder where and when", () => {
     ]);
     await page.getByRole("switch", { name: "Completion window" }).click();
     // Turning the window on asks for both choices before it can save.
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     await expect(page.getByText("Choose when it opens.")).toBeVisible();
     await expect(page.getByText("Choose when it is overdue.")).toBeVisible();
     await page.getByRole("combobox", { name: "Opens" }).click();
@@ -214,7 +211,7 @@ test.describe("Check builder where and when", () => {
     const saved = page.waitForResponse((response) =>
       isCheckSave(reading)(response.request()),
     );
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const response = await saved;
     expect(response.ok()).toBe(true);
     const { schedules } = (await response.json()) as {
@@ -234,11 +231,11 @@ test.describe("Check builder where and when", () => {
 
     await page.reload();
     // What and when are rows of the check's own card, not cards of their own.
-    const card = page.getByTestId("form-builder-form-card");
-    await expect(card.getByTestId("form-builder-when-row")).toContainText(
+    const card = page.getByTestId("check-builder-details-card");
+    await expect(card.getByTestId("check-builder-when-row")).toContainText(
       "8× · every 2 h, 08:00-22:00",
     );
-    const what = card.getByTestId("form-builder-what-row");
+    const what = card.getByTestId("check-builder-what-row");
     await expect(what).toContainText("2 items");
     await expect(what).not.toContainText(room);
 
@@ -257,12 +254,12 @@ test.describe("Check builder where and when", () => {
   test("removing the schedule takes the check off this location", async ({
     page,
   }) => {
-    const { tick } = await scratchFormIds(page);
+    const { tick } = await scratchCheckIds(page);
     const api = await apiContext(page);
     try {
       const location = await defaultLocation(api);
-      await createTask(api, location.id, {
-        formId: tick,
+      await createSchedule(api, location.id, {
+        checkId: tick,
         scheduledTimes: ["09:00"],
       });
     } finally {
@@ -271,14 +268,14 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await page.getByRole("button", { name: "Remove schedule" }).click();
-    await expect(page.getByTestId("form-builder-when-row")).toContainText(
+    await expect(page.getByTestId("check-builder-when-row")).toContainText(
       "Not scheduled",
     );
 
     const saved = page.waitForResponse((response) =>
       isCheckSave(tick)(response.request()),
     );
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const response = await saved;
     expect(response.ok()).toBe(true);
     const body = (await response.json()) as { schedules: unknown[] };
@@ -289,13 +286,13 @@ test.describe("Check builder where and when", () => {
   test("saving over other schedules asks first, and only a confirm stops them", async ({
     page,
   }) => {
-    const { tick } = await scratchFormIds(page);
+    const { tick } = await scratchCheckIds(page);
     const api = await apiContext(page);
     try {
       const location = await defaultLocation(api);
       for (const time of ["09:00", "11:00"]) {
-        await createTask(api, location.id, {
-          formId: tick,
+        await createSchedule(api, location.id, {
+          checkId: tick,
           scheduledTimes: [time],
         });
       }
@@ -309,7 +306,7 @@ test.describe("Check builder where and when", () => {
     await page.goto(cardPath(tick, "when"));
 
     await pickTimes(page, ["10:00"]);
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
 
     const dialog = page.getByRole("alertdialog", {
       name: "Stop the other schedules?",
@@ -320,7 +317,7 @@ test.describe("Check builder where and when", () => {
     await page.waitForTimeout(500);
     expect(saves).toEqual([]);
 
-    await page.getByTestId("form-builder-submit").click();
+    await page.getByTestId("check-builder-submit").click();
     const saved = page.waitForResponse((response) =>
       isCheckSave(tick)(response.request()),
     );
@@ -335,13 +332,13 @@ test.describe("Check builder where and when", () => {
   test("an old schedule link opens the builder on the When card", async ({
     page,
   }) => {
-    const { tick } = await scratchFormIds(page);
+    const { tick } = await scratchCheckIds(page);
     const api = await apiContext(page);
     let scheduleId: string;
     try {
       const location = await defaultLocation(api);
-      scheduleId = await createTask(api, location.id, {
-        formId: tick,
+      scheduleId = await createSchedule(api, location.id, {
+        checkId: tick,
         scheduledTimes: ["09:00"],
       });
     } finally {

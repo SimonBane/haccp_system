@@ -9,8 +9,8 @@ import {
   FieldTitle,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { CorrectiveAnswers } from "@/features/forms/components/corrective-answers";
-import { correctiveNoteShown } from "@/features/forms/lib/form-builder";
+import { CorrectiveAnswers } from "@/features/checks/components/corrective-answers";
+import { correctiveNoteShown } from "@/features/checks/lib/check-builder";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
 
 type Props = {

@@ -20,8 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ParameterOption } from "@/features/forms/components/unit-option";
-import { sanitizeMeasurementDraft } from "@/features/forms/lib/measurement";
+import { ParameterOption } from "@/features/checks/components/unit-option";
+import { sanitizeMeasurementDraft } from "@/features/checks/lib/measurement";
 import {
   emptyRange,
   nextFreeParameter,
@@ -45,7 +45,7 @@ export function RangeFields({
   separator,
 }: RangeFieldsProps) {
   const t = useTranslations("TargetsPage.range");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
   const freeParameter = nextFreeParameter(value);
 
   const patch = (index: number, next: Partial<RangeDraft>) =>
@@ -61,14 +61,14 @@ export function RangeFields({
         const issue = issues[index];
         const errorId = `${idPrefix}-range-${index}-error`;
         const unit = parameterUnit(draft.parameter);
-        const name = tForms(`parameters.${draft.parameter}`);
+        const name = tChecks(`parameters.${draft.parameter}`);
         const parameterItems = ITEM_RANGE_PARAMETERS.filter(
           (parameter) =>
             parameter === draft.parameter ||
             !value.some((other) => other.parameter === parameter),
         ).map((parameter) => ({
           value: parameter,
-          label: tForms(`parameters.${parameter}`),
+          label: tChecks(`parameters.${parameter}`),
         }));
         const bound = (key: "min" | "max", raw: string) =>
           patch(index, {
@@ -146,7 +146,7 @@ export function RangeFields({
                 onChange={(event) => bound("max", event.target.value)}
               />
               <span className="w-8 text-sm text-muted-foreground">
-                {tForms(`units.${unit}.symbol`)}
+                {tChecks(`units.${unit}.symbol`)}
               </span>
             </div>
             {issue ? (

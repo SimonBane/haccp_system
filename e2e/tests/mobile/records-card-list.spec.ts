@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CLEANING_FORM_NAME } from "../../support/forms.js";
+import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
   dateRangeTrigger,
@@ -11,7 +11,7 @@ import {
   recordsSearch,
 } from "../../support/records.js";
 
-const CLEANING_TASK = CLEANING_FORM_NAME;
+const CLEANING_TASK = CLEANING_CHECK_NAME;
 
 test("Records renders as a day list on a phone, with no horizontal scroll", async ({
   page,

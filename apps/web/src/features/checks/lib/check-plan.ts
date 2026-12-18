@@ -1,9 +1,10 @@
 import {
-  FORM_APPLIES_TO,
+  CHECK_APPLIES_TO,
   type CheckBase,
   type CheckScheduleInput,
-  type FormAppliesTo,
-  type TaskTemplateResponse,
+  type CheckAppliesTo,
+  type CheckScheduleResponse,
+  scheduleTargetsIssue,
 } from "@haccp/shared";
 import {
   draftFromSchedule,
@@ -11,16 +12,15 @@ import {
   draftWindow,
   emptyDraft,
   scheduleFieldsOf,
-  type TaskDraft,
-} from "@/features/task-templates/lib/task-draft";
+  type ScheduleDraft,
+} from "@/features/checks/lib/schedule-draft";
 
 export type CheckWhen = "" | "scheduled" | "on_demand";
 
 /** `draft.targets` is the check's item list at this location. */
-export type CheckPlan = { when: CheckWhen; draft: TaskDraft };
+export type CheckPlan = { when: CheckWhen; draft: ScheduleDraft };
 
 export type PlanState = {
-  locationId: string;
   saved: CheckPlan;
   draft: CheckPlan;
   /** The schedule a save updates; null adds one. */
@@ -39,9 +39,8 @@ export type PlanIssues = {
 };
 
 export function loadPlan(
-  locationId: string,
   onDemand: boolean,
-  schedules: readonly TaskTemplateResponse[],
+  schedules: readonly CheckScheduleResponse[],
 ): PlanState {
   const [kept] = [...schedules].sort((a, b) =>
     a.createdAt.localeCompare(b.createdAt),
@@ -60,7 +59,6 @@ export function loadPlan(
   };
 
   return {
-    locationId,
     saved: plan,
     draft: plan,
     scheduleId: kept?.id ?? null,
@@ -81,12 +79,41 @@ export function samePlan(a: CheckPlan, b: CheckPlan): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Unsaved edits belong to their own location and must not follow a switch. */
-export function isHeld(state: PlanState, locationId: string): boolean {
-  return state.locationId !== locationId && !samePlan(state.draft, state.saved);
+export type LocationSwitchOutcome = "stay" | "leave" | "confirm";
+
+/** A check exists at one location, so switching away leaves its editor; unsaved edits ask first. */
+export function locationSwitchOutcome({
+  openedAt,
+  active,
+  dirty,
+}: {
+  openedAt: string;
+  active: string;
+  dirty: boolean;
+}): LocationSwitchOutcome {
+  if (active === openedAt) return "stay";
+  return dirty ? "confirm" : "leave";
 }
 
-export function stopsEverywhere(state: PlanState): boolean {
+/** A new check is made where the admin is now; an existing one stays at the location its page was rendered for. */
+export function editorLocation({
+  creating,
+  renderedFor,
+  active,
+}: {
+  creating: boolean;
+  renderedFor: string | undefined;
+  active: string;
+}): string {
+  return creating ? active : (renderedFor ?? active);
+}
+
+/** Every schedule of a check is at its one location, so the draft's base is the full count. */
+export function stoppingScheduleCount(state: PlanState): number {
+  return stopsSchedules(state) ? state.base.length : 0;
+}
+
+export function stopsSchedules(state: PlanState): boolean {
   return state.draft.when === "on_demand" && state.saved.when !== "on_demand";
 }
 
@@ -107,7 +134,7 @@ export function saveConfirmation({
   return null;
 }
 
-/** Removing a schedule undoes the pick; a saved when-needed check stays so rather than ending everywhere. */
+/** Removing a schedule undoes the pick; a saved when-needed check stays when-needed. */
 export function withoutSchedule(state: PlanState): CheckPlan {
   return {
     when: state.saved.when === "on_demand" ? "on_demand" : "",
@@ -117,32 +144,32 @@ export function withoutSchedule(state: PlanState): CheckPlan {
 
 /** Items deleted on the Equipment page are not the check's items any more. */
 function liveTargets(
-  draft: TaskDraft,
+  draft: ScheduleDraft,
   liveTargetIds: ReadonlySet<string>,
-): TaskDraft["targets"] {
+): ScheduleDraft["targets"] {
   return draft.targets.filter(({ targetId }) => liveTargetIds.has(targetId));
 }
 
 export function planIssues(
   plan: CheckPlan,
-  appliesTo: FormAppliesTo | "",
+  appliesTo: CheckAppliesTo | "",
   published: boolean,
   liveTargetIds: ReadonlySet<string>,
 ): PlanIssues {
   const issues: PlanIssues = {};
-  const hasItems = liveTargets(plan.draft, liveTargetIds).length > 0;
+  const itemCount = liveTargets(plan.draft, liveTargetIds).length;
+  const hasItems = itemCount > 0;
 
   if (appliesTo === "") issues.what = "undecided";
   else if (
     plan.when === "scheduled" &&
-    appliesTo === FORM_APPLIES_TO.PER_ITEM &&
-    !hasItems
+    scheduleTargetsIssue(appliesTo, itemCount) === "targets_required"
   ) {
     issues.what = "items";
   }
 
   if (plan.when === "") {
-    const used = appliesTo === FORM_APPLIES_TO.PER_ITEM && hasItems;
+    const used = appliesTo === CHECK_APPLIES_TO.PER_ITEM && hasItems;
     if (!published || used) issues.when = "undecided";
   } else if (plan.when === "scheduled") {
     if (plan.draft.weekdays.length === 0) issues.when = "days";
@@ -165,7 +192,7 @@ export function hasPlanIssues(issues: PlanIssues): boolean {
 
 export function planSchedules(
   state: PlanState,
-  appliesTo: FormAppliesTo,
+  appliesTo: CheckAppliesTo,
   liveTargetIds: ReadonlySet<string>,
 ): CheckScheduleInput[] {
   const { when, draft } = state.draft;

@@ -37,24 +37,24 @@
       "record": "Запиши",
       "rows": {
         "fridge": {
-          "task": "Температура в хладилник",
+          "check": "Температура в хладилник",
           "target": "Хладилна камера 1"
         },
         "freezer": {
-          "task": "Температура във фризер",
+          "check": "Температура във фризер",
           "target": "Фризер 1"
         },
         "goodsIn": {
-          "task": "Входящ контрол",
+          "check": "Входящ контрол",
           "target": "Доставка на млечни продукти",
           "note": "Граница ≤ 8 °C · Върната, доставчикът е уведомен"
         },
         "hotHolding": {
-          "task": "Топло съхранение",
+          "check": "Топло съхранение",
           "target": "Топъл шкаф"
         },
         "cleaning": {
-          "task": "Почистване на повърхности",
+          "check": "Почистване на повърхности",
           "target": "Работна зона"
         }
       }
@@ -96,7 +96,7 @@
       },
       "roles": {
         "title": "Ясни роли",
-        "body": "Управителите настройват формуляри, задачи и хора. Служителите виждат само „Днес“. Поканете екипа по имейл."
+        "body": "Управителите настройват проверки, графици и хора. Служителите виждат само „Днес“. Поканете екипа по имейл."
       },
       "install": {
         "title": "Инсталира се като приложение",
@@ -124,7 +124,7 @@
         "print": "Печат на отчет",
         "columns": {
           "dateTime": "Дата/час",
-          "task": "Задача",
+          "check": "Проверка",
           "timing": "Навременност",
           "result": "Резултат"
         },
@@ -158,7 +158,7 @@
         },
         "ownChecks": {
           "question": "Мога ли да настроя проверките по моя HACCP план?",
-          "answer": "Да. Сами създавате формулярите (отметки, температури, избор, бележки и дати, всяко със свои граници) и ги насрочвате като повтарящи се задачи за всеки хладилник, помещение или обект."
+          "answer": "Да. Сами създавате формулярите (отметки, температури, избор, бележки и дати, всяко със свои граници) и ги насрочвате като повтарящи се проверки за всеки хладилник, помещение или обект."
         },
         "outOfRange": {
           "question": "Какво става, ако показание е извън границите?",
@@ -208,20 +208,18 @@
     "retry": "Опитайте отново",
     "codes": {
       "targetNameExists": "Оборудване или помещение с това име вече съществува в този обект.",
-      "formNameExists": "Формуляр с това име вече съществува.",
-      "formOnDemand": "Тази проверка се записва при нужда и не може да има график.",
+      "checkNameExists": "Формуляр с това име вече съществува.",
       "employeeEmailExists": "Вече има служител с този имейл.",
       "employeeEmailRequired": "Нужен е имейл, преди човекът да бъде поканен.",
       "locationNameExists": "Вече има локация с това име.",
       "multipleLocationsDisabled": "Допълнителните локации не са активирани за тази организация.",
       "defaultLocationDeleteForbidden": "Изберете друга основна локация, преди да изтриете тази.",
       "lastLocationDeleteForbidden": "Последната локация не може да бъде изтрита.",
-      "locationHasDependencies": "Този обект не може да бъде изтрит, докато има оборудване, помещения или данни за задачи.",
-      "taskRecordAlreadyExists": "Задачата вече е записана. Показва се последната запазена стойност.",
-      "targetKindInUse": "Не може да се смени между оборудване и помещение, докато задачи го проверяват или в него има други неща.",
+      "locationHasDependencies": "Този обект не може да бъде изтрит, докато има оборудване, помещения, проверки или записи.",
+      "checkRecordAlreadyExists": "Проверката вече е записана. Показва се последната запазена стойност.",
+      "targetKindInUse": "Не може да се смени между оборудване и помещение, докато е включено в проверки или в него има други неща.",
       "targetParentNotArea": "Само помещение може да съдържа други неща.",
-      "formAppliesToInUse": "Графиците на тази проверка обхващат неща, които вече няма да отговарят. Първо променете тези графици.",
-      "formVersionChanged": "Формулярът е променен. Отворете го отново, за да използвате последната версия.",
+      "checkVersionChanged": "Формулярът е променен. Отворете го отново, за да използвате последната версия.",
       "checkChanged": "Някой друг промени тази проверка, докато я редактирахте. Презаредете страницата, за да видите промените; вашите не са запазени."
     }
   },
@@ -297,12 +295,12 @@
       "recorded": "{title} е записана"
     },
     "empty": {
-      "title": "Няма задачи за днес",
-      "description": "За тази локация няма насрочени задачи за избрания ден."
+      "title": "Няма проверки за днес",
+      "description": "За тази локация няма насрочени проверки за избрания ден."
     },
     "toasts": {
       "recorded": "Записано · {title}",
-      "missingForm": "Формулярът на задачата не можа да се зареди. Презаредете и опитайте отново."
+      "missingCheck": "Формулярът на проверката не можа да се зареди. Презаредете и опитайте отново."
     },
     "room": {
       "wholeRoom": "Цялото помещение"
@@ -573,8 +571,7 @@
     },
     "mode": {
       "onDemand": "При нужда",
-      "unscheduled": "Не е планирана",
-      "elsewhereOnly": "Планирана в други локации"
+      "unscheduled": "Не е планирана"
     },
     "moreSchedules": "+{count, plural, one {още # график} other {още # графика}}",
     "checksPerDay": "{count, plural, one {# проверка на ден} other {# проверки на ден}}",
@@ -595,8 +592,6 @@
       "plan": "План на деня"
     },
     "plan": {
-      "held": "Имате незапазени промени за {location}. Върнете се към {location}, за да ги запазите, или ги отхвърлете, за да видите {current}.",
-      "discardHeld": "Отхвърли тези промени",
       "what": {
         "title": "Какво проверява",
         "subtitle": "За кого или за какво се попълва проверката",
@@ -674,9 +669,7 @@
         "cancel": "Отказ",
         "confirm": "Запази"
       }
-    }
-  },
-  "FormsPage": {
+    },
     "duplicateSuggestedName": "{name} (Копие)",
     "builder": {
       "nameLabel": "Име",
@@ -737,7 +730,7 @@
         "updated": "Проверката е запазена."
       },
       "backToChecks": "Проверки",
-      "untitledForm": "Проверка без име",
+      "untitledCheck": "Проверка без име",
       "fieldCountOf": "{count} от {max} полета",
       "modeLabel": "Режим",
       "modeBuild": "Изграждане",
@@ -812,9 +805,9 @@
         "multipleHint": "Може повече от едно действие",
         "allowNoteHint": "Служителят може да добави текст"
       },
-      "formDetails": "Данни",
-      "formDetailsHint": "Име и категория",
-      "editFormDetails": "Редактирай данните",
+      "checkDetails": "Данни",
+      "checkDetailsHint": "Име и категория",
+      "editCheckDetails": "Редактирай данните",
       "nameHint": "Служителите виждат това име в списъка си за днес.",
       "categoryMissing": "Изберете категория",
       "emptyCanvasMobile": "Все още няма полета. Докоснете „Добави поле“, за да започнете.",
@@ -834,7 +827,7 @@
       "multipleHint": "Може повече от един избор",
       "stopSchedules": {
         "title": "Запазване като „При нужда“?",
-        "description": "{count, plural, one {Графикът ѝ спира} other {Нейните # графика спират}} във всички локации и предстоящите проверки изчезват от „Днес“. Вече отворените днес остават.",
+        "description": "{count, plural, one {Графикът ѝ спира} other {Нейните # графика спират}} и предстоящите проверки изчезват от „Днес“. Вече отворените днес остават.",
         "cancel": "Продължи редакцията",
         "confirm": "Запази"
       }
@@ -864,7 +857,7 @@
       "description": "Служителите ги използват от следващата си проверка. Вече записаните остават с полетата, с които са попълнени.",
       "cancel": "Продължи редакцията",
       "confirm": "Запази",
-      "stopsSchedules": "{count, plural, one {Графикът ѝ спира} other {Нейните # графика спират}} във всички локации, защото вече се записва при нужда."
+      "stopsSchedules": "{count, plural, one {Графикът ѝ спира} other {Нейните # графика спират}}, защото вече се записва при нужда."
     },
     "create": {
       "title": "Нова проверка",
@@ -875,9 +868,104 @@
       "blankDescription": "Добавете свои полета едно по едно.",
       "starters": "Готови проверки",
       "fieldCount": "{count, plural, one {# поле} other {# полета}}"
+    },
+    "schedule": {
+      "itemCount": "{count, plural, one {# елемент} other {# елемента}}",
+      "timesEvery": "{count}× · на всеки {interval}, {from}-{until}",
+      "timesMore": "{times} +{count}",
+      "presets": {
+        "everyDay": "Всеки ден",
+        "weekdays": "Делнични дни",
+        "weekends": "Почивни дни",
+        "custom": "По избор"
+      },
+      "weekdaysShort": {
+        "monday": "Пон",
+        "tuesday": "Вт",
+        "wednesday": "Ср",
+        "thursday": "Чет",
+        "friday": "Пет",
+        "saturday": "Съб",
+        "sunday": "Нед"
+      },
+      "weekdaysLetter": {
+        "monday": "П",
+        "tuesday": "В",
+        "wednesday": "С",
+        "thursday": "Ч",
+        "friday": "П",
+        "saturday": "С",
+        "sunday": "Н"
+      },
+      "weekdaysFull": {
+        "monday": "Понеделник",
+        "tuesday": "Вторник",
+        "wednesday": "Сряда",
+        "thursday": "Четвъртък",
+        "friday": "Петък",
+        "saturday": "Събота",
+        "sunday": "Неделя"
+      },
+      "duration": {
+        "minutes": "{count} мин",
+        "hours": "{count} ч",
+        "hoursMinutes": "{hours} ч {minutes} мин"
+      },
+      "window": {
+        "anyTime": "По всяко време на деня",
+        "startAtTime": "От часа",
+        "startAtStartOfDay": "От началото на деня",
+        "startBefore": "От {duration} преди",
+        "endAtTime": "часа",
+        "endAfter": "{duration} след",
+        "range": "{start} до {end}",
+        "rangeNoDeadline": "{start}, без краен срок"
+      },
+      "plan": {
+        "dayLabel": "Ден",
+        "check": "Проверка",
+        "summary": "{schedules, plural, one {# график} other {# графика}} · {checks, plural, one {# проверка} other {# проверки}}",
+        "rowSub": "{checks, plural, one {# проверка} other {# проверки}} · {window}",
+        "empty": "Няма нищо планирано за този ден.",
+        "legendCheck": "Проверка",
+        "legendWindow": "Времеви прозорец"
+      },
+      "builder": {
+        "when": {
+          "days": "Дни",
+          "customDays": "Дни от седмицата",
+          "daysRequired": "Изберете поне един ден.",
+          "times": "Часове",
+          "timesCount": "{count, plural, one {# път на ден} other {# пъти на ден}}",
+          "timesUpTo": "До {max} на ден",
+          "timesRequired": "Добавете поне един час.",
+          "daysDescription": "В кои дни се повтаря",
+          "timesDescription": "Кога е всяка проверка",
+          "addTime": "Добави час",
+          "timeLabel": "Час {number}",
+          "removeBlankTime": "Премахни час {number}",
+          "removeTime": "Премахни {time}"
+        },
+        "window": {
+          "opens": "Отваря",
+          "overdue": "Просрочена",
+          "onTime": "Навреме",
+          "startOfDay": "Начало на деня",
+          "before": "{duration} преди",
+          "after": "{duration} след",
+          "never": "Никога",
+          "example": "Проверката в {time} се отваря в {opens} и е просрочена след {overdue}.",
+          "exampleNoDeadline": "Проверката в {time} се отваря в {opens} и никога не е просрочена.",
+          "overlapTitle": "Прозорците се застъпват.",
+          "mobileOverlap": "Между проверките има {gap}, но всеки прозорец е {length}. Скъсете го или раздалечете часовете.",
+          "choose": "Изберете",
+          "opensRequired": "Изберете кога се отваря.",
+          "overdueRequired": "Изберете кога е просрочена."
+        }
+      }
     }
   },
-  "Forms": {
+  "Checks": {
     "units": {
       "celsius": {
         "symbol": "°C"
@@ -968,7 +1056,7 @@
     },
     "searchPlaceholder": "Търсене на проверки или оборудване",
     "filters": {
-      "form": "Формуляр",
+      "check": "Формуляр",
       "target": "Оборудване или помещение",
       "recordedBy": "Изпълнил",
       "status": "Статус",
@@ -1029,8 +1117,8 @@
       "correctiveAction": "Коригиращо действие",
       "history": "История",
       "details": "Детайли",
-      "form": "Формуляр",
-      "formVersion": "{name} · версия {version}",
+      "check": "Формуляр",
+      "checkVersion": "{name} · версия {version}",
       "target": "Оборудване или помещение",
       "category": "Категория",
       "type": "Вид",
@@ -1115,7 +1203,7 @@
     "recordCount": "{count, plural, one {# запис} other {# записа}}",
     "columns": {
       "time": "Час",
-      "task": "Задача/точка за контрол",
+      "check": "Проверка/точка за контрол",
       "status": "Статус",
       "by": "Изпълнил",
       "answers": "Отговори",
@@ -1187,101 +1275,6 @@
       "empty": {
         "title": "Няма отклонения за този период",
         "description": "В избрания период и филтри няма неуспешна проверка."
-      }
-    }
-  },
-  "TasksPage": {
-    "itemCount": "{count, plural, one {# елемент} other {# елемента}}",
-    "timesEvery": "{count}× · на всеки {interval}, {from}-{until}",
-    "timesMore": "{times} +{count}",
-    "presets": {
-      "everyDay": "Всеки ден",
-      "weekdays": "Делнични дни",
-      "weekends": "Почивни дни",
-      "custom": "По избор"
-    },
-    "weekdaysShort": {
-      "monday": "Пон",
-      "tuesday": "Вт",
-      "wednesday": "Ср",
-      "thursday": "Чет",
-      "friday": "Пет",
-      "saturday": "Съб",
-      "sunday": "Нед"
-    },
-    "weekdaysLetter": {
-      "monday": "П",
-      "tuesday": "В",
-      "wednesday": "С",
-      "thursday": "Ч",
-      "friday": "П",
-      "saturday": "С",
-      "sunday": "Н"
-    },
-    "weekdaysFull": {
-      "monday": "Понеделник",
-      "tuesday": "Вторник",
-      "wednesday": "Сряда",
-      "thursday": "Четвъртък",
-      "friday": "Петък",
-      "saturday": "Събота",
-      "sunday": "Неделя"
-    },
-    "duration": {
-      "minutes": "{count} мин",
-      "hours": "{count} ч",
-      "hoursMinutes": "{hours} ч {minutes} мин"
-    },
-    "window": {
-      "anyTime": "По всяко време на деня",
-      "startAtTime": "От часа",
-      "startAtStartOfDay": "От началото на деня",
-      "startBefore": "От {duration} преди",
-      "endAtTime": "часа",
-      "endAfter": "{duration} след",
-      "range": "{start} до {end}",
-      "rangeNoDeadline": "{start}, без краен срок"
-    },
-    "plan": {
-      "dayLabel": "Ден",
-      "task": "Проверка",
-      "summary": "{tasks, plural, one {# график} other {# графика}} · {checks, plural, one {# проверка} other {# проверки}}",
-      "rowSub": "{checks, plural, one {# проверка} other {# проверки}} · {window}",
-      "empty": "Няма нищо планирано за този ден.",
-      "legendCheck": "Проверка",
-      "legendWindow": "Времеви прозорец"
-    },
-    "builder": {
-      "when": {
-        "days": "Дни",
-        "customDays": "Дни от седмицата",
-        "daysRequired": "Изберете поне един ден.",
-        "times": "Часове",
-        "timesCount": "{count, plural, one {# път на ден} other {# пъти на ден}}",
-        "timesUpTo": "До {max} на ден",
-        "timesRequired": "Добавете поне един час.",
-        "daysDescription": "В кои дни се повтаря",
-        "timesDescription": "Кога е всяка проверка",
-        "addTime": "Добави час",
-        "timeLabel": "Час {number}",
-        "removeBlankTime": "Премахни час {number}",
-        "removeTime": "Премахни {time}"
-      },
-      "window": {
-        "opens": "Отваря",
-        "overdue": "Просрочена",
-        "onTime": "Навреме",
-        "startOfDay": "Начало на деня",
-        "before": "{duration} преди",
-        "after": "{duration} след",
-        "never": "Никога",
-        "example": "Проверката в {time} се отваря в {opens} и е просрочена след {overdue}.",
-        "exampleNoDeadline": "Проверката в {time} се отваря в {opens} и никога не е просрочена.",
-        "overlapTitle": "Прозорците се застъпват.",
-        "mobileOverlap": "Между проверките има {gap}, но всеки прозорец е {length}. Скъсете го или раздалечете часовете.",
-        "choose": "Изберете",
-        "opensRequired": "Изберете кога се отваря.",
-        "overdueRequired": "Изберете кога е просрочена."
       }
     }
   },

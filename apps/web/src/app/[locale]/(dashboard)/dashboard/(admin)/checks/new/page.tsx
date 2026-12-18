@@ -1,10 +1,10 @@
-import type { StarterForm } from "@haccp/shared";
+import type { StarterCheck } from "@haccp/shared";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
-import { FormCreateView } from "@/features/forms/components/create/form-create-view";
+import { CheckCreateView } from "@/features/checks/components/create/check-create-view";
 import { type Locale } from "@/i18n/routing";
 import {
-  getForm,
+  getCheck,
   getTenantContext,
   listTargets,
   resolveActiveLocationId,
@@ -23,13 +23,14 @@ export default async function NewCheckPage({
   const { from } = await searchParams;
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
-  const [original, targets] = await Promise.all([
-    typeof from === "string" ? getForm(from) : null,
+  const [source, targets] = await Promise.all([
+    typeof from === "string" ? getCheck(locationId, from) : null,
     listTargets(locationId),
   ]);
-  const t = await getTranslations("FormsPage");
+  const original = source?.check ?? null;
+  const t = await getTranslations("ChecksPage");
 
-  const duplicateOf: StarterForm | null = original
+  const duplicateOf: StarterCheck | null = original
     ? {
         key: original.id,
         name: t("duplicateSuggestedName", { name: original.name }),
@@ -42,7 +43,7 @@ export default async function NewCheckPage({
 
   return (
     <PageContainer width="full" className="md:pt-0">
-      <FormCreateView
+      <CheckCreateView
         duplicateOf={duplicateOf}
         initialTargets={targets.items}
         initialLocationId={locationId}

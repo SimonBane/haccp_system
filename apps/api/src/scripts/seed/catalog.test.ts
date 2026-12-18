@@ -1,19 +1,19 @@
 import {
   changedParameterFieldIds,
-  checkTemplateTargets,
+  scheduleTargetsIssue,
   formDefinitionSchema,
   itemLimitsSchema,
   scheduledTimeSchema,
   TARGET_KIND,
-  TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+  CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
   TARGET_NAME_MAX_LENGTH,
-  FORM_NAME_MAX_LENGTH,
+  CHECK_NAME_MAX_LENGTH,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   SEED_CATALOGS,
-  SEED_FORM_NAMES,
-  SEED_FORMS,
+  SEED_CHECK_NAMES,
+  SEED_CHECKS,
   SEED_ON_DEMAND,
   SEED_TARGETS,
   SEED_VARIANT,
@@ -23,16 +23,16 @@ import {
 const targetsByKey = new Map(
   SEED_TARGETS.map((target) => [target.key, target]),
 );
-const formsByKey = new Map(SEED_FORMS.map((form) => [form.key, form]));
+const checksByKey = new Map(SEED_CHECKS.map((check) => [check.key, check]));
 const catalogs = Object.entries(SEED_CATALOGS);
 
 describe("seed catalog", () => {
   it.each(catalogs)(
-    "%s publishes only definitions the form builder would accept",
+    "%s publishes only definitions the check builder would accept",
     (_, catalog) => {
-      for (const form of catalog.forms) {
-        expect(form.name.length).toBeLessThanOrEqual(FORM_NAME_MAX_LENGTH);
-        for (const version of form.versions) {
+      for (const check of catalog.checks) {
+        expect(check.name.length).toBeLessThanOrEqual(CHECK_NAME_MAX_LENGTH);
+        for (const version of check.versions) {
           expect(
             formDefinitionSchema.safeParse(version.definition).success,
           ).toBe(true);
@@ -44,12 +44,12 @@ describe("seed catalog", () => {
   it.each(catalogs)(
     "%s keeps each measurement's parameter across versions",
     (_, catalog) => {
-      for (const form of catalog.forms) {
-        for (let index = 1; index < form.versions.length; index += 1) {
+      for (const check of catalog.checks) {
+        for (let index = 1; index < check.versions.length; index += 1) {
           expect(
             changedParameterFieldIds(
-              form.versions[index - 1].definition,
-              form.versions[index].definition,
+              check.versions[index - 1].definition,
+              check.versions[index].definition,
             ),
           ).toEqual([]);
         }
@@ -83,70 +83,73 @@ describe("seed catalog", () => {
     }
   });
 
-  it.each(catalogs)("%s schedules tasks the app would accept", (_, catalog) => {
-    const forms = new Map(catalog.forms.map((form) => [form.key, form]));
-    expect(forms.size).toBe(catalog.forms.length);
-    expect(new Set(catalog.forms.map((form) => form.name)).size).toBe(
-      catalog.forms.length,
-    );
-    for (const template of catalog.templates) {
-      const form = forms.get(template.form);
-      expect(template.targets.length).toBeGreaterThan(0);
-      expect(form?.onDemand).toBe(false);
-      expect(
-        checkTemplateTargets(form!.appliesTo, template.targets.length),
-      ).toBeNull();
-      for (const key of template.targets)
-        expect(targetsByKey.has(key)).toBe(true);
-      for (const time of template.times) {
-        expect(scheduledTimeSchema.safeParse(time).success).toBe(true);
+  it.each(catalogs)(
+    "%s schedules checks the app would accept",
+    (_, catalog) => {
+      const checks = new Map(catalog.checks.map((check) => [check.key, check]));
+      expect(checks.size).toBe(catalog.checks.length);
+      expect(new Set(catalog.checks.map((check) => check.name)).size).toBe(
+        catalog.checks.length,
+      );
+      for (const schedule of catalog.schedules) {
+        const check = checks.get(schedule.check);
+        expect(schedule.targets.length).toBeGreaterThan(0);
+        expect(check?.onDemand).toBe(false);
+        expect(
+          scheduleTargetsIssue(check!.appliesTo, schedule.targets.length),
+        ).toBeNull();
+        for (const key of schedule.targets)
+          expect(targetsByKey.has(key)).toBe(true);
+        for (const time of schedule.times) {
+          expect(scheduledTimeSchema.safeParse(time).success).toBe(true);
+        }
       }
-    }
-  });
+    },
+  );
 
-  it("logs on-demand entries only for on-demand forms and existing items", () => {
+  it("logs on-demand entries only for on-demand checks and existing items", () => {
     for (const plan of SEED_ON_DEMAND) {
-      const form = formsByKey.get(plan.form);
-      expect(form?.onDemand).toBe(true);
+      const check = checksByKey.get(plan.check);
+      expect(check?.onDemand).toBe(true);
       expect(
-        checkTemplateTargets(form!.appliesTo, plan.targets.length),
+        scheduleTargetsIssue(check!.appliesTo, plan.targets.length),
       ).toBeNull();
       for (const key of plan.targets) expect(targetsByKey.has(key)).toBe(true);
     }
   });
 
-  it("seeds the no-windows variant without windows and a temperature-only form", () => {
+  it("seeds the no-windows variant without windows and a temperature-only check", () => {
     const catalog = SEED_CATALOGS[SEED_VARIANT.NO_WINDOWS];
     expect(catalog.completionOpensBeforeMinutes).toBe(
-      TASK_TEMPLATE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
+      CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES,
     );
     expect(catalog.completionDueAfterMinutes).toBeNull();
 
-    const temperature = catalog.forms.find(
-      (form) => form.key === "temperature",
+    const temperature = catalog.checks.find(
+      (check) => check.key === "temperature",
     )!;
     expect(temperature.versions).toHaveLength(1);
     expect(
       temperature.versions[0].definition.fields.map((field) => field.type),
     ).toEqual(["measurement"]);
 
-    const scheduled = catalog.templates.flatMap((template) =>
-      template.targets.map((key) => `${template.form}|${key}`),
+    const scheduled = catalog.schedules.flatMap((schedule) =>
+      schedule.targets.map((key) => `${schedule.check}|${key}`),
     );
-    const temperatureRooms = catalog.templates
+    const temperatureRooms = catalog.schedules
       .filter(
-        (template) =>
-          template.form === "temperature" || template.form === "storage",
+        (schedule) =>
+          schedule.check === "temperature" || schedule.check === "storage",
       )
-      .flatMap((template) => template.targets);
+      .flatMap((schedule) => schedule.targets);
     expect(new Set(scheduled).size).toBe(scheduled.length);
     expect(new Set(temperatureRooms).size).toBe(temperatureRooms.length);
   });
 
-  it("resets the forms of every variant", () => {
+  it("resets the checks of every variant", () => {
     for (const catalog of Object.values(SEED_CATALOGS)) {
-      for (const form of catalog.forms)
-        expect(SEED_FORM_NAMES).toContain(form.name);
+      for (const check of catalog.checks)
+        expect(SEED_CHECK_NAMES).toContain(check.name);
     }
   });
 

@@ -40,7 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { decimalSeparator } from "@/features/forms/lib/measurement";
+import { decimalSeparator } from "@/features/checks/lib/measurement";
 import { KindPicker } from "@/features/targets/components/kind-picker";
 import { RangeFields } from "@/features/targets/components/range-fields";
 import { RoomPartsField } from "@/features/targets/components/room-parts-field";
@@ -518,7 +518,7 @@ export function TargetsForm({
                     />
                   )}
                 />
-                {isEditing && target && target.taskCount > 0 ? (
+                {isEditing && target && target.scheduleCount > 0 ? (
                   <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
                     <InfoIcon className="mt-px size-3.5 shrink-0" aria-hidden />
                     {t("range.impact")}

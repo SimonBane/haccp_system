@@ -7,8 +7,8 @@ import {
 } from "@haccp/shared";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
-import { formatLimits } from "@/features/forms/lib/measurement";
+import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
+import { formatLimits } from "@/features/checks/lib/measurement";
 import { formatOccurrenceDate } from "@/features/records/lib/format";
 import { renderJournalPdf } from "@/features/records-report/components/pdf/journal-pdf";
 import { toDeviationRows } from "@/features/records-report/lib/deviation-rows";
@@ -53,10 +53,10 @@ export async function GET(
   if (!hasLocale(routing.locales, locale)) return plain(404, "Not found");
   await requireOrgAdmin();
 
-  const [tenant, t, tForms] = await Promise.all([
+  const [tenant, t, tChecks] = await Promise.all([
     getTenantContext(),
     getTranslations({ locale, namespace: "RecordsReportPage" }),
-    getTranslations({ locale, namespace: "Forms" }),
+    getTranslations({ locale, namespace: "Checks" }),
   ]);
   const timeZone = tenant.organization.timezone;
 
@@ -86,12 +86,12 @@ export async function GET(
     );
   }
 
-  const symbol = (unit: MeasurementUnit) => tForms(`units.${unit}.symbol`);
+  const symbol = (unit: MeasurementUnit) => tChecks(`units.${unit}.symbol`);
   const format = buildAnswerFormatters({
     locale,
     symbol,
-    yes: tForms("answers.yes"),
-    no: tForms("answers.no"),
+    yes: tChecks("answers.yes"),
+    no: tChecks("answers.no"),
   });
   const limits = (value: MeasurementLimits, unit: MeasurementUnit) =>
     formatLimits(
@@ -99,9 +99,9 @@ export async function GET(
       unit,
       locale,
       symbol(unit),
-      tForms("measurement.rangeTo"),
+      tChecks("measurement.rangeTo"),
     );
-  const context = { formVersions: report.formVersions, format, limits };
+  const context = { checkVersions: report.checkVersions, format, limits };
 
   const location = tenant.locations.find(
     (candidate) => candidate.id === parsed.params.locationId,
@@ -138,7 +138,7 @@ export async function GET(
         date: t("columns.date"),
         time: t("columns.time"),
         item: t("columns.item"),
-        task: t("columns.task"),
+        check: t("columns.check"),
         result: t("columns.result"),
         by: t("columns.by"),
         correctiveAction: t("fields.correctiveAction"),

@@ -4,7 +4,7 @@ import {
   deriveRecordResult,
   deriveRecordTiming,
   RECORD_KIND,
-  type FormCategory,
+  type CheckCategory,
   type RecordCorrective,
   type RecordDetail,
   type RecordItem,
@@ -28,14 +28,14 @@ export function toCorrectivesByRecord(
 ): Map<string, RecordCorrective> {
   const byRecord = new Map<string, RecordCorrective>();
   for (const row of rows) {
-    const corrective = byRecord.get(row.taskRecordId) ?? {
+    const corrective = byRecord.get(row.checkRecordId) ?? {
       answers: [],
       note: row.note,
     };
     if (row.answerId !== null && row.label !== null) {
       corrective.answers.push({ id: row.answerId, label: row.label });
     }
-    byRecord.set(row.taskRecordId, corrective);
+    byRecord.set(row.checkRecordId, corrective);
   }
   return byRecord;
 }
@@ -92,15 +92,15 @@ export function toRecordItem(
     kind:
       row.occurrenceId === null ? RECORD_KIND.ON_DEMAND : RECORD_KIND.SCHEDULED,
     occurrenceId: row.occurrenceId,
-    taskTemplateId: row.taskTemplateId,
+    checkScheduleId: row.checkScheduleId,
     entryDate: row.entryDate,
     entryTime: row.entryTime,
     availableAt:
       row.availableAt === null ? null : row.availableAt.toISOString(),
     dueAt: row.dueAt === null ? null : row.dueAt.toISOString(),
     title: row.title,
-    formVersionId: row.formVersionId,
-    category: row.category as FormCategory,
+    checkVersionId: row.checkVersionId,
+    category: row.category as CheckCategory,
     targetId: row.targetId,
     targetName: row.targetName,
     targetKind: row.targetKind as TargetKind | null,

@@ -1,16 +1,16 @@
 "use client";
 
-import type { TodayTaskItem } from "@haccp/shared";
+import type { TodayCheckItem } from "@haccp/shared";
 import { useLocale, useTranslations } from "next-intl";
 import { formatTimeOfDay } from "../lib/format";
-import type { TaskWindow, TodayGroup } from "../lib/today-day";
+import type { CheckWindow, TodayGroup } from "../lib/today-day";
 
-/** The wording a task row and its open panel share, so the two never disagree. */
+/** The wording a check row and its open panel share, so the two never disagree. */
 export function useTodayLabels(currentUserId: string, timeZone: string) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
 
-  function who(user: TodayTaskItem["completedBy"]): string {
+  function who(user: TodayCheckItem["completedBy"]): string {
     if (!user) return "";
     if (user.id === currentUserId) return t("audit.you");
     return `${user.firstName} ${user.lastName}`.trim();
@@ -18,7 +18,7 @@ export function useTodayLabels(currentUserId: string, timeZone: string) {
 
   function completion(
     completedAt: string | null,
-    user: TodayTaskItem["completedBy"],
+    user: TodayCheckItem["completedBy"],
   ): string {
     return [
       completedAt ? formatTimeOfDay(completedAt, locale, timeZone) : "",
@@ -28,8 +28,8 @@ export function useTodayLabels(currentUserId: string, timeZone: string) {
       .join(" · ");
   }
 
-  /** The completion window when the task has one, otherwise just its time. */
-  function when(window: TaskWindow | null, scheduledTime: string): string {
+  /** The completion window when the check has one, otherwise just its time. */
+  function when(window: CheckWindow | null, scheduledTime: string): string {
     if (!window) return scheduledTime;
     if (window.opensAt && window.dueAt) {
       return t("row.window.range", { from: window.opensAt, to: window.dueAt });

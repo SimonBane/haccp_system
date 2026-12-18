@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { createTask, todayItemForTask } from "../../support/tasks.js";
-import { CLEANING_FORM_NAME, ensureE2eForms } from "../../support/forms.js";
+import {
+  createSchedule,
+  todayItemForSchedule,
+} from "../../support/schedules.js";
+import { CLEANING_CHECK_NAME, ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
   ensureSubmittedRecord,
@@ -12,7 +15,7 @@ import {
   recordsTable,
 } from "../../support/records.js";
 
-const CLEANING_TASK = CLEANING_FORM_NAME;
+const CLEANING_TASK = CLEANING_CHECK_NAME;
 const REPORT_PATH = `${LOCALE_PREFIX}/records/print`;
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
@@ -87,7 +90,9 @@ test("the print action opens the report for the grid's current selection", async
   await expect(report.getByText(CLEANING_TASK).first()).toBeVisible();
 });
 
-test("the journals print gives each form its own journal", async ({ page }) => {
+test("the journals print gives each check its own journal", async ({
+  page,
+}) => {
   await page.goto(RECORDS_PATH);
   await expect(recordsTable(page)).toBeVisible();
 
@@ -211,14 +216,14 @@ test("an opened no-deadline occurrence prints as Open with no deadline content",
 }) => {
   const locationId = await defaultLocationId(page);
   const api = await apiContext(page);
-  const forms = await ensureE2eForms(api);
-  const taskId = await createTask(api, locationId, {
-    formId: forms.scratchTick,
+  const checks = await ensureE2eChecks(api);
+  const scheduleId = await createSchedule(api, locationId, {
+    checkId: checks.scratchTick,
     scheduledTimes: ["23:59"],
     completionOpensBeforeMinutes: 1440,
     completionDueAfterMinutes: null,
   });
-  const { occurrenceId } = await todayItemForTask(api, taskId);
+  const { occurrenceId } = await todayItemForSchedule(api, scheduleId);
   await api.dispose();
 
   await page.goto(RECORDS_PATH);
@@ -239,9 +244,9 @@ test("a submitted record with no deadline prints as Done, never late", async ({
 }) => {
   const locationId = await defaultLocationId(page);
   const api = await apiContext(page);
-  const forms = await ensureE2eForms(api);
-  const taskId = await createTask(api, locationId, {
-    formId: forms.scratchTick,
+  const checks = await ensureE2eChecks(api);
+  const scheduleId = await createSchedule(api, locationId, {
+    checkId: checks.scratchTick,
     scheduledTimes: ["23:59"],
     completionOpensBeforeMinutes: 1440,
     completionDueAfterMinutes: null,
@@ -249,7 +254,7 @@ test("a submitted record with no deadline prints as Done, never late", async ({
   await api.dispose();
 
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
-  const recordId = await ensureSubmittedRecord(page, { taskId });
+  const recordId = await ensureSubmittedRecord(page, { scheduleId });
 
   await page.goto(RECORDS_PATH);
   await openReportFromRecords(page);

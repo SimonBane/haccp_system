@@ -40,10 +40,10 @@ describe("record branch", () => {
   const { sql, params } = recordBranch()!;
 
   it("scopes records to the location, its organization and the entry date range", () => {
-    expect(sql).toContain('"task_records"."location_id" = ');
+    expect(sql).toContain('"check_records"."location_id" = ');
     expect(sql).toContain('"locations"."organization_id" = ');
-    expect(sql).toContain('"task_records"."entry_date" >= ');
-    expect(sql).toContain('"task_records"."entry_date" <= ');
+    expect(sql).toContain('"check_records"."entry_date" >= ');
+    expect(sql).toContain('"check_records"."entry_date" <= ');
     expect(params).toEqual(
       expect.arrayContaining([
         SCOPE.locationId,
@@ -64,25 +64,25 @@ describe("occurrence branch", () => {
   const { sql, params } = occurrenceBranch()!;
 
   it("scopes occurrences to the location, its organization and the date range", () => {
-    expect(sql).toContain('"task_occurrences"."location_id" = ');
+    expect(sql).toContain('"check_occurrences"."location_id" = ');
     expect(sql).toContain('"locations"."organization_id" = ');
-    expect(sql).toContain('"task_occurrences"."occurrence_date" >= ');
-    expect(sql).toContain('"task_occurrences"."occurrence_date" <= ');
+    expect(sql).toContain('"check_occurrences"."occurrence_date" >= ');
+    expect(sql).toContain('"check_occurrences"."occurrence_date" <= ');
   });
 
   it("only lists occurrences that have no record", () => {
     expect(sql).toContain("not exists (select 1 from");
     expect(sql).toContain(
-      '"task_records"."occurrence_id" = "task_occurrences"."id"',
+      '"check_records"."occurrence_id" = "check_occurrences"."id"',
     );
   });
 
   it("includes one once a finite deadline has passed, or a no-deadline one has opened", () => {
     expect(sql).toContain(
-      '("task_occurrences"."due_at" is not null and "task_occurrences"."due_at" <= ',
+      '("check_occurrences"."due_at" is not null and "check_occurrences"."due_at" <= ',
     );
     expect(sql).toContain(
-      '("task_occurrences"."due_at" is null and "task_occurrences"."available_at" <= ',
+      '("check_occurrences"."due_at" is null and "check_occurrences"."available_at" <= ',
     );
     expect(params).toContain(SCOPE.now.toISOString());
   });
@@ -96,17 +96,17 @@ describe("occurrence branch", () => {
 describe("state filter", () => {
   it("maps submitted and voided onto records only", () => {
     expect(recordBranch({ state: ["submitted"] })!.sql).toContain(
-      '"task_records"."voided_at" is null',
+      '"check_records"."voided_at" is null',
     );
     expect(recordBranch({ state: ["voided"] })!.sql).toContain(
-      '"task_records"."voided_at" is not null',
+      '"check_records"."voided_at" is not null',
     );
     expect(occurrenceBranch({ state: ["submitted", "voided"] })).toBeNull();
   });
 
   it("maps missed and open onto unrecorded occurrences only", () => {
     expect(occurrenceBranch({ state: ["missed"] })!.sql).toContain(
-      '"task_occurrences"."due_at" is not null)',
+      '"check_occurrences"."due_at" is not null)',
     );
     expect(recordBranch({ state: ["missed", "open"] })).toBeNull();
   });
@@ -121,7 +121,7 @@ describe("result filter", () => {
   it("maps pass and fail onto the stored record result and rules out unrecorded occurrences", () => {
     const { sql, params } = recordBranch({ result: ["pass", "fail"] })!;
 
-    expect(sql).toContain('"task_records"."result" in ');
+    expect(sql).toContain('"check_records"."result" in ');
     expect(params).toEqual(expect.arrayContaining(["pass", "fail"]));
     expect(occurrenceBranch({ result: ["pass", "fail"] })).toBeNull();
   });
@@ -140,7 +140,7 @@ describe("category filter", () => {
   it("applies to both branches and is parameterized", () => {
     for (const branch of [recordBranch, occurrenceBranch]) {
       const { sql, params } = branch({ category: ["temperature"] })!;
-      expect(sql).toContain('"forms"."category" in ');
+      expect(sql).toContain('"checks"."category" in ');
       expect(sql).not.toContain("temperature");
       expect(params).toContain("temperature");
     }
@@ -148,37 +148,37 @@ describe("category filter", () => {
 });
 
 describe("check, item and person filters", () => {
-  const FORM_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const CHECK_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const TARGET_ID = "33333333-3333-4333-8333-333333333333";
   const USER_ID = "55555555-5555-4555-8555-555555555555";
 
-  it("filters both branches by the form, not the form version", () => {
+  it("filters both branches by the check, not the check version", () => {
     for (const branch of [recordBranch, occurrenceBranch]) {
-      const { sql, params } = branch({ form: [FORM_ID] })!;
-      expect(sql).toContain('"forms"."id" in ');
-      expect(sql).not.toContain('"form_versions"."id" in ');
-      expect(params).toContain(FORM_ID);
+      const { sql, params } = branch({ check: [CHECK_ID] })!;
+      expect(sql).toContain('"checks"."id" in ');
+      expect(sql).not.toContain('"check_versions"."id" in ');
+      expect(params).toContain(CHECK_ID);
     }
   });
 
   it("filters each branch by its own item snapshot", () => {
     expect(recordBranch({ target: [TARGET_ID] })!.sql).toContain(
-      '"task_records"."target_id" in ',
+      '"check_records"."target_id" in ',
     );
     expect(occurrenceBranch({ target: [TARGET_ID] })!.sql).toContain(
-      '"task_occurrences"."target_id" in ',
+      '"check_occurrences"."target_id" in ',
     );
   });
 
   it("filters records by who recorded them and rules out unrecorded occurrences", () => {
     const { sql, params } = recordBranch({ recordedBy: [USER_ID] })!;
-    expect(sql).toContain('"task_records"."recorded_by_user_id" in ');
+    expect(sql).toContain('"check_records"."recorded_by_user_id" in ');
     expect(params).toContain(USER_ID);
     expect(occurrenceBranch({ recordedBy: [USER_ID] })).toBeNull();
   });
 
   it("treats an empty list as no filter", () => {
-    expect(recordBranch({ form: [], target: [], recordedBy: [] })!.sql).toBe(
+    expect(recordBranch({ check: [], target: [], recordedBy: [] })!.sql).toBe(
       recordBranch()!.sql,
     );
     expect(occurrenceBranch({ recordedBy: [] })).not.toBeNull();
@@ -189,10 +189,10 @@ describe("timing filter", () => {
   it("keeps only submitted records recorded after their occurrence's deadline", () => {
     const { sql } = recordBranch({ timing: ["late"] })!;
 
-    expect(sql).toContain('"task_records"."voided_at" is null');
-    expect(sql).toContain('"task_occurrences"."due_at" is not null');
+    expect(sql).toContain('"check_records"."voided_at" is null');
+    expect(sql).toContain('"check_occurrences"."due_at" is not null');
     expect(sql).toContain(
-      '"task_records"."recorded_at" > "task_occurrences"."due_at"',
+      '"check_records"."recorded_at" > "check_occurrences"."due_at"',
     );
   });
 
@@ -208,25 +208,25 @@ describe("timing filter", () => {
 
 describe("exclude filter", () => {
   const PAIR = {
-    formId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    checkId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     targetId: "33333333-3333-4333-8333-333333333333",
   };
   const OTHER = {
-    formId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    checkId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     targetId: "44444444-4444-4444-8444-444444444444",
   };
 
-  it("drops a form's item on each branch's own snapshot, never a row with no item", () => {
+  it("drops a check's item on each branch's own snapshot, never a row with no item", () => {
     for (const [branch, column] of [
-      [recordBranch, '"task_records"."target_id"'],
-      [occurrenceBranch, '"task_occurrences"."target_id"'],
+      [recordBranch, '"check_records"."target_id"'],
+      [occurrenceBranch, '"check_occurrences"."target_id"'],
     ] as const) {
       const { sql, params } = branch({ exclude: [PAIR] })!;
       expect(sql).toContain(`(${column} is null or not (`);
-      expect(sql).toContain(`"forms"."id" = $`);
+      expect(sql).toContain(`"checks"."id" = $`);
       expect(sql).toContain(`${column} = $`);
       expect(params).toEqual(
-        expect.arrayContaining([PAIR.formId, PAIR.targetId]),
+        expect.arrayContaining([PAIR.checkId, PAIR.targetId]),
       );
     }
   });
@@ -236,15 +236,15 @@ describe("exclude filter", () => {
 
     expect(
       sql.match(
-        /"forms"\."id" = \$\d+ and "task_records"\."target_id" = \$\d+/g,
+        /"checks"\."id" = \$\d+ and "check_records"\."target_id" = \$\d+/g,
       ),
     ).toHaveLength(2);
-    expect(sql).not.toContain('"forms"."id" in ');
+    expect(sql).not.toContain('"checks"."id" in ');
     expect(params).toEqual(
       expect.arrayContaining([
-        PAIR.formId,
+        PAIR.checkId,
         PAIR.targetId,
-        OTHER.formId,
+        OTHER.checkId,
         OTHER.targetId,
       ]),
     );
@@ -261,8 +261,8 @@ describe("exclude filter", () => {
 describe("search", () => {
   it("matches the check, the item or its room snapshot on each branch, case-insensitively", () => {
     for (const [branch, table] of [
-      [recordBranch, '"task_records"'],
-      [occurrenceBranch, '"task_occurrences"'],
+      [recordBranch, '"check_records"'],
+      [occurrenceBranch, '"check_occurrences"'],
     ] as const) {
       const { sql, params } = branch({ search: "Fridge" })!;
       expect(sql).toMatch(
@@ -295,7 +295,7 @@ describe("outcome filter", () => {
     ] as const) {
       const { sql, params } = recordBranch({ outcome: [outcome] })!;
       expect(sql).toContain(
-        '("task_records"."voided_at" is null and "task_records"."result" = $',
+        '("check_records"."voided_at" is null and "check_records"."result" = $',
       );
       expect(params).toContain(result);
     }
@@ -303,16 +303,16 @@ describe("outcome filter", () => {
 
   it("maps voided onto voided records, whatever their result", () => {
     const { sql } = recordBranch({ outcome: ["voided"] })!;
-    expect(sql).toContain('"task_records"."voided_at" is not null');
-    expect(sql).not.toContain('"task_records"."result"');
+    expect(sql).toContain('"check_records"."voided_at" is not null');
+    expect(sql).not.toContain('"check_records"."result"');
   });
 
   it("maps missed and open onto unrecorded occurrences only", () => {
     expect(occurrenceBranch({ outcome: ["missed"] })!.sql).toContain(
-      '"task_occurrences"."due_at" is not null)',
+      '"check_occurrences"."due_at" is not null)',
     );
     expect(occurrenceBranch({ outcome: ["open"] })!.sql).toContain(
-      '"task_occurrences"."due_at" is null)',
+      '"check_occurrences"."due_at" is null)',
     );
     expect(recordBranch({ outcome: ["missed", "open"] })).toBeNull();
     expect(
@@ -327,7 +327,7 @@ describe("outcome filter", () => {
       outcome: ["attention", "voided", "missed"],
     })!;
     expect(sql).toMatch(
-      /\("task_records"\."voided_at" is null and "task_records"\."result" = \$\d+\) or "task_records"\."voided_at" is not null/,
+      /\("check_records"\."voided_at" is null and "check_records"\."result" = \$\d+\) or "check_records"\."voided_at" is not null/,
     );
     expect(
       occurrenceBranch({ outcome: ["attention", "missed"] }),
@@ -339,11 +339,11 @@ describe("outcome filter", () => {
       outcome: ["passed"],
       category: ["cleaning"],
     })!;
-    expect(sql).toContain('"forms"."category" in ');
-    expect(sql).toContain('"task_records"."result" = $');
+    expect(sql).toContain('"checks"."category" in ');
+    expect(sql).toContain('"check_records"."result" = $');
     expect(
       recordBranch({ outcome: ["passed"], timing: ["late"] })!.sql,
-    ).toContain('"task_records"."recorded_at" > "task_occurrences"."due_at"');
+    ).toContain('"check_records"."recorded_at" > "check_occurrences"."due_at"');
   });
 
   it("treats an empty list as no filter", () => {

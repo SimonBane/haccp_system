@@ -87,16 +87,16 @@ export function RecordsView({
   const active = isMobile
     ? {
         items: list.items,
-        formVersions: list.formVersions,
+        checkVersions: list.checkVersions,
         datasetKey: list.datasetKey,
       }
     : {
         items: grid.items,
-        formVersions: grid.formVersions,
+        checkVersions: grid.checkVersions,
         datasetKey: grid.datasetKey,
       };
   const format = useRecordFormat({
-    formVersions: active.formVersions,
+    checkVersions: active.checkVersions,
     today,
   });
 
@@ -128,7 +128,7 @@ export function RecordsView({
       buildRecordsFilterDefinitions({
         options: filterOptions.data,
         labels: {
-          form: t("filters.form"),
+          check: t("filters.check"),
           target: t("filters.target"),
           recordedBy: t("filters.recordedBy"),
           status: t("filters.status"),
@@ -276,9 +276,9 @@ export function RecordsView({
         item={detail?.item ?? null}
         siblings={active.items}
         onNavigate={openDetail}
-        formVersion={
+        checkVersion={
           detail
-            ? (active.formVersions[detail.item.formVersionId] ?? null)
+            ? (active.checkVersions[detail.item.checkVersionId] ?? null)
             : null
         }
         format={format}

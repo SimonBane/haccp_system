@@ -56,7 +56,7 @@ export function RecordsPreview() {
             <TableHead className="px-3 sm:px-5">
               {t("columns.dateTime")}
             </TableHead>
-            <TableHead className="px-3 sm:px-5">{t("columns.task")}</TableHead>
+            <TableHead className="px-3 sm:px-5">{t("columns.check")}</TableHead>
             <TableHead className="hidden px-3 sm:table-cell sm:px-5">
               {t("columns.timing")}
             </TableHead>

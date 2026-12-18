@@ -6,8 +6,8 @@ import {
   type FormField,
 } from "@haccp/shared";
 import type { Dispatch, SetStateAction } from "react";
-import type { FieldDraft } from "@/features/forms/lib/answer-draft";
-import { toggleCorrectiveAnswer } from "@/features/forms/lib/corrective-answers";
+import type { FieldDraft } from "@/features/checks/lib/answer-draft";
+import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
 import {
   inlineRows,
   isEmptyDraft,
@@ -25,7 +25,7 @@ type Params = {
   definition: FormDefinition;
   field: FormField;
   separator: string;
-  /** Held by the page, so leaving a task with readings typed in does not lose them. */
+  /** Held by the page, so leaving a check with readings typed in does not lose them. */
   drafts: InlineDrafts;
   setDrafts: Dispatch<SetStateAction<InlineDrafts>>;
 };

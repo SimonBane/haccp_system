@@ -2,22 +2,22 @@ import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
-  formVersions,
-  forms,
+  checkVersions,
+  checks,
   locations,
   organizationMemberLocations,
   organizationMemberships,
   targets,
-  taskOccurrences,
-  taskRecordReadings,
-  taskRecords,
-  taskTemplates,
-  taskTemplateTargets,
+  checkOccurrences,
+  checkRecordReadings,
+  checkRecords,
+  checkSchedules,
+  checkScheduleTargets,
   users,
 } from "../../src/core/db/schema/index.js";
 import {
   EMPLOYEE_POSITION_MAX_LENGTH,
-  FORM_NAME_MAX_LENGTH,
+  CHECK_NAME_MAX_LENGTH,
   ORG_ROLE,
   TARGET_NAME_MAX_LENGTH,
 } from "@haccp/shared";
@@ -56,7 +56,7 @@ describe("database constraints", () => {
       occurrenceDate: "2026-03-02",
     });
     const [record] = await db
-      .insert(taskRecords)
+      .insert(checkRecords)
       .values({
         ...(await recordContextFor(db, occurrenceId)),
         values: {},
@@ -65,7 +65,7 @@ describe("database constraints", () => {
         recordedAt: new Date(),
         recordedByUserId: world.alpha.admin.userId,
       })
-      .returning({ id: taskRecords.id });
+      .returning({ id: checkRecords.id });
 
     return { id: record.id, occurrenceId };
   }
@@ -239,11 +239,11 @@ describe("database constraints", () => {
     expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
   });
 
-  it("refuses to link a template to a target from another location in the same org", async () => {
-    // Composite (target_id, location_id) and (task_template_id, location_id) FKs pin both to one location.
+  it("refuses to link a schedule to a target from another location in the same org", async () => {
+    // Composite (target_id, location_id) and (check_schedule_id, location_id) FKs pin both to one location.
     const asTargetsLocation = await codeFor(
-      db.insert(taskTemplateTargets).values({
-        taskTemplateId: world.alpha.templates.cleaning.id,
+      db.insert(checkScheduleTargets).values({
+        checkScheduleId: world.alpha.schedules.cleaning.id,
         targetId: world.alpha.targets.fridge.id,
         locationId: world.alpha.locations.annex.id,
       }),
@@ -251,10 +251,10 @@ describe("database constraints", () => {
     expect(asTargetsLocation).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
   });
 
-  it("refuses to link a template to a target from another organization", async () => {
+  it("refuses to link a schedule to a target from another organization", async () => {
     const code = await codeFor(
-      db.insert(taskTemplateTargets).values({
-        taskTemplateId: world.alpha.templates.cleaning.id,
+      db.insert(checkScheduleTargets).values({
+        checkScheduleId: world.alpha.schedules.cleaning.id,
         targetId: world.beta.targets.fridge.id,
         locationId: world.alpha.locations.main.id,
       }),
@@ -263,10 +263,10 @@ describe("database constraints", () => {
     expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
   });
 
-  it("accepts a template's target from its own location", async () => {
+  it("accepts a schedule's target from its own location", async () => {
     const code = await codeFor(
-      db.insert(taskTemplateTargets).values({
-        taskTemplateId: world.alpha.templates.cleaning.id,
+      db.insert(checkScheduleTargets).values({
+        checkScheduleId: world.alpha.schedules.cleaning.id,
         targetId: world.alpha.targets.fridge.id,
         locationId: world.alpha.locations.main.id,
       }),
@@ -275,7 +275,7 @@ describe("database constraints", () => {
     expect(code).toBeNull();
   });
 
-  it("keeps one untargeted occurrence per template and slot", async () => {
+  it("keeps one untargeted occurrence per schedule and slot", async () => {
     await seedOccurrence(db, world.alpha, {
       type: "cleaning",
       occurrenceDate: "2026-03-02",
@@ -306,15 +306,14 @@ describe("database constraints", () => {
       .returning();
 
     const code = await codeFor(
-      db.insert(taskOccurrences).values({
+      db.insert(checkOccurrences).values({
         locationId: world.alpha.locations.main.id,
-        organizationId: world.alpha.organizationId,
-        taskTemplateId: world.alpha.templates.temperature.id,
+        checkScheduleId: world.alpha.schedules.temperature.id,
         occurrenceDate: "2026-03-02",
         scheduledTime: "08:00",
         availableAt: new Date("2026-03-02T00:00:00Z"),
-        title: world.alpha.templates.temperature.title,
-        formVersionId: world.alpha.forms.fridgeCheck.versionId,
+        title: world.alpha.schedules.temperature.title,
+        checkVersionId: world.alpha.checks.fridgeCheck.versionId,
         targetId: second.id,
         targetName: second.name,
       }),
@@ -323,12 +322,74 @@ describe("database constraints", () => {
     expect(code).toBeNull();
   });
 
-  it("caps form and target names at the shared limits", async () => {
-    const setFormName = (name: string) =>
+  it("refuses a schedule that points at another location's check", async () => {
+    const scheduleAt = (locationId: string) =>
+      db.insert(checkSchedules).values({
+        locationId,
+        checkId: world.alpha.checks.fridgeCheck.id,
+        weekdays: ["monday"],
+        scheduledTimes: ["10:00"],
+      });
+
+    expect(await codeFor(scheduleAt(world.alpha.locations.main.id))).toBeNull();
+    expect(await codeFor(scheduleAt(world.alpha.locations.annex.id))).toBe(
+      PG_ERROR.FOREIGN_KEY_VIOLATION,
+    );
+  });
+
+  it("refuses a record that points at another location's check version", async () => {
+    const recordAt = (locationId: string) =>
+      db.insert(checkRecords).values({
+        locationId,
+        title: "Cleaning",
+        checkVersionId: world.alpha.checks.cleaning.versionId,
+        entryDate: "2026-03-02",
+        entryTime: "08:00",
+        values: {},
+        result: "pass",
+        createdByUserId: world.alpha.admin.userId,
+        recordedAt: new Date(),
+        recordedByUserId: world.alpha.admin.userId,
+      });
+
+    expect(await codeFor(recordAt(world.alpha.locations.main.id))).toBeNull();
+    expect(await codeFor(recordAt(world.alpha.locations.annex.id))).toBe(
+      PG_ERROR.FOREIGN_KEY_VIOLATION,
+    );
+  });
+
+  it("refuses an occurrence that points at another location's check version", async () => {
+    const [annexSchedule] = await db
+      .insert(checkSchedules)
+      .values({
+        locationId: world.alpha.locations.annex.id,
+        checkId: world.alpha.annexChecks.cleaning.id,
+        weekdays: ["monday"],
+        scheduledTimes: ["10:00"],
+      })
+      .returning();
+
+    const code = await codeFor(
+      db.insert(checkOccurrences).values({
+        locationId: world.alpha.locations.annex.id,
+        checkScheduleId: annexSchedule.id,
+        occurrenceDate: "2026-03-02",
+        scheduledTime: "10:00",
+        availableAt: new Date("2026-03-02T00:00:00Z"),
+        title: "Cleaning",
+        checkVersionId: world.alpha.checks.cleaning.versionId,
+      }),
+    );
+
+    expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+  });
+
+  it("caps check and target names at the shared limits", async () => {
+    const setCheckName = (name: string) =>
       db
-        .update(forms)
+        .update(checks)
         .set({ name })
-        .where(sql`${forms.id} = ${world.alpha.forms.cleaning.id}`);
+        .where(sql`${checks.id} = ${world.alpha.checks.cleaning.id}`);
     const setTargetName = (name: string) =>
       db
         .update(targets)
@@ -336,10 +397,10 @@ describe("database constraints", () => {
         .where(sql`${targets.id} = ${world.alpha.targets.fridge.id}`);
 
     expect(
-      await codeFor(setFormName("a".repeat(FORM_NAME_MAX_LENGTH))),
+      await codeFor(setCheckName("a".repeat(CHECK_NAME_MAX_LENGTH))),
     ).toBeNull();
     expect(
-      await codeFor(setFormName("a".repeat(FORM_NAME_MAX_LENGTH + 1))),
+      await codeFor(setCheckName("a".repeat(CHECK_NAME_MAX_LENGTH + 1))),
     ).toBe(PG_ERROR.CHECK_VIOLATION);
     expect(
       await codeFor(setTargetName("a".repeat(TARGET_NAME_MAX_LENGTH))),
@@ -357,7 +418,7 @@ describe("database constraints", () => {
     });
 
     const code = await codeFor(
-      db.insert(taskRecords).values({
+      db.insert(checkRecords).values({
         ...(await recordContextFor(db, occurrenceId)),
         values: {},
         result: "ok",
@@ -374,9 +435,9 @@ describe("database constraints", () => {
     const record = await seedRecord();
     const setVoid = (voidedAt: Date | null, voidedByUserId: string | null) =>
       db
-        .update(taskRecords)
+        .update(checkRecords)
         .set({ voidedAt, voidedByUserId })
-        .where(eq(taskRecords.id, record.id));
+        .where(eq(checkRecords.id, record.id));
 
     expect(await codeFor(setVoid(new Date(), null))).toBe(
       PG_ERROR.CHECK_VIOLATION,
@@ -394,14 +455,14 @@ describe("database constraints", () => {
     const record = await seedRecord();
     const setEntryTime = (entryTime: string) =>
       db
-        .update(taskRecords)
+        .update(checkRecords)
         .set({ entryTime })
-        .where(eq(taskRecords.id, record.id));
+        .where(eq(checkRecords.id, record.id));
     const setScheduledTime = (scheduledTime: string) =>
       db
-        .update(taskOccurrences)
+        .update(checkOccurrences)
         .set({ scheduledTime })
-        .where(eq(taskOccurrences.id, record.occurrenceId));
+        .where(eq(checkOccurrences.id, record.occurrenceId));
 
     expect(await codeFor(setEntryTime("23:59"))).toBeNull();
     expect(await codeFor(setScheduledTime("00:00"))).toBeNull();
@@ -413,15 +474,15 @@ describe("database constraints", () => {
     }
   });
 
-  it("refuses a template schedule without days or times, or with unreadable ones", async () => {
+  it("refuses a schedule without days or times, or with unreadable ones", async () => {
     const setSchedule = (values: {
       weekdays?: string[];
       scheduledTimes?: string[];
     }) =>
       db
-        .update(taskTemplates)
+        .update(checkSchedules)
         .set(values)
-        .where(eq(taskTemplates.id, world.alpha.templates.cleaning.id));
+        .where(eq(checkSchedules.id, world.alpha.schedules.cleaning.id));
 
     expect(
       await codeFor(
@@ -500,8 +561,8 @@ describe("database constraints", () => {
   it("refuses a reading filed under another location than its record", async () => {
     const record = await seedRecord();
     const insertReading = (locationId: string) =>
-      db.insert(taskRecordReadings).values({
-        taskRecordId: record.id,
+      db.insert(checkRecordReadings).values({
+        checkRecordId: record.id,
         fieldId: FRIDGE_FIELD_ID,
         locationId,
         targetId: null,
@@ -519,67 +580,63 @@ describe("database constraints", () => {
     ).toBeNull();
   });
 
-  it("refuses a template that uses another organization's form", async () => {
+  it("refuses a schedule that uses another organization's check", async () => {
     const code = await codeFor(
       db
-        .update(taskTemplates)
-        .set({ formId: world.beta.forms.cleaning.id })
-        .where(eq(taskTemplates.id, world.alpha.templates.cleaning.id)),
+        .update(checkSchedules)
+        .set({ checkId: world.beta.checks.cleaning.id })
+        .where(eq(checkSchedules.id, world.alpha.schedules.cleaning.id)),
     );
 
     expect(code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
   });
 
-  it("refuses an occurrence or record on another organization's form version", async () => {
+  it("refuses an occurrence or record on another organization's check version", async () => {
     const record = await seedRecord();
-    const foreignVersionId = world.beta.forms.cleaning.versionId;
+    const foreignVersionId = world.beta.checks.cleaning.versionId;
 
     expect(
       await codeFor(
         db
-          .update(taskOccurrences)
-          .set({ formVersionId: foreignVersionId })
-          .where(eq(taskOccurrences.id, record.occurrenceId)),
+          .update(checkOccurrences)
+          .set({ checkVersionId: foreignVersionId })
+          .where(eq(checkOccurrences.id, record.occurrenceId)),
       ),
     ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
     expect(
       await codeFor(
         db
-          .update(taskRecords)
-          .set({ formVersionId: foreignVersionId })
-          .where(eq(taskRecords.id, record.id)),
+          .update(checkRecords)
+          .set({ checkVersionId: foreignVersionId })
+          .where(eq(checkRecords.id, record.id)),
       ),
     ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
   });
 
-  it("refuses rows filed under another organization than their location or form", async () => {
+  it("refuses to move a record, a schedule, a check or a version to another location than the rest of its check", async () => {
     const record = await seedRecord();
-    const betaId = world.beta.organizationId;
+    const annexId = world.alpha.locations.annex.id;
 
-    expect(
-      await codeFor(
-        db
-          .update(taskRecords)
-          .set({ organizationId: betaId })
-          .where(eq(taskRecords.id, record.id)),
-      ),
-    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
-    expect(
-      await codeFor(
-        db
-          .update(taskTemplates)
-          .set({ organizationId: betaId })
-          .where(eq(taskTemplates.id, world.alpha.templates.temperature.id)),
-      ),
-    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
-    expect(
-      await codeFor(
-        db
-          .update(formVersions)
-          .set({ organizationId: betaId })
-          .where(eq(formVersions.id, world.alpha.forms.fridgeCheck.versionId)),
-      ),
-    ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    for (const move of [
+      db
+        .update(checkRecords)
+        .set({ locationId: annexId })
+        .where(eq(checkRecords.id, record.id)),
+      db
+        .update(checkSchedules)
+        .set({ locationId: annexId })
+        .where(eq(checkSchedules.id, world.alpha.schedules.temperature.id)),
+      db
+        .update(checks)
+        .set({ locationId: annexId })
+        .where(eq(checks.id, world.alpha.checks.fridgeCheck.id)),
+      db
+        .update(checkVersions)
+        .set({ locationId: annexId })
+        .where(eq(checkVersions.id, world.alpha.checks.fridgeCheck.versionId)),
+    ]) {
+      expect(await codeFor(move)).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    }
   });
 
   it("lets only an area contain other items", async () => {
@@ -622,19 +679,19 @@ describe("database constraints", () => {
   });
 
   it("treats names that differ only by case as taken", async () => {
-    const [form] = await db
+    const [check] = await db
       .select()
-      .from(forms)
-      .where(eq(forms.id, world.alpha.forms.cleaning.id));
+      .from(checks)
+      .where(eq(checks.id, world.alpha.checks.cleaning.id));
     const mainId = world.alpha.locations.main.id;
 
     expect(
       await codeFor(
-        db.insert(forms).values({
-          organizationId: world.alpha.organizationId,
-          name: form.name.toUpperCase(),
-          category: form.category,
-          appliesTo: form.appliesTo,
+        db.insert(checks).values({
+          locationId: mainId,
+          name: check.name.toUpperCase(),
+          category: check.category,
+          appliesTo: check.appliesTo,
         }),
       ),
     ).toBe(PG_ERROR.UNIQUE_VIOLATION);
@@ -685,13 +742,13 @@ describe("database constraints", () => {
     expect(tables).not.toContain("task_completions");
     expect(tables).not.toContain("temperature_logs");
     expect(tables).not.toContain("equipment");
-    expect(tables).not.toContain("task_record_temperatures");
+    expect(tables).not.toContain("check_record_temperatures");
     expect(tables).toContain("targets");
-    expect(tables).toContain("form_versions");
-    expect(tables).toContain("task_record_readings");
-    expect(tables).toContain("task_occurrences");
-    expect(tables).toContain("task_records");
-    expect(tables).toContain("task_templates");
+    expect(tables).toContain("check_versions");
+    expect(tables).toContain("check_record_readings");
+    expect(tables).toContain("check_occurrences");
+    expect(tables).toContain("check_records");
+    expect(tables).toContain("check_schedules");
   });
 
   // Supabase exposes `public` through its Data API; the API itself connects as the owner.

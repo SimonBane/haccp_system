@@ -82,7 +82,7 @@ export function journalScope(
   journal: RecordsJournalSummary,
   selection: PrintSelection,
 ): JournalScope {
-  const chosen = new Set(selection.chosen[journal.formId] ?? []);
+  const chosen = new Set(selection.chosen[journal.checkId] ?? []);
   const isSelected = (targetId: string) => chosen.has(targetId);
   const selected = journal.targets.filter((target) =>
     isSelected(target.targetId),
@@ -93,7 +93,7 @@ export function journalScope(
   const hasItems = journal.targets.length > 0;
   const included = hasItems
     ? selected.length > 0
-    : selection.on.includes(journal.formId);
+    : selection.on.includes(journal.checkId);
   const itemRows = journal.targets.reduce(
     (sum, target) => sum + target.total,
     0,
@@ -117,12 +117,12 @@ export function journalScope(
 
 function withChosen(
   selection: PrintSelection,
-  formId: string,
+  checkId: string,
   targetIds: readonly string[],
 ): PrintSelection {
   const chosen = { ...selection.chosen };
-  if (targetIds.length === 0) delete chosen[formId];
-  else chosen[formId] = [...new Set(targetIds)].sort();
+  if (targetIds.length === 0) delete chosen[checkId];
+  else chosen[checkId] = [...new Set(targetIds)].sort();
   return { ...selection, chosen };
 }
 
@@ -135,13 +135,13 @@ export function toggleJournal(
   if (scope.hasItems) {
     return withChosen(
       selection,
-      journal.formId,
+      journal.checkId,
       scope.included ? [] : journal.targets.map((target) => target.targetId),
     );
   }
   const on = scope.included
-    ? selection.on.filter((id) => id !== journal.formId)
-    : [...selection.on, journal.formId];
+    ? selection.on.filter((id) => id !== journal.checkId)
+    : [...selection.on, journal.checkId];
   return { ...selection, on };
 }
 
@@ -151,12 +151,12 @@ export function setJournalItems(
   targetIds: readonly string[],
   checked: boolean,
 ): PrintSelection {
-  const current = new Set(selection.chosen[journal.formId] ?? []);
+  const current = new Set(selection.chosen[journal.checkId] ?? []);
   for (const targetId of targetIds) {
     if (checked) current.add(targetId);
     else current.delete(targetId);
   }
-  return withChosen(selection, journal.formId, [...current]);
+  return withChosen(selection, journal.checkId, [...current]);
 }
 
 export function setAllJournals(
@@ -169,13 +169,13 @@ export function setAllJournals(
       journals
         .filter((journal) => journal.targets.length > 0)
         .map((journal) => [
-          journal.formId,
+          journal.checkId,
           journal.targets.map((target) => target.targetId).sort(),
         ]),
     ),
     on: journals
       .filter((journal) => journal.targets.length === 0)
-      .map((journal) => journal.formId),
+      .map((journal) => journal.checkId),
   };
 }
 
@@ -211,13 +211,18 @@ export function printScope(input: {
       ? input.filters
       : {
           ...input.filters,
-          [RECORDS_FILTER_KEY.FORM]: included.map((journal) => journal.formId),
+          [RECORDS_FILTER_KEY.CHECK]: included.map(
+            (journal) => journal.checkId,
+          ),
         };
   const exclude = included.flatMap((journal) => {
-    const chosen = new Set(input.selection.chosen[journal.formId] ?? []);
+    const chosen = new Set(input.selection.chosen[journal.checkId] ?? []);
     return journal.targets
       .filter((target) => !chosen.has(target.targetId))
-      .map((target) => ({ formId: journal.formId, targetId: target.targetId }));
+      .map((target) => ({
+        checkId: journal.checkId,
+        targetId: target.targetId,
+      }));
   });
   return { filters, exclude };
 }

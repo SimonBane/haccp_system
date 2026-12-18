@@ -26,7 +26,7 @@ export function DeviationsTable({ rows }: { rows: DeviationRow[] }) {
             {t("columns.time")}
           </th>
           <th scope="col" className="py-1 pr-2 font-semibold">
-            {t("columns.task")}
+            {t("columns.check")}
           </th>
           <th scope="col" className="py-1 pr-2 font-semibold">
             {t("deviations.whatFailed")}

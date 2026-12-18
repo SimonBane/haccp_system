@@ -12,6 +12,8 @@ import {
   NotFoundError,
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
+import { checkRepository } from "../checks/check.repository.js";
+import { targetRepository } from "../targets/target.repository.js";
 import { tenantCache } from "../tenant/tenant-cache.js";
 import { toLocationResponse } from "./location.mapper.js";
 import { locationRepository } from "./location.repository.js";
@@ -134,16 +136,30 @@ export const locationService = {
       });
     }
 
-    try {
-      const deleted = await locationRepository.deleteByIdAndOrganization(
-        db,
-        organizationId,
-        locationId,
+    const hasDependencies = () =>
+      new ConflictError(
+        "Cannot delete location while it has equipment, areas, checks or records",
+        { code: API_ERROR_CODE.LOCATION_HAS_DEPENDENCIES },
       );
 
-      if (!deleted) {
-        throw new NotFoundError("Location not found");
-      }
+    try {
+      // Deleted checks and items stay behind as archived rows; with no records they are nobody's history.
+      await db.transaction(async (tx) => {
+        if (await locationRepository.hasRecordsOrLiveSetup(tx, locationId)) {
+          throw hasDependencies();
+        }
+        await checkRepository.deleteAllAtLocation(tx, locationId);
+        await targetRepository.deleteAllAtLocation(tx, locationId);
+
+        const deleted = await locationRepository.deleteByIdAndOrganization(
+          tx,
+          organizationId,
+          locationId,
+        );
+        if (!deleted) {
+          throw new NotFoundError("Location not found");
+        }
+      });
 
       await tenantCache.invalidate(clerkOrgId);
     } catch (error) {
@@ -151,13 +167,7 @@ export const locationService = {
         throw error;
       }
 
-      mapDbMutationError(error, {
-        foreignKey: () =>
-          new ConflictError(
-            "Cannot delete location while it has equipment, areas or task data",
-            { code: API_ERROR_CODE.LOCATION_HAS_DEPENDENCIES },
-          ),
-      });
+      mapDbMutationError(error, { foreignKey: hasDependencies });
     }
   },
 };

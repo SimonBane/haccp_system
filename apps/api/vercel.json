@@ -4,7 +4,7 @@
   "buildCommand": "cd ../.. && pnpm turbo build --filter=@haccp/api...",
   "crons": [
     {
-      "path": "/internal/task-occurrences/materialize",
+      "path": "/internal/check-occurrences/materialize",
       "schedule": "0 2 * * *"
     }
   ]

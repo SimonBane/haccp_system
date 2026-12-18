@@ -3,12 +3,12 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
-  forms,
+  checks,
   locations,
   organizationMemberLocations,
   organizationMemberships,
   organizations,
-  taskRecords,
+  checkRecords,
   users,
 } from "../../src/core/db/schema/index.js";
 import { restoreFromClerk } from "../../src/scripts/restore/restore.js";
@@ -184,21 +184,19 @@ describe("restoring organizations and users from Clerk", () => {
       "seeded",
     ]);
 
-    const seededOrgIds = (
-      await db
-        .selectDistinct({ organizationId: forms.organizationId })
-        .from(forms)
-    ).map((row) => row.organizationId);
-    expect(seededOrgIds).toHaveLength(2);
+    const seededLocationIds = (
+      await db.selectDistinct({ locationId: checks.locationId }).from(checks)
+    ).map((row) => row.locationId);
+    expect(seededLocationIds).toHaveLength(2);
 
     const [adminUser] = await db
       .select({ id: users.id })
       .from(users)
       .where(eq(users.clerkUserId, admin));
     const recorders = await db
-      .selectDistinct({ userId: taskRecords.recordedByUserId })
-      .from(taskRecords)
-      .where(inArray(taskRecords.organizationId, seededOrgIds));
+      .selectDistinct({ userId: checkRecords.recordedByUserId })
+      .from(checkRecords)
+      .where(inArray(checkRecords.locationId, seededLocationIds));
     expect(recorders.map((row) => row.userId)).toContain(adminUser.id);
 
     const second = await restoreFromClerk(db, { seed });

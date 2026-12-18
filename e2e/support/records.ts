@@ -1,9 +1,9 @@
 import type { Page, Request } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { apiContext, json } from "./api.js";
-import { CLEANING_ANSWERS } from "./forms.js";
+import { CLEANING_ANSWERS } from "./checks.js";
 import { fetchTodayItems } from "./today.js";
-import { todayItemForTask } from "./tasks.js";
+import { todayItemForSchedule } from "./schedules.js";
 import { LOCALE_PREFIX } from "./env.js";
 
 export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
@@ -12,23 +12,23 @@ export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
  * A submitted record is Records-eligible immediately, even before its due time, so
  * one API write gives the grid a deterministic row without waiting for a due slot.
  */
-/** Only for tasks on a tick form: the record is a single required tick. Returns the record id. */
+/** Only for schedules of a tick check: the record is a single required tick. Returns the record id. */
 export async function ensureSubmittedRecord(
   page: Page,
-  task: { title: string } | { taskId: string },
+  which: { title: string } | { scheduleId: string },
 ): Promise<string> {
   const api = await apiContext(page);
 
   try {
     const item =
-      "taskId" in task
-        ? await todayItemForTask(api, task.taskId)
+      "scheduleId" in which
+        ? await todayItemForSchedule(api, which.scheduleId)
         : (await fetchTodayItems(api)).find(
-            (entry) => entry.title === task.title,
+            (entry) => entry.title === which.title,
           );
     expect(
       item,
-      `Today has no check for ${JSON.stringify(task)}`,
+      `Today has no check for ${JSON.stringify(which)}`,
     ).toBeDefined();
 
     if (item!.recordState === "active" && item!.recordId) {

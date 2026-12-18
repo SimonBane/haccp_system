@@ -1,9 +1,12 @@
 import { zonedMinutesOfDay } from "@haccp/shared";
 import { expect, test } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { ensureE2eForms } from "../../support/forms.js";
+import { ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
-import { createTask, todayItemForTask } from "../../support/tasks.js";
+import {
+  createSchedule,
+  todayItemForSchedule,
+} from "../../support/schedules.js";
 import { expandGroup, occurrenceRow } from "../../support/today.js";
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -36,20 +39,20 @@ test.describe("Today — per-occurrence completion windows", () => {
   }) => {
     await page.goto(`${LOCALE_PREFIX}/dashboard`);
     const api = await apiContext(page);
-    const forms = await ensureE2eForms(api);
+    const checks = await ensureE2eChecks(api);
 
     const tenant = await json<Tenant>(api, "get", "/tenant/current");
     const location =
       tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
     const scheduledTime = nearFutureTime(tenant.organization.timezone, 15);
-    const taskId = await createTask(api, location.id, {
-      formId: forms.scratchTick,
+    const scheduleId = await createSchedule(api, location.id, {
+      checkId: checks.scratchTick,
       scheduledTimes: [scheduledTime],
       completionOpensBeforeMinutes: 0,
       completionDueAfterMinutes: 0,
     });
 
-    const item = await todayItemForTask(api, taskId);
+    const item = await todayItemForSchedule(api, scheduleId);
     expect(item.status).toBe("upcoming");
     await api.dispose();
 
@@ -59,7 +62,7 @@ test.describe("Today — per-occurrence completion windows", () => {
     await expect(target).toBeVisible();
     await expect(target).toContainText(/Available at/);
 
-    const button = target.getByTestId("today-task-activate");
+    const button = target.getByTestId("today-check-activate");
     await expect(button).toBeDisabled();
   });
 
@@ -68,30 +71,30 @@ test.describe("Today — per-occurrence completion windows", () => {
   }) => {
     await page.goto(`${LOCALE_PREFIX}/dashboard`);
     const api = await apiContext(page);
-    const forms = await ensureE2eForms(api);
+    const checks = await ensureE2eChecks(api);
 
     const tenant = await json<Tenant>(api, "get", "/tenant/current");
     const location =
       tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
     const scheduledTime = nearFutureTime(tenant.organization.timezone, 20);
     // Opens from the start of the day — already available despite the future scheduled time.
-    const openTaskId = await createTask(api, location.id, {
-      formId: forms.scratchTick,
+    const openScheduleId = await createSchedule(api, location.id, {
+      checkId: checks.scratchTick,
       scheduledTimes: [scheduledTime],
       completionOpensBeforeMinutes: 1440,
       completionDueAfterMinutes: 0,
     });
 
     // Opens exactly at the scheduled time — still closed right now.
-    const closedTaskId = await createTask(api, location.id, {
-      formId: forms.scratchTick,
+    const closedScheduleId = await createSchedule(api, location.id, {
+      checkId: checks.scratchTick,
       scheduledTimes: [scheduledTime],
       completionOpensBeforeMinutes: 0,
       completionDueAfterMinutes: 0,
     });
 
-    const openItem = await todayItemForTask(api, openTaskId);
-    const closedItem = await todayItemForTask(api, closedTaskId);
+    const openItem = await todayItemForSchedule(api, openScheduleId);
+    const closedItem = await todayItemForSchedule(api, closedScheduleId);
     expect(openItem.status).toBe("pending");
     expect(closedItem.status).toBe("upcoming");
     await api.dispose();
@@ -104,8 +107,8 @@ test.describe("Today — per-occurrence completion windows", () => {
     await expect(openRow).toBeVisible();
     await expect(closedRow).toBeVisible();
 
-    await expect(openRow.getByTestId("today-task-activate")).toBeEnabled();
-    await expect(closedRow.getByTestId("today-task-activate")).toBeDisabled();
+    await expect(openRow.getByTestId("today-check-activate")).toBeEnabled();
+    await expect(closedRow.getByTestId("today-check-activate")).toBeDisabled();
     await expect(closedRow).toContainText(/Available at/);
   });
 });

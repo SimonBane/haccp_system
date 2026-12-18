@@ -12,7 +12,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../core/errors/app-errors.js";
-import { taskOccurrenceService } from "../task-occurrences/task-occurrence.service.js";
+import { checkOccurrenceService } from "../check-occurrences/check-occurrence.service.js";
 import { tenantCache } from "../tenant/tenant-cache.js";
 import { toOrganizationResponse } from "./organization.mapper.js";
 import { organizationRepository } from "./organization.repository.js";
@@ -46,7 +46,7 @@ async function applyOrganizationUpdate(
     }
 
     if (patch.timezone !== undefined) {
-      await taskOccurrenceService.reconcileOrganization(
+      await checkOccurrenceService.reconcileOrganization(
         tx,
         row.id,
         row.timezone,

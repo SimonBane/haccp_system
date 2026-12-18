@@ -57,4 +57,22 @@ describe("route mount order", () => {
 
     expect(response.status).toBe(403);
   });
+
+  it.each([
+    ["GET", "/checks"],
+    ["POST", "/checks"],
+    ["GET", "/locations/:locationId/check-schedules"],
+    ["POST", "/locations/:locationId/check-schedules"],
+  ])("no longer serves %s %s", async (method, path) => {
+    const response = await apiRequest(
+      path.replace(":locationId", org.locations.main.id),
+      {
+        method,
+        actor: asAdmin(org),
+        body: method === "POST" ? "{}" : undefined,
+      },
+    );
+
+    expect(response.status).toBe(404);
+  });
 });

@@ -3,7 +3,7 @@
 import type {
   AnswersInput,
   CorrectiveInput,
-  FormVersionSummary,
+  CheckVersionSummary,
 } from "@haccp/shared";
 import { checkTargetLabel } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
@@ -15,9 +15,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useAnswerFormat } from "@/features/forms/hooks/use-answer-format";
-import { primaryMeasurement } from "@/features/forms/lib/answer-summary";
-import { FORM_CATEGORY_ICONS } from "@/features/forms/lib/category-icon";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
+import { primaryMeasurement } from "@/features/checks/lib/answer-summary";
+import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import { cn } from "@/lib/utils";
 import { savedCorrective } from "../lib/corrective-action";
 import type { TodayCheck, TodayGroup } from "../lib/today-day";
@@ -26,7 +26,7 @@ import { StatusTile } from "./status-tile";
 
 type Props = {
   group: TodayGroup;
-  form: FormVersionSummary;
+  form: CheckVersionSummary;
   onSave: (
     check: TodayCheck,
     values: AnswersInput,
@@ -48,14 +48,14 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
   const format = useAnswerFormat();
   const [openKey, setOpenKey] = useState<string | null>(() => firstOpen(group));
 
-  // Reset during render so another task opens on its own first unfilled item.
+  // Reset during render so another check opens on its own first unfilled item.
   const [resetFor, setResetFor] = useState(group.key);
   if (resetFor !== group.key) {
     setResetFor(group.key);
     setOpenKey(firstOpen(group));
   }
 
-  const CategoryIcon = FORM_CATEGORY_ICONS[form.category];
+  const CategoryIcon = CHECK_CATEGORY_ICONS[form.category];
 
   return (
     <div className="flex flex-col gap-3" data-testid="item-checks">
@@ -68,12 +68,14 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
         className="overflow-hidden rounded-xl ring-1 ring-foreground/10"
       >
         {group.checks.map((check) => {
-          const { task } = check;
+          const { checkItem } = check;
           const isOpen = openKey === check.key;
-          const reading = primaryMeasurement(task.values);
+          const reading = primaryMeasurement(checkItem.values);
           // The limits show beside each reading once the item is open.
           const sub =
-            task.area && task.area.id !== task.targetId ? task.area.name : null;
+            checkItem.area && checkItem.area.id !== checkItem.targetId
+              ? checkItem.area.name
+              : null;
           const next = firstOpen(group, check.key);
 
           return (
@@ -98,7 +100,7 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
                   <StatusTile icon={CategoryIcon} tone="muted" />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span>{checkTargetLabel(task) ?? group.title}</span>
+                  <span>{checkTargetLabel(checkItem) ?? group.title}</span>
                   {sub ? (
                     <span className="text-xs font-normal text-muted-foreground tabular-nums">
                       {sub}
@@ -120,9 +122,9 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
                 <CheckForm
                   entryKey={check.key}
                   definition={form.definition}
-                  limits={task.resolvedLimits}
-                  initialValues={task.values}
-                  initialCorrective={savedCorrective(task)}
+                  limits={checkItem.resolvedLimits}
+                  initialValues={checkItem.values}
+                  initialCorrective={savedCorrective(checkItem)}
                   saveLabel={
                     next ? t("items.saveNext") : t("recordDialog.save")
                   }

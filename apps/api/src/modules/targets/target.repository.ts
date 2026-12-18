@@ -1,9 +1,9 @@
 import type { ItemLimits } from "@haccp/shared";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
 import { targets } from "../../core/db/schema/targets.js";
-import { taskTemplateTargets } from "../../core/db/schema/task-template-targets.js";
-import { taskTemplates } from "../../core/db/schema/task-templates.js";
+import { checkScheduleTargets } from "../../core/db/schema/check-schedule-targets.js";
+import { checkSchedules } from "../../core/db/schema/check-schedules.js";
 import {
   parentTargets,
   targetLabelColumns,
@@ -13,9 +13,9 @@ import {
 
 type TargetRow = typeof targets.$inferSelect;
 
-export type TargetWithTaskCountRow = {
+export type TargetWithScheduleCountRow = {
   target: TargetRow;
-  taskCount: number;
+  scheduleCount: number;
 };
 
 export type TargetHierarchyRow = Pick<
@@ -23,25 +23,25 @@ export type TargetHierarchyRow = Pick<
   "id" | "parentId" | "kind" | "name" | "limits"
 >;
 
-function activeTaskCounts(db: DbClient, locationId: string) {
+function activeScheduleCounts(db: DbClient, locationId: string) {
   return db
     .select({
-      targetId: taskTemplateTargets.targetId,
+      targetId: checkScheduleTargets.targetId,
       count: sql<number>`count(*)::int`.as("count"),
     })
-    .from(taskTemplateTargets)
+    .from(checkScheduleTargets)
     .innerJoin(
-      taskTemplates,
-      eq(taskTemplates.id, taskTemplateTargets.taskTemplateId),
+      checkSchedules,
+      eq(checkSchedules.id, checkScheduleTargets.checkScheduleId),
     )
     .where(
       and(
-        eq(taskTemplates.locationId, locationId),
-        isNull(taskTemplates.archivedAt),
+        eq(checkSchedules.locationId, locationId),
+        isNull(checkSchedules.archivedAt),
       ),
     )
-    .groupBy(taskTemplateTargets.targetId)
-    .as("task_counts");
+    .groupBy(checkScheduleTargets.targetId)
+    .as("schedule_counts");
 }
 
 export type TargetItemRow = {
@@ -51,6 +51,16 @@ export type TargetItemRow = {
 } & TargetLabelColumns;
 
 export const targetRepository = {
+  /** Components before the areas holding them: the parent key restricts. */
+  async deleteAllAtLocation(db: DbClient, locationId: string): Promise<void> {
+    await db
+      .delete(targets)
+      .where(
+        and(eq(targets.locationId, locationId), isNotNull(targets.parentId)),
+      );
+    await db.delete(targets).where(eq(targets.locationId, locationId));
+  },
+
   /** Every active item at the location, in label order. */
   async findActiveItemsByLocation(
     db: DbClient,
@@ -101,13 +111,15 @@ export const targetRepository = {
   async findManyActiveByLocation(
     db: DbClient,
     locationId: string,
-  ): Promise<TargetWithTaskCountRow[]> {
-    const counts = activeTaskCounts(db, locationId);
+  ): Promise<TargetWithScheduleCountRow[]> {
+    const counts = activeScheduleCounts(db, locationId);
 
     return db
       .select({
         target: targets,
-        taskCount: sql<number>`coalesce(${counts.count}, 0)`.mapWith(Number),
+        scheduleCount: sql<number>`coalesce(${counts.count}, 0)`.mapWith(
+          Number,
+        ),
       })
       .from(targets)
       .leftJoin(counts, eq(counts.targetId, targets.id))
@@ -121,13 +133,15 @@ export const targetRepository = {
     db: DbClient,
     locationId: string,
     targetId: string,
-  ): Promise<TargetWithTaskCountRow | null> {
-    const counts = activeTaskCounts(db, locationId);
+  ): Promise<TargetWithScheduleCountRow | null> {
+    const counts = activeScheduleCounts(db, locationId);
 
     const [row] = await db
       .select({
         target: targets,
-        taskCount: sql<number>`coalesce(${counts.count}, 0)`.mapWith(Number),
+        scheduleCount: sql<number>`coalesce(${counts.count}, 0)`.mapWith(
+          Number,
+        ),
       })
       .from(targets)
       .leftJoin(counts, eq(counts.targetId, targets.id))
@@ -218,34 +232,34 @@ export const targetRepository = {
     return archived ?? null;
   },
 
-  async findActiveTemplateIdsByTargets(
+  async findActiveScheduleIdsByTargets(
     db: DbClient,
     targetIds: string[],
   ): Promise<string[]> {
     if (targetIds.length === 0) return [];
 
     const rows = await db
-      .selectDistinct({ id: taskTemplates.id })
-      .from(taskTemplateTargets)
+      .selectDistinct({ id: checkSchedules.id })
+      .from(checkScheduleTargets)
       .innerJoin(
-        taskTemplates,
-        eq(taskTemplates.id, taskTemplateTargets.taskTemplateId),
+        checkSchedules,
+        eq(checkSchedules.id, checkScheduleTargets.checkScheduleId),
       )
       .where(
         and(
-          inArray(taskTemplateTargets.targetId, targetIds),
-          isNull(taskTemplates.archivedAt),
+          inArray(checkScheduleTargets.targetId, targetIds),
+          isNull(checkSchedules.archivedAt),
         ),
       );
 
     return rows.map((row) => row.id);
   },
 
-  async deleteTemplateLinks(db: DbClient, targetId: string): Promise<string[]> {
+  async deleteScheduleLinks(db: DbClient, targetId: string): Promise<string[]> {
     const rows = await db
-      .delete(taskTemplateTargets)
-      .where(eq(taskTemplateTargets.targetId, targetId))
-      .returning({ id: taskTemplateTargets.taskTemplateId });
+      .delete(checkScheduleTargets)
+      .where(eq(checkScheduleTargets.targetId, targetId))
+      .returning({ id: checkScheduleTargets.checkScheduleId });
 
     return rows.map((row) => row.id);
   },

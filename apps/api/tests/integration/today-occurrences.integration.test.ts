@@ -1,7 +1,7 @@
 import {
   addCalendarDays,
   getWeekdayFromDate,
-  taskRecordResponseSchema,
+  checkRecordResponseSchema,
   todayResponseSchema,
   zonedDateString,
   zonedMinutesOfDay,
@@ -9,11 +9,8 @@ import {
 } from "@haccp/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
-import {
-  targets,
-  taskOccurrences,
-  taskTemplates,
-} from "../../src/core/db/schema/index.js";
+import { targets, checkOccurrences } from "../../src/core/db/schema/index.js";
+import { addSchedule, deleteCheck } from "./harness/checks.js";
 import {
   CLEANING_FIELD_ID,
   FRIDGE_FIELD_ID,
@@ -23,8 +20,8 @@ import {
 import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 
 /**
- * HACCP-15: Today's GET reads task_occurrences + the current task_record — never task_templates,
- * and targets only to place a check in its room — and never materializes work as a side effect.
+ * HACCP-15: Today's GET reads check_occurrences + the current check_record — check_schedules only to
+ * drop a stopped schedule's undone rows, targets only to place a check in its room — and never materializes.
  */
 describe("Today occurrences (GET)", () => {
   let org: SeededOrg;
@@ -37,7 +34,7 @@ describe("Today occurrences (GET)", () => {
     return zonedDateString(new Date(), org.timeZone);
   }
 
-  /** HH:MM strictly before now today — same cutoff template create uses for same-day slots. */
+  /** HH:MM strictly before now today — same cutoff schedule create uses for same-day slots. */
   function pastTimeToday(): string {
     const minutes = Math.floor(zonedMinutesOfDay(new Date(), org.timeZone) / 2);
     return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -64,19 +61,18 @@ describe("Today occurrences (GET)", () => {
     maxTempC?: number;
   }): Promise<string> {
     const locationId = overrides.locationId ?? org.locations.main.id;
-    const taskTemplateId =
+    const checkScheduleId =
       overrides.type === "temperature"
-        ? org.templates.temperature.id
-        : org.templates.cleaning.id;
+        ? org.schedules.temperature.id
+        : org.schedules.cleaning.id;
     const occurrenceDate = overrides.occurrenceDate ?? today();
     const scheduledTime = overrides.scheduledTime ?? "08:00";
 
     const [row] = await db
-      .insert(taskOccurrences)
+      .insert(checkOccurrences)
       .values({
         locationId,
-        organizationId: org.organizationId,
-        taskTemplateId,
+        checkScheduleId,
         occurrenceDate,
         scheduledTime,
         availableAt:
@@ -86,10 +82,10 @@ describe("Today occurrences (GET)", () => {
             ? new Date(`${occurrenceDate}T${scheduledTime}:00Z`)
             : overrides.dueAt,
         title: overrides.title ?? "Test occurrence",
-        formVersionId:
+        checkVersionId:
           overrides.type === "temperature"
-            ? org.forms.fridgeCheck.versionId
-            : org.forms.cleaning.versionId,
+            ? org.checks.fridgeCheck.versionId
+            : org.checks.cleaning.versionId,
         targetId:
           overrides.targetId ??
           (overrides.type === "temperature" ? org.targets.fridge.id : null),
@@ -102,7 +98,7 @@ describe("Today occurrences (GET)", () => {
             ? { [FRIDGE_FIELD_ID]: { min: 0, max: overrides.maxTempC ?? 5 } }
             : {},
       })
-      .returning({ id: taskOccurrences.id });
+      .returning({ id: checkOccurrences.id });
 
     return row.id;
   }
@@ -131,35 +127,16 @@ describe("Today occurrences (GET)", () => {
       scheduledTime: "09:00",
     });
 
-    // The FK ties an occurrence's (templateId, locationId) to a real template row there.
-    const [annexTemplate] = await db
-      .insert(taskTemplates)
-      .values({
-        locationId: org.locations.annex.id,
-        organizationId: org.organizationId,
-        formId: org.forms.cleaning.id,
-        weekdays: [
-          "monday",
-          "tuesday",
-          "wednesday",
-          "thursday",
-          "friday",
-          "saturday",
-          "sunday",
-        ],
-        scheduledTimes: ["10:00"],
-      })
-      .returning({ id: taskTemplates.id });
-    await db.insert(taskOccurrences).values({
+    // An occurrence can only use a schedule and a check version of its own location.
+    await db.insert(checkOccurrences).values({
       locationId: org.locations.annex.id,
-      organizationId: org.organizationId,
-      taskTemplateId: annexTemplate.id,
+      checkScheduleId: org.annexChecks.cleaning.checkScheduleId,
       occurrenceDate: today(),
       scheduledTime: "10:00",
       availableAt: new Date(`${today()}T00:00:00Z`),
       dueAt: new Date(`${today()}T10:00:00Z`),
       title: "Annex occurrence",
-      formVersionId: org.forms.cleaning.versionId,
+      checkVersionId: org.annexChecks.cleaning.versionId,
     });
 
     const activeCreate = await apiRequest(
@@ -181,7 +158,7 @@ describe("Today occurrences (GET)", () => {
       },
     );
     expect(voidedCreate.status).toBe(201);
-    const voidedRecordId = taskRecordResponseSchema.parse(
+    const voidedRecordId = checkRecordResponseSchema.parse(
       await voidedCreate.json(),
     ).id;
     const voidedUndo = await apiRequest(
@@ -219,8 +196,8 @@ describe("Today occurrences (GET)", () => {
     expect(voidedItem.completedBy).toBeNull();
   });
 
-  it("reports the occurrence's own stored title, target and limits, with its form version", async () => {
-    // Deliberately stale relative to the seeded template/target — proves GET never joins them.
+  it("reports the occurrence's own stored title, target and limits, with its check version", async () => {
+    // Deliberately stale relative to the seeded schedule/target — proves GET never joins them.
     const occurrenceId = await insertOccurrence({
       type: "temperature",
       title: "Historical fridge check (old wording)",
@@ -238,9 +215,9 @@ describe("Today occurrences (GET)", () => {
     expect(item.resolvedLimits).toEqual({
       [FRIDGE_FIELD_ID]: { min: 0, max: 3 },
     });
-    expect(body.formVersions[item.formVersionId]).toMatchObject({
-      formId: org.forms.fridgeCheck.id,
-      formName: "Fridge check",
+    expect(body.checkVersions[item.checkVersionId]).toMatchObject({
+      checkId: org.checks.fridgeCheck.id,
+      checkName: "Fridge check",
       category: "temperature",
       version: 1,
     });
@@ -333,7 +310,7 @@ describe("Today occurrences (GET)", () => {
       actor: asEmployee(org),
       body: JSON.stringify({ values: { [FRIDGE_FIELD_ID]: 3.5 } }),
     });
-    const voidedRecord = taskRecordResponseSchema.parse(
+    const voidedRecord = checkRecordResponseSchema.parse(
       await (
         await apiRequest(recordPath(org.locations.main.id, voidedId), {
           method: "POST",
@@ -362,57 +339,112 @@ describe("Today occurrences (GET)", () => {
     expect(voided.values).toBeNull();
   });
 
-  it("shows a template creation's reconciled occurrence on an immediate refetch", async () => {
+  describe("after its check is deleted", () => {
+    const opened = () => new Date(Date.now() - 60_000);
+
+    async function record(occurrenceId: string) {
+      return apiRequest(recordPath(org.locations.main.id, occurrenceId), {
+        method: "POST",
+        actor: asEmployee(org),
+        body: JSON.stringify({ values: { [CLEANING_FIELD_ID]: true } }),
+      });
+    }
+
+    async function deleteCleaning() {
+      const response = await deleteCheck(
+        asAdmin(org),
+        org.locations.main.id,
+        org.checks.cleaning.id,
+      );
+      expect(response.status).toBe(204);
+    }
+
+    it("drops its open and undone rows from Today but keeps its completed ones", async () => {
+      const openId = await insertOccurrence({
+        type: "cleaning",
+        scheduledTime: "07:00",
+        availableAt: opened(),
+      });
+      const doneId = await insertOccurrence({
+        type: "cleaning",
+        scheduledTime: "07:30",
+        availableAt: opened(),
+      });
+      const undoneId = await insertOccurrence({
+        type: "cleaning",
+        scheduledTime: "07:45",
+        availableAt: opened(),
+      });
+      expect((await record(doneId)).status).toBe(201);
+      const undone = checkRecordResponseSchema.parse(
+        await (await record(undoneId)).json(),
+      );
+      const undo = await apiRequest(
+        `/locations/${org.locations.main.id}/today/records/${undone.id}`,
+        { method: "DELETE", actor: asEmployee(org) },
+      );
+      expect(undo.status).toBe(200);
+
+      await deleteCleaning();
+
+      const response = await todayGet(org.locations.main.id, today());
+      const ids = flatten(todayResponseSchema.parse(await response.json())).map(
+        (item) => item.occurrenceId,
+      );
+      expect(ids).toContain(doneId);
+      expect(ids).not.toContain(openId);
+      expect(ids).not.toContain(undoneId);
+    });
+
+    it("refuses a new record on a row that was already open", async () => {
+      const openId = await insertOccurrence({
+        type: "cleaning",
+        availableAt: opened(),
+      });
+
+      await deleteCleaning();
+
+      expect((await record(openId)).status).toBe(404);
+    });
+  });
+
+  it("shows a schedule creation's reconciled occurrence on an immediate refetch", async () => {
     const weekday = getWeekdayFromDate(today());
 
-    const response = await apiRequest(
-      `/locations/${org.locations.main.id}/task-templates`,
-      {
-        method: "POST",
-        actor: asAdmin(org),
-        body: JSON.stringify({
-          title: "Evening close-down",
-          formId: org.forms.cleaning.id,
-          weekdays: [weekday],
-          scheduledTimes: ["23:59"],
-        }),
-      },
+    const created = await addSchedule(
+      asAdmin(org),
+      org.locations.main.id,
+      org.checks.cleaning.id,
+      { weekdays: [weekday], scheduledTimes: ["23:59"] },
     );
-    expect(response.status).toBe(201);
-    const created = (await response.json()) as { id: string };
 
     const getResponse = await todayGet(org.locations.main.id, today());
     const body = todayResponseSchema.parse(await getResponse.json());
     const evening = body.sections.evening;
 
-    expect(evening.some((item) => item.templateId === created.id)).toBe(true);
+    expect(evening.some((item) => item.checkScheduleId === created.id)).toBe(
+      true,
+    );
   });
 
-  it("does not show a newly created template whose due time is already past", async () => {
+  it("does not show a newly created schedule whose due time is already past", async () => {
     const weekday = getWeekdayFromDate(today());
     const title = "Should not appear on Today";
 
-    const createdResponse = await apiRequest(
-      `/locations/${org.locations.main.id}/task-templates`,
-      {
-        method: "POST",
-        actor: asAdmin(org),
-        body: JSON.stringify({
-          title,
-          formId: org.forms.cleaning.id,
-          weekdays: [weekday],
-          scheduledTimes: [pastTimeToday()],
-        }),
-      },
+    const created = await addSchedule(
+      asAdmin(org),
+      org.locations.main.id,
+      org.checks.cleaning.id,
+      { weekdays: [weekday], scheduledTimes: [pastTimeToday()] },
     );
-    expect(createdResponse.status).toBe(201);
-    const created = (await createdResponse.json()) as { id: string };
 
     const response = await todayGet(org.locations.main.id, today());
     expect(response.status).toBe(200);
     const items = flatten(todayResponseSchema.parse(await response.json()));
 
-    expect(items.some((item) => item.templateId === created.id)).toBe(false);
+    expect(items.some((item) => item.checkScheduleId === created.id)).toBe(
+      false,
+    );
     expect(items.some((item) => item.title === title)).toBe(false);
   });
 
@@ -492,12 +524,12 @@ describe("Today occurrences (GET)", () => {
   });
 
   it("never materializes work as a side effect of a read", async () => {
-    const before = await db.select().from(taskOccurrences);
+    const before = await db.select().from(checkOccurrences);
 
     const response = await todayGet(org.locations.main.id, today());
     expect(response.status).toBe(200);
 
-    const after = await db.select().from(taskOccurrences);
+    const after = await db.select().from(checkOccurrences);
     expect(after.length).toBe(before.length);
   });
 });

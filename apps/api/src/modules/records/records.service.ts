@@ -26,8 +26,8 @@ import {
   InternalError,
   ValidationError,
 } from "../../core/errors/app-errors.js";
-import { toFormVersionSummaryMap } from "../forms/form.mapper.js";
-import { formRepository } from "../forms/form.repository.js";
+import { toCheckVersionSummaryMap } from "../checks/check.mapper.js";
+import { checkRepository } from "../checks/check.repository.js";
 import { toCorrectivesByRecord, toRecordItem } from "./records.mapper.js";
 import {
   recordsRepository,
@@ -57,7 +57,7 @@ function toRecordsFilters(
     state: query.state,
     result: query.result,
     timing: query.timing,
-    form: query.form,
+    check: query.check,
     target: query.target,
     recordedBy: query.recordedBy,
   };
@@ -188,10 +188,10 @@ async function toRecordItems(
   );
 }
 
-async function formVersionsFor(db: DbClient, rows: RecordRow[]) {
-  return toFormVersionSummaryMap(
-    await formRepository.findVersionSummariesByIds(db, [
-      ...new Set(rows.map((row) => row.formVersionId)),
+async function checkVersionsFor(db: DbClient, rows: RecordRow[]) {
+  return toCheckVersionSummaryMap(
+    await checkRepository.findVersionSummariesByIds(db, [
+      ...new Set(rows.map((row) => row.checkVersionId)),
     ]),
   );
 }
@@ -209,14 +209,14 @@ function compareJournalTargets(
   );
 }
 
-/** Both branches can count the same form and item; summed here so each is offered once. */
+/** Both branches can count the same check and item; summed here so each is offered once. */
 export function mergeJournalCounts(
   counts: readonly RecordsJournalCountRow[],
 ): RecordsJournalSummary[] {
-  const byForm = new Map<
+  const byCheck = new Map<
     string,
     {
-      formId: string;
+      checkId: string;
       name: string;
       total: number;
       targets: Map<string, RecordsJournalTarget>;
@@ -226,24 +226,24 @@ export function mergeJournalCounts(
   for (const count of counts) {
     if (count.total <= 0) continue;
 
-    let form = byForm.get(count.formId);
-    if (!form) {
-      form = {
-        formId: count.formId,
-        name: count.formName,
+    let check = byCheck.get(count.checkId);
+    if (!check) {
+      check = {
+        checkId: count.checkId,
+        name: count.checkName,
         total: 0,
         targets: new Map(),
       };
-      byForm.set(count.formId, form);
+      byCheck.set(count.checkId, check);
     }
-    form.total += count.total;
+    check.total += count.total;
 
     if (count.targetId === null) continue;
-    const target = form.targets.get(count.targetId);
+    const target = check.targets.get(count.targetId);
     if (target) {
       target.total += count.total;
     } else {
-      form.targets.set(count.targetId, {
+      check.targets.set(count.targetId, {
         targetId: count.targetId,
         name: count.targetName ?? "",
         kind: count.targetKind as RecordsJournalTarget["kind"],
@@ -253,16 +253,16 @@ export function mergeJournalCounts(
     }
   }
 
-  return [...byForm.values()]
-    .map((form) => ({
-      formId: form.formId,
-      name: form.name,
-      total: form.total,
-      targets: [...form.targets.values()].sort(compareJournalTargets),
+  return [...byCheck.values()]
+    .map((check) => ({
+      checkId: check.checkId,
+      name: check.name,
+      total: check.total,
+      targets: [...check.targets.values()].sort(compareJournalTargets),
     }))
     .sort(
       (a, b) =>
-        a.name.localeCompare(b.name) || a.formId.localeCompare(b.formId),
+        a.name.localeCompare(b.name) || a.checkId.localeCompare(b.checkId),
     );
 }
 
@@ -289,12 +289,12 @@ export const recordsService = {
       }),
     ]);
 
-    const [items, formVersions] = await Promise.all([
+    const [items, checkVersions] = await Promise.all([
       toRecordItems(db, rows),
-      formVersionsFor(db, rows),
+      checkVersionsFor(db, rows),
     ]);
 
-    return { items, total, formVersions };
+    return { items, total, checkVersions };
   },
 
   /** The checks the print dialog offers for a period, under the same filters as the grid. */
@@ -303,7 +303,7 @@ export const recordsService = {
     params: RecordsRequestParams & { query: RecordsReportQuery },
   ): Promise<RecordsJournalsResponse> {
     const scope = resolveScope(params, params.query);
-    const counts = await recordsRepository.countByFormAndTarget(db, {
+    const counts = await recordsRepository.countByCheckAndTarget(db, {
       ...scope,
       filters: toRecordsFilters(params.query),
     });
@@ -313,12 +313,12 @@ export const recordsService = {
 
   async getFilterOptions(
     db: Db,
-    params: { locationId: string; organizationId: string },
+    locationId: string,
   ): Promise<RecordsFilterOptionsResponse> {
-    const [formRows, targetRows, people] = await Promise.all([
-      recordsRepository.findFormsUsedAtLocation(db, params),
-      recordsRepository.findTargetsOfLocation(db, params.locationId),
-      recordsRepository.findRecordersAtLocation(db, params.locationId),
+    const [checkRows, targetRows, people] = await Promise.all([
+      recordsRepository.findChecksUsedAtLocation(db, locationId),
+      recordsRepository.findTargetsOfLocation(db, locationId),
+      recordsRepository.findRecordersAtLocation(db, locationId),
     ]);
 
     const toOption = (row: RecordsFilterOptionRow) => ({
@@ -328,7 +328,7 @@ export const recordsService = {
     });
 
     return {
-      forms: formRows.map(toOption),
+      checks: checkRows.map(toOption),
       targets: targetRows
         .map(toOption)
         .sort(
@@ -384,7 +384,7 @@ export const recordsService = {
           generatedAt,
           total,
           items: await toRecordItems(tx, rows),
-          formVersions: await formVersionsFor(tx, rows),
+          checkVersions: await checkVersionsFor(tx, rows),
         };
       },
       { isolationLevel: "repeatable read", accessMode: "read only" },

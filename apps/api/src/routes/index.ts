@@ -6,19 +6,17 @@ import { requestContextMiddleware } from "../core/middleware/request-context.js"
 import { dbMiddleware } from "../core/middleware/db.js";
 import { checkRoutes } from "../modules/checks/check.routes.js";
 import { employeeRoutes } from "../modules/employees/employee.routes.js";
-import { formRoutes } from "../modules/forms/form.routes.js";
 import { healthRoutes } from "../modules/health/health.routes.js";
 import { locationRoutes } from "../modules/locations/location.routes.js";
 import { organizationRoutes } from "../modules/organizations/organization.routes.js";
 import { recordsRoutes } from "../modules/records/records.routes.js";
 import { targetRoutes } from "../modules/targets/target.routes.js";
-import { taskOccurrenceRoutes } from "../modules/task-occurrences/task-occurrence.routes.js";
+import { checkOccurrenceRoutes } from "../modules/check-occurrences/check-occurrence.routes.js";
 import {
   onDemandRecordRoutes,
   recordWriteRoutes,
-  taskRecordRoutes,
-} from "../modules/task-records/task-record.routes.js";
-import { taskTemplateRoutes } from "../modules/task-templates/task-template.routes.js";
+  checkRecordRoutes,
+} from "../modules/check-records/check-record.routes.js";
 import { tenantRoutes } from "../modules/tenant/tenant.routes.js";
 import { todayRoutes } from "../modules/today/today.routes.js";
 import { clerkWebhookRoutes } from "../modules/webhooks/clerk-webhook.routes.js";
@@ -36,7 +34,7 @@ if (env.NODE_ENV === "development") {
 routes.route("/health", healthRoutes);
 routes.route("/webhooks", clerkWebhookRoutes);
 // Non-Clerk: guarded by its own CRON_SECRET bearer check, not requireAuth.
-routes.route("/internal/task-occurrences", taskOccurrenceRoutes);
+routes.route("/internal/check-occurrences", checkOccurrenceRoutes);
 
 function mountProtected(path: string, moduleRoutes: OpenAPIHono<AppEnv>): void {
   const protectedRouter = new OpenAPIHono<AppEnv>();
@@ -77,20 +75,14 @@ function mountLocationScoped(
 mountProtected("/tenant", tenantRoutes);
 mountAdminProtected("/organizations", organizationRoutes);
 mountAdminProtected("/employees", employeeRoutes);
-mountAdminProtected("/forms", formRoutes);
 // Location-scoped routers before admin `/locations`, or Hono runs admin middleware on every `/locations/*` path.
 mountLocationScoped("/locations/:locationId/targets", targetRoutes, true);
-mountLocationScoped(
-  "/locations/:locationId/task-templates",
-  taskTemplateRoutes,
-  true,
-);
 mountLocationScoped("/locations/:locationId/checks", checkRoutes, true);
 mountLocationScoped("/locations/:locationId/records", recordsRoutes, true);
 mountLocationScoped("/locations/:locationId/today", todayRoutes, false);
 mountLocationScoped(
   "/locations/:locationId/today/occurrences",
-  taskRecordRoutes,
+  checkRecordRoutes,
   false,
 );
 mountLocationScoped(
@@ -99,7 +91,7 @@ mountLocationScoped(
   false,
 );
 mountLocationScoped(
-  "/locations/:locationId/today/forms",
+  "/locations/:locationId/today/checks",
   onDemandRecordRoutes,
   false,
 );

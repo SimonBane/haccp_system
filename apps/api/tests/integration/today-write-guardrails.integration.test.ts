@@ -33,9 +33,9 @@ describe("Today write guardrails", () => {
     return `/locations/${locationId}/today/occurrences/${occurrenceId}/record`;
   }
 
-  it("does not accept template/date/time as write identity", async () => {
+  it("does not accept schedule/date/time as write identity", async () => {
     const tupleBody = JSON.stringify({
-      templateId: org.templates.cleaning.id,
+      checkScheduleId: org.schedules.cleaning.id,
       date: today(),
       scheduledTime: "09:00",
     });

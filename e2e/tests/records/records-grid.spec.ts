@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CLEANING_FORM_NAME } from "../../support/forms.js";
+import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 import {
   dateRangeTrigger,
@@ -14,7 +14,7 @@ import {
   toggleFilterOption,
 } from "../../support/records.js";
 
-const CLEANING_TASK = CLEANING_FORM_NAME;
+const CLEANING_TASK = CLEANING_CHECK_NAME;
 
 /**
  * The server render answers the default request and the list seeds it, so the first page
@@ -91,12 +91,12 @@ test("a facet combines with the status and sends ids, never labels", async ({
   await nextRecordsQuery(page, () =>
     toggleFilterOption(page, "Status", "Missed"),
   );
-  const byForm = await nextRecordsQuery(page, () =>
-    toggleFilterOption(page, "Form", CLEANING_TASK),
+  const byCheck = await nextRecordsQuery(page, () =>
+    toggleFilterOption(page, "Check", CLEANING_TASK),
   );
 
-  expect(byForm.get("form")).toMatch(/^[0-9a-f-]{36}$/);
-  expect(byForm.get("outcome")).toBe("missed");
+  expect(byCheck.get("check")).toMatch(/^[0-9a-f-]{36}$/);
+  expect(byCheck.get("outcome")).toBe("missed");
 });
 
 test("only time sorts, and the day headings follow either order", async ({
@@ -237,7 +237,7 @@ test("the print link carries the facets but no status, paging or sort", async ({
   await expect(recordsTable(page)).toBeVisible();
 
   await nextRecordsQuery(page, () =>
-    toggleFilterOption(page, "Form", CLEANING_TASK),
+    toggleFilterOption(page, "Check", CLEANING_TASK),
   );
   await nextRecordsQuery(page, () =>
     toggleFilterOption(page, "Status", "Needs attention"),
@@ -246,7 +246,7 @@ test("the print link carries the facets but no status, paging or sort", async ({
   const href = await printHref(page);
 
   expect(href).toContain("/records/print?");
-  expect(href).toMatch(/form=[0-9a-f-]{36}/);
+  expect(href).toMatch(/check=[0-9a-f-]{36}/);
   expect(href).not.toContain("outcome=");
   expect(href).not.toContain("page=");
   expect(href).not.toContain("sortBy=");

@@ -135,7 +135,7 @@ export function RecordsPrintDialog({
   ) : (
     <DesktopPrintDialog
       {...shared}
-      activeId={activeId ?? items[0]?.formId ?? null}
+      activeId={activeId ?? items[0]?.checkId ?? null}
       setActiveId={setActiveId}
     />
   );
@@ -340,7 +340,7 @@ function DesktopPrintDialog({
           <JournalsStatus journals={journals}>
             {(items) => {
               const active =
-                items.find((journal) => journal.formId === activeId) ??
+                items.find((journal) => journal.checkId === activeId) ??
                 items[0];
               const activeScope = journalScope(active, selection);
 
@@ -368,10 +368,10 @@ function DesktopPrintDialog({
                     <div className="flex flex-col gap-0.5">
                       {items.map((journal) => {
                         const scope = journalScope(journal, selection);
-                        const current = journal.formId === active.formId;
+                        const current = journal.checkId === active.checkId;
                         return (
                           <div
-                            key={journal.formId}
+                            key={journal.checkId}
                             className={cn(
                               "flex items-center gap-3 rounded-lg pr-1 pl-3 hover:bg-muted/60",
                               current && "bg-muted hover:bg-muted",
@@ -387,7 +387,7 @@ function DesktopPrintDialog({
                             <button
                               type="button"
                               aria-current={current ? "true" : undefined}
-                              onClick={() => setActiveId(journal.formId)}
+                              onClick={() => setActiveId(journal.checkId)}
                               className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-2.5 pr-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                             >
                               <span className="flex min-w-0 flex-1 flex-col">
@@ -600,14 +600,14 @@ function MobilePrintScreen({
                 </div>
                 {items.map((journal) => (
                   <MobileJournalCard
-                    key={journal.formId}
+                    key={journal.checkId}
                     journal={journal}
                     selection={selection}
                     setSelection={setSelection}
-                    expanded={expandedId === journal.formId}
+                    expanded={expandedId === journal.checkId}
                     onToggleExpanded={() =>
                       setExpandedId((current) =>
-                        current === journal.formId ? null : journal.formId,
+                        current === journal.checkId ? null : journal.checkId,
                       )
                     }
                   />
@@ -650,7 +650,7 @@ function MobileJournalCard({
 }) {
   const t = useTranslations("RecordsPage.print");
   const scope = journalScope(journal, selection);
-  const id = `print-journal-${journal.formId}`;
+  const id = `print-journal-${journal.checkId}`;
   const hasPicker = scope.choices.length > 1;
   const partial = scope.included && scope.selectedCount < scope.itemCount;
   const meta = partial

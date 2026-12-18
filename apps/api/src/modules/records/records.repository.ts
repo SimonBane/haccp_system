@@ -30,16 +30,16 @@ import {
 } from "drizzle-orm";
 import { alias, union, unionAll, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { DbClient } from "../../core/db/client.js";
-import { formVersions } from "../../core/db/schema/form-versions.js";
-import { forms } from "../../core/db/schema/forms.js";
+import { checkVersions } from "../../core/db/schema/check-versions.js";
+import { checks } from "../../core/db/schema/checks.js";
 import { locations } from "../../core/db/schema/locations.js";
 import { targets } from "../../core/db/schema/targets.js";
-import { taskOccurrences } from "../../core/db/schema/task-occurrences.js";
+import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
 import {
-  taskRecordDeviationAnswers,
-  taskRecordDeviations,
-} from "../../core/db/schema/task-record-deviations.js";
-import { taskRecords } from "../../core/db/schema/task-records.js";
+  checkRecordDeviationAnswers,
+  checkRecordDeviations,
+} from "../../core/db/schema/check-record-deviations.js";
+import { checkRecords } from "../../core/db/schema/check-records.js";
 import { users } from "../../core/db/schema/users.js";
 import {
   parentTargets,
@@ -68,7 +68,7 @@ export type RecordsFilters = {
   result?: RecordResult[];
   timing?: RecordsTimingFilter[];
   outcome?: RecordOutcome[];
-  form?: string[];
+  check?: string[];
   target?: string[];
   recordedBy?: string[];
   exclude?: RecordsExcludedItem[];
@@ -86,13 +86,13 @@ export type RecordRow = {
   /** The record id when there is a record, else the occurrence id. */
   rowId: string;
   occurrenceId: string | null;
-  taskTemplateId: string | null;
+  checkScheduleId: string | null;
   entryDate: string;
   entryTime: string;
   availableAt: Date | null;
   dueAt: Date | null;
   title: string;
-  formVersionId: string;
+  checkVersionId: string;
   category: string;
   targetId: string | null;
   targetName: string | null;
@@ -121,7 +121,7 @@ export type RecordRow = {
 
 /** One row per corrective answer; a deviation with a note alone has a single row with no answer. */
 export type RecordCorrectiveRow = {
-  taskRecordId: string;
+  checkRecordId: string;
   note: string | null;
   answerId: string | null;
   label: string | null;
@@ -142,16 +142,16 @@ const COLUMN = {
 /** Only a check without a measurement folds: a reading is what the reader came for. */
 const recordRoomKey = sql<
   string | null
->`case when ${taskRecords.targetAreaId} is not null and ${taskRecords.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskRecords.entryDate}, ${taskRecords.entryTime}, coalesce(${taskRecords.taskTemplateId}, ${taskRecords.formVersionId}), ${taskRecords.targetAreaId}) end`;
+>`case when ${checkRecords.targetAreaId} is not null and ${checkRecords.targetAreaName} is not null and not ${checkVersions.hasMeasurement} then concat_ws('|', ${checkRecords.entryDate}, ${checkRecords.entryTime}, coalesce(${checkRecords.checkScheduleId}, ${checkRecords.checkVersionId}), ${checkRecords.targetAreaId}) end`;
 
 /** The same key as a record of the same check, so a room holds its recorded and missed rows together. */
 const occurrenceRoomKey = sql<
   string | null
->`case when ${taskOccurrences.targetAreaId} is not null and ${taskOccurrences.targetAreaName} is not null and not ${formVersions.hasMeasurement} then concat_ws('|', ${taskOccurrences.occurrenceDate}, ${taskOccurrences.scheduledTime}, ${taskOccurrences.taskTemplateId}, ${taskOccurrences.targetAreaId}) end`;
+>`case when ${checkOccurrences.targetAreaId} is not null and ${checkOccurrences.targetAreaName} is not null and not ${checkVersions.hasMeasurement} then concat_ws('|', ${checkOccurrences.occurrenceDate}, ${checkOccurrences.scheduledTime}, ${checkOccurrences.checkScheduleId}, ${checkOccurrences.targetAreaId}) end`;
 
 /** A line is what the list shows as one row: a room, or a row on its own. */
-const recordLineKey = sql<string>`coalesce(${recordRoomKey}, ${taskRecords.id}::text)`;
-const occurrenceLineKey = sql<string>`coalesce(${occurrenceRoomKey}, ${taskOccurrences.id}::text)`;
+const recordLineKey = sql<string>`coalesce(${recordRoomKey}, ${checkRecords.id}::text)`;
+const occurrenceLineKey = sql<string>`coalesce(${occurrenceRoomKey}, ${checkOccurrences.id}::text)`;
 
 function lineKeyOf(row: { roomKey: string | null; rowId: string }): string {
   return row.roomKey ?? row.rowId;
@@ -160,10 +160,10 @@ function lineKeyOf(row: { roomKey: string | null; rowId: string }): string {
 /** Rows that are records: every record in range is audit evidence, whether or not it fulfils an occurrence. */
 function recordScopeCondition(scope: RecordsScope): SQL {
   return and(
-    eq(taskRecords.locationId, scope.locationId),
+    eq(checkRecords.locationId, scope.locationId),
     eq(locations.organizationId, scope.organizationId),
-    gte(taskRecords.entryDate, scope.dateFrom),
-    lte(taskRecords.entryDate, scope.dateTo),
+    gte(checkRecords.entryDate, scope.dateFrom),
+    lte(checkRecords.entryDate, scope.dateTo),
   )!;
 }
 
@@ -173,21 +173,21 @@ function recordScopeCondition(scope: RecordsScope): SQL {
  */
 function occurrenceScopeCondition(scope: RecordsScope): SQL {
   return and(
-    eq(taskOccurrences.locationId, scope.locationId),
+    eq(checkOccurrences.locationId, scope.locationId),
     eq(locations.organizationId, scope.organizationId),
-    gte(taskOccurrences.occurrenceDate, scope.dateFrom),
-    lte(taskOccurrences.occurrenceDate, scope.dateTo),
+    gte(checkOccurrences.occurrenceDate, scope.dateFrom),
+    lte(checkOccurrences.occurrenceDate, scope.dateTo),
     notExists(
-      sql`(select 1 from ${taskRecords} where ${taskRecords.occurrenceId} = ${taskOccurrences.id})`,
+      sql`(select 1 from ${checkRecords} where ${checkRecords.occurrenceId} = ${checkOccurrences.id})`,
     ),
     or(
       and(
-        isNotNull(taskOccurrences.dueAt),
-        lte(taskOccurrences.dueAt, scope.now),
+        isNotNull(checkOccurrences.dueAt),
+        lte(checkOccurrences.dueAt, scope.now),
       ),
       and(
-        isNull(taskOccurrences.dueAt),
-        lte(taskOccurrences.availableAt, scope.now),
+        isNull(checkOccurrences.dueAt),
+        lte(checkOccurrences.availableAt, scope.now),
       ),
     ),
   )!;
@@ -199,10 +199,10 @@ type BranchFilter = SQL | undefined | null;
 function recordStateFilter(states: RecordDisplayState[]): BranchFilter {
   const conditions = states.flatMap((state) => {
     if (state === RECORD_DISPLAY_STATE.SUBMITTED) {
-      return [isNull(taskRecords.voidedAt)];
+      return [isNull(checkRecords.voidedAt)];
     }
     if (state === RECORD_DISPLAY_STATE.VOIDED) {
-      return [isNotNull(taskRecords.voidedAt)];
+      return [isNotNull(checkRecords.voidedAt)];
     }
     return [];
   });
@@ -212,10 +212,10 @@ function recordStateFilter(states: RecordDisplayState[]): BranchFilter {
 function occurrenceStateFilter(states: RecordDisplayState[]): BranchFilter {
   const conditions = states.flatMap((state) => {
     if (state === RECORD_DISPLAY_STATE.MISSED) {
-      return [isNotNull(taskOccurrences.dueAt)];
+      return [isNotNull(checkOccurrences.dueAt)];
     }
     if (state === RECORD_DISPLAY_STATE.OPEN) {
-      return [isNull(taskOccurrences.dueAt)];
+      return [isNull(checkOccurrences.dueAt)];
     }
     return [];
   });
@@ -223,7 +223,7 @@ function occurrenceStateFilter(states: RecordDisplayState[]): BranchFilter {
 }
 
 function recordResultFilter(results: RecordResult[]): BranchFilter {
-  return inArray(taskRecords.result, results);
+  return inArray(checkRecords.result, results);
 }
 
 /** An occurrence without a record was never evaluated. */
@@ -235,9 +235,9 @@ function occurrenceResultFilter(results: RecordResult[]): BranchFilter {
 function recordTimingFilter(timings: RecordsTimingFilter[]): BranchFilter {
   return timings.includes(RECORD_TIMING.LATE)
     ? and(
-        isNull(taskRecords.voidedAt),
-        isNotNull(taskOccurrences.dueAt),
-        gt(taskRecords.recordedAt, taskOccurrences.dueAt),
+        isNull(checkRecords.voidedAt),
+        isNotNull(checkOccurrences.dueAt),
+        gt(checkRecords.recordedAt, checkOccurrences.dueAt),
       )!
     : null;
 }
@@ -257,12 +257,12 @@ const RECORD_OUTCOME_RESULT: Partial<Record<RecordOutcome, RecordResult>> = {
 function recordOutcomeFilter(outcomes: RecordOutcome[]): BranchFilter {
   const conditions = outcomes.flatMap((outcome) => {
     if (outcome === RECORD_OUTCOME.VOIDED) {
-      return [isNotNull(taskRecords.voidedAt)];
+      return [isNotNull(checkRecords.voidedAt)];
     }
     const result = RECORD_OUTCOME_RESULT[outcome];
     return result === undefined
       ? []
-      : [and(isNull(taskRecords.voidedAt), eq(taskRecords.result, result))!];
+      : [and(isNull(checkRecords.voidedAt), eq(checkRecords.result, result))!];
   });
   return conditions.length === 0 ? null : or(...conditions)!;
 }
@@ -270,10 +270,10 @@ function recordOutcomeFilter(outcomes: RecordOutcome[]): BranchFilter {
 function occurrenceOutcomeFilter(outcomes: RecordOutcome[]): BranchFilter {
   const conditions = outcomes.flatMap((outcome) => {
     if (outcome === RECORD_OUTCOME.MISSED) {
-      return [isNotNull(taskOccurrences.dueAt)];
+      return [isNotNull(checkOccurrences.dueAt)];
     }
     if (outcome === RECORD_OUTCOME.OPEN) {
-      return [isNull(taskOccurrences.dueAt)];
+      return [isNull(checkOccurrences.dueAt)];
     }
     return [];
   });
@@ -298,7 +298,7 @@ function excludeFilter(
     not(
       or(
         ...pairs.map((pair) =>
-          and(eq(forms.id, pair.formId), eq(targetColumn, pair.targetId)),
+          and(eq(checks.id, pair.checkId), eq(targetColumn, pair.targetId)),
         ),
       )!,
     ),
@@ -327,10 +327,10 @@ function combineFilters(branch: Branch, filters: RecordsFilters): SQL | null {
   const conditions: SQL[] = [branch.scope];
 
   if (hasValues(filters.category)) {
-    conditions.push(inArray(forms.category, filters.category));
+    conditions.push(inArray(checks.category, filters.category));
   }
-  if (hasValues(filters.form)) {
-    conditions.push(inArray(forms.id, filters.form));
+  if (hasValues(filters.check)) {
+    conditions.push(inArray(checks.id, filters.check));
   }
   if (hasValues(filters.target)) {
     conditions.push(inArray(branch.targetColumn, filters.target));
@@ -376,12 +376,12 @@ function recordBranchCondition(params: {
       timingFilter: recordTimingFilter,
       outcomeFilter: recordOutcomeFilter,
       searchColumns: [
-        taskRecords.title,
-        taskRecords.targetName,
-        taskRecords.targetAreaName,
+        checkRecords.title,
+        checkRecords.targetName,
+        checkRecords.targetAreaName,
       ],
-      targetColumn: taskRecords.targetId,
-      recordedByColumn: taskRecords.recordedByUserId,
+      targetColumn: checkRecords.targetId,
+      recordedByColumn: checkRecords.recordedByUserId,
     },
     params.filters,
   );
@@ -399,11 +399,11 @@ function occurrenceBranchCondition(params: {
       timingFilter: occurrenceTimingFilter,
       outcomeFilter: occurrenceOutcomeFilter,
       searchColumns: [
-        taskOccurrences.title,
-        taskOccurrences.targetName,
-        taskOccurrences.targetAreaName,
+        checkOccurrences.title,
+        checkOccurrences.targetName,
+        checkOccurrences.targetAreaName,
       ],
-      targetColumn: taskOccurrences.targetId,
+      targetColumn: checkOccurrences.targetId,
       recordedByColumn: null,
     },
     params.filters,
@@ -472,31 +472,31 @@ function nullableTimestamp(column: AnyPgColumn): SQL<Date | null> {
 function selectRecords(db: DbClient, where: SQL) {
   return db
     .select({
-      rowId: sql<string>`${taskRecords.id}`.as(COLUMN.rowId),
-      occurrenceId: taskRecords.occurrenceId,
-      taskTemplateId: taskRecords.taskTemplateId,
-      entryDate: sql<string>`${taskRecords.entryDate}`.as(COLUMN.entryDate),
-      entryTime: sql<string>`${taskRecords.entryTime}`.as(COLUMN.entryTime),
-      availableAt: taskOccurrences.availableAt,
-      dueAt: taskOccurrences.dueAt,
-      title: sql<string>`${taskRecords.title}`.as(COLUMN.title),
-      formVersionId: taskRecords.formVersionId,
-      category: forms.category,
-      targetId: taskRecords.targetId,
-      targetName: sql<string | null>`${taskRecords.targetName}`.as(
+      rowId: sql<string>`${checkRecords.id}`.as(COLUMN.rowId),
+      occurrenceId: checkRecords.occurrenceId,
+      checkScheduleId: checkRecords.checkScheduleId,
+      entryDate: sql<string>`${checkRecords.entryDate}`.as(COLUMN.entryDate),
+      entryTime: sql<string>`${checkRecords.entryTime}`.as(COLUMN.entryTime),
+      availableAt: checkOccurrences.availableAt,
+      dueAt: checkOccurrences.dueAt,
+      title: sql<string>`${checkRecords.title}`.as(COLUMN.title),
+      checkVersionId: checkRecords.checkVersionId,
+      category: checks.category,
+      targetId: checkRecords.targetId,
+      targetName: sql<string | null>`${checkRecords.targetName}`.as(
         COLUMN.targetName,
       ),
       targetKind: targets.kind,
-      targetAreaId: taskRecords.targetAreaId,
-      targetAreaName: sql<string | null>`${taskRecords.targetAreaName}`.as(
+      targetAreaId: checkRecords.targetAreaId,
+      targetAreaName: sql<string | null>`${checkRecords.targetAreaName}`.as(
         COLUMN.targetAreaName,
       ),
-      resolvedLimits: taskRecords.resolvedLimits,
+      resolvedLimits: checkRecords.resolvedLimits,
       roomKey: recordRoomKey.as(COLUMN.roomKey),
-      recordId: sql<string | null>`${taskRecords.id}`,
-      recordCreatedAt: nullableTimestamp(taskRecords.createdAt),
-      recordedAt: nullableTimestamp(taskRecords.recordedAt),
-      voidedAt: taskRecords.voidedAt,
+      recordId: sql<string | null>`${checkRecords.id}`,
+      recordCreatedAt: nullableTimestamp(checkRecords.createdAt),
+      recordedAt: nullableTimestamp(checkRecords.recordedAt),
+      voidedAt: checkRecords.voidedAt,
       createdById: createdByUser.id,
       createdByFirstName: createdByUser.firstName,
       createdByLastName: createdByUser.lastName,
@@ -506,24 +506,27 @@ function selectRecords(db: DbClient, where: SQL) {
       voidedById: voidedByUser.id,
       voidedByFirstName: voidedByUser.firstName,
       voidedByLastName: voidedByUser.lastName,
-      recordResult: sql<string | null>`${taskRecords.result}`,
+      recordResult: sql<string | null>`${checkRecords.result}`,
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- adds the left join's null; the rule can't see SQL<T>'s phantom type
-      values: sql`${taskRecords.values}`.mapWith(
-        taskRecords.values,
+      values: sql`${checkRecords.values}`.mapWith(
+        checkRecords.values,
       ) as SQL<RecordValues | null>,
     })
-    .from(taskRecords)
-    .innerJoin(locations, eq(locations.id, taskRecords.locationId))
-    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
-    .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
-    .leftJoin(targets, eq(targets.id, taskRecords.targetId))
-    .leftJoin(createdByUser, eq(createdByUser.id, taskRecords.createdByUserId))
+    .from(checkRecords)
+    .innerJoin(locations, eq(locations.id, checkRecords.locationId))
+    .leftJoin(
+      checkOccurrences,
+      eq(checkOccurrences.id, checkRecords.occurrenceId),
+    )
+    .innerJoin(checkVersions, eq(checkVersions.id, checkRecords.checkVersionId))
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
+    .leftJoin(targets, eq(targets.id, checkRecords.targetId))
+    .leftJoin(createdByUser, eq(createdByUser.id, checkRecords.createdByUserId))
     .leftJoin(
       recordedByUser,
-      eq(recordedByUser.id, taskRecords.recordedByUserId),
+      eq(recordedByUser.id, checkRecords.recordedByUserId),
     )
-    .leftJoin(voidedByUser, eq(voidedByUser.id, taskRecords.voidedByUserId))
+    .leftJoin(voidedByUser, eq(voidedByUser.id, checkRecords.voidedByUserId))
     .where(where);
 }
 
@@ -531,30 +534,30 @@ function selectRecords(db: DbClient, where: SQL) {
 function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
   return db
     .select({
-      rowId: sql<string>`${taskOccurrences.id}`.as(COLUMN.rowId),
-      occurrenceId: sql<string | null>`${taskOccurrences.id}`,
-      taskTemplateId: taskOccurrences.taskTemplateId,
-      entryDate: sql<string>`${taskOccurrences.occurrenceDate}`.as(
+      rowId: sql<string>`${checkOccurrences.id}`.as(COLUMN.rowId),
+      occurrenceId: sql<string | null>`${checkOccurrences.id}`,
+      checkScheduleId: checkOccurrences.checkScheduleId,
+      entryDate: sql<string>`${checkOccurrences.occurrenceDate}`.as(
         COLUMN.entryDate,
       ),
-      entryTime: sql<string>`${taskOccurrences.scheduledTime}`.as(
+      entryTime: sql<string>`${checkOccurrences.scheduledTime}`.as(
         COLUMN.entryTime,
       ),
-      availableAt: nullableTimestamp(taskOccurrences.availableAt),
-      dueAt: taskOccurrences.dueAt,
-      title: sql<string>`${taskOccurrences.title}`.as(COLUMN.title),
-      formVersionId: taskOccurrences.formVersionId,
-      category: forms.category,
-      targetId: taskOccurrences.targetId,
-      targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
+      availableAt: nullableTimestamp(checkOccurrences.availableAt),
+      dueAt: checkOccurrences.dueAt,
+      title: sql<string>`${checkOccurrences.title}`.as(COLUMN.title),
+      checkVersionId: checkOccurrences.checkVersionId,
+      category: checks.category,
+      targetId: checkOccurrences.targetId,
+      targetName: sql<string | null>`${checkOccurrences.targetName}`.as(
         COLUMN.targetName,
       ),
       targetKind: targets.kind,
-      targetAreaId: taskOccurrences.targetAreaId,
-      targetAreaName: sql<string | null>`${taskOccurrences.targetAreaName}`.as(
+      targetAreaId: checkOccurrences.targetAreaId,
+      targetAreaName: sql<string | null>`${checkOccurrences.targetAreaName}`.as(
         COLUMN.targetAreaName,
       ),
-      resolvedLimits: taskOccurrences.resolvedLimits,
+      resolvedLimits: checkOccurrences.resolvedLimits,
       roomKey: occurrenceRoomKey.as(COLUMN.roomKey),
       recordId: sql<string | null>`null::uuid`,
       recordCreatedAt: sql<Date | null>`null::timestamptz`,
@@ -572,11 +575,14 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       recordResult: sql<string | null>`null::text`,
       values: sql<RecordValues | null>`null::jsonb`,
     })
-    .from(taskOccurrences)
-    .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
-    .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
+    .from(checkOccurrences)
+    .innerJoin(locations, eq(locations.id, checkOccurrences.locationId))
+    .innerJoin(
+      checkVersions,
+      eq(checkVersions.id, checkOccurrences.checkVersionId),
+    )
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
+    .leftJoin(targets, eq(targets.id, checkOccurrences.targetId))
     .where(where);
 }
 
@@ -585,21 +591,24 @@ function selectRecordLines(db: DbClient, where: SQL) {
   return db
     .select({
       lineKey: recordLineKey.as(COLUMN.lineKey),
-      entryDate: sql<string>`${taskRecords.entryDate}`.as(COLUMN.entryDate),
-      entryTime: sql<string>`${taskRecords.entryTime}`.as(COLUMN.entryTime),
-      title: sql<string>`${taskRecords.title}`.as(COLUMN.title),
-      targetName: sql<string | null>`${taskRecords.targetName}`.as(
+      entryDate: sql<string>`${checkRecords.entryDate}`.as(COLUMN.entryDate),
+      entryTime: sql<string>`${checkRecords.entryTime}`.as(COLUMN.entryTime),
+      title: sql<string>`${checkRecords.title}`.as(COLUMN.title),
+      targetName: sql<string | null>`${checkRecords.targetName}`.as(
         COLUMN.targetName,
       ),
-      targetAreaName: sql<string | null>`${taskRecords.targetAreaName}`.as(
+      targetAreaName: sql<string | null>`${checkRecords.targetAreaName}`.as(
         COLUMN.targetAreaName,
       ),
     })
-    .from(taskRecords)
-    .innerJoin(locations, eq(locations.id, taskRecords.locationId))
-    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
-    .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .from(checkRecords)
+    .innerJoin(locations, eq(locations.id, checkRecords.locationId))
+    .leftJoin(
+      checkOccurrences,
+      eq(checkOccurrences.id, checkRecords.occurrenceId),
+    )
+    .innerJoin(checkVersions, eq(checkVersions.id, checkRecords.checkVersionId))
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
     .where(where);
 }
 
@@ -607,24 +616,27 @@ function selectUnrecordedOccurrenceLines(db: DbClient, where: SQL) {
   return db
     .select({
       lineKey: occurrenceLineKey.as(COLUMN.lineKey),
-      entryDate: sql<string>`${taskOccurrences.occurrenceDate}`.as(
+      entryDate: sql<string>`${checkOccurrences.occurrenceDate}`.as(
         COLUMN.entryDate,
       ),
-      entryTime: sql<string>`${taskOccurrences.scheduledTime}`.as(
+      entryTime: sql<string>`${checkOccurrences.scheduledTime}`.as(
         COLUMN.entryTime,
       ),
-      title: sql<string>`${taskOccurrences.title}`.as(COLUMN.title),
-      targetName: sql<string | null>`${taskOccurrences.targetName}`.as(
+      title: sql<string>`${checkOccurrences.title}`.as(COLUMN.title),
+      targetName: sql<string | null>`${checkOccurrences.targetName}`.as(
         COLUMN.targetName,
       ),
-      targetAreaName: sql<string | null>`${taskOccurrences.targetAreaName}`.as(
+      targetAreaName: sql<string | null>`${checkOccurrences.targetAreaName}`.as(
         COLUMN.targetAreaName,
       ),
     })
-    .from(taskOccurrences)
-    .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .from(checkOccurrences)
+    .innerJoin(locations, eq(locations.id, checkOccurrences.locationId))
+    .innerJoin(
+      checkVersions,
+      eq(checkVersions.id, checkOccurrences.checkVersionId),
+    )
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
     .where(where);
 }
 
@@ -683,11 +695,14 @@ async function findRowsOfLines(
 async function countRecords(db: DbClient, where: SQL): Promise<number> {
   const [row] = await db
     .select({ total: sql<number>`count(*)`.mapWith(Number) })
-    .from(taskRecords)
-    .innerJoin(locations, eq(locations.id, taskRecords.locationId))
-    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
-    .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .from(checkRecords)
+    .innerJoin(locations, eq(locations.id, checkRecords.locationId))
+    .leftJoin(
+      checkOccurrences,
+      eq(checkOccurrences.id, checkRecords.occurrenceId),
+    )
+    .innerJoin(checkVersions, eq(checkVersions.id, checkRecords.checkVersionId))
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
     .where(where);
 
   return row?.total ?? 0;
@@ -699,19 +714,22 @@ async function countUnrecordedOccurrences(
 ): Promise<number> {
   const [row] = await db
     .select({ total: sql<number>`count(*)`.mapWith(Number) })
-    .from(taskOccurrences)
-    .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
+    .from(checkOccurrences)
+    .innerJoin(locations, eq(locations.id, checkOccurrences.locationId))
+    .innerJoin(
+      checkVersions,
+      eq(checkVersions.id, checkOccurrences.checkVersionId),
+    )
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
     .where(where);
 
   return row?.total ?? 0;
 }
 
-/** One form × item group; the item columns are null for rows with no item. */
+/** One check × item group; the item columns are null for rows with no item. */
 export type RecordsJournalCountRow = {
-  formId: string;
-  formName: string;
+  checkId: string;
+  checkName: string;
   targetId: string | null;
   targetName: string | null;
   targetKind: string | null;
@@ -721,8 +739,8 @@ export type RecordsJournalCountRow = {
 
 /** The item's current name, not the row snapshot: the dialog names the item as it is today. */
 const journalCountColumns = {
-  formId: forms.id,
-  formName: forms.name,
+  checkId: checks.id,
+  checkName: checks.name,
   targetId: targets.id,
   targetName: targets.name,
   targetKind: targets.kind,
@@ -731,42 +749,48 @@ const journalCountColumns = {
 };
 
 const journalCountGroupBy = [
-  forms.id,
-  forms.name,
+  checks.id,
+  checks.name,
   targets.id,
   targets.name,
   targets.kind,
   parentTargets.name,
 ];
 
-async function countRecordsByFormAndTarget(
+async function countRecordsByCheckAndTarget(
   db: DbClient,
   where: SQL,
 ): Promise<RecordsJournalCountRow[]> {
   return db
     .select(journalCountColumns)
-    .from(taskRecords)
-    .innerJoin(locations, eq(locations.id, taskRecords.locationId))
-    .leftJoin(taskOccurrences, eq(taskOccurrences.id, taskRecords.occurrenceId))
-    .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
-    .leftJoin(targets, eq(targets.id, taskRecords.targetId))
+    .from(checkRecords)
+    .innerJoin(locations, eq(locations.id, checkRecords.locationId))
+    .leftJoin(
+      checkOccurrences,
+      eq(checkOccurrences.id, checkRecords.occurrenceId),
+    )
+    .innerJoin(checkVersions, eq(checkVersions.id, checkRecords.checkVersionId))
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
+    .leftJoin(targets, eq(targets.id, checkRecords.targetId))
     .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
     .where(where)
     .groupBy(...journalCountGroupBy);
 }
 
-async function countUnrecordedOccurrencesByFormAndTarget(
+async function countUnrecordedOccurrencesByCheckAndTarget(
   db: DbClient,
   where: SQL,
 ): Promise<RecordsJournalCountRow[]> {
   return db
     .select(journalCountColumns)
-    .from(taskOccurrences)
-    .innerJoin(locations, eq(locations.id, taskOccurrences.locationId))
-    .innerJoin(formVersions, eq(formVersions.id, taskOccurrences.formVersionId))
-    .innerJoin(forms, eq(forms.id, formVersions.formId))
-    .leftJoin(targets, eq(targets.id, taskOccurrences.targetId))
+    .from(checkOccurrences)
+    .innerJoin(locations, eq(locations.id, checkOccurrences.locationId))
+    .innerJoin(
+      checkVersions,
+      eq(checkVersions.id, checkOccurrences.checkVersionId),
+    )
+    .innerJoin(checks, eq(checks.id, checkVersions.checkId))
+    .leftJoin(targets, eq(targets.id, checkOccurrences.targetId))
     .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
     .where(where)
     .groupBy(...journalCountGroupBy);
@@ -794,20 +818,20 @@ export const recordsRepository = {
 
     return db
       .select({
-        taskRecordId: taskRecordDeviations.taskRecordId,
-        note: taskRecordDeviations.note,
-        answerId: taskRecordDeviationAnswers.answerId,
-        label: taskRecordDeviationAnswers.label,
+        checkRecordId: checkRecordDeviations.checkRecordId,
+        note: checkRecordDeviations.note,
+        answerId: checkRecordDeviationAnswers.answerId,
+        label: checkRecordDeviationAnswers.label,
       })
-      .from(taskRecordDeviations)
+      .from(checkRecordDeviations)
       .leftJoin(
-        taskRecordDeviationAnswers,
-        eq(taskRecordDeviationAnswers.deviationId, taskRecordDeviations.id),
+        checkRecordDeviationAnswers,
+        eq(checkRecordDeviationAnswers.deviationId, checkRecordDeviations.id),
       )
-      .where(inArray(taskRecordDeviations.taskRecordId, recordIds))
+      .where(inArray(checkRecordDeviations.checkRecordId, recordIds))
       .orderBy(
-        taskRecordDeviations.taskRecordId,
-        taskRecordDeviationAnswers.position,
+        checkRecordDeviations.checkRecordId,
+        checkRecordDeviationAnswers.position,
       );
   },
 
@@ -917,8 +941,8 @@ export const recordsRepository = {
     return records + occurrences;
   },
 
-  /** One entry per form × item under the same predicates as the page; the service merges the two branches. */
-  async countByFormAndTarget(
+  /** One entry per check × item under the same predicates as the page; the service merges the two branches. */
+  async countByCheckAndTarget(
     db: DbClient,
     params: RecordsScope & { filters: RecordsFilters },
   ): Promise<RecordsJournalCountRow[]> {
@@ -929,46 +953,53 @@ export const recordsRepository = {
     });
 
     const [records, occurrences] = await Promise.all([
-      recordWhere ? countRecordsByFormAndTarget(db, recordWhere) : [],
+      recordWhere ? countRecordsByCheckAndTarget(db, recordWhere) : [],
       occurrenceWhere
-        ? countUnrecordedOccurrencesByFormAndTarget(db, occurrenceWhere)
+        ? countUnrecordedOccurrencesByCheckAndTarget(db, occurrenceWhere)
         : [],
     ]);
 
     return [...records, ...occurrences];
   },
 
-  /** Forms with a record or an occurrence at the location, archived ones included: old rows still point at them. */
-  async findFormsUsedAtLocation(
+  /** Checks with a record or an occurrence at the location, archived ones included: old rows still point at them. */
+  async findChecksUsedAtLocation(
     db: DbClient,
-    params: { locationId: string; organizationId: string },
+    locationId: string,
   ): Promise<RecordsFilterOptionRow[]> {
-    const usedFormIds = union(
+    const usedCheckIds = union(
       db
-        .select({ formId: formVersions.formId })
-        .from(taskRecords)
-        .innerJoin(formVersions, eq(formVersions.id, taskRecords.formVersionId))
-        .where(eq(taskRecords.locationId, params.locationId)),
-      db
-        .select({ formId: formVersions.formId })
-        .from(taskOccurrences)
+        .select({ checkId: checkVersions.checkId })
+        .from(checkRecords)
         .innerJoin(
-          formVersions,
-          eq(formVersions.id, taskOccurrences.formVersionId),
+          checkVersions,
+          eq(checkVersions.id, checkRecords.checkVersionId),
         )
-        .where(eq(taskOccurrences.locationId, params.locationId)),
+        .where(eq(checkRecords.locationId, locationId)),
+      db
+        .select({ checkId: checkVersions.checkId })
+        .from(checkOccurrences)
+        .innerJoin(
+          checkVersions,
+          eq(checkVersions.id, checkOccurrences.checkVersionId),
+        )
+        .where(eq(checkOccurrences.locationId, locationId)),
     );
 
     return db
-      .select({ id: forms.id, name: forms.name, archivedAt: forms.archivedAt })
-      .from(forms)
+      .select({
+        id: checks.id,
+        name: checks.name,
+        archivedAt: checks.archivedAt,
+      })
+      .from(checks)
       .where(
         and(
-          eq(forms.organizationId, params.organizationId),
-          inArray(forms.id, usedFormIds),
+          eq(checks.locationId, locationId),
+          inArray(checks.id, usedCheckIds),
         ),
       )
-      .orderBy(forms.name, forms.id);
+      .orderBy(checks.name, checks.id);
   },
 
   /** Every item of the location, archived ones included, each under the label its rows show. */
@@ -1004,9 +1035,9 @@ export const recordsRepository = {
         firstName: users.firstName,
         lastName: users.lastName,
       })
-      .from(taskRecords)
-      .innerJoin(users, eq(users.id, taskRecords.recordedByUserId))
-      .where(eq(taskRecords.locationId, locationId))
+      .from(checkRecords)
+      .innerJoin(users, eq(users.id, checkRecords.recordedByUserId))
+      .where(eq(checkRecords.locationId, locationId))
       .orderBy(users.firstName, users.lastName, users.id);
   },
 };

@@ -3,8 +3,8 @@
 import type { OnDemandRecordInput, TodayResponse } from "@haccp/shared";
 import {
   onDemandRecordInputSchema,
-  taskRecordInputSchema,
-  taskRecordResponseSchema,
+  checkRecordInputSchema,
+  checkRecordResponseSchema,
 } from "@haccp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
@@ -28,7 +28,7 @@ type UpdateRecordInput = RecordMutationInput & {
   date: string;
 };
 type VoidRecordInput = { key: string; recordId: string; date: string };
-type CreateEntryInput = OnDemandRecordInput & { formId: string };
+type CreateEntryInput = OnDemandRecordInput & { checkId: string };
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -75,11 +75,11 @@ export function useTodayMutations(currentUserId: string) {
           "today/occurrences",
           `/${input.occurrenceId}/record`,
         ),
-        taskRecordResponseSchema,
+        checkRecordResponseSchema,
         {
           method: "POST",
           headers: JSON_HEADERS,
-          body: JSON.stringify(taskRecordInputSchema.parse(input)),
+          body: JSON.stringify(checkRecordInputSchema.parse(input)),
         },
       ),
     onMutate: (input) =>
@@ -95,11 +95,11 @@ export function useTodayMutations(currentUserId: string) {
     mutationFn: async (input: UpdateRecordInput) =>
       fetchJson(
         locationScopedPath(locationId, "today/records", `/${input.recordId}`),
-        taskRecordResponseSchema,
+        checkRecordResponseSchema,
         {
           method: "PUT",
           headers: JSON_HEADERS,
-          body: JSON.stringify(taskRecordInputSchema.parse(input)),
+          body: JSON.stringify(checkRecordInputSchema.parse(input)),
         },
       ),
     onMutate: (input) =>
@@ -115,7 +115,7 @@ export function useTodayMutations(currentUserId: string) {
     mutationFn: async (input: VoidRecordInput) =>
       fetchJson(
         locationScopedPath(locationId, "today/records", `/${input.recordId}`),
-        taskRecordResponseSchema,
+        checkRecordResponseSchema,
         { method: "DELETE" },
       ),
     onMutate: (input) =>
@@ -133,10 +133,10 @@ export function useTodayMutations(currentUserId: string) {
       fetchJson(
         locationScopedPath(
           locationId,
-          "today/forms",
-          `/${input.formId}/records`,
+          "today/checks",
+          `/${input.checkId}/records`,
         ),
-        taskRecordResponseSchema,
+        checkRecordResponseSchema,
         {
           method: "POST",
           headers: JSON_HEADERS,

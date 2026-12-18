@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkApiPath,
   checkPath,
   parseCheckCard,
   parseCheckTab,
@@ -35,5 +36,12 @@ describe("check card links", () => {
     expect(parseCheckCard({ tab: "preview" })).toBeNull();
     expect(parseCheckCard({ card: ["when"] })).toBeNull();
     expect(parseCheckCard({})).toBeNull();
+  });
+
+  it("builds the save URL from the location the check was opened at", () => {
+    expect(checkApiPath("loc-a", null)).toBe("/locations/loc-a/checks");
+    expect(checkApiPath("loc-a", "check-1")).toBe(
+      "/locations/loc-a/checks/check-1",
+    );
   });
 });

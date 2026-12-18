@@ -1,22 +1,20 @@
 import "server-only";
 
 import {
+  checkListResponseSchema,
+  checkResponseSchema,
   employeeListResponseSchema,
-  formListResponseSchema,
-  formResponseSchema,
   recordsListResponseSchema,
   recordsReportResponseSchema,
   targetListResponseSchema,
-  taskTemplateListResponseSchema,
   tenantContextResponseSchema,
   todayResponseSchema,
+  type CheckListResponse,
+  type CheckResponse,
   type EmployeeListResponse,
-  type FormListResponse,
-  type FormResponse,
   type RecordsListResponse,
   type RecordsReportResponse,
   type TargetListResponse,
-  type TaskTemplateListResponse,
   type TenantContextResponse,
   type TodayResponse,
 } from "@haccp/shared";
@@ -95,16 +93,24 @@ export async function listTargets(
   );
 }
 
-export async function listForms(): Promise<FormListResponse> {
-  return fetchJson("/forms", formListResponseSchema);
+export async function listChecks(
+  locationId: string,
+): Promise<CheckListResponse> {
+  return fetchJson(
+    locationScopedPath(locationId, "checks"),
+    checkListResponseSchema,
+  );
 }
 
-/** Null for a form that is archived, missing or another organisation's, so the page can 404. */
-export async function getForm(formId: string): Promise<FormResponse | null> {
+/** Null for a check that is archived, missing or out of reach, so the page can 404. */
+export async function getCheck(
+  locationId: string,
+  checkId: string,
+): Promise<CheckResponse | null> {
   try {
     return await fetchJson(
-      `/forms/${encodeURIComponent(formId)}`,
-      formResponseSchema,
+      `${locationScopedPath(locationId, "checks")}/${encodeURIComponent(checkId)}`,
+      checkResponseSchema,
     );
   } catch (error) {
     if (
@@ -115,15 +121,6 @@ export async function getForm(formId: string): Promise<FormResponse | null> {
     }
     throw error;
   }
-}
-
-export async function listTaskTemplates(
-  locationId: string,
-): Promise<TaskTemplateListResponse> {
-  return fetchJson(
-    locationScopedPath(locationId, "task-templates"),
-    taskTemplateListResponseSchema,
-  );
 }
 
 /** `date` is required: this runs in UTC on Vercel, so a local-zone default would discard the SSR payload. */

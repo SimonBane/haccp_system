@@ -6,7 +6,7 @@ import {
   type FormDefinition,
   type FormField,
   type MeasurementField,
-  type TodayTaskItem,
+  type TodayCheckItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
@@ -70,7 +70,7 @@ function check(
     : null;
   return {
     key,
-    task: { resolvedLimits, values } as unknown as TodayTaskItem,
+    checkItem: { resolvedLimits, values } as unknown as TodayCheckItem,
     status: answers ? "completed" : "pending",
     isDone: answers !== null,
     isDeviation: false,

@@ -71,8 +71,8 @@ export const targetResponseSchema = z.object({
   kind: targetKindSchema,
   parentId: z.uuid().nullable(),
   limits: itemLimitsSchema,
-  /** Active task templates that check it. */
-  taskCount: z.int().nonnegative(),
+  /** Active schedules that check it. */
+  scheduleCount: z.int().nonnegative(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

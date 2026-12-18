@@ -1,7 +1,7 @@
 import type {
   FormDefinition,
   TodayResponse,
-  TodayTaskItem,
+  TodayCheckItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { applyOptimisticRecord, applyOptimisticVoid } from "./optimistic";
@@ -41,8 +41,8 @@ const FRIDGE_CHECK: FormDefinition = {
 function summary(id: string, definition: FormDefinition) {
   return {
     id,
-    formId: "00000000-0000-4000-8000-0000000000f0",
-    formName: "Form",
+    checkId: "00000000-0000-4000-8000-0000000000f0",
+    checkName: "Form",
     category: "hygiene" as const,
     appliesTo: "per_item" as const,
     onDemand: false,
@@ -52,14 +52,14 @@ function summary(id: string, definition: FormDefinition) {
   };
 }
 
-function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
+function checkItem(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
   return {
     kind: "scheduled",
     occurrenceId: OCCURRENCE_A,
     recordId: null,
-    templateId: TEMPLATE_A,
-    title: "Task",
-    formVersionId: CLEANING_VERSION,
+    checkScheduleId: TEMPLATE_A,
+    title: "Check",
+    checkVersionId: CLEANING_VERSION,
     targetId: null,
     targetName: null,
     targetKind: null,
@@ -81,26 +81,26 @@ function task(overrides: Partial<TodayTaskItem> = {}): TodayTaskItem {
   };
 }
 
-function response(tasks: {
-  morning?: TodayTaskItem[];
-  afternoon?: TodayTaskItem[];
-  evening?: TodayTaskItem[];
-  entries?: TodayTaskItem[];
+function response(checkItems: {
+  morning?: TodayCheckItem[];
+  afternoon?: TodayCheckItem[];
+  evening?: TodayCheckItem[];
+  entries?: TodayCheckItem[];
 }): TodayResponse {
   return {
     date: DATE,
     locationId: "00000000-0000-4000-8000-0000000000loc",
     currentUserId: USER,
-    formVersions: {
+    checkVersions: {
       [CLEANING_VERSION]: summary(CLEANING_VERSION, CLEANING),
       [FRIDGE_VERSION]: summary(FRIDGE_VERSION, FRIDGE_CHECK),
     },
     sections: {
-      morning: tasks.morning ?? [],
-      afternoon: tasks.afternoon ?? [],
-      evening: tasks.evening ?? [],
+      morning: checkItems.morning ?? [],
+      afternoon: checkItems.afternoon ?? [],
+      evening: checkItems.evening ?? [],
     },
-    onDemand: { forms: [], items: [], entries: tasks.entries ?? [] },
+    onDemand: { checks: [], items: [], entries: checkItems.entries ?? [] },
   };
 }
 
@@ -110,7 +110,7 @@ function ordinaryInput(key: string): RecordMutationInput {
 
 describe("applyOptimisticRecord — completion", () => {
   it("marks the matching occurrence active and completed by the current user", () => {
-    const before = response({ morning: [task()] });
+    const before = response({ morning: [checkItem()] });
     const after = applyOptimisticRecord(
       before,
       ordinaryInput(OCCURRENCE_A),
@@ -131,8 +131,8 @@ describe("applyOptimisticRecord — completion", () => {
   it("matches on occurrenceId only — same template/time rows cannot cross-patch", () => {
     const before = response({
       morning: [
-        task({ occurrenceId: OCCURRENCE_A, scheduledTime: "07:00" }),
-        task({ occurrenceId: OCCURRENCE_B, scheduledTime: "07:00" }),
+        checkItem({ occurrenceId: OCCURRENCE_A, scheduledTime: "07:00" }),
+        checkItem({ occurrenceId: OCCURRENCE_B, scheduledTime: "07:00" }),
       ],
     });
     const after = applyOptimisticRecord(
@@ -148,7 +148,7 @@ describe("applyOptimisticRecord — completion", () => {
 
   it("patches across whichever section holds the occurrence", () => {
     const before = response({
-      evening: [task({ scheduledTime: "18:00", timeSlot: "evening" })],
+      evening: [checkItem({ scheduledTime: "18:00", timeSlot: "evening" })],
     });
     const after = applyOptimisticRecord(
       before,
@@ -161,7 +161,7 @@ describe("applyOptimisticRecord — completion", () => {
   });
 
   it("returns the identical reference when nothing matched", () => {
-    const before = response({ morning: [task()] });
+    const before = response({ morning: [checkItem()] });
     const after = applyOptimisticRecord(
       before,
       ordinaryInput(OCCURRENCE_B),
@@ -174,8 +174,11 @@ describe("applyOptimisticRecord — completion", () => {
   });
 
   it("leaves untouched rows referentially stable", () => {
-    const other = task({ occurrenceId: OCCURRENCE_B, scheduledTime: "09:00" });
-    const before = response({ morning: [task(), other] });
+    const other = checkItem({
+      occurrenceId: OCCURRENCE_B,
+      scheduledTime: "09:00",
+    });
+    const before = response({ morning: [checkItem(), other] });
     const after = applyOptimisticRecord(
       before,
       ordinaryInput(OCCURRENCE_A),
@@ -193,7 +196,7 @@ describe("applyOptimisticRecord — completion", () => {
   });
 
   it("does not mutate the previous response", () => {
-    const before = response({ morning: [task()] });
+    const before = response({ morning: [checkItem()] });
     applyOptimisticRecord(before, ordinaryInput(OCCURRENCE_A), USER, NOW);
 
     // Rollback depends on the captured previous value staying pristine.
@@ -203,7 +206,7 @@ describe("applyOptimisticRecord — completion", () => {
 });
 
 describe("applyOptimisticVoid", () => {
-  const completed = task({
+  const completed = checkItem({
     recordState: "active",
     status: "completed",
     completedAt: "2026-01-15T05:10:00.000Z",
@@ -237,7 +240,7 @@ describe("applyOptimisticVoid", () => {
   });
 
   it("recomputes status as pending when dueAt is still ahead", () => {
-    const evening = task({
+    const evening = checkItem({
       scheduledTime: "18:00",
       timeSlot: "evening",
       dueAt: "2026-01-15T18:00:00.000Z",
@@ -257,7 +260,7 @@ describe("applyOptimisticVoid", () => {
   });
 
   it("recomputes status as pending, never overdue, for a no-deadline occurrence", () => {
-    const noDeadline = task({
+    const noDeadline = checkItem({
       dueAt: null,
       recordState: "active",
       status: "completed",
@@ -276,8 +279,8 @@ describe("applyOptimisticVoid", () => {
 });
 
 describe("applyOptimisticRecord — judged answers", () => {
-  const fridge = task({
-    formVersionId: FRIDGE_VERSION,
+  const fridge = checkItem({
+    checkVersionId: FRIDGE_VERSION,
     targetId: "00000000-0000-4000-8000-0000000000eq",
     targetName: "Fridge 1",
     // The occurrence's own limits, narrower than the form's 0–8 default.
@@ -374,9 +377,9 @@ describe("applyOptimisticRecord — judged answers", () => {
     });
   });
 
-  it("completes without guessing when the form version is unknown", () => {
-    const orphan = task({
-      formVersionId: "00000000-0000-4000-8000-0000000000ff",
+  it("completes without guessing when the check version is unknown", () => {
+    const orphan = checkItem({
+      checkVersionId: "00000000-0000-4000-8000-0000000000ff",
     });
     const before = response({ morning: [orphan] });
     const after = applyOptimisticRecord(
@@ -395,7 +398,7 @@ describe("applyOptimisticRecord — judged answers", () => {
 
 describe("on-demand entries", () => {
   const RECORD_ID = "00000000-0000-4000-8000-0000000rec1";
-  const entry = task({
+  const entry = checkItem({
     kind: "on_demand",
     occurrenceId: null,
     recordId: RECORD_ID,
@@ -423,7 +426,7 @@ describe("on-demand entries", () => {
   });
 
   it("removes an undone entry instead of leaving it waiting", () => {
-    const before = response({ morning: [task()], entries: [entry] });
+    const before = response({ morning: [checkItem()], entries: [entry] });
     const after = applyOptimisticVoid(before, RECORD_ID, NOW);
 
     expect(after?.onDemand.entries).toEqual([]);

@@ -1,13 +1,13 @@
 "use client";
 
-import { FORM_APPLIES_TO, type FormAppliesTo } from "@haccp/shared";
+import { CHECK_APPLIES_TO, type CheckAppliesTo } from "@haccp/shared";
 import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
-import { draftTimes } from "@/features/task-templates/lib/task-draft";
+import { useScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
+import { draftTimes } from "@/features/checks/lib/schedule-draft";
 import { cn } from "@/lib/utils";
 import type { CheckPlan } from "../lib/check-plan";
 
@@ -41,7 +41,7 @@ function PlanRow({
   compact,
   onSelect,
 }: ShellProps) {
-  const t = useTranslations("FormsPage.builder");
+  const t = useTranslations("ChecksPage.builder");
   const valueId = useId();
 
   return (
@@ -104,7 +104,7 @@ function PlanRow({
 }
 
 type WhatRowProps = RowProps & {
-  appliesTo: FormAppliesTo | "";
+  appliesTo: CheckAppliesTo | "";
   plan: CheckPlan;
   /** Names of the items that still exist. */
   /** Chosen items that still exist at this location. */
@@ -129,7 +129,7 @@ export function WhatRow({
     if (appliesTo === "") {
       return { text: t("summary.undecided"), tone: "todo" };
     }
-    if (appliesTo === FORM_APPLIES_TO.LOCATION) {
+    if (appliesTo === CHECK_APPLIES_TO.LOCATION) {
       return { text: t("summary.location") };
     }
     if (plan.when === "on_demand") return { text: t("summary.anyItem") };
@@ -151,7 +151,7 @@ export function WhatRow({
       label={t("title")}
       editLabel={t("edit")}
       line={summarize()}
-      testId="form-builder-what-row"
+      testId="check-builder-what-row"
     />
   );
 }
@@ -235,7 +235,7 @@ export function WhenRow({
           </Badge>
         )
       }
-      testId="form-builder-when-row"
+      testId="check-builder-when-row"
     />
   );
 }

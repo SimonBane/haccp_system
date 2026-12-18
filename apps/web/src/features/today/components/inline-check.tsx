@@ -11,7 +11,7 @@ import {
   type AnswersInput,
   type CorrectiveInput,
   type FormField,
-  type FormVersionSummary,
+  type CheckVersionSummary,
 } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -32,20 +32,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CorrectiveAnswers } from "@/features/forms/components/corrective-answers";
-import { LimitChip } from "@/features/forms/components/limit-chip";
-import { MeasurementInput } from "@/features/forms/components/measurement-input";
-import { useAnswerFormat } from "@/features/forms/hooks/use-answer-format";
+import { CorrectiveAnswers } from "@/features/checks/components/corrective-answers";
+import { LimitChip } from "@/features/checks/components/limit-chip";
+import { MeasurementInput } from "@/features/checks/components/measurement-input";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import {
   limitsFor,
   measurementDraftValue,
   type FieldDraft,
-} from "@/features/forms/lib/answer-draft";
-import { correctiveNoteShown } from "@/features/forms/lib/form-builder";
+} from "@/features/checks/lib/answer-draft";
+import { correctiveNoteShown } from "@/features/checks/lib/check-builder";
 import {
   decimalSeparator,
   measurementVerdict,
-} from "@/features/forms/lib/measurement";
+} from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
 import { useInlineDraft } from "../hooks/use-inline-draft";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
@@ -70,7 +70,7 @@ export type CheckSave = {
 
 type Props = {
   group: TodayGroup;
-  form: FormVersionSummary;
+  form: CheckVersionSummary;
   field: FormField;
   drafts: InlineDrafts;
   setDrafts: Dispatch<SetStateAction<InlineDrafts>>;
@@ -100,7 +100,7 @@ export function InlineCheck({
   onComplete,
 }: Props) {
   const t = useTranslations("TodayPage");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
   const format = useAnswerFormat();
   const separator = useMemo(
     () => decimalSeparator(format.locale),
@@ -258,7 +258,7 @@ export function InlineCheck({
               row.fails && "border-destructive text-destructive",
             )}
           >
-            <SelectValue placeholder={tForms("choicePlaceholder")} />
+            <SelectValue placeholder={tChecks("choicePlaceholder")} />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
             <SelectGroup>
@@ -276,7 +276,7 @@ export function InlineCheck({
     if (field.type === FIELD_TYPE.MEASUREMENT) {
       const reading =
         value.type === FIELD_TYPE.MEASUREMENT ? value : EMPTY_READING;
-      const limits = limitsFor(field, check.task.resolvedLimits);
+      const limits = limitsFor(field, check.checkItem.resolvedLimits);
       const limitsText = format.limits(limits, field.unit);
       const verdict = measurementVerdict(
         measurementDraftValue(reading),
@@ -288,7 +288,7 @@ export function InlineCheck({
             <LimitChip
               limits={limitsText}
               unit={field.unit}
-              label={tForms("measurement.allowed", { limits: limitsText })}
+              label={tChecks("measurement.allowed", { limits: limitsText })}
               verdict={verdict}
             />
           ) : null}
@@ -303,7 +303,7 @@ export function InlineCheck({
             invalid={invalidShown}
             disabled={disabled}
             ariaLabel={label}
-            signLabel={tForms("measurement.signToggle")}
+            signLabel={tChecks("measurement.signToggle")}
             enterKeyHint={enterKeyHint}
             onKeyDown={(event) => handleEnter(event, check.key)}
             onChange={(next) => set({ type: FIELD_TYPE.MEASUREMENT, ...next })}
@@ -357,7 +357,7 @@ export function InlineCheck({
             {area.rows.map(({ check, label }) => {
               const row = byKey.get(check.key);
               if (!row) return null;
-              const savedAction = correctiveText(check.task.corrective);
+              const savedAction = correctiveText(check.checkItem.corrective);
 
               return (
                 <li
@@ -372,7 +372,7 @@ export function InlineCheck({
 
                   {showIssues && row.issue ? (
                     <p className="text-xs text-destructive">
-                      {tForms(`answerValidation.invalid.${field.type}`)}
+                      {tChecks(`answerValidation.invalid.${field.type}`)}
                     </p>
                   ) : null}
 

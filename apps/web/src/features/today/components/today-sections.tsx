@@ -12,9 +12,9 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  FALLBACK_FORM_ICON,
-  FORM_CATEGORY_ICONS,
-} from "@/features/forms/lib/category-icon";
+  FALLBACK_CHECK_ICON,
+  CHECK_CATEGORY_ICONS,
+} from "@/features/checks/lib/category-icon";
 import { cn } from "@/lib/utils";
 import { useTodayLabels } from "../hooks/use-today-labels";
 import type { TodayDay, TodayEntry, TodayGroup } from "../lib/today-day";
@@ -71,7 +71,7 @@ function Row({
           selected && "bg-primary/10 hover:bg-primary/10 dark:bg-primary/20",
         )}
         onClick={onOpen}
-        data-testid="today-task-row"
+        data-testid="today-check-row"
         data-row-key={rowKey}
       >
         <StatusTile icon={icon} tone={tone} />
@@ -175,8 +175,8 @@ export function TodaySections({
 
   function groupRow(group: TodayGroup, tone: TileTone) {
     const CategoryIcon = group.form
-      ? FORM_CATEGORY_ICONS[group.form.category]
-      : FALLBACK_FORM_ICON;
+      ? CHECK_CATEGORY_ICONS[group.form.category]
+      : FALLBACK_CHECK_ICON;
 
     if (group.isComplete) {
       const done = labels.completion(group.completedAt, group.completedBy);
@@ -260,8 +260,11 @@ export function TodaySections({
           {day.done.map((group) => groupRow(group, "success"))}
           {day.entries.map((entry) => {
             const done = [
-              labels.completion(entry.task.completedAt, entry.task.completedBy),
-              checkTargetLabel(entry.task),
+              labels.completion(
+                entry.checkItem.completedAt,
+                entry.checkItem.completedBy,
+              ),
+              checkTargetLabel(entry.checkItem),
             ]
               .filter(Boolean)
               .join(" · ");
@@ -272,7 +275,7 @@ export function TodaySections({
                 rowKey={entry.key}
                 icon={entry.isDeviation ? CircleAlertIcon : CheckIcon}
                 tone={entry.isDeviation ? "destructive" : "success"}
-                title={entry.task.title}
+                title={entry.checkItem.title}
                 meta={
                   entry.isDeviation
                     ? `${done} · ${t("row.needsAttention")}`

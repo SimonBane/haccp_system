@@ -6,7 +6,7 @@ const todayRepository = vi.hoisted(() => ({
   findOnDemandEntries: vi.fn().mockResolvedValue([]),
 }));
 
-const formRepository = vi.hoisted(() => ({
+const checkRepository = vi.hoisted(() => ({
   findVersionSummariesByIds: vi.fn().mockResolvedValue([]),
   findManyActiveOnDemandWithLatestVersion: vi.fn().mockResolvedValue([]),
 }));
@@ -16,23 +16,21 @@ const targetRepository = vi.hoisted(() => ({
 }));
 
 vi.mock("./today.repository.js", () => ({ todayRepository }));
-vi.mock("../forms/form.repository.js", () => ({ formRepository }));
+vi.mock("../checks/check.repository.js", () => ({ checkRepository }));
 vi.mock("../targets/target.repository.js", () => ({ targetRepository }));
 
 const { todayService } = await import("./today.service.js");
 
 const LOCATION = "00000000-0000-4000-8000-0000000000l1";
-const ORG = "00000000-0000-4000-8000-0000000000o1";
-const SCOPE = { organizationId: ORG, locationId: LOCATION };
 const USER = "00000000-0000-4000-8000-0000000000u1";
 
 function occurrenceRow(overrides: Record<string, unknown> = {}) {
   return {
     occurrenceId: "00000000-0000-4000-8000-00000000000a",
     recordId: null,
-    taskTemplateId: "00000000-0000-4000-8000-00000000000t",
+    checkScheduleId: "00000000-0000-4000-8000-00000000000t",
     title: "Wipe counters",
-    formVersionId: "00000000-0000-4000-8000-0000000000f1",
+    checkVersionId: "00000000-0000-4000-8000-0000000000f1",
     targetId: null,
     targetName: null,
     resolvedLimits: {},
@@ -56,7 +54,7 @@ describe("todayService.getToday — timezone guard", () => {
     await expect(
       todayService.getToday(
         {} as never,
-        SCOPE,
+        LOCATION,
         "2026-01-15",
         USER,
         "Not/AZone",
@@ -86,7 +84,7 @@ describe("todayService.getToday — grouping", () => {
 
     const result = await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",
@@ -100,7 +98,7 @@ describe("todayService.getToday — grouping", () => {
     expect(result.currentUserId).toBe(USER);
   });
 
-  it("looks up each form version once, however many occurrences use it", async () => {
+  it("looks up each check version once, however many occurrences use it", async () => {
     todayRepository.findOccurrencesWithRecords.mockResolvedValueOnce([
       occurrenceRow({ occurrenceId: "00000000-0000-4000-8000-00000000000a" }),
       occurrenceRow({ occurrenceId: "00000000-0000-4000-8000-00000000000b" }),
@@ -108,13 +106,13 @@ describe("todayService.getToday — grouping", () => {
 
     await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",
     );
 
-    expect(formRepository.findVersionSummariesByIds).toHaveBeenCalledWith({}, [
+    expect(checkRepository.findVersionSummariesByIds).toHaveBeenCalledWith({}, [
       "00000000-0000-4000-8000-0000000000f1",
     ]);
   });
@@ -124,7 +122,7 @@ describe("todayService.getToday — grouping", () => {
 
     await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",
@@ -142,13 +140,13 @@ describe("todayService.getToday — grouping", () => {
     );
   });
 
-  it("lists the organisation's on-demand forms, the location's items and their versions", async () => {
+  it("lists the location's on-demand checks and items with their versions", async () => {
     const VERSION = "00000000-0000-4000-8000-0000000000f9";
     todayRepository.findOccurrencesWithRecords.mockResolvedValueOnce([]);
-    formRepository.findManyActiveOnDemandWithLatestVersion.mockResolvedValueOnce(
+    checkRepository.findManyActiveOnDemandWithLatestVersion.mockResolvedValueOnce(
       [
         {
-          form: {
+          check: {
             id: "00000000-0000-4000-8000-0000000000f8",
             name: "Cooling log",
             appliesTo: "per_item",
@@ -184,24 +182,24 @@ describe("todayService.getToday — grouping", () => {
 
     const response = await todayService.getToday(
       {} as never,
-      SCOPE,
+      LOCATION,
       "2026-01-15",
       USER,
       "Europe/Sofia",
     );
 
     expect(
-      formRepository.findManyActiveOnDemandWithLatestVersion,
-    ).toHaveBeenCalledWith({}, ORG);
+      checkRepository.findManyActiveOnDemandWithLatestVersion,
+    ).toHaveBeenCalledWith({}, LOCATION);
     expect(targetRepository.findActiveItemsByLocation).toHaveBeenCalledWith(
       {},
       LOCATION,
     );
-    expect(response.onDemand.forms).toEqual([
+    expect(response.onDemand.checks).toEqual([
       {
-        formId: "00000000-0000-4000-8000-0000000000f8",
+        checkId: "00000000-0000-4000-8000-0000000000f8",
         name: "Cooling log",
-        formVersionId: VERSION,
+        checkVersionId: VERSION,
         appliesTo: "per_item",
         resolvedLimits: { temperature: { min: null, max: 5 } },
       },
@@ -212,7 +210,7 @@ describe("todayService.getToday — grouping", () => {
         targetName: "Kitchen › Walls",
       },
     ]);
-    expect(formRepository.findVersionSummariesByIds).toHaveBeenLastCalledWith(
+    expect(checkRepository.findVersionSummariesByIds).toHaveBeenLastCalledWith(
       {},
       [VERSION],
     );

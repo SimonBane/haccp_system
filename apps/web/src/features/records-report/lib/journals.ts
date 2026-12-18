@@ -1,6 +1,6 @@
 import {
   RECORD_TIMING,
-  type FormVersionSummaryMap,
+  type CheckVersionSummaryMap,
   type RecordItem,
 } from "@haccp/shared";
 import { resolvedTiming, showsTiming } from "@/features/records/lib/labels";
@@ -8,7 +8,7 @@ import { reportStatus } from "./report-rows";
 
 /** One check's rows in the report: its journal. */
 export type Journal = {
-  /** The form id, or the form version id when the version is missing from the response. */
+  /** The check id, or the check version id when the version is missing from the response. */
   id: string;
   name: string;
   items: RecordItem[];
@@ -28,19 +28,19 @@ export type JournalSummary = {
 /** By form, not version, so a period spanning versions stays one journal; rows keep the API order. */
 export function splitIntoJournals(
   items: readonly RecordItem[],
-  formVersions: FormVersionSummaryMap,
+  checkVersions: CheckVersionSummaryMap,
 ): Journal[] {
   const journals = new Map<string, Journal & { version: number }>();
 
   for (const item of items) {
-    const summary = formVersions[item.formVersionId];
-    const id = summary?.formId ?? item.formVersionId;
+    const summary = checkVersions[item.checkVersionId];
+    const id = summary?.checkId ?? item.checkVersionId;
     const journal = journals.get(id);
 
     if (!journal) {
       journals.set(id, {
         id,
-        name: summary?.formName ?? item.title,
+        name: summary?.checkName ?? item.title,
         version: summary?.version ?? 0,
         items: [item],
       });
@@ -50,7 +50,7 @@ export function splitIntoJournals(
     journal.items.push(item);
     // The newest version's name is the one the business uses now.
     if (summary && summary.version > journal.version) {
-      journal.name = summary.formName;
+      journal.name = summary.checkName;
       journal.version = summary.version;
     }
   }

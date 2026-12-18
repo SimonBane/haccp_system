@@ -137,7 +137,7 @@ export function TodayPreview() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-sm font-medium">
-                    {t(`rows.${row.key}.task`)}
+                    {t(`rows.${row.key}.check`)}
                   </p>
                   <span className="font-mono text-xs text-muted-foreground">
                     {row.time}

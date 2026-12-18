@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTodayEntryItem,
-  buildTodayTaskItemFromOccurrence,
+  buildTodayCheckItemFromOccurrence,
   deriveRecordState,
-  deriveTodayTaskStatusFromOccurrence,
+  deriveTodayCheckStatusFromOccurrence,
   RECORD_STATE,
-  todayTaskItemSchema,
+  todayCheckItemSchema,
 } from "./today.js";
 
 const AVAILABLE_AT = new Date("2026-01-15T00:00:00Z");
@@ -29,10 +29,10 @@ describe("deriveRecordState", () => {
   });
 });
 
-describe("deriveTodayTaskStatusFromOccurrence", () => {
+describe("deriveTodayCheckStatusFromOccurrence", () => {
   it("is upcoming before availableAt with no active record", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
@@ -43,7 +43,7 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
 
   it("is pending at exactly availableAt with no active record", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
@@ -54,7 +54,7 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
 
   it("is pending between availableAt and a finite deadline with no active record", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
@@ -65,7 +65,7 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
 
   it("is overdue once a finite deadline passes with no active record", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
@@ -76,7 +76,7 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
 
   it("is overdue for a voided record past the deadline, same as none", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.VOIDED,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
@@ -87,7 +87,7 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
 
   it("is completed for an active record regardless of the deadline", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.ACTIVE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
@@ -98,7 +98,7 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
 
   it("never becomes overdue for a no-deadline occurrence, however late", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: null,
@@ -109,7 +109,7 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
 
   it("is upcoming for a no-deadline occurrence before it opens", () => {
     expect(
-      deriveTodayTaskStatusFromOccurrence({
+      deriveTodayCheckStatusFromOccurrence({
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: null,
@@ -119,13 +119,13 @@ describe("deriveTodayTaskStatusFromOccurrence", () => {
   });
 });
 
-describe("buildTodayTaskItemFromOccurrence", () => {
+describe("buildTodayCheckItemFromOccurrence", () => {
   const BASE = {
     occurrenceId: "00000000-0000-4000-8000-00000000000a",
     recordId: null,
-    templateId: "00000000-0000-4000-8000-00000000000t",
+    checkScheduleId: "00000000-0000-4000-8000-00000000000t",
     title: "Check walk-in fridge",
-    formVersionId: "00000000-0000-4000-8000-00000000000f",
+    checkVersionId: "00000000-0000-4000-8000-00000000000f",
     targetId: "00000000-0000-4000-8000-00000000000e",
     targetName: "Walk-in fridge",
     resolvedLimits: { temperature: { min: 0, max: 5 } },
@@ -136,7 +136,7 @@ describe("buildTodayTaskItemFromOccurrence", () => {
   };
 
   it("reports a voided record as uncompleted with recordState voided", () => {
-    const item = buildTodayTaskItemFromOccurrence({
+    const item = buildTodayCheckItemFromOccurrence({
       ...BASE,
       now: new Date("2026-01-15T08:00:00Z"),
       record: {
@@ -176,7 +176,7 @@ describe("buildTodayTaskItemFromOccurrence", () => {
     const answers = { result: "fail" as const, values: {}, corrective };
     const recordedAt = new Date("2026-01-15T06:55:00Z");
     const build = (voidedAt: Date | null) =>
-      buildTodayTaskItemFromOccurrence({
+      buildTodayCheckItemFromOccurrence({
         ...BASE,
         now: new Date("2026-01-15T08:00:00Z"),
         record: { recordedAt, voidedAt },
@@ -191,7 +191,7 @@ describe("buildTodayTaskItemFromOccurrence", () => {
 
   it("carries the answers for an active record", () => {
     const recordedAt = new Date("2026-01-15T06:55:00Z");
-    const item = buildTodayTaskItemFromOccurrence({
+    const item = buildTodayCheckItemFromOccurrence({
       ...BASE,
       now: new Date("2026-01-15T08:00:00Z"),
       record: { recordedAt, voidedAt: null },
@@ -228,19 +228,19 @@ describe("buildTodayTaskItemFromOccurrence", () => {
   });
 
   it("derives upcoming/pending/overdue by availableAt and dueAt when there is no record", () => {
-    const upcoming = buildTodayTaskItemFromOccurrence({
+    const upcoming = buildTodayCheckItemFromOccurrence({
       ...BASE,
       now: new Date("2026-01-14T23:00:00Z"),
       record: null,
       recordedBy: null,
     });
-    const pending = buildTodayTaskItemFromOccurrence({
+    const pending = buildTodayCheckItemFromOccurrence({
       ...BASE,
       now: new Date("2026-01-15T06:00:00Z"),
       record: null,
       recordedBy: null,
     });
-    const overdue = buildTodayTaskItemFromOccurrence({
+    const overdue = buildTodayCheckItemFromOccurrence({
       ...BASE,
       now: new Date("2026-01-15T07:30:00Z"),
       record: null,
@@ -254,7 +254,7 @@ describe("buildTodayTaskItemFromOccurrence", () => {
   });
 
   it("serializes availableAt and a null dueAt for a Never overdue occurrence", () => {
-    const item = buildTodayTaskItemFromOccurrence({
+    const item = buildTodayCheckItemFromOccurrence({
       ...BASE,
       dueAt: null,
       now: new Date("2026-03-01T09:00:00Z"),
@@ -270,7 +270,7 @@ describe("buildTodayTaskItemFromOccurrence", () => {
 
 describe("Today contracts — removed M0 fields", () => {
   it("does not expose organizationId, timeZone, or Snapshot-suffixed keys on a Today row", () => {
-    const keys = Object.keys(todayTaskItemSchema.shape);
+    const keys = Object.keys(todayCheckItemSchema.shape);
 
     expect(keys).not.toContain("organizationId");
     expect(keys).not.toContain("timeZone");
@@ -285,7 +285,7 @@ describe("buildTodayEntryItem", () => {
     const item = buildTodayEntryItem({
       recordId: "00000000-0000-4000-8000-00000000000b",
       title: "Cooling log",
-      formVersionId: "00000000-0000-4000-8000-00000000000f",
+      checkVersionId: "00000000-0000-4000-8000-00000000000f",
       targetId: null,
       targetName: null,
       resolvedLimits: {},
@@ -301,10 +301,10 @@ describe("buildTodayEntryItem", () => {
       answers: { result: "pass", values: {}, corrective: null },
     });
 
-    expect(todayTaskItemSchema.parse(item)).toMatchObject({
+    expect(todayCheckItemSchema.parse(item)).toMatchObject({
       kind: "on_demand",
       occurrenceId: null,
-      templateId: null,
+      checkScheduleId: null,
       recordId: "00000000-0000-4000-8000-00000000000b",
       scheduledTime: "14:40",
       timeSlot: "afternoon",

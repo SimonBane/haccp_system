@@ -121,7 +121,7 @@ describe("reportApiQuery", () => {
     const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     const result = parse(
       valid({
-        form: `${B},${A}`,
+        check: `${B},${A}`,
         target: A,
         recordedBy: B,
         layout: "journals",
@@ -131,7 +131,7 @@ describe("reportApiQuery", () => {
 
     const query = reportApiQuery(result.ok ? result.params : never());
 
-    expect(query).toContain(`form=${A}%2C${B}`);
+    expect(query).toContain(`check=${A}%2C${B}`);
     expect(query).toContain(`target=${A}`);
     expect(query).toContain(`recordedBy=${B}`);
     expect(query).not.toContain("layout");

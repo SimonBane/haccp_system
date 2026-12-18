@@ -42,7 +42,7 @@ todayRoutes.openapi(
     const organization = getCurrentOrganization(c);
     const result = await todayService.getToday(
       getDb(c),
-      { organizationId: organization.id, locationId },
+      locationId,
       date,
       user.id,
       organization.timezone,

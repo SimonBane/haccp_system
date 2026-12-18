@@ -31,30 +31,30 @@ import {
 } from "drizzle-orm";
 import type { Db, DbTransaction } from "../../core/db/client.js";
 import {
-  formVersions,
-  forms,
+  checkVersions,
+  checks,
   locations,
   organizationMemberLocations,
   organizationMemberships,
   organizations,
   targets,
-  taskOccurrences,
-  taskRecordDeviationAnswers,
-  taskRecordDeviations,
-  taskRecordReadings,
-  taskRecords,
-  taskTemplateTargets,
-  taskTemplates,
+  checkOccurrences,
+  checkRecordDeviationAnswers,
+  checkRecordDeviations,
+  checkRecordReadings,
+  checkRecords,
+  checkScheduleTargets,
+  checkSchedules,
   users,
-  type NewTaskOccurrence,
-  type NewTaskRecord,
+  type NewCheckOccurrence,
+  type NewCheckRecord,
 } from "../../core/db/schema/index.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
-import { taskOccurrenceService } from "../../modules/task-occurrences/task-occurrence.service.js";
+import { checkOccurrenceService } from "../../modules/check-occurrences/check-occurrence.service.js";
 import {
   toDeviationRows,
   toReadingRows,
-} from "../../modules/task-records/task-record.mapper.js";
+} from "../../modules/check-records/check-record.mapper.js";
 import {
   createRng,
   generateEntry,
@@ -66,13 +66,13 @@ import {
   SEED_EMAIL_DOMAIN,
   SEED_CATALOGS,
   SEED_EMAIL_PREFIX,
-  SEED_FORM_NAMES,
+  SEED_CHECK_NAMES,
   SEED_ON_DEMAND,
   SEED_STAFF,
   SEED_TARGETS,
   seedStaffEmail,
   type SeedCatalog,
-  type SeedForm,
+  type SeedCheck,
   type SeedTarget,
   type SeedVariant,
 } from "./catalog.js";
@@ -95,8 +95,8 @@ export type SeedSummary = {
   firstDay: string;
   today: string;
   targets: number;
-  forms: number;
-  templates: number;
+  checks: number;
+  schedules: number;
   staff: number;
   occurrences: number;
   records: number;
@@ -121,11 +121,11 @@ type SeededVersion = {
   definition: FormDefinition;
   effectiveFrom: string;
 };
-type SeededForm = SeedForm & { id: string; seededVersions: SeededVersion[] };
+type SeededCheck = SeedCheck & { id: string; seededVersions: SeededVersion[] };
 type Recorder = { userId: string; name: string };
 
 type PendingRecord = {
-  row: NewTaskRecord & { id: string };
+  row: NewCheckRecord & { id: string };
   definition: FormDefinition;
   deviation: RecordCorrective | null;
 };
@@ -185,50 +185,52 @@ function seedStaffEmailPattern(organizationId: string): string {
   return `${SEED_EMAIL_PREFIX}%-${organizationId.slice(0, 8)}@${SEED_EMAIL_DOMAIN}`;
 }
 
-/** Removes what an earlier run created, plus anything recorded on the seeded forms since. */
+/** Removes what an earlier run created, plus anything recorded on the seeded checks since. */
 async function resetSeed(
   tx: DbTransaction,
   organizationId: string,
   locationId: string,
 ): Promise<void> {
-  const seededForms = await tx
-    .select({ id: forms.id })
-    .from(forms)
+  const seededChecks = await tx
+    .select({ id: checks.id })
+    .from(checks)
     .where(
       and(
-        eq(forms.organizationId, organizationId),
-        inArray(forms.name, SEED_FORM_NAMES),
+        eq(checks.locationId, locationId),
+        inArray(checks.name, SEED_CHECK_NAMES),
       ),
     );
-  const formIds = seededForms.map((form) => form.id);
+  const checkIds = seededChecks.map((check) => check.id);
 
-  if (formIds.length > 0) {
+  if (checkIds.length > 0) {
     const versionIds = (
       await tx
-        .select({ id: formVersions.id })
-        .from(formVersions)
-        .where(inArray(formVersions.formId, formIds))
+        .select({ id: checkVersions.id })
+        .from(checkVersions)
+        .where(inArray(checkVersions.checkId, checkIds))
     ).map((version) => version.id);
-    const templateIds = (
+    const scheduleIds = (
       await tx
-        .select({ id: taskTemplates.id })
-        .from(taskTemplates)
-        .where(inArray(taskTemplates.formId, formIds))
-    ).map((template) => template.id);
+        .select({ id: checkSchedules.id })
+        .from(checkSchedules)
+        .where(inArray(checkSchedules.checkId, checkIds))
+    ).map((schedule) => schedule.id);
 
     await tx
-      .delete(taskRecords)
-      .where(inArray(taskRecords.formVersionId, versionIds));
+      .delete(checkRecords)
+      .where(inArray(checkRecords.checkVersionId, versionIds));
     await tx
-      .delete(taskOccurrences)
-      .where(inArray(taskOccurrences.formVersionId, versionIds));
-    if (templateIds.length > 0) {
+      .delete(checkOccurrences)
+      .where(inArray(checkOccurrences.checkVersionId, versionIds));
+    if (scheduleIds.length > 0) {
       await tx
-        .delete(taskTemplates)
-        .where(inArray(taskTemplates.id, templateIds));
+        .delete(checkSchedules)
+        .where(inArray(checkSchedules.id, scheduleIds));
     }
-    await tx.delete(formVersions).where(inArray(formVersions.formId, formIds));
-    await tx.delete(forms).where(inArray(forms.id, formIds));
+    await tx
+      .delete(checkVersions)
+      .where(inArray(checkVersions.checkId, checkIds));
+    await tx.delete(checks).where(inArray(checks.id, checkIds));
   }
 
   const parentNames = SEED_TARGETS.filter((target) => !target.parent).map(
@@ -291,12 +293,12 @@ async function resetSeed(
         notExists(
           tx
             .select({ one: sql`1` })
-            .from(taskRecords)
+            .from(checkRecords)
             .where(
               or(
-                eq(taskRecords.createdByUserId, users.id),
-                eq(taskRecords.recordedByUserId, users.id),
-                eq(taskRecords.voidedByUserId, users.id),
+                eq(checkRecords.createdByUserId, users.id),
+                eq(checkRecords.recordedByUserId, users.id),
+                eq(checkRecords.voidedByUserId, users.id),
               ),
             ),
         ),
@@ -431,32 +433,32 @@ async function seedTargets(
   return seeded;
 }
 
-async function seedForms(
+async function seedChecks(
   tx: DbTransaction,
   catalog: SeedCatalog,
-  organizationId: string,
+  locationId: string,
   baseline: { date: string; instant: Date },
   today: string,
   timeZone: string,
-): Promise<Map<string, SeededForm>> {
-  const seeded = new Map<string, SeededForm>();
+): Promise<Map<string, SeededCheck>> {
+  const seeded = new Map<string, SeededCheck>();
 
-  for (const form of catalog.forms) {
+  for (const check of catalog.checks) {
     const [row] = await tx
-      .insert(forms)
+      .insert(checks)
       .values({
-        organizationId,
-        name: form.name,
-        category: form.category,
-        appliesTo: form.appliesTo,
-        onDemand: form.onDemand,
+        locationId,
+        name: check.name,
+        category: check.category,
+        appliesTo: check.appliesTo,
+        onDemand: check.onDemand,
         createdAt: baseline.instant,
         updatedAt: baseline.instant,
       })
-      .returning({ id: forms.id });
+      .returning({ id: checks.id });
 
     const seededVersions: SeededVersion[] = [];
-    for (const [index, version] of form.versions.entries()) {
+    for (const [index, version] of check.versions.entries()) {
       const effectiveFrom =
         version.publishedDaysAgo === null
           ? baseline.date
@@ -466,15 +468,15 @@ async function seedForms(
           ? baseline.instant
           : wallClockToInstant(effectiveFrom, "06:00", timeZone);
       const [versionRow] = await tx
-        .insert(formVersions)
+        .insert(checkVersions)
         .values({
-          formId: row.id,
-          organizationId,
+          checkId: row.id,
+          locationId,
           version: index + 1,
           definition: version.definition,
           createdAt,
         })
-        .returning({ id: formVersions.id });
+        .returning({ id: checkVersions.id });
       seededVersions.push({
         id: versionRow.id,
         definition: version.definition,
@@ -482,22 +484,22 @@ async function seedForms(
       });
     }
 
-    seeded.set(form.key, { ...form, id: row.id, seededVersions });
+    seeded.set(check.key, { ...check, id: row.id, seededVersions });
   }
 
   return seeded;
 }
 
-function versionOn(form: SeededForm, date: string): SeededVersion {
-  const versions = form.seededVersions.filter(
+function versionOn(check: SeededCheck, date: string): SeededVersion {
+  const versions = check.seededVersions.filter(
     (version) => version.effectiveFrom <= date,
   );
-  return versions.at(-1) ?? form.seededVersions[0];
+  return versions.at(-1) ?? check.seededVersions[0];
 }
 
 function buildRecord(params: {
   rng: Rng;
-  form: SeededForm;
+  check: SeededCheck;
   version: SeededVersion;
   locationId: string;
   organizationId: string;
@@ -509,10 +511,10 @@ function buildRecord(params: {
   recorder: Recorder;
   staffNames: string[];
   employeeName?: string;
-  occurrence?: { id: string; taskTemplateId: string };
+  occurrence?: { id: string; checkScheduleId: string };
 }): PendingRecord {
   const entry = generateEntry({
-    form: params.form,
+    check: params.check,
     definition: params.version.definition,
     resolvedLimits: params.resolvedLimits,
     typicalTemperature: params.target?.typicalTemperature,
@@ -527,11 +529,10 @@ function buildRecord(params: {
     row: {
       id: randomUUID(),
       locationId: params.locationId,
-      organizationId: params.organizationId,
-      taskTemplateId: params.occurrence?.taskTemplateId ?? null,
+      checkScheduleId: params.occurrence?.checkScheduleId ?? null,
       occurrenceId: params.occurrence?.id ?? null,
-      title: params.form.name,
-      formVersionId: params.version.id,
+      title: params.check.name,
+      checkVersionId: params.version.id,
       targetId: params.target?.id ?? null,
       targetName: params.target?.name ?? null,
       targetAreaId: params.target?.area?.id ?? null,
@@ -583,7 +584,7 @@ async function writeRecords(
 
   await insertChunked(pending, async (chunk) => {
     const inserted = await tx
-      .insert(taskRecords)
+      .insert(checkRecords)
       .values(chunk.map((record) => record.row))
       .returning();
 
@@ -598,19 +599,19 @@ async function writeRecords(
       }),
     );
     if (readings.length > 0)
-      await tx.insert(taskRecordReadings).values(readings);
+      await tx.insert(checkRecordReadings).values(readings);
 
     for (const record of inserted) {
       const deviation = deviations.get(record.id);
       if (!deviation) continue;
       const { row, answers } = toDeviationRows(record.id, deviation);
       const [created] = await tx
-        .insert(taskRecordDeviations)
+        .insert(checkRecordDeviations)
         .values(row)
-        .returning({ id: taskRecordDeviations.id });
+        .returning({ id: checkRecordDeviations.id });
       if (answers.length > 0) {
         await tx
-          .insert(taskRecordDeviationAnswers)
+          .insert(checkRecordDeviationAnswers)
           .values(
             answers.map((answer) => ({ ...answer, deviationId: created.id })),
           );
@@ -638,13 +639,13 @@ export async function seedOrganization(
       await resetSeed(tx, organization.id, location.id);
     } else {
       const [alreadySeeded] = await tx
-        .select({ id: forms.id })
-        .from(forms)
+        .select({ id: checks.id })
+        .from(checks)
         .where(
           and(
-            eq(forms.organizationId, organization.id),
-            isNull(forms.archivedAt),
-            inArray(forms.name, SEED_FORM_NAMES),
+            eq(checks.locationId, location.id),
+            isNull(checks.archivedAt),
+            inArray(checks.name, SEED_CHECK_NAMES),
           ),
         )
         .limit(1);
@@ -671,78 +672,76 @@ export async function seedOrganization(
 
     const seededTargets = await seedTargets(tx, location.id, baseline.instant);
     const catalog = SEED_CATALOGS[options.variant];
-    const seededForms = await seedForms(
+    const seededChecks = await seedChecks(
       tx,
       catalog,
-      organization.id,
+      location.id,
       baseline,
       today,
       timeZone,
     );
 
-    const templateIds: string[] = [];
-    const occurrences: (NewTaskOccurrence & { id: string })[] = [];
+    const scheduleIds: string[] = [];
+    const occurrences: (NewCheckOccurrence & { id: string })[] = [];
 
-    for (const template of catalog.templates) {
-      const form = seededForms.get(template.form)!;
-      const [templateRow] = await tx
-        .insert(taskTemplates)
+    for (const schedule of catalog.schedules) {
+      const check = seededChecks.get(schedule.check)!;
+      const [scheduleRow] = await tx
+        .insert(checkSchedules)
         .values({
           locationId: location.id,
-          organizationId: organization.id,
-          formId: form.id,
-          weekdays: template.weekdays,
-          scheduledTimes: template.times,
+          checkId: check.id,
+          weekdays: schedule.weekdays,
+          scheduledTimes: schedule.times,
           completionOpensBeforeMinutes: catalog.completionOpensBeforeMinutes,
           completionDueAfterMinutes: catalog.completionDueAfterMinutes,
           createdAt: baseline.instant,
           updatedAt: baseline.instant,
         })
         .returning();
-      templateIds.push(templateRow.id);
+      scheduleIds.push(scheduleRow.id);
 
-      const templateTargets = template.targets.map((key) =>
+      const scheduleTargets = schedule.targets.map((key) =>
         seededTargets.get(key)!,
       );
-      await tx.insert(taskTemplateTargets).values(
-        templateTargets.map((target) => ({
-          taskTemplateId: templateRow.id,
+      await tx.insert(checkScheduleTargets).values(
+        scheduleTargets.map((target) => ({
+          checkScheduleId: scheduleRow.id,
           targetId: target.id,
           locationId: location.id,
         })),
       );
 
       for (const date of dates) {
-        if (!template.weekdays.includes(getWeekdayFromDate(date))) continue;
-        const version = versionOn(form, date);
+        if (!schedule.weekdays.includes(getWeekdayFromDate(date))) continue;
+        const version = versionOn(check, date);
         const dayStart = startOfLocalDay(date, timeZone);
 
-        for (const time of sortScheduledTimes(template.times)) {
+        for (const time of sortScheduledTimes(schedule.times)) {
           const scheduledInstant = wallClockToInstant(date, time, timeZone);
           // Today's later slots are left to the app's own reconciliation below.
           if (scheduledInstant.getTime() > now.getTime()) continue;
 
-          for (const target of templateTargets) {
+          for (const target of scheduleTargets) {
             occurrences.push({
               id: randomUUID(),
               locationId: location.id,
-              organizationId: organization.id,
-              taskTemplateId: templateRow.id,
+              checkScheduleId: scheduleRow.id,
               occurrenceDate: date,
               scheduledTime: time,
               availableAt: computeAvailableAt({
                 scheduledInstant,
                 startOfLocalDay: dayStart,
                 completionOpensBeforeMinutes:
-                  templateRow.completionOpensBeforeMinutes,
+                  scheduleRow.completionOpensBeforeMinutes,
               }),
               dueAt: computeDueAt({
                 scheduledInstant,
                 completionDueAfterMinutes:
-                  templateRow.completionDueAfterMinutes,
+                  scheduleRow.completionDueAfterMinutes,
               }),
-              title: form.name,
-              formVersionId: version.id,
+              title: check.name,
+              checkVersionId: version.id,
               targetId: target.id,
               targetName: target.name,
               targetAreaId: target.area?.id ?? null,
@@ -758,16 +757,16 @@ export async function seedOrganization(
     }
 
     await insertChunked(occurrences, (chunk) =>
-      tx.insert(taskOccurrences).values(chunk),
+      tx.insert(checkOccurrences).values(chunk),
     );
 
     const targetsById = new Map(
       [...seededTargets.values()].map((target) => [target.id, target]),
     );
-    const formsByVersionId = new Map(
-      [...seededForms.values()].flatMap((form) =>
-        form.seededVersions.map(
-          (version) => [version.id, { form, version }] as const,
+    const checksByVersionId = new Map(
+      [...seededChecks.values()].flatMap((check) =>
+        check.seededVersions.map(
+          (version) => [version.id, { check, version }] as const,
         ),
       ),
     );
@@ -775,7 +774,9 @@ export async function seedOrganization(
     const pending: PendingRecord[] = [];
     for (const occurrence of occurrences) {
       if (rng() < MISSED_CHECK_RATE) continue;
-      const { form, version } = formsByVersionId.get(occurrence.formVersionId)!;
+      const { check, version } = checksByVersionId.get(
+        occurrence.checkVersionId,
+      )!;
       const scheduledInstant = wallClockToInstant(
         occurrence.occurrenceDate,
         occurrence.scheduledTime,
@@ -784,7 +785,7 @@ export async function seedOrganization(
       pending.push(
         buildRecord({
           rng,
-          form,
+          check,
           version,
           locationId: location.id,
           organizationId: organization.id,
@@ -797,7 +798,7 @@ export async function seedOrganization(
           staffNames,
           occurrence: {
             id: occurrence.id,
-            taskTemplateId: occurrence.taskTemplateId,
+            checkScheduleId: occurrence.checkScheduleId,
           },
         }),
       );
@@ -805,7 +806,7 @@ export async function seedOrganization(
 
     let voidedRecords = 0;
     for (const plan of SEED_ON_DEMAND) {
-      const form = seededForms.get(plan.form)!;
+      const check = seededChecks.get(plan.check)!;
       const planTargets = plan.targets.map((key) => seededTargets.get(key)!);
       const [windowStart, windowEnd] = plan.window.map(minutesOf) as [
         number,
@@ -814,7 +815,7 @@ export async function seedOrganization(
 
       for (const date of dates) {
         if (!plan.weekdays.includes(getWeekdayFromDate(date))) continue;
-        const version = versionOn(form, date);
+        const version = versionOn(check, date);
         const subjects =
           plan.perDay === "each_staff"
             ? staff.map((member) => member.name)
@@ -834,7 +835,7 @@ export async function seedOrganization(
           const target = planTargets.length > 0 ? pick(rng, planTargets) : null;
           const record = buildRecord({
             rng,
-            form,
+            check,
             version,
             locationId: location.id,
             organizationId: organization.id,
@@ -865,8 +866,8 @@ export async function seedOrganization(
     );
     await writeRecords(tx, pending);
 
-    const reconciled = await taskOccurrenceService.reconcileTemplateIds(tx, {
-      templateIds,
+    const reconciled = await checkOccurrenceService.reconcileScheduleIds(tx, {
+      scheduleIds,
       timeZone,
     });
 
@@ -878,8 +879,8 @@ export async function seedOrganization(
       firstDay,
       today,
       targets: seededTargets.size,
-      forms: seededForms.size,
-      templates: templateIds.length,
+      checks: seededChecks.size,
+      schedules: scheduleIds.length,
       staff: staff.length,
       occurrences: occurrences.length,
       records: pending.length,

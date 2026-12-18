@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CLEANING_FORM_NAME } from "../../support/forms.js";
+import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import { ensurePending, row } from "../../support/today.js";
 
@@ -35,7 +35,7 @@ test("date navigation settles on the requested day when the fetch is slow", asyn
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
 
   // The calendar's "Today" button renders only when the view is off today, so its presence is the
-  // signal. Task rows are not: a fully completed day collapses every group, so what
+  // signal. Check rows are not: a fully completed day collapses every group, so what
   // is in the DOM depends on what earlier journeys did.
   const jumpToToday = page.getByTestId("date-nav-today");
 
@@ -69,7 +69,7 @@ test("a tap during a delayed date switch never writes to the stale date", async 
   page,
 }) => {
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
-  const title = CLEANING_FORM_NAME;
+  const title = CLEANING_CHECK_NAME;
   await ensurePending(page, title);
 
   let writeCount = 0;
@@ -87,7 +87,7 @@ test("a tap during a delayed date switch never writes to the stale date", async 
 
   // The previous date's response is still on screen while the new date's fetch is
   // in flight — tapping now must not write against the (now stale) date it renders.
-  await row(page, title).getByTestId("today-task-activate").click();
+  await row(page, title).getByTestId("today-check-activate").click();
 
   // Outlive the route's own 1500ms delay before checking — unrouting here while
   // that delayed handler invocation is still pending would let Playwright

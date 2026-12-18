@@ -45,7 +45,7 @@ export function RoomPartsField({
   );
   const kept = new Set(value.map((part) => part.id));
   const leavingChecks = saved.filter(
-    (part) => part.taskCount > 0 && !kept.has(part.id),
+    (part) => part.scheduleCount > 0 && !kept.has(part.id),
   );
 
   // Also on blur, so a name typed before Save is never silently dropped.

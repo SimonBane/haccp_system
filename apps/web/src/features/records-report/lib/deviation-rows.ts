@@ -2,7 +2,7 @@ import {
   FIELD_TYPE,
   RECORD_DISPLAY_STATE,
   RECORD_RESULT,
-  type FormVersionSummaryMap,
+  type CheckVersionSummaryMap,
   type MeasurementLimits,
   type MeasurementUnit,
   type RecordItem,
@@ -12,7 +12,7 @@ import {
 import {
   describeAnswers,
   type AnswerFormatters,
-} from "@/features/forms/lib/answer-summary";
+} from "@/features/checks/lib/answer-summary";
 import { actorName, formatOccurrenceDate } from "@/features/records/lib/format";
 
 type FailedAnswer = {
@@ -34,7 +34,7 @@ export type DeviationRow = {
 };
 
 export type DeviationRowContext = {
-  formVersions: FormVersionSummaryMap;
+  checkVersions: CheckVersionSummaryMap;
   format: AnswerFormatters;
   limits: (limits: MeasurementLimits, unit: MeasurementUnit) => string | null;
 };
@@ -55,7 +55,7 @@ export function toDeviationRows(
     }
 
     const failed = describeAnswers(
-      context.formVersions[item.formVersionId]?.definition ?? null,
+      context.checkVersions[item.checkVersionId]?.definition ?? null,
       record.values,
       context.format,
     )

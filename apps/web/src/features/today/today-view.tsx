@@ -8,7 +8,7 @@ import {
   zonedTimeString,
   type AnswersInput,
   type CorrectiveInput,
-  type TodayOnDemandForm,
+  type TodayOnDemandCheck,
   type TodayOnDemandItem,
   type TodayResponse,
 } from "@haccp/shared";
@@ -28,9 +28,9 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { pageWidthVariants } from "@/components/layout/page-container";
 import {
-  FALLBACK_FORM_ICON,
-  FORM_CATEGORY_ICONS,
-} from "@/features/forms/lib/category-icon";
+  FALLBACK_CHECK_ICON,
+  CHECK_CATEGORY_ICONS,
+} from "@/features/checks/lib/category-icon";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useNow } from "@/hooks/use-now";
@@ -168,12 +168,12 @@ export function TodayView({
       values: AnswersInput,
       corrective?: CorrectiveInput,
     ) => {
-      const { task } = check;
-      if (task.recordId) {
+      const { checkItem } = check;
+      if (checkItem.recordId) {
         await runUpdate({
           key: check.key,
-          recordId: task.recordId,
-          date: task.date,
+          recordId: checkItem.recordId,
+          date: checkItem.date,
           values,
           ...correctiveFields(corrective),
         });
@@ -182,7 +182,7 @@ export function TodayView({
       await runCreate({
         key: check.key,
         occurrenceId: check.key,
-        date: task.date,
+        date: checkItem.date,
         values,
         ...correctiveFields(corrective),
       });
@@ -248,7 +248,7 @@ export function TodayView({
 
   const handleCreateEntry = useCallback(
     async (
-      form: TodayOnDemandForm,
+      form: TodayOnDemandCheck,
       item: TodayOnDemandItem | null,
       values: AnswersInput,
       corrective?: CorrectiveInput,
@@ -256,8 +256,8 @@ export function TodayView({
       tapFeedback();
       try {
         await runCreateEntry({
-          formId: form.formId,
-          formVersionId: form.formVersionId,
+          checkId: form.checkId,
+          checkVersionId: form.checkVersionId,
           targetId: item?.targetId ?? null,
           values,
           ...correctiveFields(corrective),
@@ -272,7 +272,7 @@ export function TodayView({
         showApiError(createError);
         if (
           createError instanceof ApiRequestError &&
-          createError.code === API_ERROR_CODE.FORM_VERSION_CHANGED
+          createError.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
         ) {
           // The answers no longer fit the form; start again from the fresh one.
           setSelection(null);
@@ -291,8 +291,8 @@ export function TodayView({
     ],
   );
 
-  const onDemandForms = response?.onDemand.forms ?? [];
-  const canLog = day !== null && !day.isFuture && onDemandForms.length > 0;
+  const onDemandChecks = response?.onDemand.checks ?? [];
+  const canLog = day !== null && !day.isFuture && onDemandChecks.length > 0;
 
   const shown = isMobile
     ? (selection ?? lastSelection)
@@ -314,8 +314,8 @@ export function TodayView({
     const group = activeGroup;
     const form = group.form;
     const CategoryIcon = form
-      ? FORM_CATEGORY_ICONS[form.category]
-      : FALLBACK_FORM_ICON;
+      ? CHECK_CATEGORY_ICONS[form.category]
+      : FALLBACK_CHECK_ICON;
 
     heading = {
       title: group.title,
@@ -349,7 +349,7 @@ export function TodayView({
     if (!form) {
       body = (
         <Alert>
-          <AlertDescription>{t("toasts.missingForm")}</AlertDescription>
+          <AlertDescription>{t("toasts.missingCheck")}</AlertDescription>
         </Alert>
       );
     } else {
@@ -383,9 +383,9 @@ export function TodayView({
           <CheckForm
             entryKey={only.key}
             definition={form.definition}
-            limits={only.task.resolvedLimits}
-            initialValues={only.task.values}
-            initialCorrective={savedCorrective(only.task)}
+            limits={only.checkItem.resolvedLimits}
+            initialValues={only.checkItem.values}
+            initialCorrective={savedCorrective(only.checkItem)}
             saveLabel={t("recordDialog.save")}
             disabled={only.status === "upcoming"}
             onSubmit={async (values, corrective) => {
@@ -401,10 +401,13 @@ export function TodayView({
     const entry = activeEntry;
 
     heading = {
-      title: entry.task.title,
+      title: entry.checkItem.title,
       subtitle: [
-        labels.completion(entry.task.completedAt, entry.task.completedBy),
-        checkTargetLabel(entry.task),
+        labels.completion(
+          entry.checkItem.completedAt,
+          entry.checkItem.completedBy,
+        ),
+        checkTargetLabel(entry.checkItem),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -415,15 +418,15 @@ export function TodayView({
       <CheckForm
         entryKey={entry.key}
         definition={entry.form.definition}
-        limits={entry.task.resolvedLimits}
-        initialValues={entry.task.values}
-        initialCorrective={savedCorrective(entry.task)}
+        limits={entry.checkItem.resolvedLimits}
+        initialValues={entry.checkItem.values}
+        initialCorrective={savedCorrective(entry.checkItem)}
         saveLabel={t("recordDialog.save")}
         onSubmit={async (values, corrective) => {
           const saved = await saveOne(
             {
               key: entry.key,
-              task: entry.task,
+              checkItem: entry.checkItem,
               status: "completed",
               isDone: true,
               isDeviation: entry.isDeviation,
@@ -431,13 +434,13 @@ export function TodayView({
             values,
             corrective,
           );
-          if (saved) finish(entry.task.title);
+          if (saved) finish(entry.checkItem.title);
           return saved;
         }}
       />
     ) : (
       <Alert>
-        <AlertDescription>{t("toasts.missingForm")}</AlertDescription>
+        <AlertDescription>{t("toasts.missingCheck")}</AlertDescription>
       </Alert>
     );
   } else if (isLogging && response) {
@@ -449,9 +452,9 @@ export function TodayView({
     };
     body = (
       <LogEntryPanel
-        forms={onDemandForms}
+        forms={onDemandChecks}
         items={response.onDemand.items}
-        formVersions={response.formVersions}
+        checkVersions={response.checkVersions}
         savedNote={
           day?.isToday
             ? t("logEntry.savedNow", { time: zonedTimeString(now, timeZone) })

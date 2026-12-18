@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  FORM_APPLIES_TO,
-  type FormAppliesTo,
+  CHECK_APPLIES_TO,
+  type CheckAppliesTo,
   type MeasurementField,
   type TargetResponse,
 } from "@haccp/shared";
@@ -15,7 +15,7 @@ import { ChoiceRow } from "./choice-row";
 import { ItemChecklist } from "./item-checklist";
 
 type WhatPanelProps = {
-  appliesTo: FormAppliesTo | "";
+  appliesTo: CheckAppliesTo | "";
   plan: CheckPlan;
   /** Every item at the location, for the checklist. */
   targets: TargetResponse[];
@@ -23,7 +23,7 @@ type WhatPanelProps = {
   /** Null until issues are being shown. */
   issues: PlanIssues | null;
   layout: "desktop" | "mobile";
-  onAppliesToChange: (value: FormAppliesTo) => void;
+  onAppliesToChange: (value: CheckAppliesTo) => void;
   onItemsChange: (targetIds: string[]) => void;
 };
 
@@ -47,7 +47,7 @@ export function WhatPanel({
     .filter((targetId) => known.has(targetId));
 
   const showItems =
-    appliesTo === FORM_APPLIES_TO.PER_ITEM && plan.when !== "on_demand";
+    appliesTo === CHECK_APPLIES_TO.PER_ITEM && plan.when !== "on_demand";
 
   return (
     <div className="flex flex-col">
@@ -75,11 +75,11 @@ export function WhatPanel({
             compact={isMobile}
             options={[
               {
-                value: FORM_APPLIES_TO.LOCATION,
+                value: CHECK_APPLIES_TO.LOCATION,
                 title: t("options.location.title"),
               },
               {
-                value: FORM_APPLIES_TO.PER_ITEM,
+                value: CHECK_APPLIES_TO.PER_ITEM,
                 title: t("options.per_item.title"),
               },
             ]}
@@ -90,7 +90,7 @@ export function WhatPanel({
           ) : null}
         </div>
 
-        {appliesTo === FORM_APPLIES_TO.PER_ITEM && !showItems ? (
+        {appliesTo === CHECK_APPLIES_TO.PER_ITEM && !showItems ? (
           <p className="text-sm text-muted-foreground">{t("onDemandNote")}</p>
         ) : null}
       </div>

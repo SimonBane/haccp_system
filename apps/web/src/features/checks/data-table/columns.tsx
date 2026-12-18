@@ -1,13 +1,13 @@
 "use client";
 
-import type { FormCategory } from "@haccp/shared";
+import type { CheckCategory } from "@haccp/shared";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { useTranslations } from "next-intl";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableRowActions } from "@/components/ui/data-table/data-table-row-actions";
 import type { GetRowActions } from "@/components/ui/data-table/row-action";
-import { FORM_CATEGORY_ICONS } from "@/features/forms/lib/category-icon";
-import type { ScheduleLabels } from "@/features/task-templates/hooks/use-schedule-labels";
+import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
+import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
 import type { CheckRow } from "../lib/check-rows";
 import { WhenSummary } from "../components/when-summary";
 
@@ -16,7 +16,7 @@ type ChecksTranslations = ReturnType<typeof useTranslations<"ChecksPage">>;
 type GetColumnsParams = {
   t: ChecksTranslations;
   labels: ScheduleLabels;
-  categoryLabels: Record<FormCategory, string>;
+  categoryLabels: Record<CheckCategory, string>;
   getRowActions: GetRowActions<CheckRow>;
 };
 
@@ -29,14 +29,14 @@ export function getColumns({
   return [
     {
       id: "name",
-      accessorFn: (row) => row.form.name,
+      accessorFn: (row) => row.check.name,
       enableHiding: false,
       meta: { view_label: t("columns.name") },
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={t("columns.name")} />
       ),
       cell: ({ row }) => {
-        const Icon = FORM_CATEGORY_ICONS[row.original.form.category];
+        const Icon = CHECK_CATEGORY_ICONS[row.original.check.category];
         return (
           <div className="flex min-w-0 items-center gap-3">
             <span
@@ -47,10 +47,10 @@ export function getColumns({
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-medium">
-                {row.original.form.name}
+                {row.original.check.name}
               </span>
               <span className="truncate text-xs text-muted-foreground">
-                {categoryLabels[row.original.form.category]}
+                {categoryLabels[row.original.check.category]}
               </span>
             </span>
           </div>

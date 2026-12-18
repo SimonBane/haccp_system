@@ -2,7 +2,7 @@
 
 import {
   recordsListResponseSchema,
-  type FormVersionSummaryMap,
+  type CheckVersionSummaryMap,
   type RecordItem,
   type RecordsListResponse,
 } from "@haccp/shared";
@@ -72,10 +72,10 @@ export function useRecordsList(options: UseRecordsListOptions) {
   });
 
   const pages = useMemo(() => query.data?.pages ?? [], [query.data]);
-  const formVersions = useMemo<FormVersionSummaryMap>(
+  const checkVersions = useMemo<CheckVersionSummaryMap>(
     () =>
       Object.fromEntries(
-        pages.flatMap((page) => Object.entries(page.formVersions)),
+        pages.flatMap((page) => Object.entries(page.checkVersions)),
       ),
     [pages],
   );
@@ -86,7 +86,7 @@ export function useRecordsList(options: UseRecordsListOptions) {
 
   return {
     items,
-    formVersions,
+    checkVersions,
     showMore: () => void query.fetchNextPage(),
     hasMore: Boolean(query.hasNextPage),
     isFetchingMore: query.isFetchingNextPage,

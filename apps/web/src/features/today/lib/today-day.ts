@@ -1,38 +1,38 @@
 import {
-  deriveTodayTaskStatusFromOccurrence,
+  deriveTodayCheckStatusFromOccurrence,
   RECORD_RESULT,
   RECORD_STATE,
   startOfLocalDay,
   checkTargetLabel,
   zonedDateString,
   zonedTimeString,
-  type FormVersionSummary,
+  type CheckVersionSummary,
   type TodayResponse,
-  type TodayTaskItem,
-  type TodayTaskStatus,
+  type TodayCheckItem,
+  type TodayCheckStatus,
 } from "@haccp/shared";
 import { inlineField } from "./inline-check";
-import { flatTodayTasks, todayItemKey } from "./today-grouping";
+import { flatTodayChecks, todayItemKey } from "./today-grouping";
 
 export type TodayCheck = {
   key: string;
-  task: TodayTaskItem;
+  checkItem: TodayCheckItem;
   /** Recomputed from the clock, so a tablet left open does not show a stale state. */
-  status: TodayTaskStatus;
+  status: TodayCheckStatus;
   isDone: boolean;
   isDeviation: boolean;
 };
 
-/** Org-local "HH:MM" bounds; null on a side the task leaves open. */
-export type TaskWindow = { opensAt: string | null; dueAt: string | null };
+/** Org-local "HH:MM" bounds; null on a side the schedule leaves open. */
+export type CheckWindow = { opensAt: string | null; dueAt: string | null };
 
-/** Every check one task asks for at one time: the row staff see. */
+/** Every item one schedule asks for at one time: the row staff see. */
 export type TodayGroup = {
   key: string;
-  templateId: string | null;
+  checkScheduleId: string | null;
   title: string;
   scheduledTime: string;
-  form: FormVersionSummary | null;
+  form: CheckVersionSummary | null;
   checks: TodayCheck[];
   doneCount: number;
   isComplete: boolean;
@@ -40,16 +40,16 @@ export type TodayGroup = {
   isLate: boolean;
   /** Its window has not opened, so the API would refuse a record. */
   isLocked: boolean;
-  /** Null when the task can be done at any time that day. */
-  window: TaskWindow | null;
+  /** Null when the check can be done at any time that day. */
+  window: CheckWindow | null;
   completedAt: string | null;
-  completedBy: TodayTaskItem["completedBy"];
+  completedBy: TodayCheckItem["completedBy"];
 };
 
 export type TodayEntry = {
   key: string;
-  task: TodayTaskItem;
-  form: FormVersionSummary | null;
+  checkItem: TodayCheckItem;
+  form: CheckVersionSummary | null;
   isDeviation: boolean;
 };
 
@@ -66,73 +66,75 @@ export type TodayDay = {
   deviationCount: number;
 };
 
-function isDeviation(task: TodayTaskItem): boolean {
+function isDeviation(checkItem: TodayCheckItem): boolean {
   return (
-    task.recordState === RECORD_STATE.ACTIVE &&
-    task.result === RECORD_RESULT.FAIL
+    checkItem.recordState === RECORD_STATE.ACTIVE &&
+    checkItem.result === RECORD_RESULT.FAIL
   );
 }
 
-function toCheck(task: TodayTaskItem, now: Date): TodayCheck {
-  const isDone = task.recordState === RECORD_STATE.ACTIVE;
+function toCheck(checkItem: TodayCheckItem, now: Date): TodayCheck {
+  const isDone = checkItem.recordState === RECORD_STATE.ACTIVE;
 
   return {
-    key: todayItemKey(task),
-    task,
+    key: todayItemKey(checkItem),
+    checkItem,
     status: isDone
       ? "completed"
-      : deriveTodayTaskStatusFromOccurrence({
+      : deriveTodayCheckStatusFromOccurrence({
           recordState: RECORD_STATE.NONE,
-          availableAt: new Date(task.availableAt),
-          dueAt: task.dueAt === null ? null : new Date(task.dueAt),
+          availableAt: new Date(checkItem.availableAt),
+          dueAt: checkItem.dueAt === null ? null : new Date(checkItem.dueAt),
           now,
         }),
     isDone,
-    isDeviation: isDeviation(task),
+    isDeviation: isDeviation(checkItem),
   };
 }
 
 function windowOf(
-  task: TodayTaskItem,
+  checkItem: TodayCheckItem,
   dayStart: Date,
   timeZone: string,
-): TaskWindow | null {
-  const availableAt = new Date(task.availableAt);
+): CheckWindow | null {
+  const availableAt = new Date(checkItem.availableAt);
   const opensAt =
     availableAt.getTime() > dayStart.getTime()
       ? zonedTimeString(availableAt, timeZone)
       : null;
   const dueAt =
-    task.dueAt === null
+    checkItem.dueAt === null
       ? null
-      : zonedTimeString(new Date(task.dueAt), timeZone);
+      : zonedTimeString(new Date(checkItem.dueAt), timeZone);
 
   return opensAt === null && dueAt === null ? null : { opensAt, dueAt };
 }
 
 function toGroup(
   key: string,
-  tasks: TodayTaskItem[],
+  checkItems: TodayCheckItem[],
   response: TodayResponse,
   now: Date,
   dayStart: Date,
   timeZone: string,
 ): TodayGroup {
-  const [first] = tasks as [TodayTaskItem, ...TodayTaskItem[]];
-  const checks = tasks.map((task) => toCheck(task, now));
+  const [first] = checkItems as [TodayCheckItem, ...TodayCheckItem[]];
+  const checks = checkItems.map((checkItem) => toCheck(checkItem, now));
   const open = checks.filter((check) => !check.isDone);
   const latest = checks
-    .filter((check) => check.task.completedAt !== null)
+    .filter((check) => check.checkItem.completedAt !== null)
     .sort((a, b) =>
-      (b.task.completedAt ?? "").localeCompare(a.task.completedAt ?? ""),
+      (b.checkItem.completedAt ?? "").localeCompare(
+        a.checkItem.completedAt ?? "",
+      ),
     )[0];
 
   return {
     key,
-    templateId: first.templateId,
+    checkScheduleId: first.checkScheduleId,
     title: first.title,
     scheduledTime: first.scheduledTime,
-    form: response.formVersions[first.formVersionId] ?? null,
+    form: response.checkVersions[first.checkVersionId] ?? null,
     checks,
     doneCount: checks.length - open.length,
     isComplete: open.length === 0,
@@ -141,8 +143,8 @@ function toGroup(
     isLocked:
       open.length > 0 && open.every((check) => check.status === "upcoming"),
     window: windowOf(first, dayStart, timeZone),
-    completedAt: latest?.task.completedAt ?? null,
-    completedBy: latest?.task.completedBy ?? null,
+    completedAt: latest?.checkItem.completedAt ?? null,
+    completedBy: latest?.checkItem.completedBy ?? null,
   };
 }
 
@@ -164,20 +166,20 @@ export function buildTodayDay(
   const nowTime = zonedTimeString(now, timeZone);
   const dayStart = startOfLocalDay(response.date, timeZone);
 
-  const byKey = new Map<string, TodayTaskItem[]>();
-  for (const task of flatTodayTasks(response)) {
-    const key = `${task.templateId}|${task.scheduledTime}|${task.formVersionId}`;
+  const byKey = new Map<string, TodayCheckItem[]>();
+  for (const checkItem of flatTodayChecks(response)) {
+    const key = `${checkItem.checkScheduleId}|${checkItem.scheduledTime}|${checkItem.checkVersionId}`;
     const list = byKey.get(key);
-    if (list) list.push(task);
-    else byKey.set(key, [task]);
+    if (list) list.push(checkItem);
+    else byKey.set(key, [checkItem]);
   }
 
   const todo: TodayGroup[] = [];
   const later: TodayGroup[] = [];
   const done: TodayGroup[] = [];
 
-  for (const [key, tasks] of byKey) {
-    const group = toGroup(key, tasks, response, now, dayStart, timeZone);
+  for (const [key, checkItems] of byKey) {
+    const group = toGroup(key, checkItems, response, now, dayStart, timeZone);
     if (group.isComplete) done.push(group);
     else if (group.isLate) todo.push(group);
     else if (group.isLocked || (isToday && group.scheduledTime > nowTime)) {
@@ -189,11 +191,11 @@ export function buildTodayDay(
   later.sort(byTime);
   done.sort(byTime);
 
-  const entries = response.onDemand.entries.map((task) => ({
-    key: todayItemKey(task),
-    task,
-    form: response.formVersions[task.formVersionId] ?? null,
-    isDeviation: isDeviation(task),
+  const entries = response.onDemand.entries.map((checkItem) => ({
+    key: todayItemKey(checkItem),
+    checkItem,
+    form: response.checkVersions[checkItem.checkVersionId] ?? null,
+    isDeviation: isDeviation(checkItem),
   }));
 
   return {
@@ -242,14 +244,14 @@ export function groupChecksByArea(
 ): CheckAreaGroup[] {
   const byArea = new Map<string, TodayCheck[]>();
   for (const check of checks) {
-    const key = check.task.area?.id ?? "";
+    const key = check.checkItem.area?.id ?? "";
     const list = byArea.get(key);
     if (list) list.push(check);
     else byArea.set(key, [check]);
   }
 
   return [...byArea].map(([key, list]) => {
-    const area = list[0]?.task.area ?? null;
+    const area = list[0]?.checkItem.area ?? null;
     const grouped = area !== null && list.length > 1;
 
     return {
@@ -259,13 +261,13 @@ export function groupChecksByArea(
         if (!grouped) {
           return {
             check,
-            label: checkTargetLabel(check.task) ?? labels.fallback,
+            label: checkTargetLabel(check.checkItem) ?? labels.fallback,
           };
         }
-        if (check.task.targetId === area.id) {
+        if (check.checkItem.targetId === area.id) {
           return { check, label: labels.wholeRoom };
         }
-        return { check, label: check.task.targetName ?? labels.fallback };
+        return { check, label: check.checkItem.targetName ?? labels.fallback };
       }),
     };
   });

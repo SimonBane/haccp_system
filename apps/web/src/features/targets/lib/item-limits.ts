@@ -13,7 +13,7 @@ import {
 import {
   formatMeasurementDraft,
   parseMeasurementDraft,
-} from "@/features/forms/lib/measurement";
+} from "@/features/checks/lib/measurement";
 
 /** One "Allowed range" row as typed; both boxes empty means the item keeps the form's default for that measurement. */
 export type RangeDraft = {

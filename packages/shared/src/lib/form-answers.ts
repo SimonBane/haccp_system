@@ -22,7 +22,7 @@ import {
   type ResolvedLimits,
 } from "../schemas/form.js";
 
-/** What a client may send for one field before the form version decides what is valid. */
+/** What a client may send for one field before the check version decides what is valid. */
 export const answerInputValueSchema = z.union([
   z.boolean(),
   z.number(),

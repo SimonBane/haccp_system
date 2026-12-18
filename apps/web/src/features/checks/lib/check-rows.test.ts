@@ -1,18 +1,19 @@
-import type { FormListItem, TaskTemplateResponse } from "@haccp/shared";
+import type { CheckResponse, CheckScheduleResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { checkMode, toCheckRows } from "./check-rows";
 
-function form(id: string, overrides: Partial<FormListItem> = {}): FormListItem {
-  return {
-    id,
-    onDemand: false,
-    templateCount: 0,
-    ...overrides,
-  } as FormListItem;
+function schedule(id: string, checkId: string): CheckScheduleResponse {
+  return { id, checkId } as CheckScheduleResponse;
 }
 
-function schedule(id: string, formId: string): TaskTemplateResponse {
-  return { id, formId } as TaskTemplateResponse;
+function check(
+  id: string,
+  overrides: { onDemand?: boolean; schedules?: CheckScheduleResponse[] } = {},
+): CheckResponse {
+  return {
+    check: { id, onDemand: overrides.onDemand ?? false },
+    schedules: overrides.schedules ?? [],
+  } as CheckResponse;
 }
 
 describe("checkMode", () => {
@@ -24,15 +25,17 @@ describe("checkMode", () => {
 });
 
 describe("toCheckRows", () => {
-  it("gives each form its own schedules, several included, in the forms' order", () => {
-    const rows = toCheckRows(
-      [form("fridge", { templateCount: 2 }), form("cleaning")],
-      [schedule("s1", "fridge"), schedule("s2", "fridge")],
-    );
+  it("keeps each check's own schedules, several included, in the list's order", () => {
+    const rows = toCheckRows([
+      check("fridge", {
+        schedules: [schedule("s1", "fridge"), schedule("s2", "fridge")],
+      }),
+      check("cleaning"),
+    ]);
 
     expect(
       rows.map((row) => [
-        row.form.id,
+        row.check.id,
         row.schedules.map((s) => s.id),
         row.mode,
       ]),
@@ -42,19 +45,17 @@ describe("toCheckRows", () => {
     ]);
   });
 
-  it("counts the schedules at other locations from the org-wide total", () => {
-    const [row] = toCheckRows(
-      [form("fridge", { templateCount: 3 })],
-      [schedule("s1", "fridge")],
+  it("maps a check to its mode", () => {
+    expect(toCheckRows([check("a", { onDemand: true })])[0]?.mode).toBe(
+      "on_demand",
     );
-
-    expect(row?.elsewhereCount).toBe(2);
-    expect(row?.mode).toBe("scheduled");
+    expect(
+      toCheckRows([check("a", { schedules: [schedule("s1", "a")] })])[0]?.mode,
+    ).toBe("scheduled");
+    expect(toCheckRows([check("a")])[0]?.mode).toBe("unscheduled");
   });
 
-  it("leaves out schedules of forms not in the list", () => {
-    const rows = toCheckRows([form("fridge")], [schedule("s1", "archived")]);
-
-    expect(rows[0]?.schedules).toEqual([]);
+  it("has no notion of other locations", () => {
+    expect(toCheckRows([check("a")])[0]).not.toHaveProperty("elsewhereCount");
   });
 });

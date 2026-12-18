@@ -1,12 +1,12 @@
 import type {
-  FormVersionSummaryMap,
-  TaskRecordInput,
+  CheckVersionSummaryMap,
+  CheckRecordInput,
   TodayResponse,
-  TodayTaskItem,
+  TodayCheckItem,
 } from "@haccp/shared";
 import {
   buildAnswerSchema,
-  deriveTodayTaskStatusFromOccurrence,
+  deriveTodayCheckStatusFromOccurrence,
   evaluateAnswers,
   RECORD_KIND,
   RECORD_RESULT,
@@ -18,17 +18,17 @@ import { todayItemKey } from "./today-grouping";
 /** Cache patches that return the same reference on a no-op so React Query does not notify. */
 
 /** `key` is the Today item key: the occurrence id, or the record id for an on-demand entry. */
-export type RecordMutationInput = { key: string } & TaskRecordInput;
+export type RecordMutationInput = { key: string } & CheckRecordInput;
 
 function patchItems(
   response: TodayResponse | undefined,
   key: string,
-  patch: (task: TodayTaskItem) => TodayTaskItem | null,
+  patch: (checkItem: TodayCheckItem) => TodayCheckItem | null,
 ): TodayResponse | undefined {
   if (!response) return response;
 
   let matched = false;
-  const patchList = (items: TodayTaskItem[]) =>
+  const patchList = (items: TodayCheckItem[]) =>
     items.flatMap((item) => {
       if (todayItemKey(item) !== key) return [item];
       matched = true;
@@ -48,21 +48,21 @@ function patchItems(
     : response;
 }
 
-function optimisticUser(currentUserId: string): TodayTaskItem["completedBy"] {
+function optimisticUser(currentUserId: string): TodayCheckItem["completedBy"] {
   return { id: currentUserId, firstName: "", lastName: "" };
 }
 
-type Judged = Pick<TodayTaskItem, "result" | "values" | "corrective">;
+type Judged = Pick<TodayCheckItem, "result" | "values" | "corrective">;
 
 const UNJUDGED: Judged = { result: null, values: null, corrective: null };
 
 /** The server's own judgement, run locally; answers it would reject are left for it to report. */
 function judge(
-  task: TodayTaskItem,
+  checkItem: TodayCheckItem,
   input: RecordMutationInput,
-  formVersions: FormVersionSummaryMap,
+  checkVersions: CheckVersionSummaryMap,
 ): Judged {
-  const definition = formVersions[task.formVersionId]?.definition;
+  const definition = checkVersions[checkItem.checkVersionId]?.definition;
   if (!definition) return UNJUDGED;
 
   const parsed = buildAnswerSchema(definition).safeParse(input.values);
@@ -70,7 +70,7 @@ function judge(
 
   const evaluated = evaluateAnswers(
     definition,
-    task.resolvedLimits,
+    checkItem.resolvedLimits,
     parsed.data,
   );
   if (evaluated.result !== RECORD_RESULT.FAIL) {
@@ -96,9 +96,9 @@ export function applyOptimisticRecord(
   currentUserId: string,
   now: Date = new Date(),
 ): TodayResponse | undefined {
-  return patchItems(response, input.key, (task) => ({
-    ...task,
-    ...judge(task, input, response?.formVersions ?? {}),
+  return patchItems(response, input.key, (checkItem) => ({
+    ...checkItem,
+    ...judge(checkItem, input, response?.checkVersions ?? {}),
     recordState: RECORD_STATE.ACTIVE,
     status: "completed",
     completedAt: now.toISOString(),
@@ -112,17 +112,17 @@ export function applyOptimisticVoid(
   key: string,
   now: Date = new Date(),
 ): TodayResponse | undefined {
-  return patchItems(response, key, (task) =>
-    task.kind === RECORD_KIND.ON_DEMAND
+  return patchItems(response, key, (checkItem) =>
+    checkItem.kind === RECORD_KIND.ON_DEMAND
       ? null
       : {
-          ...task,
+          ...checkItem,
           ...UNJUDGED,
           recordState: RECORD_STATE.VOIDED,
-          status: deriveTodayTaskStatusFromOccurrence({
+          status: deriveTodayCheckStatusFromOccurrence({
             recordState: RECORD_STATE.NONE,
-            availableAt: new Date(task.availableAt),
-            dueAt: task.dueAt === null ? null : new Date(task.dueAt),
+            availableAt: new Date(checkItem.availableAt),
+            dueAt: checkItem.dueAt === null ? null : new Date(checkItem.dueAt),
             now,
           }),
           completedAt: null,

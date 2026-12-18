@@ -4,11 +4,10 @@ export function locationScopedPath(
     | "targets"
     | "checks"
     | "records"
-    | "task-templates"
     | "today"
     | "today/occurrences"
     | "today/records"
-    | "today/forms",
+    | "today/checks",
   suffix = "",
 ): string {
   return `/locations/${locationId}/${resource}${suffix}`;

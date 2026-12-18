@@ -11,7 +11,7 @@ import {
   validateAnswerDraft,
   type DraftIssue,
   type FieldDraft,
-} from "@/features/forms/lib/answer-draft";
+} from "@/features/checks/lib/answer-draft";
 import type { TodayCheck } from "./today-day";
 
 /** More buttons than this no longer fit beside the item's name on a phone, so a single choice becomes a select. */
@@ -29,7 +29,7 @@ type InlineDraft = {
   note: string;
 };
 
-/** Keyed by check, so switching to another task and back keeps what was typed. */
+/** Keyed by check, so switching to another check and back keeps what was typed. */
 export type InlineDrafts = Record<string, InlineDraft>;
 
 export type InlineRow = {
@@ -134,8 +134,8 @@ export function savedDraft(
 ): FieldDraft {
   const saved = createAnswerDraft(
     definition,
-    check.task.resolvedLimits,
-    check.task.values,
+    check.checkItem.resolvedLimits,
+    check.checkItem.values,
     separator,
   )[field.id];
   if (!saved) throw new Error(`No draft for field ${field.id}`);
@@ -185,7 +185,7 @@ export function inlineRows(
     const fails =
       !isEmpty &&
       issue === null &&
-      evaluateAnswerDraft(definition, check.task.resolvedLimits, {
+      evaluateAnswerDraft(definition, check.checkItem.resolvedLimits, {
         [field.id]: value,
       }).failedFieldIds.includes(field.id);
 

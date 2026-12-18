@@ -4,29 +4,29 @@ import type {
   RecordResult,
   TargetArea,
   TargetKind,
-  TodayOnDemandForm,
-  TodayTaskItem,
+  TodayOnDemandCheck,
+  TodayCheckItem,
 } from "@haccp/shared";
 import {
   TARGET_KIND,
   buildTodayEntryItem,
-  buildTodayTaskItemFromOccurrence,
+  buildTodayCheckItemFromOccurrence,
   checkTargetLabel,
   parseScheduledTimeToMinutes,
   resolveLimits,
 } from "@haccp/shared";
-import type { FormWithLatestVersion } from "../forms/form.repository.js";
+import type { CheckWithLatestVersion } from "../checks/check.repository.js";
 import type {
   OccurrenceWithRecordRow,
   OnDemandEntryRow,
 } from "./today.repository.js";
 
-function todayItemKey(item: TodayTaskItem): string {
+function todayItemKey(item: TodayCheckItem): string {
   return item.occurrenceId ?? item.recordId ?? "";
 }
 
 // Explicit fields: Vercel's build checks without strictNullChecks, where Zod makes nullable keys optional.
-function targetLabel(item: TodayTaskItem): string | null {
+function targetLabel(item: TodayCheckItem): string | null {
   return checkTargetLabel({
     targetName: item.targetName,
     targetKind: item.targetKind,
@@ -36,8 +36,8 @@ function targetLabel(item: TodayTaskItem): string | null {
 
 /** Within a time, by label: a component's leads with its room, so one walk covers "Kitchen 2 › Floor" then "› Walls". */
 export function sortItemsByScheduledTime(
-  items: TodayTaskItem[],
-): TodayTaskItem[] {
+  items: TodayCheckItem[],
+): TodayCheckItem[] {
   return [...items].sort((a, b) => {
     const byTime =
       parseScheduledTimeToMinutes(a.scheduledTime) -
@@ -83,10 +83,10 @@ function toCorrective(row: {
     : { answers: row.correctiveAnswers ?? [], note: row.correctiveNote };
 }
 
-export function toTodayTaskItem(
+export function toTodayCheckItem(
   row: OccurrenceWithRecordRow,
   now: Date,
-): TodayTaskItem {
+): TodayCheckItem {
   const record =
     row.recordedAt !== null
       ? { recordedAt: row.recordedAt, voidedAt: row.voidedAt }
@@ -110,12 +110,12 @@ export function toTodayTaskItem(
         }
       : null;
 
-  return buildTodayTaskItemFromOccurrence({
+  return buildTodayCheckItemFromOccurrence({
     occurrenceId: row.occurrenceId,
     recordId: row.recordId,
-    templateId: row.taskTemplateId,
+    checkScheduleId: row.checkScheduleId,
     title: row.title,
-    formVersionId: row.formVersionId,
+    checkVersionId: row.checkVersionId,
     targetId: row.targetId,
     targetName: row.targetName,
     targetKind: row.targetKind as TargetKind | null,
@@ -132,11 +132,11 @@ export function toTodayTaskItem(
   });
 }
 
-export function toTodayEntryItem(row: OnDemandEntryRow): TodayTaskItem {
+export function toTodayEntryItem(row: OnDemandEntryRow): TodayCheckItem {
   return buildTodayEntryItem({
     recordId: row.recordId,
     title: row.title,
-    formVersionId: row.formVersionId,
+    checkVersionId: row.checkVersionId,
     targetId: row.targetId,
     targetName: row.targetName,
     targetKind: row.targetKind as TargetKind | null,
@@ -159,15 +159,15 @@ export function toTodayEntryItem(row: OnDemandEntryRow): TodayTaskItem {
   });
 }
 
-export function toTodayOnDemandForm({
-  form,
+export function toTodayOnDemandCheck({
+  check,
   latestVersion,
-}: FormWithLatestVersion): TodayOnDemandForm {
+}: CheckWithLatestVersion): TodayOnDemandCheck {
   return {
-    formId: form.id,
-    name: form.name,
-    formVersionId: latestVersion.id,
-    appliesTo: form.appliesTo as TodayOnDemandForm["appliesTo"],
+    checkId: check.id,
+    name: check.name,
+    checkVersionId: latestVersion.id,
+    appliesTo: check.appliesTo as TodayOnDemandCheck["appliesTo"],
     resolvedLimits: resolveLimits(latestVersion.definition, null),
   };
 }

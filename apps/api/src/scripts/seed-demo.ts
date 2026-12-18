@@ -7,7 +7,7 @@ import { SEED_VARIANT } from "./seed/catalog.js";
 import { parseSeedDays, parseSeedVariant } from "./seed/options.js";
 import { SeedError, seedOrganization } from "./seed/seed.js";
 
-const USAGE = `Seeds Bulgarian demo data (items, forms, tasks and their history) into one organization.
+const USAGE = `Seeds Bulgarian demo data (items, checks, schedules and their history) into one organization.
 
   pnpm --filter @haccp/api db:seed --org <clerk org id> [--days 60] [--reset] [--name "<org name>"] [--variant standard|no-windows]
 
@@ -15,8 +15,8 @@ const USAGE = `Seeds Bulgarian demo data (items, forms, tasks and their history)
   --days    How many past days of records to generate (1-365, default 60).
   --reset   Delete data from an earlier seed run of this organization first.
   --name    Organization name, used only when the organization is created.
-  --variant standard (default) or no-windows: every task can be done any time that day and is
-            never overdue, and the cold rooms use a temperature-only form.`;
+  --variant standard (default) or no-windows: every check can be done any time that day and is
+            never overdue, and the cold rooms use a temperature-only check.`;
 
 function parseOptions() {
   const { values } = parseArgs({

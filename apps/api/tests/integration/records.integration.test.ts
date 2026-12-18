@@ -18,14 +18,14 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
-  formVersions,
-  forms,
+  checkVersions,
+  checks,
   targets,
-  taskOccurrences,
-  taskRecordDeviationAnswers,
-  taskRecordDeviations,
-  taskRecords,
-  taskTemplates,
+  checkOccurrences,
+  checkRecordDeviationAnswers,
+  checkRecordDeviations,
+  checkRecords,
+  checkSchedules,
 } from "../../src/core/db/schema/index.js";
 import {
   CLEANING_DEFINITION,
@@ -91,8 +91,8 @@ describe("Records list (GET)", () => {
     dueAt?: Date | null;
     title?: string;
     locationId?: string;
-    templateId?: string;
-    formVersionId?: string;
+    checkScheduleId?: string;
+    checkVersionId?: string;
     target?: { id: string; name: string } | null;
     area?: { id: string; name: string };
   }): Promise<string> {
@@ -108,15 +108,14 @@ describe("Records list (GET)", () => {
         : overrides.target;
 
     const [row] = await db
-      .insert(taskOccurrences)
+      .insert(checkOccurrences)
       .values({
         locationId,
-        organizationId: org.organizationId,
-        taskTemplateId:
-          overrides.templateId ??
+        checkScheduleId:
+          overrides.checkScheduleId ??
           (isTemperature
-            ? org.templates.temperature.id
-            : org.templates.cleaning.id),
+            ? org.schedules.temperature.id
+            : org.schedules.cleaning.id),
         occurrenceDate,
         scheduledTime,
         availableAt:
@@ -129,13 +128,13 @@ describe("Records list (GET)", () => {
         title:
           overrides.title ??
           (isTemperature
-            ? org.templates.temperature.title
-            : org.templates.cleaning.title),
-        formVersionId:
-          overrides.formVersionId ??
+            ? org.schedules.temperature.title
+            : org.schedules.cleaning.title),
+        checkVersionId:
+          overrides.checkVersionId ??
           (isTemperature
-            ? org.forms.fridgeCheck.versionId
-            : org.forms.cleaning.versionId),
+            ? org.checks.fridgeCheck.versionId
+            : org.checks.cleaning.versionId),
         targetId: target?.id ?? null,
         targetName: target?.name ?? null,
         targetAreaId: overrides.area?.id ?? null,
@@ -144,7 +143,7 @@ describe("Records list (GET)", () => {
           ? { [FRIDGE_FIELD_ID]: { min: 0, max: 5 } }
           : {},
       })
-      .returning({ id: taskOccurrences.id });
+      .returning({ id: checkOccurrences.id });
 
     return row.id;
   }
@@ -171,7 +170,7 @@ describe("Records list (GET)", () => {
     const recordedByUserId = overrides.recordedByUserId ?? org.employee.userId;
 
     const [record] = await db
-      .insert(taskRecords)
+      .insert(checkRecords)
       .values({
         ...context,
         values: reading
@@ -198,16 +197,16 @@ describe("Records list (GET)", () => {
         voidedAt: overrides.voidedAt ?? null,
         voidedByUserId: overrides.voidedByUserId ?? null,
       })
-      .returning({ id: taskRecords.id });
+      .returning({ id: checkRecords.id });
 
     if (reading?.correctiveNote !== undefined) {
       const [deviation] = await db
-        .insert(taskRecordDeviations)
-        .values({ taskRecordId: record.id, note: reading.correctiveNote })
-        .returning({ id: taskRecordDeviations.id });
+        .insert(checkRecordDeviations)
+        .values({ checkRecordId: record.id, note: reading.correctiveNote })
+        .returning({ id: checkRecordDeviations.id });
 
       if (reading.correctiveAnswers?.length) {
-        await db.insert(taskRecordDeviationAnswers).values(
+        await db.insert(checkRecordDeviationAnswers).values(
           reading.correctiveAnswers.map((answer) => ({
             deviationId: deviation.id,
             answerId: answer.id,
@@ -479,17 +478,17 @@ describe("Records list (GET)", () => {
       expect(find(page, passId).record?.corrective).toBeNull();
       expect(find(page, missedId).result).toBe("not_evaluated");
       expect(find(page, missedId).record).toBeNull();
-      expect(page.formVersions[find(page, passId).formVersionId]).toMatchObject(
-        {
-          formName: "Fridge check",
-          category: "temperature",
-          // A printed journal is shaped by these and filed under the version's edition date.
-          appliesTo: "per_item",
-          onDemand: false,
-          version: 1,
-          publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
-        },
-      );
+      expect(
+        page.checkVersions[find(page, passId).checkVersionId],
+      ).toMatchObject({
+        checkName: "Fridge check",
+        category: "temperature",
+        // A printed journal is shaped by these and filed under the version's edition date.
+        appliesTo: "per_item",
+        onDemand: false,
+        version: 1,
+        publishedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
+      });
     });
 
     it("keeps the answers and result on a voided record", async () => {
@@ -534,16 +533,16 @@ describe("Records list (GET)", () => {
       expect(detail.recordedBy?.firstName).toBe("Ada");
     });
 
-    it("returns the stored occurrence values, not the current form or target", async () => {
+    it("returns the stored occurrence values, not the current check or target", async () => {
       const occurrenceId = await insertOccurrence({
         type: "temperature",
         title: "Morning fridge check",
       });
 
       await db
-        .update(forms)
-        .set({ name: "Renamed form" })
-        .where(eq(forms.id, org.forms.fridgeCheck.id));
+        .update(checks)
+        .set({ name: "Renamed check" })
+        .where(eq(checks.id, org.checks.fridgeCheck.id));
       await db
         .update(targets)
         .set({ name: "Renamed fridge" })
@@ -558,7 +557,7 @@ describe("Records list (GET)", () => {
         [FRIDGE_FIELD_ID]: { min: 0, max: 5 },
       });
       expect(item.category).toBe("temperature");
-      expect(item.taskTemplateId).toBe(org.templates.temperature.id);
+      expect(item.checkScheduleId).toBe(org.schedules.temperature.id);
     });
   });
 
@@ -568,7 +567,7 @@ describe("Records list (GET)", () => {
         await insertOccurrence({
           type: "cleaning",
           scheduledTime: `${String(Math.floor(index / 4)).padStart(2, "0")}:${String((index % 4) * 15).padStart(2, "0")}`,
-          title: `Task ${String(index).padStart(2, "0")}`,
+          title: `Check ${String(index).padStart(2, "0")}`,
         });
       }
     }
@@ -631,14 +630,14 @@ describe("Records list (GET)", () => {
     });
 
     it("keeps paging stable when every row shares a date and time", async () => {
-      // (template, date, time) is unique, so equal-instant rows need distinct templates.
-      const templates = await db
-        .insert(taskTemplates)
+      // (schedule, date, time) is unique, so equal-instant rows need distinct schedules.
+      const schedules = await db
+        .insert(checkSchedules)
         .values(
           Array.from({ length: 12 }, () => ({
             locationId: org.locations.main.id,
             organizationId: org.organizationId,
-            formId: org.forms.cleaning.id,
+            checkId: org.checks.cleaning.id,
             weekdays: [
               "monday",
               "tuesday",
@@ -651,15 +650,15 @@ describe("Records list (GET)", () => {
             scheduledTimes: ["08:00"],
           })),
         )
-        .returning({ id: taskTemplates.id });
+        .returning({ id: checkSchedules.id });
 
-      for (const [index, template] of templates.entries()) {
+      for (const [index, schedule] of schedules.entries()) {
         await insertOccurrence({
           type: "cleaning",
           occurrenceDate: daysAgo(2),
           scheduledTime: "08:00",
           title: `Tied ${index}`,
-          templateId: template.id,
+          checkScheduleId: schedule.id,
         });
       }
 
@@ -945,7 +944,7 @@ describe("Records list (GET)", () => {
       });
     });
 
-    it("filters by form category", async () => {
+    it("filters by check category", async () => {
       const page = await listRecords({ category: "cleaning" });
 
       expect(page.items.map((item) => item.occurrenceId)).toEqual([
@@ -958,7 +957,7 @@ describe("Records list (GET)", () => {
       const otherId = await insertOccurrence({
         type: "cleaning",
         scheduledTime: "11:00",
-        templateId: org.templates.cleaning.id,
+        checkScheduleId: org.schedules.cleaning.id,
         title: "Other work",
       });
 
@@ -1023,7 +1022,7 @@ describe("Records list (GET)", () => {
     });
 
     it("filters by check, across both union branches", async () => {
-      const page = await listRecords({ form: org.forms.fridgeCheck.id });
+      const page = await listRecords({ check: org.checks.fridgeCheck.id });
 
       expect(page.items.map((item) => item.occurrenceId)).toEqual([
         temperaturePassId,
@@ -1061,7 +1060,7 @@ describe("Records list (GET)", () => {
 
       const byEmployee = await listRecords({
         recordedBy: org.employee.userId,
-        form: org.forms.fridgeCheck.id,
+        check: org.checks.fridgeCheck.id,
       });
       expect(byEmployee.items.map((item) => item.occurrenceId)).toEqual([
         temperaturePassId,
@@ -1073,13 +1072,13 @@ describe("Records list (GET)", () => {
       const other = await seedOrganization(db, { slug: "records-other" });
 
       const queries: Record<string, string>[] = [
-        { form: other.forms.fridgeCheck.id },
+        { check: other.checks.fridgeCheck.id },
         { target: other.targets.fridge.id },
         { recordedBy: other.employee.userId },
       ];
       for (const query of queries) {
         const page = await listRecords(query);
-        expect(page).toEqual({ items: [], total: 0, formVersions: {} });
+        expect(page).toEqual({ items: [], total: 0, checkVersions: {} });
 
         const params = new URLSearchParams({
           dateFrom: daysAgo(6),
@@ -1174,10 +1173,13 @@ describe("Records list (GET)", () => {
       expect(body.items).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            formId: org.forms.fridgeCheck.id,
+            checkId: org.checks.fridgeCheck.id,
             total: 2,
           }),
-          expect.objectContaining({ formId: org.forms.cleaning.id, total: 1 }),
+          expect.objectContaining({
+            checkId: org.checks.cleaning.id,
+            total: 1,
+          }),
         ]),
       );
       expect(body.items).toHaveLength(2);
@@ -1194,7 +1196,7 @@ describe("Records list (GET)", () => {
         expect(body.items.length).toBeGreaterThan(0);
 
         for (const item of body.items) {
-          const list = await listRecords({ ...filters, form: item.formId });
+          const list = await listRecords({ ...filters, check: item.checkId });
           expect(list.total).toBe(item.total);
         }
       }
@@ -1207,7 +1209,10 @@ describe("Records list (GET)", () => {
       const body = recordsJournalsResponseSchema.parse(await response.json());
 
       expect(body.items).toEqual([
-        expect.objectContaining({ formId: org.forms.fridgeCheck.id, total: 1 }),
+        expect.objectContaining({
+          checkId: org.checks.fridgeCheck.id,
+          total: 1,
+        }),
       ]);
     });
 
@@ -1245,28 +1250,28 @@ describe("Records list (GET)", () => {
     return target;
   }
 
-  async function insertPerItemForm(
+  async function insertPerItemCheck(
     name: string,
   ): Promise<{ id: string; versionId: string }> {
-    const [form] = await db
-      .insert(forms)
+    const [check] = await db
+      .insert(checks)
       .values({
-        organizationId: org.organizationId,
+        locationId: org.locations.main.id,
         name,
         category: "cleaning",
         appliesTo: "per_item",
       })
-      .returning({ id: forms.id });
+      .returning({ id: checks.id });
     const [version] = await db
-      .insert(formVersions)
+      .insert(checkVersions)
       .values({
-        formId: form.id,
-        organizationId: org.organizationId,
+        checkId: check.id,
+        locationId: org.locations.main.id,
         version: 1,
         definition: CLEANING_DEFINITION,
       })
-      .returning({ id: formVersions.id });
-    return { id: form.id, versionId: version.id };
+      .returning({ id: checkVersions.id });
+    return { id: check.id, versionId: version.id };
   }
 
   function subPath(
@@ -1385,7 +1390,7 @@ describe("Records list (GET)", () => {
       expect(report.total).toBe(1);
 
       expect((await getJournals({ timing: "late" })).items).toEqual([
-        expect.objectContaining({ formId: org.forms.cleaning.id, total: 1 }),
+        expect.objectContaining({ checkId: org.checks.cleaning.id, total: 1 }),
       ]);
     });
   });
@@ -1400,7 +1405,7 @@ describe("Records list (GET)", () => {
 
     beforeEach(async () => {
       freezer = await insertTarget({ kind: "equipment", name: "Freezer" });
-      hygiene = await insertPerItemForm("Fridge hygiene");
+      hygiene = await insertPerItemCheck("Fridge hygiene");
 
       fridgeOnFridgeId = await insertOccurrence({
         type: "temperature",
@@ -1418,7 +1423,7 @@ describe("Records list (GET)", () => {
       hygieneOnFridgeId = await insertOccurrence({
         type: "cleaning",
         scheduledTime: "08:00",
-        formVersionId: hygiene.versionId,
+        checkVersionId: hygiene.versionId,
         target: org.targets.fridge,
       });
       await insertRecord(hygieneOnFridgeId, {
@@ -1436,7 +1441,7 @@ describe("Records list (GET)", () => {
       ).toContain(fridgeOnFridgeId);
 
       const report = await getOkReport({
-        exclude: `${org.forms.fridgeCheck.id}:${org.targets.fridge.id}`,
+        exclude: `${org.checks.fridgeCheck.id}:${org.targets.fridge.id}`,
       });
 
       expect(report.items.map((item) => item.occurrenceId)).toEqual([
@@ -1450,9 +1455,9 @@ describe("Records list (GET)", () => {
     it("leaves out every listed pair and never a row with no item", async () => {
       const report = await getOkReport({
         exclude: [
-          `${org.forms.fridgeCheck.id}:${org.targets.fridge.id}`,
+          `${org.checks.fridgeCheck.id}:${org.targets.fridge.id}`,
           `${hygiene.id}:${org.targets.fridge.id}`,
-          `${org.forms.cleaning.id}:${freezer.id}`,
+          `${org.checks.cleaning.id}:${freezer.id}`,
         ].join(","),
       });
 
@@ -1464,18 +1469,21 @@ describe("Records list (GET)", () => {
     });
 
     it("is ignored by the journals, which offer every item to choose from", async () => {
-      const exclude = `${org.forms.fridgeCheck.id}:${org.targets.fridge.id}`;
+      const exclude = `${org.checks.fridgeCheck.id}:${org.targets.fridge.id}`;
 
       expect(await getJournals({ exclude })).toEqual(await getJournals());
       expect(
         (await getJournals({ exclude })).items.find(
-          (item) => item.formId === org.forms.fridgeCheck.id,
+          (item) => item.checkId === org.checks.fridgeCheck.id,
         )!.total,
       ).toBe(2);
     });
 
     it("rejects a malformed pair", async () => {
-      for (const exclude of [org.forms.fridgeCheck.id, "not-a-uuid:also-not"]) {
+      for (const exclude of [
+        org.checks.fridgeCheck.id,
+        "not-a-uuid:also-not",
+      ]) {
         expect(
           (
             await apiRequest(subPath("report", { exclude }), {
@@ -1544,13 +1552,13 @@ describe("Records list (GET)", () => {
 
       expect(items).toEqual([
         {
-          formId: org.forms.cleaning.id,
+          checkId: org.checks.cleaning.id,
           name: "Cleaning",
           total: 2,
           targets: [],
         },
         {
-          formId: org.forms.fridgeCheck.id,
+          checkId: org.checks.fridgeCheck.id,
           name: "Fridge check",
           total: 5,
           targets: [
@@ -1590,14 +1598,14 @@ describe("Records list (GET)", () => {
     it("matches the grid's total for every item it offers", async () => {
       const { items } = await getJournals({ state: "missed" });
       const fridgeJournal = items.find(
-        (item) => item.formId === org.forms.fridgeCheck.id,
+        (item) => item.checkId === org.checks.fridgeCheck.id,
       )!;
       expect(fridgeJournal.total).toBe(4);
 
       for (const target of fridgeJournal.targets) {
         const list = await listRecords({
           state: "missed",
-          form: fridgeJournal.formId,
+          check: fridgeJournal.checkId,
           target: target.targetId,
         });
         expect(list.total).toBe(target.total);
@@ -1888,9 +1896,9 @@ describe("Records list (GET)", () => {
         await response.json(),
       );
 
-      expect(body.forms).toEqual([
+      expect(body.checks).toEqual([
         {
-          id: org.forms.fridgeCheck.id,
+          id: org.checks.fridgeCheck.id,
           name: expect.any(String),
           archived: false,
         },
@@ -1940,9 +1948,9 @@ describe("Records list (GET)", () => {
     it("keeps an archived check and item that old rows still point at", async () => {
       await insertOccurrence({ type: "temperature" });
       await db
-        .update(forms)
+        .update(checks)
         .set({ archivedAt: new Date() })
-        .where(eq(forms.id, org.forms.fridgeCheck.id));
+        .where(eq(checks.id, org.checks.fridgeCheck.id));
       await db
         .update(targets)
         .set({ archivedAt: new Date() })
@@ -1952,9 +1960,9 @@ describe("Records list (GET)", () => {
         await (await apiRequest(path(), { actor: asAdmin(org) })).json(),
       );
 
-      expect(body.forms).toEqual([
+      expect(body.checks).toEqual([
         expect.objectContaining({
-          id: org.forms.fridgeCheck.id,
+          id: org.checks.fridgeCheck.id,
           archived: true,
         }),
       ]);
@@ -1978,7 +1986,7 @@ describe("Records list (GET)", () => {
           )
         ).json(),
       );
-      expect(annex.forms).toEqual([]);
+      expect(annex.checks).toEqual([]);
       expect(annex.people).toEqual([]);
       expect(annex.targets.map((target) => target.id)).not.toContain(
         org.targets.fridge.id,
@@ -2029,7 +2037,7 @@ describe("Records list (GET)", () => {
         dateTo: "2019-01-31",
       });
 
-      expect(page).toEqual({ items: [], total: 0, formVersions: {} });
+      expect(page).toEqual({ items: [], total: 0, checkVersions: {} });
     });
 
     it("returns every eligible row on one page when it fits", async () => {
@@ -2078,7 +2086,7 @@ describe("Records list (GET)", () => {
         type: "cleaning",
         occurrenceDate: autumn,
         scheduledTime: "03:30",
-        templateId: org.templates.temperature.id,
+        checkScheduleId: org.schedules.temperature.id,
       });
 
       const springPage = await listRecords({
@@ -2101,7 +2109,7 @@ describe("Records list (GET)", () => {
       await insertOccurrence({
         type: "cleaning",
         occurrenceDate: daysAgo(40),
-        templateId: org.templates.temperature.id,
+        checkScheduleId: org.schedules.temperature.id,
       });
 
       const page = await listRecords({ dateFrom: start, dateTo: today() });
@@ -2145,7 +2153,7 @@ describe("Records list (GET)", () => {
 
       expect(manyRows.items.length).toBe(11);
       expect(selectSpy.mock.calls.length).toBe(oneRowSelects);
-      // Three selects each for the page of lines and their count, two for the rows, one for form versions; none per row.
+      // Three selects each for the page of lines and their count, two for the rows, one for check versions; none per row.
       expect(oneRowSelects).toBeLessThanOrEqual(9);
       for (const item of manyRows.items) {
         expect(item.record?.recordedBy).not.toBeNull();
@@ -2488,7 +2496,7 @@ describe("Records list (GET)", () => {
     });
 
     it("breaks ties on occurrence id so the order is deterministic", async () => {
-      // Title, room and item sort before the id, so a real tie needs two templates sharing all three.
+      // Title, room and item sort before the id, so a real tie needs two schedules sharing all three.
       const tied = [
         await insertOccurrence({
           type: "cleaning",
@@ -2551,7 +2559,7 @@ describe("Records list (GET)", () => {
         isolationLevel: "repeatable read",
         accessMode: "read only",
       });
-      // Both counts, both row branches and their form versions, all from the same snapshot.
+      // Both counts, both row branches and their check versions, all from the same snapshot.
       expect(selects).toHaveLength(5);
     });
 

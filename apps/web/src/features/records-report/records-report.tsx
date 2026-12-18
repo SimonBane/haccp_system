@@ -8,8 +8,8 @@ import {
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { buildAnswerFormatters } from "@/features/forms/lib/answer-format";
-import { formatLimits } from "@/features/forms/lib/measurement";
+import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
+import { formatLimits } from "@/features/checks/lib/measurement";
 import {
   formatOccurrenceDate,
   formatRecordInstant,
@@ -36,7 +36,7 @@ export function RecordsReport(props: {
   pdfHref: string;
 }) {
   const t = useTranslations("RecordsReportPage");
-  const tForms = useTranslations("Forms");
+  const tChecks = useTranslations("Checks");
 
   if (props.report.status === RECORDS_REPORT_STATUS.TOO_LARGE) {
     return (
@@ -53,12 +53,12 @@ export function RecordsReport(props: {
   }
 
   const report = props.report;
-  const symbol = (unit: MeasurementUnit) => tForms(`units.${unit}.symbol`);
+  const symbol = (unit: MeasurementUnit) => tChecks(`units.${unit}.symbol`);
   const format = buildAnswerFormatters({
     locale: props.locale,
     symbol,
-    yes: tForms("answers.yes"),
-    no: tForms("answers.no"),
+    yes: tChecks("answers.yes"),
+    no: tChecks("answers.no"),
   });
 
   const dateFrom = formatOccurrenceDate(props.params.dateFrom);
@@ -88,12 +88,12 @@ export function RecordsReport(props: {
       unit,
       props.locale,
       symbol(unit),
-      tForms("measurement.rangeTo"),
+      tChecks("measurement.rangeTo"),
     );
 
   const deviationRows = () =>
     toDeviationRows(report.items, {
-      formVersions: report.formVersions,
+      checkVersions: report.checkVersions,
       format,
       limits,
     });
@@ -127,7 +127,7 @@ export function RecordsReport(props: {
         ) : journals ? (
           <JournalPack
             items={report.items}
-            formVersions={report.formVersions}
+            checkVersions={report.checkVersions}
             format={format}
             limits={limits}
             deviations={props.params.deviations ? deviationRows() : null}
@@ -142,7 +142,7 @@ export function RecordsReport(props: {
         ) : (
           <ReportBody
             rows={toReportRows(report.items, {
-              formVersions: report.formVersions,
+              checkVersions: report.checkVersions,
               format,
             })}
           />

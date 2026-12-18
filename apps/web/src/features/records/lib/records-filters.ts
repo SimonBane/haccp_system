@@ -10,7 +10,7 @@ import { actorName } from "./format";
 /** Keys are the Records API's query parameter names. */
 export const RECORDS_FILTER_KEY = {
   CATEGORY: "category",
-  FORM: "form",
+  CHECK: "check",
   TARGET: "target",
   RECORDED_BY: "recordedBy",
   STATE: "state",
@@ -22,7 +22,7 @@ export const RECORDS_FILTER_KEY = {
 /** Every key the print link carries; `category` stays so an old link still prints what it named. */
 export const RECORDS_REPORT_FILTER_KEYS = [
   RECORDS_FILTER_KEY.CATEGORY,
-  RECORDS_FILTER_KEY.FORM,
+  RECORDS_FILTER_KEY.CHECK,
   RECORDS_FILTER_KEY.TARGET,
   RECORDS_FILTER_KEY.RECORDED_BY,
   RECORDS_FILTER_KEY.STATE,
@@ -32,13 +32,13 @@ export const RECORDS_REPORT_FILTER_KEYS = [
 
 /** The menus on the page; state, result and timing belong to the outcome tabs instead. */
 export const RECORDS_FACET_KEYS = [
-  RECORDS_FILTER_KEY.FORM,
+  RECORDS_FILTER_KEY.CHECK,
   RECORDS_FILTER_KEY.TARGET,
   RECORDS_FILTER_KEY.RECORDED_BY,
 ] as const;
 
 export type RecordsFilterLabels = {
-  form: string;
+  check: string;
   target: string;
   recordedBy: string;
   status: string;
@@ -73,9 +73,9 @@ export function buildRecordsFilterDefinitions(input: {
 
   const facets: DataTableFilterDefinition[] = [
     {
-      key: RECORDS_FILTER_KEY.FORM,
-      label: labels.form,
-      options: options.forms.map((option) => ({
+      key: RECORDS_FILTER_KEY.CHECK,
+      label: labels.check,
+      options: options.checks.map((option) => ({
         value: option.id,
         label: optionLabel(option, labels),
       })),

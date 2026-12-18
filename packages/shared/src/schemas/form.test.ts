@@ -8,58 +8,29 @@ import {
   FORM_FIELD_HELP_MAX_LENGTH,
   FORM_FIELD_LABEL_MAX_LENGTH,
   FORM_MAX_FIELDS,
-  FORM_NAME_MAX_LENGTH,
   TEXT_ANSWER_MAX_LENGTH,
   checkMeasurementLimits,
-  createFormSchema,
-  updateFormSchema,
-  checkTemplateTargets,
-  formCategorySchema,
   formDefinitionSchema,
-  formListItemSchema,
   isValidMeasurementValue,
   type FormField,
 } from "./form.js";
+import {
+  CHECK_NAME_MAX_LENGTH,
+  checkFieldsSchema,
+  scheduleTargetsIssue,
+  checkCategorySchema,
+} from "./check.js";
 
-describe("formCategorySchema", () => {
+describe("checkCategorySchema", () => {
   it.each(["temperature", "cleaning", "hygiene", "pest_control", "goods_in"])(
     "accepts %s",
     (category) => {
-      expect(formCategorySchema.safeParse(category).success).toBe(true);
+      expect(checkCategorySchema.safeParse(category).success).toBe(true);
     },
   );
 
   it.each(["cooking", "cooling", "other"])("rejects retired %s", (category) => {
-    expect(formCategorySchema.safeParse(category).success).toBe(false);
-  });
-});
-
-describe("formListItemSchema", () => {
-  const item = {
-    id: "7b0d7f1e-3b9a-4a51-9a64-2f1b0f6d8a11",
-    name: "Fridge",
-    category: "temperature",
-    appliesTo: "per_item",
-    onDemand: false,
-    latestVersion: {
-      id: "0c6a1f2e-5d4b-4b3a-8f2e-1a9b8c7d6e5f",
-      formId: "7b0d7f1e-3b9a-4a51-9a64-2f1b0f6d8a11",
-      version: 1,
-      definition: { fields: [], correctiveAction: "optional" },
-      createdAt: "2026-10-01T09:00:00.000Z",
-    },
-    createdAt: "2026-10-01T09:00:00.000Z",
-    updatedAt: "2026-10-01T09:00:00.000Z",
-  };
-
-  it("requires a non-negative template count", () => {
-    expect(
-      formListItemSchema.safeParse({ ...item, templateCount: 3 }).success,
-    ).toBe(true);
-    expect(formListItemSchema.safeParse(item).success).toBe(false);
-    expect(
-      formListItemSchema.safeParse({ ...item, templateCount: -1 }).success,
-    ).toBe(false);
+    expect(checkCategorySchema.safeParse(category).success).toBe(false);
   });
 });
 
@@ -340,15 +311,15 @@ describe("formDefinitionSchema corrective settings", () => {
   });
 });
 
-describe("checkTemplateTargets", () => {
+describe("scheduleTargetsIssue", () => {
   it("needs at least one item for a per-item form", () => {
-    expect(checkTemplateTargets("per_item", 3)).toBeNull();
-    expect(checkTemplateTargets("per_item", 0)).toBe("targets_required");
+    expect(scheduleTargetsIssue("per_item", 3)).toBeNull();
+    expect(scheduleTargetsIssue("per_item", 0)).toBe("targets_required");
   });
 
   it("refuses items on a whole-location form", () => {
-    expect(checkTemplateTargets("location", 0)).toBeNull();
-    expect(checkTemplateTargets("location", 1)).toBe("targets_not_allowed");
+    expect(scheduleTargetsIssue("location", 0)).toBeNull();
+    expect(scheduleTargetsIssue("location", 1)).toBe("targets_not_allowed");
   });
 });
 
@@ -372,7 +343,7 @@ describe("form text limits", () => {
     ],
   });
   const parse = (name: string, field: FormField) =>
-    createFormSchema.safeParse({
+    checkFieldsSchema.safeParse({
       name,
       category: "cleaning",
       appliesTo: "location",
@@ -382,7 +353,7 @@ describe("form text limits", () => {
   it("accepts every text at its limit", () => {
     expect(
       parse(
-        at(FORM_NAME_MAX_LENGTH),
+        at(CHECK_NAME_MAX_LENGTH),
         choice(
           at(FORM_FIELD_LABEL_MAX_LENGTH),
           at(CHOICE_OPTION_LABEL_MAX_LENGTH),
@@ -393,7 +364,7 @@ describe("form text limits", () => {
   });
 
   it("rejects any text one character over its limit", () => {
-    expect(parse(over(FORM_NAME_MAX_LENGTH), choice("Clean?", "Yes"))).toBe(
+    expect(parse(over(CHECK_NAME_MAX_LENGTH), choice("Clean?", "Yes"))).toBe(
       false,
     );
     expect(
@@ -413,7 +384,7 @@ describe("builder limits", () => {
     expect({
       FORM_MAX_FIELDS,
       CHOICE_MAX_OPTIONS,
-      FORM_NAME_MAX_LENGTH,
+      CHECK_NAME_MAX_LENGTH,
       FORM_FIELD_LABEL_MAX_LENGTH,
       FORM_FIELD_HELP_MAX_LENGTH,
       CHOICE_OPTION_LABEL_MAX_LENGTH,
@@ -424,7 +395,7 @@ describe("builder limits", () => {
     }).toEqual({
       FORM_MAX_FIELDS: 10,
       CHOICE_MAX_OPTIONS: 10,
-      FORM_NAME_MAX_LENGTH: 100,
+      CHECK_NAME_MAX_LENGTH: 100,
       FORM_FIELD_LABEL_MAX_LENGTH: 60,
       FORM_FIELD_HELP_MAX_LENGTH: 200,
       CHOICE_OPTION_LABEL_MAX_LENGTH: 60,
@@ -489,18 +460,9 @@ describe("on-demand flag", () => {
   };
 
   it("is off unless the form asks for it", () => {
-    expect(createFormSchema.parse(base).onDemand).toBe(false);
-    expect(createFormSchema.parse({ ...base, onDemand: true }).onDemand).toBe(
+    expect(checkFieldsSchema.parse(base).onDemand).toBe(false);
+    expect(checkFieldsSchema.parse({ ...base, onDemand: true }).onDemand).toBe(
       true,
     );
-  });
-
-  it("is left unchanged by an update that does not mention it", () => {
-    const settings = {
-      name: base.name,
-      category: base.category,
-      appliesTo: base.appliesTo,
-    };
-    expect(updateFormSchema.parse(settings).onDemand).toBeUndefined();
   });
 });

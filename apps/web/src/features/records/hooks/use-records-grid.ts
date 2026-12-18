@@ -2,7 +2,7 @@
 
 import {
   recordsListResponseSchema,
-  type FormVersionSummaryMap,
+  type CheckVersionSummaryMap,
   type RecordItem,
   type RecordsListResponse,
 } from "@haccp/shared";
@@ -22,7 +22,7 @@ import {
   type RecordsDateRange,
 } from "@/features/records/lib/records-grid-config";
 
-const EMPTY_FORM_VERSIONS: FormVersionSummaryMap = {};
+const EMPTY_CHECK_VERSIONS: CheckVersionSummaryMap = {};
 
 export type UseRecordsGridOptions = {
   initialPage: RecordsListResponse;
@@ -72,7 +72,7 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
 
   return {
     ...grid,
-    formVersions: grid.page?.formVersions ?? EMPTY_FORM_VERSIONS,
+    checkVersions: grid.page?.checkVersions ?? EMPTY_CHECK_VERSIONS,
     datasetKey: recordsDatasetKey({ locationId, range, request: grid.request }),
   };
 }

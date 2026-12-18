@@ -37,24 +37,24 @@
       "record": "Record",
       "rows": {
         "fridge": {
-          "task": "Fridge temperature",
+          "check": "Fridge temperature",
           "target": "Cold room 1"
         },
         "freezer": {
-          "task": "Freezer temperature",
+          "check": "Freezer temperature",
           "target": "Freezer 1"
         },
         "goodsIn": {
-          "task": "Goods-in check",
+          "check": "Goods-in check",
           "target": "Dairy delivery",
           "note": "Limit ≤ 8 °C · Rejected, supplier notified"
         },
         "hotHolding": {
-          "task": "Hot holding",
+          "check": "Hot holding",
           "target": "Hot cabinet"
         },
         "cleaning": {
-          "task": "Surface cleaning",
+          "check": "Surface cleaning",
           "target": "Work area"
         }
       }
@@ -77,7 +77,7 @@
           "body": "Add locations, then the equipment and areas your team checks: fridges, freezers, storage and work areas."
         },
         "build": {
-          "title": "Build forms and schedule tasks",
+          "title": "Build forms and schedules",
           "body": "Start from a ready-made form or design your own, then set how often each check repeats and what it applies to."
         },
         "today": {
@@ -96,7 +96,7 @@
       },
       "roles": {
         "title": "Roles that make sense",
-        "body": "Managers configure forms, tasks and people. Team members just see Today. Invite staff by email."
+        "body": "Managers configure checks, schedules and people. Team members just see Today. Invite staff by email."
       },
       "install": {
         "title": "Installs like an app",
@@ -124,7 +124,7 @@
         "print": "Print report",
         "columns": {
           "dateTime": "Date/time",
-          "task": "Task",
+          "check": "Check",
           "timing": "Timing",
           "result": "Result"
         },
@@ -158,7 +158,7 @@
         },
         "ownChecks": {
           "question": "Can I set up the checks from my own HACCP plan?",
-          "answer": "Yes. You create the forms yourself (ticks, temperatures, choices, notes and dates, each with its own limits) and schedule them as recurring tasks for every fridge, area or site."
+          "answer": "Yes. You create the forms yourself (ticks, temperatures, choices, notes and dates, each with its own limits) and schedule them as recurring checks for every fridge, area or site."
         },
         "outOfRange": {
           "question": "What happens when a reading is out of range?",
@@ -208,20 +208,18 @@
     "retry": "Try again",
     "codes": {
       "targetNameExists": "Equipment or an area with this name already exists at this site.",
-      "formNameExists": "A form with this name already exists.",
-      "formOnDemand": "This check is logged when needed, so it can't have a schedule.",
+      "checkNameExists": "A form with this name already exists.",
       "employeeEmailExists": "An employee with this email already exists.",
       "employeeEmailRequired": "This person needs an email before they can be invited.",
       "locationNameExists": "A location with this name already exists.",
       "multipleLocationsDisabled": "Multiple locations are not enabled for this organization.",
       "defaultLocationDeleteForbidden": "Choose another default location before deleting this one.",
       "lastLocationDeleteForbidden": "The last location cannot be deleted.",
-      "locationHasDependencies": "This location cannot be deleted while it has equipment, areas or task data.",
-      "taskRecordAlreadyExists": "This task was already recorded. The latest saved value is shown.",
-      "targetKindInUse": "This cannot change between equipment and area while tasks check it or items sit inside it.",
+      "locationHasDependencies": "This location cannot be deleted while it has equipment, areas, checks or records.",
+      "checkRecordAlreadyExists": "This check was already recorded. The latest saved value is shown.",
+      "targetKindInUse": "This cannot change between equipment and area while checks include it or items sit inside it.",
       "targetParentNotArea": "Only an area can contain other items.",
-      "formAppliesToInUse": "Schedules of this check cover items that would no longer fit. Change those schedules first.",
-      "formVersionChanged": "This form was updated. Open it again to use the latest version.",
+      "checkVersionChanged": "This form was updated. Open it again to use the latest version.",
       "checkChanged": "Someone else changed this check while you were editing. Reload the page to see their changes; yours were not saved."
     }
   },
@@ -297,12 +295,12 @@
       "recorded": "{title} recorded"
     },
     "empty": {
-      "title": "No tasks for today",
+      "title": "No checks for today",
       "description": "There is nothing scheduled for this location on the selected day."
     },
     "toasts": {
       "recorded": "Recorded · {title}",
-      "missingForm": "This task's form could not be loaded. Refresh and try again."
+      "missingCheck": "This check's form could not be loaded. Refresh and try again."
     },
     "room": {
       "wholeRoom": "Whole room"
@@ -573,8 +571,7 @@
     },
     "mode": {
       "onDemand": "Anytime",
-      "unscheduled": "Not scheduled",
-      "elsewhereOnly": "Scheduled at other locations"
+      "unscheduled": "Not scheduled"
     },
     "moreSchedules": "+{count, plural, one {# more schedule} other {# more schedules}}",
     "checksPerDay": "{count, plural, one {# check a day} other {# checks a day}}",
@@ -595,8 +592,6 @@
       "plan": "Day plan"
     },
     "plan": {
-      "held": "You have unsaved changes for {location}. Switch back to {location} to save them, or discard them to see {current}.",
-      "discardHeld": "Discard those changes",
       "what": {
         "title": "What it checks",
         "subtitle": "Who or what the check is filled in for",
@@ -674,9 +669,7 @@
         "cancel": "Cancel",
         "confirm": "Save"
       }
-    }
-  },
-  "FormsPage": {
+    },
     "duplicateSuggestedName": "{name} (Copy)",
     "builder": {
       "nameLabel": "Name",
@@ -737,7 +730,7 @@
         "updated": "Check saved."
       },
       "backToChecks": "Checks",
-      "untitledForm": "Untitled check",
+      "untitledCheck": "Untitled check",
       "fieldCountOf": "{count} of {max} fields",
       "modeLabel": "Mode",
       "modeBuild": "Build",
@@ -812,9 +805,9 @@
         "multipleHint": "Staff can pick more than one",
         "allowNoteHint": "Staff can add their own words"
       },
-      "formDetails": "Details",
-      "formDetailsHint": "Name and category",
-      "editFormDetails": "Edit details",
+      "checkDetails": "Details",
+      "checkDetailsHint": "Name and category",
+      "editCheckDetails": "Edit details",
       "nameHint": "Staff see this name on their Today list.",
       "categoryMissing": "Choose a category",
       "emptyCanvasMobile": "No fields yet. Tap Add field to start.",
@@ -834,7 +827,7 @@
       "multipleHint": "Staff can pick more than one",
       "stopSchedules": {
         "title": "Save as when needed?",
-        "description": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location and upcoming checks leave Today. Checks already open today stay.",
+        "description": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} and upcoming checks leave Today. Checks already open today stay.",
         "cancel": "Keep editing",
         "confirm": "Save"
       }
@@ -864,7 +857,7 @@
       "description": "Staff use them from their next check. Records already saved keep the fields they were filled in with.",
       "cancel": "Keep editing",
       "confirm": "Save",
-      "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}} at every location, since it is now logged when needed."
+      "stopsSchedules": "{count, plural, one {Its schedule stops} other {Its # schedules stop}}, since it is now logged when needed."
     },
     "create": {
       "title": "New check",
@@ -875,9 +868,104 @@
       "blankDescription": "Add your own fields one by one.",
       "starters": "Ready-made checks",
       "fieldCount": "{count, plural, one {# field} other {# fields}}"
+    },
+    "schedule": {
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "timesEvery": "{count}× · every {interval}, {from}-{until}",
+      "timesMore": "{times} +{count}",
+      "presets": {
+        "everyDay": "Every day",
+        "weekdays": "Weekdays",
+        "weekends": "Weekends",
+        "custom": "Custom"
+      },
+      "weekdaysShort": {
+        "monday": "Mon",
+        "tuesday": "Tue",
+        "wednesday": "Wed",
+        "thursday": "Thu",
+        "friday": "Fri",
+        "saturday": "Sat",
+        "sunday": "Sun"
+      },
+      "weekdaysLetter": {
+        "monday": "M",
+        "tuesday": "T",
+        "wednesday": "W",
+        "thursday": "T",
+        "friday": "F",
+        "saturday": "S",
+        "sunday": "S"
+      },
+      "weekdaysFull": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
+      },
+      "duration": {
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "hoursMinutes": "{hours} h {minutes} min"
+      },
+      "window": {
+        "anyTime": "Any time that day",
+        "startAtTime": "From the time",
+        "startAtStartOfDay": "From the start of the day",
+        "startBefore": "From {duration} before",
+        "endAtTime": "the time",
+        "endAfter": "{duration} after",
+        "range": "{start} to {end}",
+        "rangeNoDeadline": "{start}, no deadline"
+      },
+      "plan": {
+        "dayLabel": "Day",
+        "check": "Check",
+        "summary": "{schedules, plural, one {# schedule} other {# schedules}} · {checks, plural, one {# check} other {# checks}}",
+        "rowSub": "{checks, plural, one {# check} other {# checks}} · {window}",
+        "empty": "Nothing is scheduled on this day.",
+        "legendCheck": "Check",
+        "legendWindow": "Time window"
+      },
+      "builder": {
+        "when": {
+          "days": "Days",
+          "customDays": "Days of the week",
+          "daysRequired": "Choose at least one day.",
+          "times": "Times",
+          "timesCount": "{count, plural, one {# time a day} other {# times a day}}",
+          "timesUpTo": "Up to {max} a day",
+          "timesRequired": "Add at least one time.",
+          "daysDescription": "Which days it repeats on",
+          "timesDescription": "When each check is due",
+          "addTime": "Add time",
+          "timeLabel": "Time {number}",
+          "removeBlankTime": "Remove time {number}",
+          "removeTime": "Remove {time}"
+        },
+        "window": {
+          "opens": "Opens",
+          "overdue": "Overdue",
+          "onTime": "On time",
+          "startOfDay": "Start of day",
+          "before": "{duration} before",
+          "after": "{duration} after",
+          "never": "Never",
+          "example": "The {time} check opens at {opens} and is overdue after {overdue}.",
+          "exampleNoDeadline": "The {time} check opens at {opens} and never shows as overdue.",
+          "overlapTitle": "Windows overlap.",
+          "mobileOverlap": "Checks are {gap} apart but each window lasts {length}. Shorten it or space the times out.",
+          "choose": "Choose",
+          "opensRequired": "Choose when it opens.",
+          "overdueRequired": "Choose when it is overdue."
+        }
+      }
     }
   },
-  "Forms": {
+  "Checks": {
     "units": {
       "celsius": {
         "symbol": "°C"
@@ -968,7 +1056,7 @@
     },
     "searchPlaceholder": "Search checks or equipment",
     "filters": {
-      "form": "Form",
+      "check": "Form",
       "target": "Equipment or area",
       "recordedBy": "Recorded by",
       "status": "Status",
@@ -1029,8 +1117,8 @@
       "correctiveAction": "Corrective action",
       "history": "History",
       "details": "Details",
-      "form": "Form",
-      "formVersion": "{name} · version {version}",
+      "check": "Form",
+      "checkVersion": "{name} · version {version}",
       "target": "Equipment or area",
       "category": "Category",
       "type": "Type",
@@ -1115,7 +1203,7 @@
     "recordCount": "{count, plural, one {# record} other {# records}}",
     "columns": {
       "time": "Time",
-      "task": "Task/monitoring point",
+      "check": "Check/monitoring point",
       "status": "Status",
       "by": "Recorded by",
       "answers": "Answers",
@@ -1187,101 +1275,6 @@
       "empty": {
         "title": "No deviations in this period",
         "description": "No check failed in the selected period and filters."
-      }
-    }
-  },
-  "TasksPage": {
-    "itemCount": "{count, plural, one {# item} other {# items}}",
-    "timesEvery": "{count}× · every {interval}, {from}-{until}",
-    "timesMore": "{times} +{count}",
-    "presets": {
-      "everyDay": "Every day",
-      "weekdays": "Weekdays",
-      "weekends": "Weekends",
-      "custom": "Custom"
-    },
-    "weekdaysShort": {
-      "monday": "Mon",
-      "tuesday": "Tue",
-      "wednesday": "Wed",
-      "thursday": "Thu",
-      "friday": "Fri",
-      "saturday": "Sat",
-      "sunday": "Sun"
-    },
-    "weekdaysLetter": {
-      "monday": "M",
-      "tuesday": "T",
-      "wednesday": "W",
-      "thursday": "T",
-      "friday": "F",
-      "saturday": "S",
-      "sunday": "S"
-    },
-    "weekdaysFull": {
-      "monday": "Monday",
-      "tuesday": "Tuesday",
-      "wednesday": "Wednesday",
-      "thursday": "Thursday",
-      "friday": "Friday",
-      "saturday": "Saturday",
-      "sunday": "Sunday"
-    },
-    "duration": {
-      "minutes": "{count} min",
-      "hours": "{count} h",
-      "hoursMinutes": "{hours} h {minutes} min"
-    },
-    "window": {
-      "anyTime": "Any time that day",
-      "startAtTime": "From the time",
-      "startAtStartOfDay": "From the start of the day",
-      "startBefore": "From {duration} before",
-      "endAtTime": "the time",
-      "endAfter": "{duration} after",
-      "range": "{start} to {end}",
-      "rangeNoDeadline": "{start}, no deadline"
-    },
-    "plan": {
-      "dayLabel": "Day",
-      "task": "Check",
-      "summary": "{tasks, plural, one {# schedule} other {# schedules}} · {checks, plural, one {# check} other {# checks}}",
-      "rowSub": "{checks, plural, one {# check} other {# checks}} · {window}",
-      "empty": "Nothing is scheduled on this day.",
-      "legendCheck": "Check",
-      "legendWindow": "Time window"
-    },
-    "builder": {
-      "when": {
-        "days": "Days",
-        "customDays": "Days of the week",
-        "daysRequired": "Choose at least one day.",
-        "times": "Times",
-        "timesCount": "{count, plural, one {# time a day} other {# times a day}}",
-        "timesUpTo": "Up to {max} a day",
-        "timesRequired": "Add at least one time.",
-        "daysDescription": "Which days it repeats on",
-        "timesDescription": "When each check is due",
-        "addTime": "Add time",
-        "timeLabel": "Time {number}",
-        "removeBlankTime": "Remove time {number}",
-        "removeTime": "Remove {time}"
-      },
-      "window": {
-        "opens": "Opens",
-        "overdue": "Overdue",
-        "onTime": "On time",
-        "startOfDay": "Start of day",
-        "before": "{duration} before",
-        "after": "{duration} after",
-        "never": "Never",
-        "example": "The {time} check opens at {opens} and is overdue after {overdue}.",
-        "exampleNoDeadline": "The {time} check opens at {opens} and never shows as overdue.",
-        "overlapTitle": "Windows overlap.",
-        "mobileOverlap": "Checks are {gap} apart but each window lasts {length}. Shorten it or space the times out.",
-        "choose": "Choose",
-        "opensRequired": "Choose when it opens.",
-        "overdueRequired": "Choose when it is overdue."
       }
     }
   },
