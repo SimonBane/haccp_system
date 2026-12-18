@@ -484,34 +484,9 @@
     },
     "onboarding": {
       "title": "Start with your rooms",
-      "description": "Add the rooms you keep clean, then the equipment inside them. Checks can then inspect them on a schedule.",
-      "step": "Step {number}",
-      "steps": {
-        "areas": {
-          "title": "Add areas",
-          "hint": "Kitchen, cold store, changing room"
-        },
-        "equipment": {
-          "title": "Add equipment",
-          "hint": "Fridges, tables, slicers, sinks"
-        },
-        "checks": {
-          "title": "Add them to checks",
-          "hint": "A check sets what to inspect and when"
-        }
-      },
-      "quickAdd": "Quick add",
-      "suggestions": {
-        "kitchen": "Kitchen",
-        "coldStorage": "Cold storage",
-        "washingRoom": "Washing room",
-        "changingRoom": "Changing room",
-        "dryStore": "Dry store",
-        "dispatch": "Dispatch"
-      },
-      "added": "{name} was added.",
+      "description": "Add your rooms first, then the equipment in each one.",
       "addArea": "Add area",
-      "addLooseEquipment": "Add equipment without an area"
+      "addEquipment": "Add equipment"
     },
     "addTo": "Add to {name}",
     "range": {
