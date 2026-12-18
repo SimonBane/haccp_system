@@ -430,7 +430,8 @@ export function TargetsManager({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            // The filter chips' height, so the row keeps its height when the toggle comes and goes.
+            size="icon-sm"
             // Search opens every match, so the toggle steps aside but keeps its place.
             className={cn("text-muted-foreground", query.trim() && "invisible")}
             aria-label={expandLabel}
