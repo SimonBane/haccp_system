@@ -276,7 +276,7 @@ export function InlineCheck({
     if (field.type === FIELD_TYPE.MEASUREMENT) {
       const reading =
         value.type === FIELD_TYPE.MEASUREMENT ? value : EMPTY_READING;
-      const limits = limitsFor(field, check.task.resolvedLimits);
+      const limits = limitsFor(field, check.checkItem.resolvedLimits);
       const limitsText = format.limits(limits, field.unit);
       const verdict = measurementVerdict(
         measurementDraftValue(reading),
@@ -357,7 +357,7 @@ export function InlineCheck({
             {area.rows.map(({ check, label }) => {
               const row = byKey.get(check.key);
               if (!row) return null;
-              const savedAction = correctiveText(check.task.corrective);
+              const savedAction = correctiveText(check.checkItem.corrective);
 
               return (
                 <li

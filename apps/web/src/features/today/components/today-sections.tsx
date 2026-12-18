@@ -260,8 +260,11 @@ export function TodaySections({
           {day.done.map((group) => groupRow(group, "success"))}
           {day.entries.map((entry) => {
             const done = [
-              labels.completion(entry.task.completedAt, entry.task.completedBy),
-              checkTargetLabel(entry.task),
+              labels.completion(
+                entry.checkItem.completedAt,
+                entry.checkItem.completedBy,
+              ),
+              checkTargetLabel(entry.checkItem),
             ]
               .filter(Boolean)
               .join(" · ");
@@ -272,7 +275,7 @@ export function TodaySections({
                 rowKey={entry.key}
                 icon={entry.isDeviation ? CircleAlertIcon : CheckIcon}
                 tone={entry.isDeviation ? "destructive" : "success"}
-                title={entry.task.title}
+                title={entry.checkItem.title}
                 meta={
                   entry.isDeviation
                     ? `${done} · ${t("row.needsAttention")}`

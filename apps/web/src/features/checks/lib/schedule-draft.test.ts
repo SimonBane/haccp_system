@@ -54,7 +54,7 @@ describe("draftFromSchedule", () => {
     });
   });
 
-  it("reads an always-available task as no window", () => {
+  it("reads an always-available schedule as no window", () => {
     const draft = draftFromSchedule(
       makeSchedule({
         scheduledTimes: ["08:00", "09:30"],

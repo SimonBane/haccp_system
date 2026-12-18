@@ -23,7 +23,7 @@ export type RecordMutationInput = { key: string } & CheckRecordInput;
 function patchItems(
   response: TodayResponse | undefined,
   key: string,
-  patch: (task: TodayCheckItem) => TodayCheckItem | null,
+  patch: (checkItem: TodayCheckItem) => TodayCheckItem | null,
 ): TodayResponse | undefined {
   if (!response) return response;
 
@@ -58,11 +58,11 @@ const UNJUDGED: Judged = { result: null, values: null, corrective: null };
 
 /** The server's own judgement, run locally; answers it would reject are left for it to report. */
 function judge(
-  task: TodayCheckItem,
+  checkItem: TodayCheckItem,
   input: RecordMutationInput,
   checkVersions: CheckVersionSummaryMap,
 ): Judged {
-  const definition = checkVersions[task.checkVersionId]?.definition;
+  const definition = checkVersions[checkItem.checkVersionId]?.definition;
   if (!definition) return UNJUDGED;
 
   const parsed = buildAnswerSchema(definition).safeParse(input.values);
@@ -70,7 +70,7 @@ function judge(
 
   const evaluated = evaluateAnswers(
     definition,
-    task.resolvedLimits,
+    checkItem.resolvedLimits,
     parsed.data,
   );
   if (evaluated.result !== RECORD_RESULT.FAIL) {
@@ -96,9 +96,9 @@ export function applyOptimisticRecord(
   currentUserId: string,
   now: Date = new Date(),
 ): TodayResponse | undefined {
-  return patchItems(response, input.key, (task) => ({
-    ...task,
-    ...judge(task, input, response?.checkVersions ?? {}),
+  return patchItems(response, input.key, (checkItem) => ({
+    ...checkItem,
+    ...judge(checkItem, input, response?.checkVersions ?? {}),
     recordState: RECORD_STATE.ACTIVE,
     status: "completed",
     completedAt: now.toISOString(),
@@ -112,17 +112,17 @@ export function applyOptimisticVoid(
   key: string,
   now: Date = new Date(),
 ): TodayResponse | undefined {
-  return patchItems(response, key, (task) =>
-    task.kind === RECORD_KIND.ON_DEMAND
+  return patchItems(response, key, (checkItem) =>
+    checkItem.kind === RECORD_KIND.ON_DEMAND
       ? null
       : {
-          ...task,
+          ...checkItem,
           ...UNJUDGED,
           recordState: RECORD_STATE.VOIDED,
           status: deriveTodayCheckStatusFromOccurrence({
             recordState: RECORD_STATE.NONE,
-            availableAt: new Date(task.availableAt),
-            dueAt: task.dueAt === null ? null : new Date(task.dueAt),
+            availableAt: new Date(checkItem.availableAt),
+            dueAt: checkItem.dueAt === null ? null : new Date(checkItem.dueAt),
             now,
           }),
           completedAt: null,

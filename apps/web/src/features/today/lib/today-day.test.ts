@@ -35,7 +35,7 @@ function uuid(): string {
 }
 
 /** No window by default: open from the start of the day and never overdue. */
-function task(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
+function checkItem(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
   const date = overrides.date ?? DATE;
 
   return {
@@ -67,7 +67,7 @@ function task(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
 }
 
 function done(overrides: Partial<TodayCheckItem> = {}): TodayCheckItem {
-  return task({
+  return checkItem({
     recordId: uuid(),
     recordState: "active",
     status: "completed",
@@ -94,7 +94,7 @@ function form(fields: CheckVersionSummary["definition"]["fields"]) {
 }
 
 function response(
-  tasks: TodayCheckItem[],
+  checkItems: TodayCheckItem[],
   overrides: Partial<TodayResponse> = {},
 ): TodayResponse {
   return {
@@ -102,20 +102,20 @@ function response(
     locationId: uuid(),
     currentUserId: uuid(),
     checkVersions: {},
-    sections: { morning: tasks, afternoon: [], evening: [] },
+    sections: { morning: checkItems, afternoon: [], evening: [] },
     onDemand: { checks: [], items: [], entries: [] },
     ...overrides,
   };
 }
 
 describe("buildTodayDay", () => {
-  it("folds every item of one task at one time into a single row", () => {
+  it("folds every item of one checkItem at one time into a single row", () => {
     const day = buildTodayDay(
       response([
-        task({ targetName: "Fridge 1" }),
-        task({ targetName: "Fridge 2" }),
-        task({ scheduledTime: "16:00", targetName: "Fridge 1" }),
-        task({ checkScheduleId: OTHER_TEMPLATE, title: "Cleaning" }),
+        checkItem({ targetName: "Fridge 1" }),
+        checkItem({ targetName: "Fridge 2" }),
+        checkItem({ scheduledTime: "16:00", targetName: "Fridge 1" }),
+        checkItem({ checkScheduleId: OTHER_TEMPLATE, title: "Cleaning" }),
       ]),
       at("09:00"),
       SOFIA,
@@ -133,7 +133,7 @@ describe("buildTodayDay", () => {
 
   it("keeps a check timed after now in Later but leaves it open to fill", () => {
     const day = buildTodayDay(
-      response([task({ scheduledTime: "16:00" })]),
+      response([checkItem({ scheduledTime: "16:00" })]),
       at("09:00"),
       SOFIA,
     );
@@ -146,7 +146,7 @@ describe("buildTodayDay", () => {
   it("locks a check whose window has not opened yet", () => {
     const day = buildTodayDay(
       response([
-        task({
+        checkItem({
           scheduledTime: "16:00",
           availableAt: instant(DATE, "15:30"),
           dueAt: instant(DATE, "16:30"),
@@ -163,8 +163,8 @@ describe("buildTodayDay", () => {
   it("puts a check past its window first in To do, flagged late", () => {
     const day = buildTodayDay(
       response([
-        task({ checkScheduleId: OTHER_TEMPLATE, title: "Cleaning" }),
-        task({
+        checkItem({ checkScheduleId: OTHER_TEMPLATE, title: "Cleaning" }),
+        checkItem({
           scheduledTime: "08:30",
           availableAt: instant(DATE, "08:00"),
           dueAt: instant(DATE, "08:45"),
@@ -182,7 +182,7 @@ describe("buildTodayDay", () => {
 
   it("never marks a check without a window late, even on a past day", () => {
     const day = buildTodayDay(
-      response([task()]),
+      response([checkItem()]),
       at("09:00", "2026-01-16"),
       SOFIA,
     );
@@ -197,7 +197,7 @@ describe("buildTodayDay", () => {
     const day = buildTodayDay(
       response(
         [
-          task({
+          checkItem({
             date: "2026-01-16",
             availableAt: instant("2026-01-16", "00:00"),
           }),
@@ -216,7 +216,7 @@ describe("buildTodayDay", () => {
 
   it("is done only when every item is recorded, and counts deviations", () => {
     const partial = buildTodayDay(
-      response([done(), task()]),
+      response([done(), checkItem()]),
       at("09:00"),
       SOFIA,
     );
@@ -236,7 +236,7 @@ describe("buildTodayDay", () => {
 
   it("treats a voided record as not done", () => {
     const day = buildTodayDay(
-      response([task({ recordId: uuid(), recordState: "voided" })]),
+      response([checkItem({ recordId: uuid(), recordState: "voided" })]),
       at("09:00"),
       SOFIA,
     );
@@ -259,7 +259,7 @@ describe("buildTodayDay", () => {
 
   it("finds a row in any section", () => {
     const day = buildTodayDay(
-      response([done(), task({ scheduledTime: "16:00" })]),
+      response([done(), checkItem({ scheduledTime: "16:00" })]),
       at("09:00"),
       SOFIA,
     );
@@ -276,7 +276,7 @@ describe("checkShape", () => {
   ) {
     const day = buildTodayDay(
       response(
-        Array.from({ length: count }, () => task()),
+        Array.from({ length: count }, () => checkItem()),
         { checkVersions: { [CHECK_VERSION]: form(fields) } },
       ),
       at("09:00"),
@@ -321,8 +321,8 @@ describe("groupChecksByArea", () => {
   const changing = { id: uuid(), name: "Changing room" };
   const toilet = { id: uuid(), name: "Toilet" };
 
-  function rowsFor(tasks: TodayCheckItem[]) {
-    const day = buildTodayDay(response(tasks), at("09:00"), SOFIA);
+  function rowsFor(checkItems: TodayCheckItem[]) {
+    const day = buildTodayDay(response(checkItems), at("09:00"), SOFIA);
     return groupChecksByArea(day.todo[0].checks, labels).map((group) => ({
       heading: group.heading,
       labels: group.rows.map((row) => row.label),
@@ -332,9 +332,17 @@ describe("groupChecksByArea", () => {
   it("heads a room's checks with its name and lists each under its own", () => {
     expect(
       rowsFor([
-        task({ area: changing, targetKind: "component", targetName: "Floor" }),
-        task({ area: changing, targetKind: "component", targetName: "Walls" }),
-        task({
+        checkItem({
+          area: changing,
+          targetKind: "component",
+          targetName: "Floor",
+        }),
+        checkItem({
+          area: changing,
+          targetKind: "component",
+          targetName: "Walls",
+        }),
+        checkItem({
           area: changing,
           targetId: changing.id,
           targetName: "Changing room",
@@ -348,9 +356,17 @@ describe("groupChecksByArea", () => {
   it("skips the heading when a room has a single check", () => {
     expect(
       rowsFor([
-        task({ area: changing, targetKind: "component", targetName: "Floor" }),
-        task({ area: toilet, targetId: toilet.id, targetName: "Toilet" }),
-        task({ area: changing, targetKind: "component", targetName: "Walls" }),
+        checkItem({
+          area: changing,
+          targetKind: "component",
+          targetName: "Floor",
+        }),
+        checkItem({ area: toilet, targetId: toilet.id, targetName: "Toilet" }),
+        checkItem({
+          area: changing,
+          targetKind: "component",
+          targetName: "Walls",
+        }),
       ]),
     ).toEqual([
       { heading: "Changing room", labels: ["Floor", "Walls"] },
@@ -361,8 +377,12 @@ describe("groupChecksByArea", () => {
   it("names a component alone in its room with that room", () => {
     expect(
       rowsFor([
-        task({ area: changing, targetKind: "component", targetName: "Floor" }),
-        task({ targetKind: "equipment", targetName: "Freezer" }),
+        checkItem({
+          area: changing,
+          targetKind: "component",
+          targetName: "Floor",
+        }),
+        checkItem({ targetKind: "equipment", targetName: "Freezer" }),
       ]),
     ).toEqual([
       { heading: null, labels: ["Changing room › Floor"] },
@@ -372,7 +392,10 @@ describe("groupChecksByArea", () => {
 
   it("lists standalone items without a heading", () => {
     expect(
-      rowsFor([task({ targetName: "Freezer" }), task({ targetName: null })]),
+      rowsFor([
+        checkItem({ targetName: "Freezer" }),
+        checkItem({ targetName: null }),
+      ]),
     ).toEqual([{ heading: null, labels: ["Freezer", "Check"] }]);
   });
 });

@@ -29,7 +29,7 @@ type InlineDraft = {
   note: string;
 };
 
-/** Keyed by check, so switching to another task and back keeps what was typed. */
+/** Keyed by check, so switching to another check and back keeps what was typed. */
 export type InlineDrafts = Record<string, InlineDraft>;
 
 export type InlineRow = {
@@ -134,8 +134,8 @@ export function savedDraft(
 ): FieldDraft {
   const saved = createAnswerDraft(
     definition,
-    check.task.resolvedLimits,
-    check.task.values,
+    check.checkItem.resolvedLimits,
+    check.checkItem.values,
     separator,
   )[field.id];
   if (!saved) throw new Error(`No draft for field ${field.id}`);
@@ -185,7 +185,7 @@ export function inlineRows(
     const fails =
       !isEmpty &&
       issue === null &&
-      evaluateAnswerDraft(definition, check.task.resolvedLimits, {
+      evaluateAnswerDraft(definition, check.checkItem.resolvedLimits, {
         [field.id]: value,
       }).failedFieldIds.includes(field.id);
 

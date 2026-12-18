@@ -26,11 +26,11 @@ import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 
 type DayPlanProps = {
   items: CheckScheduleResponse[];
-  appliesToOf: (task: CheckScheduleResponse) => CheckAppliesTo | null;
-  onEdit: (task: CheckScheduleResponse) => void;
+  appliesToOf: (schedule: CheckScheduleResponse) => CheckAppliesTo | null;
+  onEdit: (schedule: CheckScheduleResponse) => void;
 };
 
-/** Every check of the chosen weekday on one 24 h strip per task, so gaps and busy hours stand out. */
+/** Every check of the chosen weekday on one 24 h strip per schedule, so gaps and busy hours stand out. */
 export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
   const t = useTranslations("ChecksPage.schedule");
   const labels = useScheduleLabels();
@@ -39,15 +39,18 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
     getWeekdayFromDate(zonedDateString(new Date(), timeZone)),
   );
 
-  const tasks = items.filter((task) => task.weekdays.includes(day));
-  const checks = tasks.reduce(
-    (sum, task) => sum + checksPerDay(task, appliesToOf(task)),
+  const daySchedules = items.filter((schedule) =>
+    schedule.weekdays.includes(day),
+  );
+  const checks = daySchedules.reduce(
+    (sum, schedule) => sum + checksPerDay(schedule, appliesToOf(schedule)),
     0,
   );
   // A start-of-day window due on time draws no bar, so the legend only names bars that show.
-  const hasWindow = tasks.some(
-    (task) =>
-      buildTimeline(task.scheduledTimes, windowOf(task)).bars.length > 0,
+  const hasWindow = daySchedules.some(
+    (schedule) =>
+      buildTimeline(schedule.scheduledTimes, windowOf(schedule)).bars.length >
+      0,
   );
 
   return (
@@ -56,7 +59,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
         <div className="flex flex-col gap-0.5">
           <h2 className="font-semibold">{t(`weekdaysFull.${day}`)}</h2>
           <p className="text-[13px] text-muted-foreground">
-            {t("plan.summary", { tasks: tasks.length, checks })}
+            {t("plan.summary", { schedules: daySchedules.length, checks })}
           </p>
         </div>
         <ToggleGroup
@@ -90,23 +93,23 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
             </span>
             <HourRuler hours={HOUR_MARKS.wide} />
           </div>
-          {tasks.map((task) => {
-            const window = windowOf(task);
-            const times = sortScheduledTimes([...task.scheduledTimes]);
+          {daySchedules.map((schedule) => {
+            const window = windowOf(schedule);
+            const times = sortScheduledTimes([...schedule.scheduledTimes]);
             return (
               <button
-                key={task.id}
+                key={schedule.id}
                 type="button"
-                onClick={() => onEdit(task)}
+                onClick={() => onEdit(schedule)}
                 className="grid cursor-pointer grid-cols-[15rem_minmax(0,1fr)] items-center gap-4 border-b py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">
-                    {task.checkName}
+                    {schedule.checkName}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {t("plan.rowSub", {
-                      checks: checksPerDay(task, appliesToOf(task)),
+                      checks: checksPerDay(schedule, appliesToOf(schedule)),
                       window: labels.window(window),
                     })}
                   </span>
@@ -115,13 +118,13 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
                   times={times}
                   window={window}
                   gridHours={HOUR_MARKS.wide}
-                  label={`${task.checkName}: ${times.join(", ")}`}
+                  label={`${schedule.checkName}: ${times.join(", ")}`}
                   className="h-7"
                 />
               </button>
             );
           })}
-          {tasks.length === 0 ? (
+          {daySchedules.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {t("plan.empty")}
             </p>

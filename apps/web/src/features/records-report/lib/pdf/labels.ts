@@ -10,7 +10,7 @@ export type JournalPdfLabels = {
     date: string;
     time: string;
     item: string;
-    task: string;
+    check: string;
     result: string;
     by: string;
     correctiveAction: string;

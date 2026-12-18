@@ -25,7 +25,7 @@ type Params = {
   definition: FormDefinition;
   field: FormField;
   separator: string;
-  /** Held by the page, so leaving a task with readings typed in does not lose them. */
+  /** Held by the page, so leaving a check with readings typed in does not lose them. */
   drafts: InlineDrafts;
   setDrafts: Dispatch<SetStateAction<InlineDrafts>>;
 };

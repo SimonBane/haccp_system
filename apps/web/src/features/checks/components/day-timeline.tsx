@@ -36,7 +36,7 @@ export function HourRuler({ hours }: { hours: readonly number[] }) {
   );
 }
 
-/** A 24 h strip: a dot per check, plus a shaded bar per window when the task has one. */
+/** A 24 h strip: a dot per check, plus a shaded bar per window when the schedule has one. */
 export function DayStrip({
   times,
   window,

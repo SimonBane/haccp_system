@@ -138,7 +138,7 @@ export async function GET(
         date: t("columns.date"),
         time: t("columns.time"),
         item: t("columns.item"),
-        task: t("columns.check"),
+        check: t("columns.check"),
         result: t("columns.result"),
         by: t("columns.by"),
         correctiveAction: t("fields.correctiveAction"),

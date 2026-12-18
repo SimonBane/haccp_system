@@ -18,7 +18,7 @@ export const TEST_LABELS: JournalPdfLabels = {
     date: "Дата",
     time: "Час",
     item: "Обект",
-    task: "Задача",
+    check: "Проверка",
     result: "Резултат",
     by: "Изпълнил",
     correctiveAction: "Коригиращо действие",

@@ -70,7 +70,7 @@ function check(
     : null;
   return {
     key,
-    task: { resolvedLimits, values } as unknown as TodayCheckItem,
+    checkItem: { resolvedLimits, values } as unknown as TodayCheckItem,
     status: answers ? "completed" : "pending",
     isDone: answers !== null,
     isDeviation: false,

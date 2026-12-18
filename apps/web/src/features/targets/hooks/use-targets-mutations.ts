@@ -23,7 +23,7 @@ export function useTargetsMutations() {
     void queryClient.invalidateQueries({
       queryKey: queryKeys.targets(locationId),
     });
-    // Schedules list their targets by name, and Today copies the name onto each task.
+    // Schedules list their targets by name, and Today copies the name onto each check.
     void queryClient.invalidateQueries({
       queryKey: queryKeys.checks(locationId),
     });
