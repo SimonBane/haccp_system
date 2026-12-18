@@ -1369,10 +1369,10 @@
   },
   "EmployeesPage": {
     "title": "Employees",
-    "description": "Keep your staff list and choose who can use the app.",
+    "description": "Your staff and who can use the app.",
     "emptyTitle": "No employees yet",
     "searchPlaceholder": "Search employees",
-    "add": "Add employee",
+    "add": "Add",
     "addTitle": "Add employee",
     "addDescription": "Add someone to your staff list. They only need an email if they will use the app.",
     "editTitle": "Edit employee",
