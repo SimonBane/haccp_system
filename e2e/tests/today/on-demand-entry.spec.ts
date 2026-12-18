@@ -19,7 +19,7 @@ test("logs an on-demand entry from Today and files it in Records", async ({
   await panel
     .getByRole("button", { name: new RegExp(ON_DEMAND_CHECK_NAME) })
     .click();
-  await panel.getByLabel("Cleaned").check();
+  await panel.getByRole("checkbox", { name: "Cleaned" }).check();
 
   const created = page.waitForResponse(
     (response) =>
@@ -31,36 +31,37 @@ test("logs an on-demand entry from Today and files it in Records", async ({
   expect(response.status()).toBe(201);
   const { id: recordId } = (await response.json()) as { id: string };
 
-  await expect(
-    page.locator(`[data-testid="today-check-row"][data-row-key="${recordId}"]`),
-  ).toBeVisible();
-
   const api = await apiContext(page);
+  const tenant = tenantContextResponseSchema.parse(
+    await json(api, "get", "/tenant/current"),
+  );
+  const location = pickDefaultLocation(tenant.locations);
   try {
-    const tenant = tenantContextResponseSchema.parse(
-      await json(api, "get", "/tenant/current"),
-    );
-    const location = pickDefaultLocation(tenant.locations);
+    await expect(
+      page.locator(
+        `[data-testid="today-check-row"][data-row-key="${recordId}"]`,
+      ),
+    ).toBeVisible();
+
     const today = zonedDateString(new Date(), tenant.organization.timezone);
     const records = recordsListResponseSchema.parse(
       await json(
         api,
         "get",
-        `/locations/${location.id}/records?dateFrom=${today}&dateTo=${today}&pageSize=100`,
+        `/locations/${location.id}/records?dateFrom=${today}&dateTo=${today}&page=1&pageSize=100`,
       ),
     );
     expect(records.items.find((item) => item.id === recordId)).toMatchObject({
       kind: "on_demand",
       checkScheduleId: null,
     });
-
-    // Leave the day as it was for journeys that count Today's rows.
+  } finally {
+    // Leave the day as it was for journeys that count Today's rows, even after a failure.
     await json(
       api,
       "delete",
       `/locations/${location.id}/today/records/${recordId}`,
     );
-  } finally {
     await api.dispose();
   }
 });
