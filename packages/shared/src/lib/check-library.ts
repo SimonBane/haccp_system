@@ -53,6 +53,12 @@ type LibraryEntry = {
   name: Localized;
   description: Localized;
   fields: LibraryField[];
+  /** Omitted: the starter's corrective action is off, for the admin to turn on. */
+  corrective?: {
+    answers: { id: string; label: Localized }[];
+    multiple: boolean;
+    allowNote: boolean;
+  };
 };
 
 const YES: Localized = { bg: "Да", en: "Yes" };
@@ -92,100 +98,47 @@ const CHEMICAL_USED: LibraryField = {
 
 const LIBRARY: LibraryEntry[] = [
   {
-    key: "fridge_check",
+    key: "temperature_check",
     category: CHECK_CATEGORY.TEMPERATURE,
     appliesTo: CHECK_APPLIES_TO.PER_ITEM,
-    name: {
-      bg: "Проверка на температурата в хладилник",
-      en: "Fridge temperature check",
-    },
+    name: { bg: "Проверка на температурата", en: "Temperature check" },
     description: {
-      bg: "Температура на въздуха с граници, уплътнения на вратата и съхранение на храната.",
-      en: "Air temperature with limits, door seals and how food is stored.",
+      bg: "Температура с граници и какво е предприето, ако е извън тях.",
+      en: "Temperature with limits and what was done when it is out of range.",
     },
     fields: [
       {
         type: "measurement",
-        id: "air_temperature",
-        label: { bg: "Температура на въздуха", en: "Air temperature" },
+        id: "temperature",
+        label: { bg: "Температура", en: "Temperature" },
         required: true,
         parameter: "temperature",
         min: 0,
         max: 4,
       },
-      {
-        type: "checkbox",
-        id: "door_seals",
-        label: {
-          bg: "Уплътненията на вратата са здрави",
-          en: "Door seals intact",
+    ],
+    corrective: {
+      answers: [
+        {
+          id: "moved_product",
+          label: { bg: "Преместих продуктите", en: "Moved product" },
         },
-        required: true,
-      },
-      {
-        type: "choice",
-        id: "food_storage",
-        label: { bg: "Как се съхранява храната?", en: "How is food stored?" },
-        required: true,
-        multiple: false,
-        options: [
-          {
-            id: "covered",
-            label: {
-              bg: "Покрита, етикетирана и в срок",
-              en: "Covered, labelled and in date",
-            },
-            fails: false,
-          },
-          {
-            id: "uncovered",
-            label: {
-              bg: "Непокрита или без етикет",
-              en: "Uncovered or unlabelled",
-            },
-            fails: true,
-          },
-          {
-            id: "expired",
-            label: {
-              bg: "С изтекъл срок на годност",
-              en: "Past its use-by date",
-            },
-            fails: true,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    key: "freezer_check",
-    category: CHECK_CATEGORY.TEMPERATURE,
-    appliesTo: CHECK_APPLIES_TO.PER_ITEM,
-    name: {
-      bg: "Проверка на температурата във фризер",
-      en: "Freezer temperature check",
+        {
+          id: "adjusted_thermostat",
+          label: { bg: "Настроих термостата", en: "Adjusted thermostat" },
+        },
+        {
+          id: "notified_manager",
+          label: { bg: "Уведомих отговорника", en: "Notified manager" },
+        },
+        {
+          id: "called_service",
+          label: { bg: "Извиках сервиз", en: "Called service" },
+        },
+      ],
+      multiple: true,
+      allowNote: false,
     },
-    description: {
-      bg: "Температура на въздуха с горна граница и проверка за натрупан лед.",
-      en: "Air temperature with a ceiling and an ice build-up check.",
-    },
-    fields: [
-      {
-        type: "measurement",
-        id: "air_temperature",
-        label: { bg: "Температура на въздуха", en: "Air temperature" },
-        required: true,
-        parameter: "temperature",
-        min: null,
-        max: -18,
-      },
-      {
-        type: "checkbox",
-        id: "no_ice_buildup",
-        label: { bg: "Няма натрупан лед", en: "No heavy ice build-up" },
-        required: true,
-      },
-    ],
   },
   {
     key: "cleaning",
@@ -443,6 +396,33 @@ function toField(field: LibraryField, locale: LibraryLocale): FormField {
   }
 }
 
+function toDefinition(
+  entry: LibraryEntry,
+  locale: LibraryLocale,
+): FormDefinition {
+  const fields = entry.fields.map((field) => toField(field, locale));
+  if (!entry.corrective) {
+    return {
+      fields,
+      correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
+      corrective: { ...DEFAULT_CORRECTIVE_SETTINGS, answers: [] },
+    };
+  }
+  const { answers, multiple, allowNote } = entry.corrective;
+  return {
+    fields,
+    correctiveAction: CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL,
+    corrective: {
+      answers: answers.map((answer) => ({
+        id: answer.id,
+        label: answer.label[locale],
+      })),
+      multiple,
+      allowNote,
+    },
+  };
+}
+
 export type StarterCheck = {
   key: string;
   name: string;
@@ -459,10 +439,6 @@ export function getStarterChecks(locale: LibraryLocale): StarterCheck[] {
     description: entry.description[locale],
     category: entry.category,
     appliesTo: entry.appliesTo,
-    definition: {
-      fields: entry.fields.map((field) => toField(field, locale)),
-      correctiveAction: CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL,
-      corrective: { ...DEFAULT_CORRECTIVE_SETTINGS, answers: [] },
-    },
+    definition: toDefinition(entry, locale),
   }));
 }
