@@ -1,6 +1,6 @@
 import {
   API_ERROR_CODE,
-  checkScheduleTargets,
+  scheduleTargetsIssue,
   sortScheduledTimes,
   sortWeekdays,
   type CheckBase,
@@ -96,7 +96,7 @@ async function assertSchedulesUsable(
     if (schedule.targets.some((target) => !found.has(target.targetId))) {
       throw new NotFoundError("Equipment or area not found", { details });
     }
-    const issue = checkScheduleTargets(appliesTo, schedule.targets.length);
+    const issue = scheduleTargetsIssue(appliesTo, schedule.targets.length);
     if (issue) {
       throw new ValidationError(TARGETS_ISSUE_MESSAGES[issue], { details });
     }

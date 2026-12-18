@@ -224,7 +224,7 @@ export {
   CHECK_APPLIES_TO_VALUES,
   CHECK_CATEGORY,
   CHECK_CATEGORY_VALUES,
-  checkScheduleTargets,
+  scheduleTargetsIssue,
   checkFieldsSchema,
   checkAppliesToSchema,
   checkCategorySchema,

@@ -242,7 +242,7 @@ once the work is done.
   own name in `targetName` and its room (the area itself, else its parent: shared `targetArea`) in
   `targetAreaId`/`targetAreaName`. "Area › Component" is display only, built by the shared
   `checkTargetLabel` — never stored, never parsed. A check's `appliesTo` is `per_item` (a schedule picks any mix
-  of kinds) or `location` (no items) — validate with the shared `checkScheduleTargets`, web and API
+  of kinds) or `location` (no items) — validate with the shared `scheduleTargetsIssue`, web and API
   alike. Today folds a time slot's checks that share a room into one card; Records folds a
   checklist's rows per room, never a check with a measurement: the API gives those rows one `roomKey`
   and pages and counts a room as one row (`findLinePage`), so a page never cuts a room.

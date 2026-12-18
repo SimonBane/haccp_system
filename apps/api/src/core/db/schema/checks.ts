@@ -39,7 +39,7 @@ export const checks = pgTable(
     }).onDelete("restrict"),
     // Versions and schedules reference this pair, so they cannot sit at another location.
     unique("checks_id_location_id_unique").on(table.id, table.locationId),
-    // Names are unique ignoring case; archived checks free theirs; also serves location_id lookups as its left prefix.
+    // Names are unique ignoring case; archived checks free theirs.
     uniqueIndex("checks_location_id_name_active_unique")
       .on(table.locationId, sql`lower(${table.name})`)
       .where(sql`${table.archivedAt} IS NULL`),

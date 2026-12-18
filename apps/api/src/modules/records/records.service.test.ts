@@ -863,12 +863,7 @@ describe("getFilterOptions", () => {
       { id: USER_ID, firstName: "Maria", lastName: "Ivanova" },
     ]);
 
-    expect(
-      await recordsService.getFilterOptions(db, {
-        locationId: LOCATION_ID,
-        organizationId: ORGANIZATION_ID,
-      }),
-    ).toEqual({
+    expect(await recordsService.getFilterOptions(db, LOCATION_ID)).toEqual({
       checks: [{ id: CHECK_A, name: "Fridges", archived: true }],
       targets: [
         { id: CHECK_B, name: "Fridge 1", archived: false },

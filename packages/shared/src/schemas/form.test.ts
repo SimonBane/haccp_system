@@ -17,7 +17,7 @@ import {
 import {
   CHECK_NAME_MAX_LENGTH,
   checkFieldsSchema,
-  checkScheduleTargets,
+  scheduleTargetsIssue,
   checkCategorySchema,
 } from "./check.js";
 
@@ -311,15 +311,15 @@ describe("formDefinitionSchema corrective settings", () => {
   });
 });
 
-describe("checkScheduleTargets", () => {
+describe("scheduleTargetsIssue", () => {
   it("needs at least one item for a per-item form", () => {
-    expect(checkScheduleTargets("per_item", 3)).toBeNull();
-    expect(checkScheduleTargets("per_item", 0)).toBe("targets_required");
+    expect(scheduleTargetsIssue("per_item", 3)).toBeNull();
+    expect(scheduleTargetsIssue("per_item", 0)).toBe("targets_required");
   });
 
   it("refuses items on a whole-location form", () => {
-    expect(checkScheduleTargets("location", 0)).toBeNull();
-    expect(checkScheduleTargets("location", 1)).toBe("targets_not_allowed");
+    expect(scheduleTargetsIssue("location", 0)).toBeNull();
+    expect(scheduleTargetsIssue("location", 1)).toBe("targets_not_allowed");
   });
 });
 

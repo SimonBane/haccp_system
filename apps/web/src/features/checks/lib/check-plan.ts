@@ -4,6 +4,7 @@ import {
   type CheckScheduleInput,
   type CheckAppliesTo,
   type CheckScheduleResponse,
+  scheduleTargetsIssue,
 } from "@haccp/shared";
 import {
   draftFromSchedule,
@@ -156,13 +157,13 @@ export function planIssues(
   liveTargetIds: ReadonlySet<string>,
 ): PlanIssues {
   const issues: PlanIssues = {};
-  const hasItems = liveTargets(plan.draft, liveTargetIds).length > 0;
+  const itemCount = liveTargets(plan.draft, liveTargetIds).length;
+  const hasItems = itemCount > 0;
 
   if (appliesTo === "") issues.what = "undecided";
   else if (
     plan.when === "scheduled" &&
-    appliesTo === CHECK_APPLIES_TO.PER_ITEM &&
-    !hasItems
+    scheduleTargetsIssue(appliesTo, itemCount) === "targets_required"
   ) {
     issues.what = "items";
   }

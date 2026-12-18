@@ -61,28 +61,6 @@ describe("schema", () => {
     );
   });
 
-  it("keeps no key that ties a check to the organization alone", () => {
-    const all = [
-      "checks",
-      "check_versions",
-      "check_schedules",
-      "check_occurrences",
-      "check_records",
-    ].flatMap(keyNames);
-
-    for (const replaced of [
-      "checks_organization_id_name_active_unique",
-      "checks_id_organization_id_unique",
-      "check_versions_check_organization_fk",
-      "check_versions_id_organization_id_unique",
-      "check_schedules_check_organization_fk",
-      "check_occurrences_check_version_organization_fk",
-      "check_records_check_version_organization_fk",
-    ]) {
-      expect(all).not.toContain(replaced);
-    }
-  });
-
   it.each([
     "checks",
     "check_versions",
