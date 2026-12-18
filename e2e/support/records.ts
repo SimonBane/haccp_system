@@ -109,7 +109,7 @@ export async function toggleFilterOption(
 }
 
 export function recordsSearch(page: Page) {
-  return page.getByPlaceholder("Search checks or equipment");
+  return page.getByPlaceholder("Search", { exact: true });
 }
 
 export type PrintLayout = "journals" | "list" | "deviations";
