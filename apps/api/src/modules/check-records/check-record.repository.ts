@@ -3,6 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
 import { checkVersions } from "../../core/db/schema/check-versions.js";
 import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
+import { checkSchedules } from "../../core/db/schema/check-schedules.js";
 import {
   checkRecordDeviationAnswers,
   checkRecordDeviations,
@@ -70,10 +71,15 @@ export const checkRecordRepository = {
         checkVersions,
         eq(checkVersions.id, checkOccurrences.checkVersionId),
       )
+      .innerJoin(
+        checkSchedules,
+        eq(checkSchedules.id, checkOccurrences.checkScheduleId),
+      )
       .where(
         and(
           eq(checkOccurrences.id, scope.occurrenceId),
           eq(checkOccurrences.locationId, scope.locationId),
+          isNull(checkSchedules.archivedAt),
         ),
       )
       .limit(1);
