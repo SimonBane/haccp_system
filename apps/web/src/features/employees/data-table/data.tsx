@@ -13,6 +13,8 @@ import { displayName } from "@/features/employees/utils";
 
 type EmployeesDataProps = {
   items: EmployeeResponse[];
+  /** The page filters rows itself, so an empty list says "no match" rather than "no employees". */
+  searching: boolean;
   onAdd: () => void;
   onEdit: (employee: EmployeeResponse) => void;
   onInvite: (employee: EmployeeResponse) => void;
@@ -22,6 +24,7 @@ type EmployeesDataProps = {
 
 export function EmployeesData({
   items,
+  searching,
   onAdd,
   onEdit,
   onInvite,
@@ -61,15 +64,14 @@ export function EmployeesData({
     <DataTable
       columns={columns}
       data={items}
-      enableSearch
-      searchColumn="employee"
-      searchPlaceholder={t("searchPlaceholder")}
-      emptyMessage={t("emptyTitle")}
-      emptyAction={<DataTableAddButton onClick={onAdd} label={t("add")} />}
-      noResultsMessage={tTable("noResults")}
+      emptyMessage={searching ? tTable("noResults") : t("emptyTitle")}
+      emptyAction={
+        searching ? undefined : (
+          <DataTableAddButton onClick={onAdd} label={t("add")} />
+        )
+      }
       enablePagination
       pageSize={10}
-      toolbar={<DataTableAddButton onClick={onAdd} label={t("add")} />}
       onRowClick={(row) => onEdit(row.original)}
       renderMobileRow={renderMobileRow}
       getRowActions={(row) => getRowActions(row.original)}

@@ -15,7 +15,7 @@ export default async function OrganizationEmployeesPage({
   const employees = await listEmployees();
 
   return (
-    <PageContainer width="content">
+    <PageContainer width="content" className="md:pt-10">
       <EmployeesManager initialItems={employees.items} />
     </PageContainer>
   );

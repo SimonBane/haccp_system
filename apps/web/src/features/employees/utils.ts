@@ -129,6 +129,18 @@ export function displayName(employee: EmployeeResponse): string {
   return parts.length > 0 ? parts.join(" ") : (employee.email ?? "");
 }
 
+/** Matches the name shown in the list anywhere, ignoring case and the spaces around the query. */
+export function filterEmployees(
+  employees: EmployeeResponse[],
+  query: string,
+): EmployeeResponse[] {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return employees;
+  return employees.filter((employee) =>
+    displayName(employee).toLocaleLowerCase().includes(needle),
+  );
+}
+
 export function employeeSubtitle(employee: EmployeeResponse): string {
   return [employee.position, employee.email].filter(Boolean).join(" · ");
 }

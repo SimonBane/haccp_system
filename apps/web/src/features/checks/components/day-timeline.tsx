@@ -1,3 +1,8 @@
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { buildTimeline } from "@/features/checks/lib/schedule";
 import { cn } from "@/lib/utils";
 
@@ -73,12 +78,18 @@ export function DayStrip({
         />
       ))}
       {marks.map((mark) => (
-        <span
-          key={mark.time}
-          title={mark.time}
-          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-card"
-          style={{ left: `${mark.left}%` }}
-        />
+        <Tooltip key={mark.time}>
+          <TooltipTrigger
+            // A span: the strip sits inside the row's button, which cannot hold another.
+            render={
+              <span
+                className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-card before:absolute before:-inset-1.5 before:content-['']"
+                style={{ left: `${mark.left}%` }}
+              />
+            }
+          />
+          <TooltipContent className="tabular-nums">{mark.time}</TooltipContent>
+        </Tooltip>
       ))}
     </div>
   );
