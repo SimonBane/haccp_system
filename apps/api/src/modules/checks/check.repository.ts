@@ -3,6 +3,7 @@ import type { DbClient } from "../../core/db/client.js";
 import { checkVersions } from "../../core/db/schema/check-versions.js";
 import { checks } from "../../core/db/schema/checks.js";
 import { checkSchedules } from "../../core/db/schema/check-schedules.js";
+import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
 
 type CheckRow = typeof checks.$inferSelect;
 export type CheckVersionRow = typeof checkVersions.$inferSelect;
@@ -46,6 +47,20 @@ export type CheckVersionSummaryRow = {
 };
 
 export const checkRepository = {
+  /** For deleting a location with no records: its schedules' item links go with them. */
+  async deleteAllAtLocation(db: DbClient, locationId: string): Promise<void> {
+    await db
+      .delete(checkOccurrences)
+      .where(eq(checkOccurrences.locationId, locationId));
+    await db
+      .delete(checkSchedules)
+      .where(eq(checkSchedules.locationId, locationId));
+    await db
+      .delete(checkVersions)
+      .where(eq(checkVersions.locationId, locationId));
+    await db.delete(checks).where(eq(checks.locationId, locationId));
+  },
+
   /** Versions in use by occurrences resolve here even after their check is archived. */
   async findVersionSummariesByIds(
     db: DbClient,

@@ -1,5 +1,5 @@
 import type { ItemLimits } from "@haccp/shared";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
 import { targets } from "../../core/db/schema/targets.js";
 import { checkScheduleTargets } from "../../core/db/schema/check-schedule-targets.js";
@@ -51,6 +51,16 @@ export type TargetItemRow = {
 } & TargetLabelColumns;
 
 export const targetRepository = {
+  /** Components before the areas holding them: the parent key restricts. */
+  async deleteAllAtLocation(db: DbClient, locationId: string): Promise<void> {
+    await db
+      .delete(targets)
+      .where(
+        and(eq(targets.locationId, locationId), isNotNull(targets.parentId)),
+      );
+    await db.delete(targets).where(eq(targets.locationId, locationId));
+  },
+
   /** Every active item at the location, in label order. */
   async findActiveItemsByLocation(
     db: DbClient,
