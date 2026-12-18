@@ -13,8 +13,8 @@ const EVERY_DAY = [
   "sunday",
 ];
 
-/** A task a journey makes for itself, every day unless the body says otherwise; returns its id. */
-export async function createTask(
+/** A schedule a journey makes for itself, every day unless the body says otherwise; returns its id. */
+export async function createSchedule(
   api: APIRequestContext,
   locationId: string,
   body: { checkId: string } & Record<string, unknown>,
@@ -27,14 +27,14 @@ export async function createTask(
 }
 
 /** Schedules of one check share its name, so a journey finds its own by schedule id. */
-export async function todayItemForTask(
+export async function todayItemForSchedule(
   api: APIRequestContext,
-  taskId: string,
+  scheduleId: string,
 ): Promise<ScheduledTodayItem> {
   const item = (await fetchTodayItems(api)).find(
-    (entry) => entry.checkScheduleId === taskId,
+    (entry) => entry.checkScheduleId === scheduleId,
   );
-  expect(item, `Today has no check for task ${taskId}`).toBeDefined();
+  expect(item, `Today has no check for schedule ${scheduleId}`).toBeDefined();
   return item!;
 }
 

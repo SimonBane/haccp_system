@@ -35,7 +35,7 @@ test("date navigation settles on the requested day when the fetch is slow", asyn
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
 
   // The calendar's "Today" button renders only when the view is off today, so its presence is the
-  // signal. Task rows are not: a fully completed day collapses every group, so what
+  // signal. Check rows are not: a fully completed day collapses every group, so what
   // is in the DOM depends on what earlier journeys did.
   const jumpToToday = page.getByTestId("date-nav-today");
 

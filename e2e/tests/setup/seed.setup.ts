@@ -43,12 +43,7 @@ const ALL_WEEKDAYS = [
   "sunday",
 ];
 
-/**
- * Task-schedule DELETE archives rather than removes the row (HACCP-11), which would
- * leave an unremovable FK on its targets forever. So seeding never deletes — it
- * finds each fixture row by name and PATCHes it back to canonical values,
- * creating it only the first time. Nothing accumulates across runs.
- */
+/** Seeding never deletes: it finds each fixture row by name and resets it, creating it only once, so runs never pile up. */
 async function upsertByLabel(
   api: APIRequestContext,
   path: string,
@@ -91,7 +86,7 @@ setup("seed locations, checks, equipment and schedules", async ({ page }) => {
 
   const checks = await ensureE2eChecks(api);
 
-  // Journeys make their own tasks on the scratch checks; archive the last run's before they pile up.
+  // Journeys make their own schedules on the scratch checks; archive the last run's before they pile up.
   const scratchChecks = new Set([
     SCRATCH_TICK_CHECK_NAME,
     SCRATCH_READING_CHECK_NAME,

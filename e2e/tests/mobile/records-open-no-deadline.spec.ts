@@ -4,9 +4,9 @@ import { ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import { RECORDS_PATH } from "../../support/records.js";
 import {
-  createTask,
+  createSchedule,
   rowByKey,
-  todayItemForTask,
+  todayItemForSchedule,
 } from "../../support/schedules.js";
 
 type Tenant = {
@@ -27,13 +27,13 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
   const tenant = await json<Tenant>(api, "get", "/tenant/current");
   const location =
     tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
-  const taskId = await createTask(api, location.id, {
+  const scheduleId = await createSchedule(api, location.id, {
     checkId: checks.scratchTick,
     scheduledTimes: ["23:59"],
     completionOpensBeforeMinutes: 1440,
     completionDueAfterMinutes: null,
   });
-  const { occurrenceId } = await todayItemForTask(api, taskId);
+  const { occurrenceId } = await todayItemForSchedule(api, scheduleId);
   await api.dispose();
 
   await page.goto(RECORDS_PATH);

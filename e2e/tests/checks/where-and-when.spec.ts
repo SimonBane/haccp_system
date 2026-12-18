@@ -12,7 +12,7 @@ import {
   clearSchedules,
   ensureE2eChecks,
 } from "../../support/checks.js";
-import { createTask } from "../../support/schedules.js";
+import { createSchedule } from "../../support/schedules.js";
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
 type Named = { id: string; name?: string; checkName?: string; kind?: string };
@@ -258,7 +258,7 @@ test.describe("Check builder where and when", () => {
     const api = await apiContext(page);
     try {
       const location = await defaultLocation(api);
-      await createTask(api, location.id, {
+      await createSchedule(api, location.id, {
         checkId: tick,
         scheduledTimes: ["09:00"],
       });
@@ -291,7 +291,7 @@ test.describe("Check builder where and when", () => {
     try {
       const location = await defaultLocation(api);
       for (const time of ["09:00", "11:00"]) {
-        await createTask(api, location.id, {
+        await createSchedule(api, location.id, {
           checkId: tick,
           scheduledTimes: [time],
         });
@@ -337,7 +337,7 @@ test.describe("Check builder where and when", () => {
     let scheduleId: string;
     try {
       const location = await defaultLocation(api);
-      scheduleId = await createTask(api, location.id, {
+      scheduleId = await createSchedule(api, location.id, {
         checkId: tick,
         scheduledTimes: ["09:00"],
       });

@@ -77,7 +77,7 @@ const SCRATCH_READING_CHECK: CheckFieldsInput = {
   },
 };
 
-/** The answers that complete a task on the cleaning check, the way a tap on its row does. */
+/** The answers that complete the cleaning check, the way a tap on its row does. */
 export const CLEANING_ANSWERS = { cleaned: true };
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
