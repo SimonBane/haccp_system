@@ -499,7 +499,7 @@ export function TargetsManager({
               inArea: false,
             })
           }
-          onAddLooseEquipment={() =>
+          onAddEquipment={() =>
             openCreateForm({
               kind: TARGET_KIND.EQUIPMENT,
               parentId: null,
