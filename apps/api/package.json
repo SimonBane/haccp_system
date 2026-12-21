@@ -26,12 +26,12 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@clerk/backend": "^3.37.0",
+    "@clerk/backend": "^3.39.0",
     "@haccp/shared": "workspace:*",
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.12",
     "@hono/zod-openapi": "^1.6.4",
-    "@sentry/hono": "^11.25.0",
-    "@sentry/node": "^11.25.0",
+    "@sentry/hono": "^11.27.0",
+    "@sentry/node": "^11.27.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.16",
     "pino": "^10.4.0",
@@ -48,11 +48,11 @@
     "@vitest/coverage-v8": "^5.1.2",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "pino-pretty": "^13.2.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.3",
     "vitest": "^5.1.2"
   }
 }
