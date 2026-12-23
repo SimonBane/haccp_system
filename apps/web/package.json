@@ -46,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@haccp/eslint-config": "workspace:*",
     "@haccp/typescript-config": "workspace:*",
     "@haccp/vitest-config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",

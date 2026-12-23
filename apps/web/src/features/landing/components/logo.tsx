@@ -1,6 +1,9 @@
 import { ShieldCheckIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/** The same in every language. */
+const BRAND = "SafeCheck";
+
 export function Logo({ className }: { className?: string }) {
   return (
     <span
@@ -12,7 +15,7 @@ export function Logo({ className }: { className?: string }) {
       <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
         <ShieldCheckIcon className="size-4.5" />
       </span>
-      SafeCheck
+      {BRAND}
     </span>
   );
 }

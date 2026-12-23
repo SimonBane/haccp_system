@@ -5,6 +5,7 @@ import {
   type OrganizationResponse,
 } from "@haccp/shared";
 import { z } from "zod";
+import { InternalError } from "../../core/errors/app-errors.js";
 import { withRedis } from "../../core/redis/client.js";
 import { logger } from "../../lib/logger.js";
 
@@ -69,7 +70,7 @@ export function buildTenantCacheBlob(
   locations: LocationResponse[],
 ): TenantCacheBlob {
   if (locations.length === 0) {
-    throw new Error("Tenant must have at least one location");
+    throw new InternalError("Tenant must have at least one location");
   }
 
   return {

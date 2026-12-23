@@ -206,6 +206,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@haccp/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
       '@haccp/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config

@@ -97,6 +97,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
             const window = windowOf(schedule);
             const times = sortScheduledTimes([...schedule.scheduledTimes]);
             return (
+              // eslint-disable-next-line no-restricted-syntax -- a whole-row target
               <button
                 key={schedule.id}
                 type="button"
