@@ -4,6 +4,8 @@ import {
   type CheckScheduleInput,
   type CheckAppliesTo,
   type CheckScheduleResponse,
+  type ReminderInput,
+  type ReminderResponse,
   scheduleTargetsIssue,
 } from "@haccp/shared";
 import {
@@ -41,6 +43,7 @@ export type PlanIssues = {
 export function loadPlan(
   onDemand: boolean,
   schedules: readonly CheckScheduleResponse[],
+  reminders: readonly ReminderResponse[],
 ): PlanState {
   const [kept] = [...schedules].sort((a, b) =>
     a.createdAt.localeCompare(b.createdAt),
@@ -48,13 +51,16 @@ export function loadPlan(
   const plan: CheckPlan = {
     when: onDemand ? "on_demand" : kept ? "scheduled" : "",
     draft: kept
-      ? draftFromSchedule({
-          weekdays: kept.weekdays,
-          scheduledTimes: kept.scheduledTimes,
-          targets: kept.targets,
-          completionOpensBeforeMinutes: kept.completionOpensBeforeMinutes,
-          completionDueAfterMinutes: kept.completionDueAfterMinutes,
-        })
+      ? {
+          ...draftFromSchedule({
+            weekdays: kept.weekdays,
+            scheduledTimes: kept.scheduledTimes,
+            targets: kept.targets,
+            completionOpensBeforeMinutes: kept.completionOpensBeforeMinutes,
+            completionDueAfterMinutes: kept.completionDueAfterMinutes,
+          }),
+          reminders: reminders.map(({ offsetMinutes }) => offsetMinutes),
+        }
       : emptyDraft(),
   };
 
@@ -188,6 +194,12 @@ export function hasPlanIssues(issues: PlanIssues): boolean {
     issues.when !== undefined ||
     issues.window !== undefined
   );
+}
+
+export function planReminders(state: PlanState): ReminderInput[] {
+  const { when, draft } = state.draft;
+  if (when !== "scheduled") return [];
+  return draft.reminders.map((offsetMinutes) => ({ offsetMinutes }));
 }
 
 export function planSchedules(

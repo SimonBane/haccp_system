@@ -286,7 +286,6 @@ export {
   CHECK_SCHEDULE_TIME_OPTIONS,
   CHECK_SCHEDULE_ALL_WEEKDAYS,
   CHECK_SCHEDULE_MAX_TARGETS,
-  CHECK_SCHEDULE_WEEKDAYS,
   completionDueAfterMinutesSchema,
   completionOpensBeforeMinutesSchema,
   composeScheduledTime,

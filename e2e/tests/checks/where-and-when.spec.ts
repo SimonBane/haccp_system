@@ -130,6 +130,39 @@ test.describe("Check builder where and when", () => {
     await expect(page.getByText("Check saved.")).toBeVisible();
   });
 
+  test("reminders survive a second save and a reload", async ({ page }) => {
+    const { tick } = await scratchCheckIds(page);
+    await page.goto(cardPath(tick, "when"));
+    const submit = page.getByTestId("check-builder-submit");
+    const reminder = page.getByRole("button", { name: "Remove 10 min before" });
+    const saveReminders = async () => {
+      const saved = page.waitForResponse((response) =>
+        isCheckSave(tick)(response.request()),
+      );
+      await submit.click();
+      const response = await saved;
+      expect(response.ok()).toBe(true);
+      const body = (await response.json()) as { reminders: unknown[] };
+      return body.reminders;
+    };
+
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
+    await pickTimes(page, ["08:00"]);
+    await page.getByRole("button", { name: "Add reminder" }).click();
+    await page.getByRole("menuitem", { name: "10 min before" }).click();
+    expect(await saveReminders()).toEqual([{ offsetMinutes: -10 }]);
+    await expect(submit).toBeDisabled();
+
+    // No reload in between: the second save starts from what the first one returned.
+    await pickTimes(page, ["12:00"]);
+    expect(await saveReminders()).toEqual([{ offsetMinutes: -10 }]);
+    await expect(submit).toBeDisabled();
+
+    await page.reload();
+    await expect(reminder).toBeVisible();
+    await expect(submit).toBeDisabled();
+  });
+
   test("an incomplete schedule points at the When card instead of saving", async ({
     page,
   }) => {

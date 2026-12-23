@@ -1,7 +1,7 @@
 "use client";
 
 import { CHECK_APPLIES_TO, type CheckAppliesTo } from "@haccp/shared";
-import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
+import { BellIcon, ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -62,25 +62,15 @@ function PlanRow({
         aria-pressed={compact ? undefined : selected}
         onClick={onSelect}
       />
-      {/* A phone stacks the label so the value keeps the row's full width. */}
-      <span
-        className={cn(
-          "flex min-w-0 flex-1",
-          compact ? "flex-col gap-0.5" : "items-center gap-3",
-        )}
-      >
-        <span
-          className={cn(
-            "shrink-0 whitespace-nowrap text-muted-foreground",
-            compact ? "text-xs" : "min-w-32 text-sm",
-          )}
-        >
+      {/* Narrow screens stack the label so the value keeps the row's full width. */}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 xl:flex-row xl:items-center xl:gap-3">
+        <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground xl:min-w-32 xl:text-sm">
           {label}
         </span>
         <span
           id={valueId}
           className={cn(
-            "min-w-0 truncate text-sm tabular-nums",
+            "min-w-0 text-sm tabular-nums",
             line.tone === "todo" &&
               (hasIssues ? "text-destructive" : "text-primary"),
           )}
@@ -218,6 +208,7 @@ export function WhenRow({
   }
 
   const { line, perDay } = summarize();
+  const reminderCount = plan.when === "scheduled" ? draft.reminders.length : 0;
 
   return (
     <PlanRow
@@ -229,11 +220,22 @@ export function WhenRow({
       editLabel={t("edit")}
       line={line}
       chip={
-        perDay === null ? null : (
-          <Badge variant="secondary" className="relative z-0 tabular-nums">
-            {t("summary.perDayChip", { count: perDay })}
-          </Badge>
-        )
+        <>
+          {reminderCount > 0 ? (
+            <Badge variant="secondary" className="relative z-0 tabular-nums">
+              <BellIcon aria-hidden />
+              <span aria-hidden>{reminderCount}</span>
+              <span className="sr-only">
+                {t("summary.reminders", { count: reminderCount })}
+              </span>
+            </Badge>
+          ) : null}
+          {perDay === null ? null : (
+            <Badge variant="secondary" className="relative z-0 tabular-nums">
+              {t("summary.perDayChip", { count: perDay })}
+            </Badge>
+          )}
+        </>
       }
       testId="check-builder-when-row"
     />

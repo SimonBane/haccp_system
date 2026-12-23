@@ -2,7 +2,7 @@
 
 import { PlusIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -10,6 +10,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { useFocusAfterChange } from "@/hooks/use-focus-after-change";
 
 type TimesPickerProps = {
   id: string;
@@ -29,6 +30,8 @@ export function TimesPicker({
 }: TimesPickerProps) {
   const tw = useTranslations("ChecksPage.schedule.builder.when");
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const focusAfterChange = useFocusAfterChange(value);
   const seen = new Set<string>();
 
   return (
@@ -58,8 +61,8 @@ export function TimesPicker({
             <InputGroupAddon align="inline-end">
               <InputGroupButton
                 size="icon-xs"
-                // Phones get a 44 px tap area around the small icon.
-                className="relative max-md:after:absolute max-md:after:-inset-2.5"
+                // Touch screens get a 44 px tap area around the small icon.
+                className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-[11px]"
                 aria-label={
                   time
                     ? tw("removeTime", { time })
@@ -67,6 +70,7 @@ export function TimesPicker({
                 }
                 onClick={() => {
                   setFocusIndex(null);
+                  focusAfterChange(() => addRef.current);
                   onChange(value.filter((_, at) => at !== index));
                 }}
               >
@@ -78,6 +82,7 @@ export function TimesPicker({
       })}
       {value.length < max ? (
         <Button
+          ref={addRef}
           type="button"
           variant="outline"
           className="h-(--control-h)"

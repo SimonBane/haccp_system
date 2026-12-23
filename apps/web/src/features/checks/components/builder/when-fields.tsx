@@ -2,15 +2,17 @@
 
 import {
   CHECK_SCHEDULE_ALL_WEEKDAYS,
+  CHECK_MAX_REMINDERS,
   CHECK_SCHEDULE_MAX_SCHEDULED_TIMES,
   type CheckScheduleWeekday,
 } from "@haccp/shared";
-import { CalendarIcon, Clock3Icon } from "lucide-react";
+import { BellIcon, CalendarIcon, Clock3Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Reveal } from "@/components/reveal";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SubPanel } from "@/features/checks/components/builder/builder-section";
+import { RemindersPicker } from "@/features/checks/components/builder/reminders-picker";
 import { TimesPicker } from "@/features/checks/components/builder/times-picker";
 import {
   daysForMode,
@@ -29,13 +31,14 @@ type WhenFieldsProps = {
   onChange: (patch: Partial<ScheduleDraft>) => void;
   daysError: boolean;
   timesError: boolean;
+  /** Null when the organisation has a single location. */
+  locationName: string | null;
   layout: "desktop" | "mobile";
 };
 
-const DAYS_MODES: DaysMode[] = ["every", "weekdays", "custom"];
+const DAYS_MODES: DaysMode[] = ["every", "custom"];
 const MODE_LABEL = {
   every: "everyDay",
-  weekdays: "weekdays",
   custom: "custom",
 } as const;
 
@@ -45,13 +48,14 @@ export function WhenFields({
   onChange,
   daysError,
   timesError,
+  locationName,
   layout,
 }: WhenFieldsProps) {
   const t = useTranslations("ChecksPage.schedule");
   const tw = useTranslations("ChecksPage.schedule.builder.when");
   const isMobile = layout === "mobile";
 
-  // Custom stays picked while its days are edited, even when they add up to a preset.
+  // Custom stays picked while its days are edited, even when they add up to every day.
   const [customPicked, setCustomPicked] = useState(
     () => daysModeOf(draft.weekdays) === "custom",
   );
@@ -60,6 +64,7 @@ export function WhenFields({
   const max = CHECK_SCHEDULE_MAX_SCHEDULED_TIMES;
 
   const daysLabelId = `${idPrefix}-days-label`;
+  const remindersLabelId = `${idPrefix}-reminders-label`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -75,7 +80,7 @@ export function WhenFields({
             aria-labelledby={daysLabelId}
             variant="outline"
             spacing={2}
-            className="grid w-full grid-cols-3"
+            className="grid w-full grid-cols-2"
             value={[daysMode]}
             onValueChange={(next) => {
               const value = next.at(-1) as DaysMode | undefined;
@@ -157,6 +162,29 @@ export function WhenFields({
             {tw("timesRequired")}
           </p>
         ) : null}
+      </SubPanel>
+
+      <SubPanel
+        icon={BellIcon}
+        title={t("builder.reminders.title")}
+        titleId={remindersLabelId}
+        description={
+          locationName === null
+            ? t("builder.reminders.description")
+            : t("builder.reminders.descriptionAt", { location: locationName })
+        }
+        compact={isMobile}
+        aside={
+          <span className="text-[13px] text-muted-foreground tabular-nums">
+            {t("builder.reminders.upTo", { max: CHECK_MAX_REMINDERS })}
+          </span>
+        }
+      >
+        <RemindersPicker
+          labelledBy={remindersLabelId}
+          value={draft.reminders}
+          onChange={(next) => onChange({ reminders: next })}
+        />
       </SubPanel>
     </div>
   );

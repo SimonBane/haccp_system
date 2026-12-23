@@ -119,9 +119,9 @@ A "Reminders" group in the When panel, under the check times, shown only for a s
 Times
 [09:00 ×] [15:00 ×] [+ Add time]
 
-Reminders
+Reminders                                          Up to 5
+For everyone, unless it's already done
 [10 min before ×] [30 min after ×] [+ Add reminder]
-Everyone at this location is reminded, unless the check is already done.
 ```
 
 "Add reminder" opens a menu; picking an option adds it, so there is never a half-filled reminder.
