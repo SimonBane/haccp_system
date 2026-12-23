@@ -225,6 +225,27 @@ describe("Today occurrences (GET)", () => {
     });
   });
 
+  // Records reads the same version summary, so a field added for a printout reaches every tablet.
+  it("sends no check version field beyond these", async () => {
+    await insertOccurrence({ type: "temperature" });
+
+    const response = await todayGet(org.locations.main.id, today());
+    const { checkVersions } = (await response.json()) as TodayResponse;
+
+    const [version] = Object.values(checkVersions);
+    expect(Object.keys(version).sort()).toEqual([
+      "appliesTo",
+      "category",
+      "checkId",
+      "checkName",
+      "definition",
+      "id",
+      "onDemand",
+      "publishedAt",
+      "version",
+    ]);
+  });
+
   it("places each check in its room: the area itself, or the area holding the item", async () => {
     const [kitchen] = await db
       .insert(targets)

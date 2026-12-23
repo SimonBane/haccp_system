@@ -6,6 +6,7 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
+    "docs:check": "node scripts/check-agent-docs.mjs",
     "test:discovery": "node scripts/check-test-discovery.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

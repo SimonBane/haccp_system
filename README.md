@@ -1,8 +1,8 @@
 # HACCP System
 
 HACCP (Hazard Analysis and Critical Control Points) management platform for food-service
-sites: an admin configures locations, equipment & areas, versioned forms and recurring task
-templates; staff fill those forms in from a daily "Today" checklist.
+sites: an admin configures locations, equipment & areas and each location's versioned checks
+with their schedules; staff fill those checks in from a daily "Today" checklist.
 
 ## Stack
 
@@ -100,7 +100,7 @@ e2e/                   Playwright smoke suite
 ## CI
 
 `.github/workflows/ci.yml` runs on every PR to `main`: lint, format check, typecheck, build (api,
-web), unit tests, integration tests (real Postgres + Redis), a focused browser smoke for relevant
-changes, and migration drift validation. The full browser regression suite runs after relevant merges to
-`main`, nightly, and on demand. `.github/workflows/migrate.yml` applies migrations on push to
-`main`.
+web), unit tests, integration tests (real Postgres + Redis) and migration drift validation.
+`.github/workflows/pr-conventions.yml` checks the branch, title and commit names. The browser
+smoke and regression jobs are switched off for now (`if: false`).
+`.github/workflows/migrate.yml` applies migrations on push to `main`.

@@ -209,6 +209,7 @@ export function OrganizationLogoUpload({
 
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
+            {/* eslint-disable-next-line no-restricted-syntax -- the hidden file picker the button opens */}
             <input
               ref={fileInputRef}
               accept={ORGANIZATION_LOGO_ACCEPT}

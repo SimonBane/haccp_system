@@ -10,6 +10,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@haccp/shared"],
+  // Off, or `next dev` writes its own instructions to apps/web/AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   serverExternalPackages: ["@react-pdf/renderer", "fontkit"],
   // The journal PDF reads its fonts from disk, which file tracing cannot see on its own.
   outputFileTracingIncludes: {

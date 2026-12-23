@@ -19,6 +19,7 @@
  * Run it AFTER a build — before one, dist is empty and (1) is invisible.
  */
 import { execFileSync } from "node:child_process";
+import { globSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -145,6 +146,14 @@ if (overlap.length > 0) {
   problems.push(
     `the unit and integration suites both collect:\n  ${overlap.join("\n  ")}`,
   );
+}
+
+// tsconfig.build.json must exclude tests, or they ship.
+const builtTests = ["apps/api/dist", "packages/shared/dist"].flatMap((dist) =>
+  globSync(`${dist}/**/*.test.js`, { cwd: repoRoot }),
+);
+if (builtTests.length > 0) {
+  problems.push(`tests compiled into dist:\n  ${builtTests.join("\n  ")}`);
 }
 
 if (problems.length > 0) {

@@ -8,6 +8,7 @@ import {
   FORM_FIELD_HELP_MAX_LENGTH,
   FORM_FIELD_LABEL_MAX_LENGTH,
   FORM_MAX_FIELDS,
+  MEASUREMENT_PARAMETERS,
   TEXT_ANSWER_MAX_LENGTH,
   checkMeasurementLimits,
   formDefinitionSchema,
@@ -20,6 +21,22 @@ import {
   scheduleTargetsIssue,
   checkCategorySchema,
 } from "./check.js";
+
+describe("MEASUREMENT_PARAMETERS", () => {
+  // Stored readings and limits hold the id and mean its unit: add entries, never edit these.
+  it("keeps every published id and its unit", () => {
+    expect(MEASUREMENT_PARAMETERS).toMatchObject({
+      temperature: { unit: "celsius" },
+      humidity: { unit: "percent" },
+      ph: { unit: "ph" },
+      concentration: { unit: "ppm" },
+      water_activity: { unit: "water_activity" },
+      weight_g: { unit: "grams" },
+      weight_kg: { unit: "kilograms" },
+      duration: { unit: "minutes" },
+    });
+  });
+});
 
 describe("checkCategorySchema", () => {
   it.each(["temperature", "cleaning", "hygiene", "pest_control", "goods_in"])(

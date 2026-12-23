@@ -1,4 +1,11 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(*drizzle-kit push*)",
+      "Bash(*drizzle-kit*generate*--custom*)",
+      "Bash(*db:generate*--custom*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
