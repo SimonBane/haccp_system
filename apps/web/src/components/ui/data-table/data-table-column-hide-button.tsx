@@ -1,20 +1,24 @@
 "use client";
 
-import type { Column } from "@tanstack/react-table";
+import type { CellData, Column, RowData } from "@tanstack/react-table";
 import { EyeOffIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import type { DataTableFeatures } from "@/components/ui/data-table/table-features";
 import { cn } from "@/lib/utils";
 
-interface DataTableColumnHideButtonProps<TData, TValue> {
-  column: Column<TData, TValue>;
+interface DataTableColumnHideButtonProps<
+  TData extends RowData,
+  TValue extends CellData,
+> {
+  column: Column<DataTableFeatures, TData, TValue>;
   className?: string;
 }
 
-export function DataTableColumnHideButton<TData, TValue>({
-  column,
-  className,
-}: DataTableColumnHideButtonProps<TData, TValue>) {
+export function DataTableColumnHideButton<
+  TData extends RowData,
+  TValue extends CellData,
+>({ column, className }: DataTableColumnHideButtonProps<TData, TValue>) {
   const t = useTranslations("DataTable.columnHeader");
 
   if (!column.getCanHide()) {

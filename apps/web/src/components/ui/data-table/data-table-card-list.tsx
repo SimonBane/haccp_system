@@ -1,6 +1,6 @@
 "use client";
 
-import type { Row, Table as ReactTable } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import {
@@ -12,6 +12,10 @@ import {
   visibleRowActions,
   type RowAction,
 } from "@/components/ui/data-table/row-action";
+import type {
+  DataTableInstance,
+  DataTableRow,
+} from "@/components/ui/data-table/table-features";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,12 +30,12 @@ import {
 import { useLongPress } from "@/hooks/use-long-press";
 import { cn } from "@/lib/utils";
 
-type DataTableCardListProps<TData> = {
-  table: ReactTable<TData>;
-  renderMobileRow: (row: Row<TData>) => ReactNode;
-  getRowActions?: (row: Row<TData>) => RowAction[];
-  getRowLabel?: (row: Row<TData>) => string;
-  onRowClick?: (row: Row<TData>) => void;
+type DataTableCardListProps<TData extends RowData> = {
+  table: DataTableInstance<TData>;
+  renderMobileRow: (row: DataTableRow<TData>) => ReactNode;
+  getRowActions?: (row: DataTableRow<TData>) => RowAction[];
+  getRowLabel?: (row: DataTableRow<TData>) => string;
+  onRowClick?: (row: DataTableRow<TData>) => void;
   variant?: MobileListVariant;
   emptyMessage: string;
   emptyDescription?: string;
@@ -39,7 +43,7 @@ type DataTableCardListProps<TData> = {
   className?: string;
 };
 
-function CardListRow<TData>({
+function CardListRow<TData extends RowData>({
   row,
   children,
   actions,
@@ -48,11 +52,11 @@ function CardListRow<TData>({
   onOpenActions,
   moreActionsLabel,
 }: {
-  row: Row<TData>;
+  row: DataTableRow<TData>;
   children: ReactNode;
   actions: RowAction[];
   label: string;
-  onRowClick?: (row: Row<TData>) => void;
+  onRowClick?: (row: DataTableRow<TData>) => void;
   onOpenActions: (anchor: HTMLElement) => void;
   moreActionsLabel: string;
 }) {
@@ -126,7 +130,7 @@ function CardListRow<TData>({
 }
 
 /** `role="button"` on a div because the row also hosts the actions button — nesting interactives is invalid. */
-export function DataTableCardList<TData>({
+export function DataTableCardList<TData extends RowData>({
   table,
   renderMobileRow,
   getRowActions,

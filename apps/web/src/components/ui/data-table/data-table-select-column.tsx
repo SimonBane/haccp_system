@@ -1,9 +1,14 @@
 "use client";
 
-import type { ColumnDef, Row, Table } from "@tanstack/react-table";
+import type { RowData, Table } from "@tanstack/react-table";
 import type { RefObject } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { selectionRangeIds } from "@/components/ui/data-table/selection-range";
+import type {
+  DataTableColumnDef,
+  DataTableFeatures,
+  DataTableRow,
+} from "@/components/ui/data-table/table-features";
 
 type SelectColumnLabels = {
   selectAll: string;
@@ -15,9 +20,9 @@ type CreateSelectColumnOptions = {
   anchorRef: RefObject<string | null>;
 };
 
-function applySelectionClick<TData>(
-  table: Table<TData>,
-  row: Row<TData>,
+function applySelectionClick<TData extends RowData>(
+  table: Table<DataTableFeatures, TData>,
+  row: DataTableRow<TData>,
   anchorRef: RefObject<string | null>,
   shiftKey: boolean,
 ) {
@@ -47,10 +52,10 @@ function applySelectionClick<TData>(
   });
 }
 
-export function createSelectColumn<TData>({
+export function createSelectColumn<TData extends RowData>({
   labels,
   anchorRef,
-}: CreateSelectColumnOptions): ColumnDef<TData> {
+}: CreateSelectColumnOptions): DataTableColumnDef<TData> {
   return {
     id: "select",
     header: ({ table }) => (

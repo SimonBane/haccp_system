@@ -1,11 +1,11 @@
 "use client";
 
 import type { CheckCategory } from "@haccp/shared";
-import type { ColumnDef } from "@tanstack/react-table";
 import type { useTranslations } from "next-intl";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableRowActions } from "@/components/ui/data-table/data-table-row-actions";
 import type { GetRowActions } from "@/components/ui/data-table/row-action";
+import type { DataTableColumnDef } from "@/components/ui/data-table/table-features";
 import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
 import type { CheckRow } from "../lib/check-rows";
@@ -25,7 +25,7 @@ export function getColumns({
   labels,
   categoryLabels,
   getRowActions,
-}: GetColumnsParams): ColumnDef<CheckRow>[] {
+}: GetColumnsParams): DataTableColumnDef<CheckRow>[] {
   return [
     {
       id: "name",

@@ -1,16 +1,16 @@
 "use client";
 
 import type { CheckCategory } from "@haccp/shared";
-import type { Row } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
 import { MobileListRow } from "@/components/ui/data-table/data-table-mobile-list";
+import type { DataTableRow } from "@/components/ui/data-table/table-features";
 import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
 import type { CheckRow } from "../lib/check-rows";
 import { scheduleLines } from "../components/when-summary";
 
 type ChecksMobileCardProps = {
-  row: Row<CheckRow>;
+  row: DataTableRow<CheckRow>;
   labels: ScheduleLabels;
   categoryLabels: Record<CheckCategory, string>;
 };
