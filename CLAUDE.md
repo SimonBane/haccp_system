@@ -89,7 +89,7 @@ process won't start.
 - **Errors**: throw the `AppError` subclasses from `src/core/errors/app-errors.ts`
   (`NotFoundError`, `ConflictError`, `ForbiddenError`, `ServiceUnavailableError`, …). The global
   handler serializes `{ error, message, details?, requestId }` (`apiErrorSchema`) for every
-  non-2xx response, sanitizes all 5xx messages, and reports 5xx — except 503 — to Sentry.
+  non-2xx response, sanitizes all 5xx messages, and reports 5xx — except 503, bar a database query timeout — to Sentry.
   Translate driver errors with `mapDbMutationError(error, { unique, foreignKey })` from
   `src/lib/db-errors.ts`; use `isContention` for a lost insert race.
 - **Plain admin CRUD** uses `registerAdminCrudRoutes` (`src/core/openapi/route-factory.ts`): pass

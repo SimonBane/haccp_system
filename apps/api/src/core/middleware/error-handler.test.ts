@@ -1,9 +1,11 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { API_ERROR_CODE, apiErrorSchema } from "@haccp/shared";
-import { describe, expect, it } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ConflictError,
   InternalError,
+  ServiceUnavailableError,
   ValidationError,
 } from "../errors/app-errors.js";
 import type { AppEnv } from "../../types.js";
@@ -13,6 +15,24 @@ import {
   validationHook,
 } from "./error-handler.js";
 import { requestIdMiddleware } from "./request-id.js";
+
+const sentry = vi.hoisted(() => ({
+  enabled: false,
+  captureException: vi.fn(),
+}));
+
+vi.mock("../../lib/sentry.js", () => ({
+  isSentryEnabled: () => sentry.enabled,
+}));
+vi.mock("@sentry/hono/node", () => ({
+  captureException: sentry.captureException,
+  getIsolationScope: () => ({ setAttribute: vi.fn() }),
+}));
+
+beforeEach(() => {
+  sentry.enabled = false;
+  sentry.captureException.mockClear();
+});
 
 function testApp() {
   const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
@@ -76,6 +96,41 @@ describe("errorHandler", () => {
     expect(response.status).toBe(500);
     expect(body.message).toBe("An unexpected error occurred");
     expect(JSON.stringify(body)).not.toContain("database connection secret");
+  });
+
+  it("answers 503 for a database query timeout and still reports it", async () => {
+    sentry.enabled = true;
+    const timeout = Object.assign(new Error("The query did not finish"), {
+      code: "QUERY_TIMEOUT",
+    });
+    const app = testApp();
+    app.get("/timeout", () => {
+      throw new DrizzleQueryError("select secret", [], timeout);
+    });
+
+    const response = await app.request("/timeout");
+    const body = await errorBody(response);
+
+    expect(response.status).toBe(503);
+    expect(body).toMatchObject({
+      error: API_ERROR_CODE.SERVICE_UNAVAILABLE,
+      message: "Service temporarily unavailable",
+    });
+    expect(JSON.stringify(body)).not.toContain("secret");
+    expect(sentry.captureException).toHaveBeenCalledOnce();
+  });
+
+  it("does not report other unavailable services", async () => {
+    sentry.enabled = true;
+    const app = testApp();
+    app.get("/unavailable", () => {
+      throw new ServiceUnavailableError("Identity provider timed out");
+    });
+
+    const response = await app.request("/unavailable");
+
+    expect(response.status).toBe(503);
+    expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
   it("formats thrown Zod errors", async () => {
