@@ -1,4 +1,4 @@
-import { ORG_ROLE, type FormDefinition } from "@haccp/shared";
+import { ORG_ROLE, startOfLocalDay, type FormDefinition } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../../../src/core/db/client.js";
@@ -421,7 +421,7 @@ export async function seedOccurrence(
       scheduledTime,
       availableAt:
         overrides.availableAt ??
-        new Date(`${overrides.occurrenceDate}T00:00:00Z`),
+        startOfLocalDay(overrides.occurrenceDate, org.timeZone),
       dueAt:
         overrides.dueAt === undefined
           ? new Date(`${overrides.occurrenceDate}T${scheduledTime}:00Z`)

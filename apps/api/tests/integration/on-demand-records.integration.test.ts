@@ -34,9 +34,9 @@ describe("on-demand records", () => {
     org = await seedOrganization(db, { slug: "on-demand" });
   });
 
-  /** An hour ago in the organisation's zone, so the entry is never in the future. */
-  function anHourAgo(): { entryDate: string; entryTime: string } {
-    const instant = new Date(Date.now() - 60 * 60_000);
+  /** Now, not earlier: just after midnight an earlier entry would belong to yesterday. */
+  function currentEntryTime(): { entryDate: string; entryTime: string } {
+    const instant = new Date();
     return {
       entryDate: zonedDateString(instant, org.timeZone),
       entryTime: zonedTimeString(instant, org.timeZone),
@@ -79,7 +79,7 @@ describe("on-demand records", () => {
           checkVersionId: org.checks.fridgeCheck.versionId,
           targetId: org.targets.fridge.id,
           values: { [FRIDGE_FIELD_ID]: 2 },
-          ...anHourAgo(),
+          ...currentEntryTime(),
           ...body,
         }),
       },
@@ -170,7 +170,7 @@ describe("on-demand records", () => {
   describe("logging an entry", () => {
     it("stores a record with no schedule or occurrence, judged by the check's limits", async () => {
       await setOnDemand(org.checks.fridgeCheck.id, true);
-      const entry = anHourAgo();
+      const entry = currentEntryTime();
 
       const refused = await logEntry(org.checks.fridgeCheck.id, {
         values: { [FRIDGE_FIELD_ID]: 6 },
