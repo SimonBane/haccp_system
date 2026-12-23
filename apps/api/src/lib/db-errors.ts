@@ -30,6 +30,10 @@ function isForeignKeyViolation(error: unknown): boolean {
   return isPostgresError(error, "23503");
 }
 
+export function isQueryTimeout(error: unknown): boolean {
+  return isPostgresError(error, "QUERY_TIMEOUT");
+}
+
 // Lost insert race: raw 23505 or a ConflictError a helper already translated. Recovery must check this, not isUniqueViolation alone.
 export function isContention(error: unknown): boolean {
   return isUniqueViolation(error) || error instanceof ConflictError;

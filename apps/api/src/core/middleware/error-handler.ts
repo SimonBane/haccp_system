@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/hono/node";
 import { API_ERROR_CODE, apiErrorSchema } from "@haccp/shared";
 import { z, ZodError } from "zod";
 import { AppError } from "../errors/app-errors.js";
+import { isQueryTimeout } from "../../lib/db-errors.js";
 import { logger } from "../../lib/logger.js";
 import { isSentryEnabled } from "../../lib/sentry.js";
 import type { AppEnv } from "../../types.js";
@@ -75,6 +76,28 @@ export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
 
   if (err instanceof ZodError) {
     return c.json(validationPayload(err, requestId), 400);
+  }
+
+  if (isQueryTimeout(err)) {
+    logger.error({ err, requestId }, "Database query timed out");
+
+    // Reported, unlike other 503s: the cause may be a slow query of ours, not an outage.
+    if (isSentryEnabled()) {
+      captureServerError(
+        err,
+        requestId,
+        API_ERROR_CODE.SERVICE_UNAVAILABLE,
+        503,
+      );
+    }
+
+    const payload = apiErrorSchema.parse({
+      error: API_ERROR_CODE.SERVICE_UNAVAILABLE,
+      message: "Service temporarily unavailable",
+      requestId,
+    });
+
+    return c.json(payload, 503);
   }
 
   logger.error({ err, requestId }, "Unhandled error");
