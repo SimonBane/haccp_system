@@ -33,7 +33,7 @@
     "@sentry/hono": "^11.25.0",
     "@sentry/node": "^11.25.0",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.16",
+    "hono": "^5.0.3",
     "pino": "^10.4.0",
     "postgres": "^4.3.0",
     "redis": "^6.4.0",

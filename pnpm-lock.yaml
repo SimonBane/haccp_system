@@ -38,13 +38,13 @@ importers:
         version: link:../../packages/shared
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.3)
       '@hono/zod-openapi':
         specifier: ^1.6.4
-        version: 1.6.4(hono@4.13.24)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       '@sentry/hono':
         specifier: ^11.25.0
-        version: 11.25.0(@sentry/cloudflare@11.25.0(rollup@4.62.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.109.2(esbuild@0.28.1)))(@sentry/node@11.25.0(rollup@4.62.3)(webpack@5.109.2(esbuild@0.28.1)))(hono@4.13.24)
+        version: 11.25.0(@sentry/cloudflare@11.25.0(rollup@4.62.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.109.2(esbuild@0.28.1)))(@sentry/node@11.25.0(rollup@4.62.3)(webpack@5.109.2(esbuild@0.28.1)))(hono@5.0.3)
       '@sentry/node':
         specifier: ^11.25.0
         version: 11.25.0(rollup@4.62.3)(webpack@5.109.2(esbuild@0.28.1))
@@ -52,8 +52,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(postgres@4.3.0)
       hono:
-        specifier: ^4.13.16
-        version: 4.13.24
+        specifier: ^5.0.3
+        version: 5.0.3
       pino:
         specifier: ^10.4.0
         version: 10.4.0
@@ -78,7 +78,7 @@ importers:
         version: link:../../packages/vitest-config
       '@hono/swagger-ui':
         specifier: ^0.6.3
-        version: 0.6.3(hono@4.13.24)
+        version: 0.6.3(hono@5.0.3)
       '@types/node':
         specifier: ^26
         version: 26.6.12
@@ -4340,9 +4340,9 @@ packages:
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
 
-  hono@4.13.24:
-    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -6872,25 +6872,25 @@ snapshots:
 
   '@formkit/auto-animate@0.8.4': {}
 
-  '@hono/node-server@2.1.11(hono@4.13.24)':
+  '@hono/node-server@2.1.11(hono@5.0.3)':
     dependencies:
-      hono: 4.13.24
+      hono: 5.0.3
 
-  '@hono/swagger-ui@0.6.3(hono@4.13.24)':
+  '@hono/swagger-ui@0.6.3(hono@5.0.3)':
     dependencies:
-      hono: 4.13.24
+      hono: 5.0.3
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.3)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.24)(zod@4.6.7)
-      hono: 4.13.24
+      '@hono/zod-validator': 0.9.1(hono@5.0.3)(zod@4.6.7)
+      hono: 5.0.3
       openapi3-ts: 4.6.0
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.3)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.24
+      hono: 5.0.3
       zod: 4.6.7
 
   '@hookform/resolvers@7.0.13(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(superstruct@2.0.2)(zod@4.6.7)':
@@ -7794,11 +7794,11 @@ snapshots:
     dependencies:
       '@sentry/core': 11.25.0
 
-  '@sentry/hono@11.25.0(@sentry/cloudflare@11.25.0(rollup@4.62.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.109.2(esbuild@0.28.1)))(@sentry/node@11.25.0(rollup@4.62.3)(webpack@5.109.2(esbuild@0.28.1)))(hono@4.13.24)':
+  '@sentry/hono@11.25.0(@sentry/cloudflare@11.25.0(rollup@4.62.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.109.2(esbuild@0.28.1)))(@sentry/node@11.25.0(rollup@4.62.3)(webpack@5.109.2(esbuild@0.28.1)))(hono@5.0.3)':
     dependencies:
       '@sentry/core': 11.25.0
       '@sentry/server-utils': 11.25.0
-      hono: 4.13.24
+      hono: 5.0.3
     optionalDependencies:
       '@sentry/cloudflare': 11.25.0(rollup@4.62.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.109.2(esbuild@0.28.1))
       '@sentry/node': 11.25.0(rollup@4.62.3)(webpack@5.109.2(esbuild@0.28.1))
@@ -9756,7 +9756,7 @@ snapshots:
     dependencies:
       react-is: 16.13.1
 
-  hono@4.13.24: {}
+  hono@5.0.3: {}
 
   hookified@1.15.1: {}
 
