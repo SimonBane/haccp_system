@@ -921,6 +921,15 @@
           "removeBlankTime": "Remove time {number}",
           "removeTime": "Remove {time}"
         },
+        "reminders": {
+          "title": "Reminders",
+          "description": "Everyone at this location is reminded, unless the check is already done.",
+          "add": "Add reminder",
+          "before": "{duration} before",
+          "after": "{duration} after",
+          "atTime": "At the check time",
+          "remove": "Remove {reminder}"
+        },
         "window": {
           "opens": "Opens",
           "overdue": "Overdue",

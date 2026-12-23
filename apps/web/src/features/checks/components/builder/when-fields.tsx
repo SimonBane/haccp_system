@@ -5,12 +5,13 @@ import {
   CHECK_SCHEDULE_MAX_SCHEDULED_TIMES,
   type CheckScheduleWeekday,
 } from "@haccp/shared";
-import { CalendarIcon, Clock3Icon } from "lucide-react";
+import { BellIcon, CalendarIcon, Clock3Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Reveal } from "@/components/reveal";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SubPanel } from "@/features/checks/components/builder/builder-section";
+import { RemindersPicker } from "@/features/checks/components/builder/reminders-picker";
 import { TimesPicker } from "@/features/checks/components/builder/times-picker";
 import {
   daysForMode,
@@ -157,6 +158,18 @@ export function WhenFields({
             {tw("timesRequired")}
           </p>
         ) : null}
+      </SubPanel>
+
+      <SubPanel
+        icon={BellIcon}
+        title={t("builder.reminders.title")}
+        description={t("builder.reminders.description")}
+        compact={isMobile}
+      >
+        <RemindersPicker
+          value={draft.reminders}
+          onChange={(next) => onChange({ reminders: next })}
+        />
       </SubPanel>
     </div>
   );

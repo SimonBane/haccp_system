@@ -921,6 +921,15 @@
           "removeBlankTime": "Премахни час {number}",
           "removeTime": "Премахни {time}"
         },
+        "reminders": {
+          "title": "Напомняния",
+          "description": "Всички в тази локация получават напомняне, освен ако проверката вече е направена.",
+          "add": "Добави напомняне",
+          "before": "{duration} преди",
+          "after": "{duration} след",
+          "atTime": "В часа на проверката",
+          "remove": "Премахни „{reminder}“"
+        },
         "window": {
           "opens": "Отваря",
           "overdue": "Просрочена",
