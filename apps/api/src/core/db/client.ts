@@ -6,6 +6,8 @@ import * as schema from "./schema/index.js";
 const queryClient = postgres(env.DATABASE_URL, {
   prepare: false,
   max: process.env.VERCEL ? 1 : env.NODE_ENV === "production" ? 10 : 5,
+  // Supavisor before 2.10 never answers pipelined queries in transaction mode.
+  max_pipeline: 1,
 });
 
 export const db = drizzle(queryClient, { schema });
