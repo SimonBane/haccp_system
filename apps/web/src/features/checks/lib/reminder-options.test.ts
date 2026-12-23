@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addReminder,
   formatReminderOffset,
-  unusedReminderOffsets,
+  unusedReminderGroups,
   type ReminderLabels,
 } from "./reminder-options";
 
@@ -14,12 +14,18 @@ const labels: ReminderLabels = {
 };
 
 describe("reminder options", () => {
-  it("offers the options not picked yet, in time order", () => {
-    expect(unusedReminderOffsets([])).toEqual([
-      -60, -30, -10, -5, 0, 5, 10, 30, 60,
+  it("offers the options before, at and after the time, in time order", () => {
+    expect(unusedReminderGroups([])).toEqual([
+      [-60, -30, -10, -5],
+      [0],
+      [5, 10, 30, 60],
     ]);
-    expect(unusedReminderOffsets([-10, 0])).toEqual([
-      -60, -30, -5, 5, 10, 30, 60,
+  });
+
+  it("leaves out a group with nothing left to pick", () => {
+    expect(unusedReminderGroups([-10, 0])).toEqual([
+      [-60, -30, -5],
+      [5, 10, 30, 60],
     ]);
   });
 

@@ -635,7 +635,8 @@
           "incomplete": "Добавете дни и часове",
           "notScheduled": "Не е планирана",
           "notScheduledAt": "Не е планирана в {location}",
-          "perDayChip": "{count} на ден"
+          "perDayChip": "{count} на ден",
+          "reminders": "{count, plural, one {# напомняне} other {# напомняния}}"
         }
       },
       "stopExtras": {
@@ -850,8 +851,6 @@
       "timesMore": "{times} +{count}",
       "presets": {
         "everyDay": "Всеки ден",
-        "weekdays": "Делнични дни",
-        "weekends": "Почивни дни",
         "custom": "По избор"
       },
       "weekdaysShort": {
@@ -923,11 +922,13 @@
         },
         "reminders": {
           "title": "Напомняния",
-          "description": "Всички в тази локация получават напомняне, освен ако проверката вече е направена.",
+          "description": "За всички, ако още не е направена",
+          "descriptionAt": "За всички в {location}, ако още не е направена",
+          "upTo": "До {max}",
           "add": "Добави напомняне",
           "before": "{duration} преди",
           "after": "{duration} след",
-          "atTime": "В часа на проверката",
+          "atTime": "Точно в часа",
           "remove": "Премахни „{reminder}“"
         },
         "window": {

@@ -8,8 +8,12 @@ export type ReminderLabels = {
   atTime: string;
 };
 
-export function unusedReminderOffsets(chosen: readonly number[]): number[] {
-  return REMINDER_OFFSETS.filter((offset) => !chosen.includes(offset));
+/** What is left to pick, split into before, at and after the check time; a used-up group is left out. */
+export function unusedReminderGroups(chosen: readonly number[]): number[][] {
+  const unused = REMINDER_OFFSETS.filter((offset) => !chosen.includes(offset));
+  return [-1, 0, 1]
+    .map((side) => unused.filter((offset) => Math.sign(offset) === side))
+    .filter((group) => group.length > 0);
 }
 
 export function addReminder(

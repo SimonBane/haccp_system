@@ -104,6 +104,7 @@ export function WhenPanel({
           onChange={onDraftChange}
           daysError={issues?.when === "days"}
           timesError={issues?.when === "times"}
+          locationName={locationName}
           layout="mobile"
         />
 

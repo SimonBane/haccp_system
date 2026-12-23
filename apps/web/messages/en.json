@@ -635,7 +635,8 @@
           "incomplete": "Add days and times",
           "notScheduled": "Not scheduled",
           "notScheduledAt": "Not scheduled at {location}",
-          "perDayChip": "{count} a day"
+          "perDayChip": "{count} a day",
+          "reminders": "{count, plural, one {# reminder} other {# reminders}}"
         }
       },
       "stopExtras": {
@@ -850,8 +851,6 @@
       "timesMore": "{times} +{count}",
       "presets": {
         "everyDay": "Every day",
-        "weekdays": "Weekdays",
-        "weekends": "Weekends",
         "custom": "Custom"
       },
       "weekdaysShort": {
@@ -923,7 +922,9 @@
         },
         "reminders": {
           "title": "Reminders",
-          "description": "Everyone at this location is reminded, unless the check is already done.",
+          "description": "For everyone, unless it's already done",
+          "descriptionAt": "For everyone at {location}, unless it's already done",
+          "upTo": "Up to {max}",
           "add": "Add reminder",
           "before": "{duration} before",
           "after": "{duration} after",
