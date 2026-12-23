@@ -137,8 +137,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/noto-sans-math':
-        specifier: 5.2.8
-        version: 5.2.8
+        specifier: 5.3.1
+        version: 5.3.1
       '@haccp/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -1103,8 +1103,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource/noto-sans-math@5.2.8':
-    resolution: {integrity: sha512-LKP8MXf5if2NoQcpgkIWS3SKGk7b4IZCLKTTHEFmHuy1g/n5KKg21+wk4cTKEoJZtHaMo13jwd4Hw8TWxaz8gQ==}
+  '@fontsource/noto-sans-math@5.3.1':
+    resolution: {integrity: sha512-OPBQBl13TcZmTnBlzOoxKYKVi1GJHGPm2wj8fd8pqtY5pwq+rnYk5cau+28AWW6KCBwHE25dI6E9gQXXnYfmtg==}
 
   '@fontsource/noto-sans@5.3.1':
     resolution: {integrity: sha512-jCGTbYXOPiAZJXQdxQU9DXhjBxLyfd4htSC8rcy0S7KQg0jsHQ7XfCasA4Uoth4ehDe4r+dhSpFb+Jy7ZRoohA==}
@@ -6806,7 +6806,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource/noto-sans-math@5.2.8': {}
+  '@fontsource/noto-sans-math@5.3.1': {}
 
   '@fontsource/noto-sans@5.3.1': {}
 

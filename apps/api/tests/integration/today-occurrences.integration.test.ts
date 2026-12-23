@@ -2,6 +2,7 @@ import {
   addCalendarDays,
   getWeekdayFromDate,
   checkRecordResponseSchema,
+  startOfLocalDay,
   todayResponseSchema,
   zonedDateString,
   zonedMinutesOfDay,
@@ -76,7 +77,8 @@ describe("Today occurrences (GET)", () => {
         occurrenceDate,
         scheduledTime,
         availableAt:
-          overrides.availableAt ?? new Date(`${occurrenceDate}T00:00:00Z`),
+          overrides.availableAt ??
+          startOfLocalDay(occurrenceDate, org.timeZone),
         dueAt:
           overrides.dueAt === undefined
             ? new Date(`${occurrenceDate}T${scheduledTime}:00Z`)
@@ -133,7 +135,7 @@ describe("Today occurrences (GET)", () => {
       checkScheduleId: org.annexChecks.cleaning.checkScheduleId,
       occurrenceDate: today(),
       scheduledTime: "10:00",
-      availableAt: new Date(`${today()}T00:00:00Z`),
+      availableAt: startOfLocalDay(today(), org.timeZone),
       dueAt: new Date(`${today()}T10:00:00Z`),
       title: "Annex occurrence",
       checkVersionId: org.annexChecks.cleaning.versionId,
@@ -508,7 +510,7 @@ describe("Today occurrences (GET)", () => {
     const occurrenceId = await insertOccurrence({
       type: "cleaning",
       occurrenceDate: yesterday,
-      availableAt: new Date(`${yesterday}T00:00:00Z`),
+      availableAt: startOfLocalDay(yesterday, org.timeZone),
       dueAt: null,
     });
 
