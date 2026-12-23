@@ -48,6 +48,9 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText("Not recorded yet.")).toBeVisible();
   // No deadline, so the schedule names none and nothing ever closes it as missed.
-  await expect(sheet.getByText("Scheduled", { exact: true })).toBeVisible();
+  // Scoped to the history entry: the details also give the check's type as Scheduled.
+  await expect(
+    sheet.getByRole("listitem").getByText("Scheduled", { exact: true }),
+  ).toBeVisible();
   await expect(sheet.getByText("Closed as missed")).toHaveCount(0);
 });

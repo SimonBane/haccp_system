@@ -13,6 +13,7 @@ import {
   recordsTable,
   toggleFilterOption,
 } from "../../support/records.js";
+import { rowByKey } from "../../support/schedules.js";
 
 const CLEANING_TASK = CLEANING_CHECK_NAME;
 
@@ -36,9 +37,26 @@ function spanInDays(range: { from: string; to: string }): number {
   );
 }
 
+/** Finds the seeded check by search: its row's place in the list depends on what else the database holds. */
+async function searchCleaningTask(page: Page): Promise<URLSearchParams> {
+  const query = await nextRecordsQuery(page, () =>
+    recordsSearch(page).fill(CLEANING_TASK),
+  );
+  await expect(page.getByText(CLEANING_TASK).first()).toBeVisible();
+  return query;
+}
+
+function recordRows(page: Page) {
+  return page.locator("tr[data-row-key]");
+}
+
+let cleaningRecordId: string;
+
 test.beforeEach(async ({ page }) => {
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
-  await ensureSubmittedRecord(page, { title: CLEANING_TASK });
+  cleaningRecordId = await ensureSubmittedRecord(page, {
+    title: CLEANING_TASK,
+  });
 });
 
 test("an admin reaches Records from the sidebar and lands on the default range", async ({
@@ -51,7 +69,7 @@ test("an admin reaches Records from the sidebar and lands on the default range",
   await expect(page.getByRole("heading", { name: "Records" })).toBeVisible();
 
   await expect(recordsTable(page)).toBeVisible();
-  await expect(page.getByText(CLEANING_TASK).first()).toBeVisible();
+  await expect(recordRows(page).first()).toBeVisible();
   await expect(dateRangeTrigger(page)).toBeVisible();
 
   // Seven inclusive organization-local dates.
@@ -60,6 +78,10 @@ test("an admin reaches Records from the sidebar and lands on the default range",
   // Records offers search but no selection or column visibility.
   await expect(recordsSearch(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "Columns" })).toHaveCount(0);
+
+  // The default range holds the record made today.
+  await searchCleaningTask(page);
+  await expect(rowByKey(page, cleaningRecordId)).toBeVisible();
 });
 
 test("the Status filter sends canonical outcomes, newest first", async ({
@@ -92,7 +114,7 @@ test("a facet combines with the status and sends ids, never labels", async ({
     toggleFilterOption(page, "Status", "Missed"),
   );
   const byCheck = await nextRecordsQuery(page, () =>
-    toggleFilterOption(page, "Check", CLEANING_TASK),
+    toggleFilterOption(page, "Form", CLEANING_TASK),
   );
 
   expect(byCheck.get("check")).toMatch(/^[0-9a-f-]{36}$/);
@@ -107,17 +129,13 @@ test("only time sorts, and the day headings follow either order", async ({
   await expect(
     page.locator('[data-slot="table-group-row"]').first(),
   ).toBeVisible();
-  await expect(
-    page.getByRole("columnheader", { name: "Check" }).getByRole("button"),
-  ).toHaveCount(0);
+  const sortButtons = page.getByRole("columnheader").getByRole("button");
+  await expect(sortButtons).toHaveCount(1);
 
-  const byTime = await nextRecordsQuery(page, () =>
-    page
-      .getByRole("columnheader", { name: "Time" })
-      .getByRole("button")
-      .click(),
-  );
+  // Newest first is the default, so the first click turns the order around.
+  const byTime = await nextRecordsQuery(page, () => sortButtons.click());
   expect(byTime.get("sortBy")).toBe("entryAt");
+  expect(byTime.get("sortOrder")).toBe("asc");
   await expect(
     page.locator('[data-slot="table-group-row"]').first(),
   ).toBeVisible();
@@ -127,12 +145,9 @@ test("search asks the server once typing settles", async ({ page }) => {
   await page.goto(RECORDS_PATH);
   await expect(recordsTable(page)).toBeVisible();
 
-  const searched = await nextRecordsQuery(page, () =>
-    recordsSearch(page).fill(CLEANING_TASK),
-  );
+  const searched = await searchCleaningTask(page);
   expect(searched.get("search")).toBe(CLEANING_TASK);
   expect(searched.get("page")).toBe("1");
-  await expect(page.getByText(CLEANING_TASK).first()).toBeVisible();
 });
 
 test("the date range blocks the future and applies a preset only on Apply", async ({
@@ -150,7 +165,10 @@ test("the date range blocks the future and applies a preset only on Apply", asyn
     if (isRecordsListRequest(request)) requested = true;
   };
   page.on("request", listen);
-  await page.getByRole("button", { name: "Previous month" }).click();
+  // Exact: the calendar's own arrow is named "Go to the Previous Month".
+  await page
+    .getByRole("button", { name: "Previous month", exact: true })
+    .click();
   await page.waitForTimeout(300);
   page.off("request", listen);
   expect(requested).toBe(false);
@@ -159,7 +177,13 @@ test("the date range blocks the future and applies a preset only on Apply", asyn
     page.getByRole("button", { name: "Apply" }).click(),
   );
   expect(previousMonth.get("dateFrom")).toMatch(/^\d{4}-\d{2}-01$/);
-  expect((await activeRange(page)).from).toBe(previousMonth.get("dateFrom"));
+  // Read off the trigger: a month with no records has no print link to read it from.
+  for (const key of ["dateFrom", "dateTo"]) {
+    const [year, month, day] = previousMonth.get(key)!.split("-");
+    await expect(dateRangeTrigger(page)).toContainText(
+      `${day}.${month}.${year}`,
+    );
+  }
 });
 
 test("an empty filter says why and clears back to every check", async ({
@@ -168,17 +192,23 @@ test("an empty filter says why and clears back to every check", async ({
   await page.goto(RECORDS_PATH);
   await expect(recordsTable(page)).toBeVisible();
 
-  // Nothing seeded is voided, so rows exist in range but none match.
+  const firstKey = (await recordRows(page)
+    .first()
+    .getAttribute("data-row-key"))!;
+
+  // Nobody records a missed check, so rows exist in range but none can match both.
   await nextRecordsQuery(page, () =>
-    toggleFilterOption(page, "Status", "Voided"),
+    toggleFilterOption(page, "Status", "Missed"),
   );
+  await nextRecordsQuery(page, () => toggleFilterOption(page, "Recorded by"));
 
   await expect(
     page.getByText("No records match the selected filters"),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Clear filters" }).last().click();
+  await expect(recordRows(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear filters" }).click();
 
-  await expect(page.getByText(CLEANING_TASK).first()).toBeVisible();
+  await expect(rowByKey(page, firstKey)).toBeVisible();
 });
 
 test("a failed load offers a retry that recovers", async ({ page }) => {
@@ -213,6 +243,7 @@ test("a record opens from the keyboard in a side sheet and steps to the next", a
   await expect(recordsTable(page)).toBeVisible();
 
   // Scoped to a known row: what else is scheduled today varies between runs.
+  await searchCleaningTask(page);
   const open = page
     .locator("tr", { hasText: CLEANING_TASK })
     .first()
@@ -237,7 +268,7 @@ test("the print link carries the facets but no status, paging or sort", async ({
   await expect(recordsTable(page)).toBeVisible();
 
   await nextRecordsQuery(page, () =>
-    toggleFilterOption(page, "Check", CLEANING_TASK),
+    toggleFilterOption(page, "Form", CLEANING_TASK),
   );
   await nextRecordsQuery(page, () =>
     toggleFilterOption(page, "Status", "Needs attention"),
@@ -257,7 +288,7 @@ test("switching location never shows the previous location's rows", async ({
 }) => {
   await page.goto(RECORDS_PATH);
   await expect(recordsTable(page)).toBeVisible();
-  await expect(page.getByText(CLEANING_TASK).first()).toBeVisible();
+  await expect(recordRows(page).first()).toBeVisible();
 
   const annexRequest = page.waitForRequest(isRecordsListRequest);
 
@@ -268,6 +299,6 @@ test("switching location never shows the previous location's rows", async ({
   await annexRequest;
 
   // The annex has no seeded work, so the main site's rows must be gone.
-  await expect(page.getByText(CLEANING_TASK)).toHaveCount(0);
+  await expect(recordRows(page)).toHaveCount(0);
   await expect(page.getByText("Nothing recorded in this period")).toBeVisible();
 });
