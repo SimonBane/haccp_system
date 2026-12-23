@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { isLocationScopedQueryKey, queryKeys } from "./query-keys";
 
-describe("queryKeys", () => {
-  it("scopes checks by location", () => {
-    expect(queryKeys.checks("loc-a")).toEqual(["checks", "loc-a"]);
-    expect(isLocationScopedQueryKey(queryKeys.checks("loc-a"))).toBe(true);
-  });
+const ORGANIZATION_KEYS = ["locations", "employees"];
 
-  it("keeps organization-wide lists out of the location scope", () => {
-    expect(isLocationScopedQueryKey(queryKeys.locations("org"))).toBe(false);
-    expect(isLocationScopedQueryKey(queryKeys.employees("org"))).toBe(false);
+describe("queryKeys", () => {
+  // A key without its scope serves the previous tenant's rows after a switch.
+  it.each(Object.entries(queryKeys))("%s carries its scope", (name, build) => {
+    const key = (build as (...args: string[]) => readonly unknown[])(
+      "scope-id",
+      "second",
+      "third",
+    );
+
+    expect(key[1]).toBe("scope-id");
+    expect(isLocationScopedQueryKey(key)).toBe(
+      !ORGANIZATION_KEYS.includes(name),
+    );
   });
 });
