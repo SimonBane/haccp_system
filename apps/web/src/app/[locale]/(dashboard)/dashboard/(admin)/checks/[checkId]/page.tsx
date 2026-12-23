@@ -34,7 +34,7 @@ export default async function EditCheckPage({
   ]);
 
   if (!found) notFound();
-  const { check, schedules } = found;
+  const { check, schedules, reminders } = found;
 
   return (
     <PageContainer width="full" className="md:pt-0">
@@ -43,6 +43,7 @@ export default async function EditCheckPage({
         mode={{ kind: "edit", check }}
         initialView={parseCheckTab(tab)}
         initialSchedules={schedules}
+        initialReminders={reminders}
         initialTargets={targets.items}
         initialLocationId={locationId}
         initialCard={parseCheckCard({ card, tab, schedule })}

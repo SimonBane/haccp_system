@@ -11,6 +11,7 @@ import {
   locationSwitchOutcome,
   stoppingScheduleCount,
   planIssues,
+  planReminders,
   planSchedules,
   samePlan,
   saveConfirmation,
@@ -49,16 +50,16 @@ function makeSchedule(
 
 describe("loadPlan", () => {
   it("is undecided with no schedule and not on demand", () => {
-    const state = loadPlan(false, []);
+    const state = loadPlan(false, [], []);
     expect(state.draft).toEqual({ when: "", draft: emptyDraft() });
     expect(state).toMatchObject({ scheduleId: null, base: [], extraCount: 0 });
     expect(state.draft).toBe(state.saved);
   });
 
   it("is when-needed for an on-demand form, whatever the schedules", () => {
-    expect(loadPlan(true, []).draft.when).toBe("on_demand");
+    expect(loadPlan(true, [], []).draft.when).toBe("on_demand");
 
-    const state = loadPlan(true, [makeSchedule({ id: S1 })]);
+    const state = loadPlan(true, [makeSchedule({ id: S1 })], []);
     expect(state.draft.when).toBe("on_demand");
     expect(state.scheduleId).toBe(S1);
     expect(state.base).toEqual([
@@ -67,16 +68,20 @@ describe("loadPlan", () => {
   });
 
   it("loads the one schedule's items, days, times and window", () => {
-    const state = loadPlan(false, [
-      makeSchedule({
-        id: S1,
-        weekdays: ["monday"],
-        scheduledTimes: ["16:00", "08:00"],
-        targets: [{ targetId: T1, targetName: "Fridge" }],
-        completionOpensBeforeMinutes: 30,
-        completionDueAfterMinutes: 60,
-      }),
-    ]);
+    const state = loadPlan(
+      false,
+      [
+        makeSchedule({
+          id: S1,
+          weekdays: ["monday"],
+          scheduledTimes: ["16:00", "08:00"],
+          targets: [{ targetId: T1, targetName: "Fridge" }],
+          completionOpensBeforeMinutes: 30,
+          completionDueAfterMinutes: 60,
+        }),
+      ],
+      [],
+    );
     expect(state.draft.when).toBe("scheduled");
     expect(state.draft.draft).toMatchObject({
       targets: [{ targetId: T1 }],
@@ -98,7 +103,7 @@ describe("loadPlan", () => {
       id: S1,
       createdAt: "2026-01-01T00:00:00.000Z",
     });
-    const state = loadPlan(false, [later, earlier]);
+    const state = loadPlan(false, [later, earlier], []);
     expect(state.scheduleId).toBe(S1);
     expect(state.extraCount).toBe(1);
     expect(state.base.map(({ id }) => id).sort()).toEqual([S1, S2]);
@@ -117,7 +122,7 @@ describe("shownLocationName", () => {
 
 describe("samePlan", () => {
   it("notices a change of when, items or times", () => {
-    const { saved } = loadPlan(false, []);
+    const { saved } = loadPlan(false, [], []);
     expect(samePlan(saved, { ...saved })).toBe(true);
     expect(samePlan(saved, { ...saved, when: "scheduled" })).toBe(false);
     expect(
@@ -267,15 +272,19 @@ describe("planSchedules", () => {
     when: CheckWhen,
     patch: Partial<ScheduleDraft> = {},
   ): PlanState => {
-    const base = loadPlan(false, [
-      makeSchedule({
-        id: S1,
-        targets: [
-          { targetId: T1, targetName: "Fridge" },
-          { targetId: T2, targetName: "Gone" },
-        ],
-      }),
-    ]);
+    const base = loadPlan(
+      false,
+      [
+        makeSchedule({
+          id: S1,
+          targets: [
+            { targetId: T1, targetName: "Fridge" },
+            { targetId: T2, targetName: "Gone" },
+          ],
+        }),
+      ],
+      [],
+    );
     return {
       ...base,
       draft: { when, draft: { ...base.draft.draft, ...patch } },
@@ -296,7 +305,7 @@ describe("planSchedules", () => {
 
   it("sends a new schedule without an id", () => {
     const fresh: PlanState = {
-      ...loadPlan(false, []),
+      ...loadPlan(false, [], []),
       draft: {
         when: "scheduled",
         draft: { ...emptyDraft(), times: ["08:00"] },
@@ -308,6 +317,40 @@ describe("planSchedules", () => {
   it("sends nothing when undecided or when needed", () => {
     expect(planSchedules(state(""), "per_item", live)).toEqual([]);
     expect(planSchedules(state("on_demand"), "per_item", live)).toEqual([]);
+  });
+});
+
+describe("reminders", () => {
+  const stored = [{ offsetMinutes: -10 }, { offsetMinutes: 30 }];
+  const loaded = () => loadPlan(false, [makeSchedule()], stored);
+  const withDraft = (state: PlanState, draft: CheckPlan): PlanState => ({
+    ...state,
+    draft,
+  });
+
+  it("loads a check's reminders and sends them back unchanged", () => {
+    const state = loaded();
+    expect(state.draft.draft.reminders).toEqual([-10, 30]);
+    expect(planReminders(state)).toEqual(stored);
+    expect(samePlan(state.draft, state.saved)).toBe(true);
+  });
+
+  it("counts a changed reminder as an unsaved change", () => {
+    const { draft, saved } = loaded();
+    const changed = { ...draft, draft: { ...draft.draft, reminders: [-10] } };
+    expect(samePlan(changed, saved)).toBe(false);
+  });
+
+  it("keeps them while the check is switched to Anytime and back, but saves none on Anytime", () => {
+    const state = loaded();
+    const anytime = withDraft(state, { ...state.draft, when: "on_demand" });
+    expect(planReminders(anytime)).toEqual([]);
+    const back = withDraft(state, { ...anytime.draft, when: "scheduled" });
+    expect(planReminders(back)).toEqual(stored);
+  });
+
+  it("drops them with the schedule", () => {
+    expect(withoutSchedule(loaded()).draft.reminders).toEqual([]);
   });
 });
 
@@ -325,28 +368,28 @@ describe("draft state", () => {
   });
 
   it("withoutSchedule clears the schedule and the items", () => {
-    expect(withoutSchedule(picked(loadPlan(false, [])))).toEqual({
+    expect(withoutSchedule(picked(loadPlan(false, [], [])))).toEqual({
       when: "",
       draft: emptyDraft(),
     });
   });
 
   it("withoutSchedule returns a saved when-needed check to when-needed", () => {
-    expect(withoutSchedule(picked(loadPlan(true, [])))).toEqual({
+    expect(withoutSchedule(picked(loadPlan(true, [], [])))).toEqual({
       when: "on_demand",
       draft: emptyDraft(),
     });
   });
 
   it("stops schedules only when a save would newly make it when-needed", () => {
-    const saved = loadPlan(false, []);
+    const saved = loadPlan(false, [], []);
     expect(
       stopsSchedules({
         ...saved,
         draft: { ...saved.draft, when: "on_demand" },
       }),
     ).toBe(true);
-    expect(stopsSchedules(loadPlan(true, []))).toBe(false);
+    expect(stopsSchedules(loadPlan(true, [], []))).toBe(false);
   });
 });
 
@@ -442,10 +485,11 @@ describe("editorLocation", () => {
 
 describe("stoppingScheduleCount", () => {
   it("counts every schedule the check was opened with when it newly becomes when-needed", () => {
-    const saved = loadPlan(false, [
-      makeSchedule({ id: S1 }),
-      makeSchedule({ id: S2 }),
-    ]);
+    const saved = loadPlan(
+      false,
+      [makeSchedule({ id: S1 }), makeSchedule({ id: S2 })],
+      [],
+    );
 
     expect(
       stoppingScheduleCount({
@@ -456,7 +500,9 @@ describe("stoppingScheduleCount", () => {
   });
 
   it("is zero while the check stays scheduled or was already when-needed", () => {
-    expect(stoppingScheduleCount(loadPlan(false, [makeSchedule()]))).toBe(0);
-    expect(stoppingScheduleCount(loadPlan(true, []))).toBe(0);
+    expect(stoppingScheduleCount(loadPlan(false, [makeSchedule()], []))).toBe(
+      0,
+    );
+    expect(stoppingScheduleCount(loadPlan(true, [], []))).toBe(0);
   });
 });

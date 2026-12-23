@@ -16,6 +16,8 @@ export type ScheduleDraft = {
   weekdays: CheckScheduleWeekday[];
   /** One per time input, in the order added; "" while an input is still blank. */
   times: string[];
+  /** Minutes from each time; stored on the check, but meaningless without its schedule. */
+  reminders: number[];
   windowOn: boolean;
   /** Null until picked: turning the window on asks for both choices. */
   opensBefore: number | null;
@@ -28,6 +30,7 @@ export function emptyDraft(): ScheduleDraft {
     targets: [],
     weekdays: [...CHECK_SCHEDULE_ALL_WEEKDAYS],
     times: [],
+    reminders: [],
     windowOn: false,
     opensBefore: null,
     dueAfter: null,
@@ -44,6 +47,7 @@ export function draftFromSchedule(
     targets: schedule.targets.map(({ targetId }) => ({ targetId })),
     weekdays: sortWeekdays(schedule.weekdays),
     times: sortScheduledTimes([...schedule.scheduledTimes]),
+    reminders: [],
     windowOn: window !== null,
     opensBefore: window?.opensBefore ?? null,
     dueAfter: window ? (window.dueAfter ?? "never") : null,

@@ -9,6 +9,7 @@ import {
   type CheckDetails,
   type TargetResponse,
   type CheckScheduleResponse,
+  type ReminderResponse,
 } from "@haccp/shared";
 import {
   ArrowDownIcon,
@@ -43,6 +44,7 @@ import {
   hasPlanIssues,
   loadPlan,
   planIssues,
+  planReminders,
   planSchedules,
   samePlan,
   saveConfirmation,
@@ -127,6 +129,7 @@ type CheckBuilderProps = {
   mode: CheckBuilderMode;
   initialView?: View;
   initialSchedules?: CheckScheduleResponse[];
+  initialReminders?: ReminderResponse[];
   initialTargets?: TargetResponse[];
   initialLocationId?: string;
   /** Opens with this card selected, as the day plan and old schedule links do. */
@@ -147,6 +150,7 @@ export function CheckBuilder({
   mode,
   initialView = "build",
   initialSchedules,
+  initialReminders = [],
   initialTargets,
   initialLocationId,
   initialCard = null,
@@ -196,6 +200,7 @@ export function CheckBuilder({
             (item) => item.checkId === mode.check.id,
           )
         : [],
+      mode.kind === "edit" ? initialReminders : [],
     ),
   );
   const [confirmExtras, setConfirmExtras] = useState(false);
@@ -525,6 +530,7 @@ export function CheckBuilder({
       onDemand: plan.draft.when === "on_demand",
       definition,
       schedules: planSchedules(plan, savedAppliesTo, liveTargetIds),
+      reminders: planReminders(plan),
     };
 
     setIsSaving(true);
@@ -534,7 +540,7 @@ export function CheckBuilder({
           ? await checkSave.mutateAsync({
               locationId: openedAt,
               checkId: null,
-              input: { ...input, reminders: [] },
+              input,
             })
           : await checkSave.mutateAsync({
               locationId: openedAt,
@@ -549,7 +555,13 @@ export function CheckBuilder({
       setCheckUpdatedAt(response.check.updatedAt);
       setPublishedVersion(response.check.latestVersion.version);
       setSaved(builder);
-      setPlan(loadPlan(response.check.onDemand, response.schedules));
+      setPlan(
+        loadPlan(
+          response.check.onDemand,
+          response.schedules,
+          response.reminders,
+        ),
+      );
       setConfirmStop(false);
       setConfirmFields(false);
       toast.success(t("toast.updated"));
