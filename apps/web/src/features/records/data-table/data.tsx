@@ -1,7 +1,6 @@
 "use client";
 
 import { GRID_PAGE_SIZE_OPTIONS, type RecordItem } from "@haccp/shared";
-import type { Row } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
@@ -10,6 +9,7 @@ import {
 } from "@/components/ui/data-table/data-table";
 import type { DataTableFilterDefinition } from "@/components/ui/data-table/data-table-filter";
 import type { DataTableServerConfig } from "@/components/ui/data-table/server-grid/types";
+import type { DataTableRow } from "@/components/ui/data-table/table-features";
 import type { RecordFormat } from "@/features/records/hooks/use-record-format";
 import {
   expandRooms,
@@ -100,7 +100,7 @@ export function RecordsData({
   }, [format, items, t]);
 
   const getRowGroup = useCallback(
-    (row: Row<RecordsListRow>) =>
+    (row: DataTableRow<RecordsListRow>) =>
       groups.get(
         row.original.kind === "room"
           ? row.original.room.entryDate

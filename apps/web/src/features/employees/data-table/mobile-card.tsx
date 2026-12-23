@@ -1,9 +1,9 @@
 "use client";
 
 import { ORG_ROLE, type EmployeeResponse } from "@haccp/shared";
-import type { Row } from "@tanstack/react-table";
 import type { useTranslations } from "next-intl";
 import { MobileListRow } from "@/components/ui/data-table/data-table-mobile-list";
+import type { DataTableRow } from "@/components/ui/data-table/table-features";
 import {
   EmployeeAvatar,
   EmployeeStatusBadge,
@@ -19,7 +19,7 @@ type EmployeesTranslations = ReturnType<
 >;
 
 type EmployeesMobileRowProps = {
-  row: Row<EmployeeResponse>;
+  row: DataTableRow<EmployeeResponse>;
   t: EmployeesTranslations;
 };
 

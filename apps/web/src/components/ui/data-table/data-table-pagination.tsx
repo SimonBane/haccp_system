@@ -1,6 +1,6 @@
 "use client";
 
-import type { Table } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import type { DataTableInstance } from "@/components/ui/data-table/table-features";
 import {
   Select,
   SelectContent,
@@ -20,8 +21,8 @@ import { gridPageCount } from "@/components/ui/data-table/server-grid/grid-pagin
 import { useIsMobile } from "@/hooks/use-mobile";
 import { GRID_PAGE_SIZE_OPTIONS } from "@haccp/shared";
 
-interface DataTablePaginationProps<TData> {
-  table: Table<TData>;
+interface DataTablePaginationProps<TData extends RowData> {
+  table: DataTableInstance<TData>;
   pageSizeOptions?: readonly number[];
   showSelectionCount?: boolean;
   canNavigateForward?: boolean;
@@ -29,7 +30,7 @@ interface DataTablePaginationProps<TData> {
   pageRowsCount?: number;
 }
 
-export function DataTablePagination<TData>({
+export function DataTablePagination<TData extends RowData>({
   table,
   pageSizeOptions = GRID_PAGE_SIZE_OPTIONS,
   showSelectionCount = false,
@@ -40,7 +41,7 @@ export function DataTablePagination<TData>({
   const isMobile = useIsMobile();
   const totalRowsCount = table.getRowCount();
   const currentPageRowsCount = pageRowsCount ?? table.getRowModel().rows.length;
-  const pageSize = table.getState().pagination.pageSize;
+  const pageSize = table.state.pagination.pageSize;
   const selectedRowsCount = table.getFilteredSelectedRowModel().rows.length;
   // Selecting rows swaps the count in place rather than adding a second phrase —
   // "row(s)" never becomes "row(s) selected.".
@@ -48,7 +49,7 @@ export function DataTablePagination<TData>({
     showSelectionCount && selectedRowsCount > 0
       ? selectedRowsCount
       : currentPageRowsCount;
-  const pageIndex = table.getState().pagination.pageIndex;
+  const pageIndex = table.state.pagination.pageIndex;
   const pageCount = gridPageCount(totalRowsCount, pageSize);
   const canPreviousPage = table.getCanPreviousPage();
   const canNextPage = table.getCanNextPage() && canNavigateForward;

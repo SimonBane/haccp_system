@@ -1,7 +1,7 @@
 "use client";
 
 import { SORT_ORDER } from "@haccp/shared";
-import type { Column } from "@tanstack/react-table";
+import type { CellData, Column, RowData } from "@tanstack/react-table";
 import {
   ArrowDownIcon,
   ArrowUpDownIcon,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import type { DataTableFeatures } from "@/components/ui/data-table/table-features";
 import {
   Popover,
   PopoverContent,
@@ -18,18 +19,17 @@ import {
 import { cn } from "@/lib/utils";
 
 interface DataTableColumnHeaderProps<
-  TData,
-  TValue,
+  TData extends RowData,
+  TValue extends CellData,
 > extends React.HTMLAttributes<HTMLDivElement> {
-  column: Column<TData, TValue>;
+  column: Column<DataTableFeatures, TData, TValue>;
   title: string;
 }
 
-export function DataTableColumnHeader<TData, TValue>({
-  column,
-  title,
-  className,
-}: DataTableColumnHeaderProps<TData, TValue>) {
+export function DataTableColumnHeader<
+  TData extends RowData,
+  TValue extends CellData,
+>({ column, title, className }: DataTableColumnHeaderProps<TData, TValue>) {
   const description = column.columnDef.meta?.description;
   const [showDescription, setShowDescription] = React.useState(false);
 

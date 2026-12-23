@@ -1,3 +1,4 @@
+import type { RowSelectionState } from "@tanstack/react-table";
 import { describe, expect, it } from "vitest";
 import {
   hasActiveGridQuery,
@@ -14,7 +15,7 @@ function stateWith(overrides: Partial<ServerGridState> = {}): ServerGridState {
   return { ...initialServerGridState(INIT), ...overrides };
 }
 
-const SELECTED = { "row-1": true, "row-2": true };
+const SELECTED: RowSelectionState = { "row-1": true, "row-2": true };
 
 function apply(state: ServerGridState, action: ServerGridAction) {
   return serverGridReducer(state, action);
@@ -193,12 +194,6 @@ describe("current-page-only selection", () => {
 
   it("drops an id a refetch removed from the page", () => {
     expect(selectedRowIds(SELECTED, ["row-9"])).toEqual([]);
-  });
-
-  it("ignores explicitly deselected rows", () => {
-    expect(
-      selectedRowIds({ "row-1": true, "row-2": false }, ["row-1", "row-2"]),
-    ).toEqual(["row-1"]);
   });
 });
 

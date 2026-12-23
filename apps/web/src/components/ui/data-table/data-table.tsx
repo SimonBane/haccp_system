@@ -1,24 +1,18 @@
 "use client";
 
-import "./types";
 import {
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
+  useTable,
   type ColumnFiltersState,
+  type ColumnVisibilityState,
   type OnChangeFn,
-  type Row,
+  type RowData,
   type RowSelectionState,
   type SortingState,
-  type Table as ReactTable,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
 import * as React from "react";
+import { withColumnFilter } from "@/components/ui/data-table/client-filters";
 import { DataTableCardList } from "@/components/ui/data-table/data-table-card-list";
 import type { MobileListVariant } from "@/components/ui/data-table/data-table-mobile-list";
 import type { RowAction } from "@/components/ui/data-table/row-action";
@@ -36,6 +30,12 @@ import { countPagedRows } from "@/components/ui/data-table/server-grid/grid-pagi
 import type { DataTableServerConfig } from "@/components/ui/data-table/server-grid/types";
 import { useSearchCommitter } from "@/components/ui/data-table/server-grid/use-search-committer";
 import {
+  dataTableFeatures,
+  type DataTableColumnDef,
+  type DataTableInstance,
+  type DataTableRow,
+} from "@/components/ui/data-table/table-features";
+import {
   Table,
   TableBody,
   TableCell,
@@ -46,22 +46,22 @@ import {
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[];
+interface DataTableProps<TData extends RowData> {
+  columns: DataTableColumnDef<TData>[];
   data: TData[];
-  onRowClick?: (row: Row<TData>) => void;
+  onRowClick?: (row: DataTableRow<TData>) => void;
   /** Extra classes for one desktop row, e.g. to highlight the row just saved. */
-  getRowClassName?: (row: Row<TData>) => string | undefined;
+  getRowClassName?: (row: DataTableRow<TData>) => string | undefined;
   /**
    * Starts a labelled group row whenever the key changes between consecutive rows, so
    * rows arriving in group order (e.g. by day) read under one heading each. Desktop only.
    */
-  getRowGroup?: (row: Row<TData>) => DataTableRowGroup | null;
+  getRowGroup?: (row: DataTableRow<TData>) => DataTableRowGroup | null;
   /** A row shown under another one; the server does not page it, so the footer does not count it. */
-  isNestedRow?: (row: Row<TData>) => boolean;
-  renderMobileRow?: (row: Row<TData>) => React.ReactNode;
-  getRowActions?: (row: Row<TData>) => RowAction[];
-  getRowLabel?: (row: Row<TData>) => string;
+  isNestedRow?: (row: DataTableRow<TData>) => boolean;
+  renderMobileRow?: (row: DataTableRow<TData>) => React.ReactNode;
+  getRowActions?: (row: DataTableRow<TData>) => RowAction[];
+  getRowLabel?: (row: DataTableRow<TData>) => string;
   mobileVariant?: MobileListVariant;
   emptyMessage?: string;
   emptyDescription?: string;
@@ -70,7 +70,7 @@ interface DataTableProps<TData, TValue> {
   className?: string;
   classNameWrapper?: string;
   truncateCellValue?: boolean;
-  Toolbar?: ({ table }: { table: ReactTable<TData> }) => React.ReactNode;
+  Toolbar?: ({ table }: { table: DataTableInstance<TData> }) => React.ReactNode;
   toolbar?: React.ReactNode;
   toolbarStart?: React.ReactNode;
   enableSearch?: boolean;
@@ -83,30 +83,14 @@ interface DataTableProps<TData, TValue> {
   enableRowSelection?: boolean;
   showSelectionCount?: boolean;
   getRowId?: (originalRow: TData, index: number) => string;
-  columnVisibility?: VisibilityState;
-  onColumnVisibilityChange?: OnChangeFn<VisibilityState>;
+  columnVisibility?: ColumnVisibilityState;
+  onColumnVisibilityChange?: OnChangeFn<ColumnVisibilityState>;
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: OnChangeFn<RowSelectionState>;
   initialSorting?: SortingState;
   filters?: DataTableFilterDefinition[];
   server?: DataTableServerConfig;
 }
-
-const TABLE_FILTER_FNS = {
-  includesString: (
-    row: { getValue: (id: string) => unknown },
-    id: string,
-    value: unknown,
-  ) => {
-    const cellValue = row.getValue(id);
-    if (Array.isArray(value)) {
-      return value.includes(cellValue);
-    }
-    return String(cellValue)
-      .toLowerCase()
-      .includes(String(value).toLowerCase());
-  },
-};
 
 export type DataTableRowGroup = {
   key: string;
@@ -118,7 +102,7 @@ const TABLE_DEFAULT_COLUMN = {
   filterFn: "includesString" as const,
 };
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   onRowClick,
@@ -156,7 +140,7 @@ export function DataTable<TData, TValue>({
   initialSorting,
   filters,
   server,
-}: DataTableProps<TData, TValue>) {
+}: DataTableProps<TData>) {
   const t = useTranslations("DataTable.selection");
   const isMobile = useIsMobile();
   const useCardList = isMobile && Boolean(renderMobileRow);
@@ -168,7 +152,7 @@ export function DataTable<TData, TValue>({
     [],
   );
   const [internalColumnVisibility, setInternalColumnVisibility] =
-    React.useState<VisibilityState>({});
+    React.useState<ColumnVisibilityState>({});
   const [internalRowSelection, setInternalRowSelection] =
     React.useState<RowSelectionState>({});
 
@@ -192,6 +176,7 @@ export function DataTable<TData, TValue>({
     }
 
     return [
+      // eslint-disable-next-line react-hooks/refs -- only read when a checkbox is clicked
       createSelectColumn<TData>({
         labels: { selectAll: t("selectAll"), selectRow: t("selectRow") },
         anchorRef: rangeAnchorRef,
@@ -200,20 +185,14 @@ export function DataTable<TData, TValue>({
     ];
   }, [columns, enableRowSelection, hasSelectColumn, t]);
 
-  React.useEffect(() => {
-    if (!enableSearch) {
-      setColumnFilters([]);
-    }
-  }, [enableSearch]);
-
-  // TanStack Table returns functions the React Compiler cannot safely memoize.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns: tableColumns,
     getRowId,
     initialState: {
       pagination: {
+        pageIndex: 0,
         pageSize: enablePagination ? pageSize : data.length,
       },
     },
@@ -241,23 +220,21 @@ export function DataTable<TData, TValue>({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    filterFns: TABLE_FILTER_FNS,
     defaultColumn: TABLE_DEFAULT_COLUMN,
   });
 
   const [clientSearch, setClientSearch] = React.useState("");
   const pushClientSearch = useSearchCommitter(
+    // Must not depend on `table`: it changes every render, which would cancel the pending search.
     React.useCallback(
       (value: string) => {
         if (searchColumn) {
-          table.getColumn(searchColumn)?.setFilterValue(value);
+          setColumnFilters((current) =>
+            withColumnFilter(current, searchColumn, value),
+          );
         }
       },
-      [searchColumn, table],
+      [searchColumn],
     ),
   );
 
@@ -281,10 +258,11 @@ export function DataTable<TData, TValue>({
     return Object.fromEntries(
       filterDefinitions.map((definition) => [
         definition.key,
-        (table.getColumn(definition.key)?.getFilterValue() as string[]) ?? [],
+        (columnFilters.find((filter) => filter.id === definition.key)?.value as
+          string[] | undefined) ?? [],
       ]),
     );
-  }, [server, filterDefinitions, table]);
+  }, [server, filterDefinitions, columnFilters]);
 
   const handleFilterChange = React.useCallback(
     (key: string, values: string[]) => {
@@ -293,11 +271,9 @@ export function DataTable<TData, TValue>({
         return;
       }
 
-      table
-        .getColumn(key)
-        ?.setFilterValue(values.length > 0 ? values : undefined);
+      setColumnFilters((current) => withColumnFilter(current, key, values));
     },
-    [server, table],
+    [server],
   );
 
   const handleClearFilters = React.useCallback(() => {
@@ -306,10 +282,14 @@ export function DataTable<TData, TValue>({
       return;
     }
 
-    for (const definition of filterDefinitions) {
-      table.getColumn(definition.key)?.setFilterValue(undefined);
-    }
-  }, [server, filterDefinitions, table]);
+    setColumnFilters((current) =>
+      filterDefinitions.reduce(
+        (filters, definition) =>
+          withColumnFilter(filters, definition.key, undefined),
+        current,
+      ),
+    );
+  }, [server, filterDefinitions]);
 
   const visibleRows = table.getRowModel().rows;
   const isFiltered = server ? server.hasActiveQuery : columnFilters.length > 0;

@@ -27,7 +27,7 @@
     "@react-pdf/renderer": "4.9.2",
     "@sentry/nextjs": "^11.27.0",
     "@tanstack/react-query": "^5.108.7",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.3.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fontkit": "3.1.1",
