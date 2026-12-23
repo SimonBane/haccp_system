@@ -13,7 +13,9 @@ import {
   checkRecords,
   checkSchedules,
   checkScheduleTargets,
+  reminders,
   users,
+  type NewReminder,
 } from "../../src/core/db/schema/index.js";
 import {
   EMPLOYEE_POSITION_MAX_LENGTH,
@@ -749,6 +751,54 @@ describe("database constraints", () => {
     expect(tables).toContain("check_occurrences");
     expect(tables).toContain("check_records");
     expect(tables).toContain("check_schedules");
+  });
+
+  describe("reminders", () => {
+    const insertReminder = (overrides: Partial<NewReminder> = {}) =>
+      codeFor(
+        db.insert(reminders).values({
+          organizationId: world.alpha.organizationId,
+          locationId: world.alpha.locations.main.id,
+          checkId: world.alpha.checks.cleaning.id,
+          offsetMinutes: -10,
+          ...overrides,
+        }),
+      );
+
+    it("accepts a reminder for a check at its own location", async () => {
+      expect(await insertReminder()).toBeNull();
+    });
+
+    it("refuses a reminder naming another location than its check's", async () => {
+      expect(
+        await insertReminder({ locationId: world.alpha.locations.annex.id }),
+      ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    });
+
+    it("refuses a reminder naming another organization", async () => {
+      expect(
+        await insertReminder({ organizationId: world.beta.organizationId }),
+      ).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    });
+
+    it("refuses the same offset twice on one check, but allows it on another check", async () => {
+      expect(await insertReminder()).toBeNull();
+      expect(await insertReminder()).toBe(PG_ERROR.UNIQUE_VIOLATION);
+      expect(
+        await insertReminder({ checkId: world.alpha.checks.fridgeCheck.id }),
+      ).toBeNull();
+    });
+
+    it("refuses an offset more than a day away", async () => {
+      expect(await insertReminder({ offsetMinutes: -1441 })).toBe(
+        PG_ERROR.CHECK_VIOLATION,
+      );
+      expect(await insertReminder({ offsetMinutes: 1441 })).toBe(
+        PG_ERROR.CHECK_VIOLATION,
+      );
+      expect(await insertReminder({ offsetMinutes: -1440 })).toBeNull();
+      expect(await insertReminder({ offsetMinutes: 1440 })).toBeNull();
+    });
   });
 
   // Supabase exposes `public` through its Data API; the API itself connects as the owner.
