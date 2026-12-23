@@ -13,6 +13,7 @@ import {
   checkSchedules,
   checkVersions,
   checks,
+  reminders,
   targets,
 } from "../../src/core/db/schema/index.js";
 import { createCheck, deleteCheck } from "./harness/checks.js";
@@ -117,6 +118,7 @@ describe("Locations", () => {
           targets: [{ targetId: item.id }],
         },
       ],
+      reminders: [{ offsetMinutes: -10 }],
     });
     // An opened occurrence outlives the check's delete as history.
     await db.insert(checkOccurrences).values({
@@ -152,6 +154,20 @@ describe("Locations", () => {
       occurrences: 0,
       targets: 0,
     });
+  });
+
+  it("is not held up by a reminder left on a deleted check", async () => {
+    const kiosk = await createLocation("Kiosk");
+    const { check } = await createCheck(asAdmin(org), kiosk.id);
+    await deleteCheck(asAdmin(org), kiosk.id, check.id);
+    await db.insert(reminders).values({
+      organizationId: org.organizationId,
+      locationId: kiosk.id,
+      checkId: check.id,
+      offsetMinutes: 5,
+    });
+
+    expect((await deleteLocation(kiosk.id)).status).toBe(204);
   });
 
   it("refuses to delete a location that holds records, even of a deleted check", async () => {

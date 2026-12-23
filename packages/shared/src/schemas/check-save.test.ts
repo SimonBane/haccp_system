@@ -80,4 +80,38 @@ describe("check save", () => {
       }).success,
     ).toBe(true);
   });
+
+  describe("reminders", () => {
+    const base = { updatedAt: "2026-12-01T08:00:00.000Z", schedules: [] };
+
+    it("defaults a new check to no reminders", () => {
+      expect(createCheckSchema.parse(check).reminders).toEqual([]);
+    });
+
+    it("tells a save that leaves reminders out from one that clears them", () => {
+      expect(
+        updateCheckSchema.parse({ ...check, base }).reminders,
+      ).toBeUndefined();
+      expect(
+        updateCheckSchema.parse({ ...check, base, reminders: [] }).reminders,
+      ).toEqual([]);
+    });
+
+    it("refuses reminders on a check with no schedule", () => {
+      const draft = {
+        ...check,
+        schedules: [],
+        reminders: [{ offsetMinutes: -10 }],
+      };
+      const created = createCheckSchema.safeParse(draft);
+      const updated = updateCheckSchema.safeParse({ ...draft, base });
+
+      expect(created.error?.issues[0]?.path).toEqual(["reminders"]);
+      expect(updated.error?.issues[0]?.path).toEqual(["reminders"]);
+      expect(
+        createCheckSchema.safeParse({ ...draft, schedules: [schedule()] })
+          .success,
+      ).toBe(true);
+    });
+  });
 });

@@ -328,6 +328,15 @@ export {
   type CreateCheckInput,
   type UpdateCheckInput,
 } from "./schemas/check-save.js";
+export {
+  CHECK_MAX_REMINDERS,
+  REMINDER_OFFSET_LIMIT_MINUTES,
+  checkRemindersSchema,
+  reminderInputSchema,
+  reminderResponseSchema,
+  type ReminderInput,
+  type ReminderResponse,
+} from "./schemas/reminder.js";
 
 export {
   occurrenceStatusSchema,

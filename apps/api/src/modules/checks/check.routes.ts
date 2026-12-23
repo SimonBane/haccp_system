@@ -26,9 +26,11 @@ export const checkRoutes = new OpenAPIHono<AppEnv>();
 const TAG = "Checks";
 
 function scopeOf(c: Context<AppEnv>): CheckScope {
+  const organization = getCurrentOrganization(c);
   return {
+    organizationId: organization.id,
     locationId: getCurrentLocation(c).id,
-    timeZone: getCurrentOrganization(c).timezone,
+    timeZone: organization.timezone,
   };
 }
 

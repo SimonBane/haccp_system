@@ -16,6 +16,12 @@ const checkScheduleRepository = vi.hoisted(() => ({
   archiveManyByIdsAndLocation: vi.fn(),
   findManyActiveWithCheckByCheckAndLocation: vi.fn(),
   findTargetsByScheduleIds: vi.fn(),
+  insert: vi.fn(),
+  replaceTargets: vi.fn(),
+}));
+const reminderRepository = vi.hoisted(() => ({
+  findByCheckIds: vi.fn(),
+  syncForCheck: vi.fn(),
 }));
 const checkOccurrenceService = vi.hoisted(() => ({
   reconcileScheduleIds: vi.fn(),
@@ -25,6 +31,7 @@ vi.mock("./check.repository.js", () => ({ checkRepository }));
 vi.mock("../check-schedules/check-schedule.repository.js", () => ({
   checkScheduleRepository,
 }));
+vi.mock("../reminders/reminder.repository.js", () => ({ reminderRepository }));
 vi.mock("../check-occurrences/check-occurrence.service.js", () => ({
   checkOccurrenceService,
 }));
@@ -35,6 +42,7 @@ const LOCATION_ID = "00000000-0000-4000-8000-0000000000b1";
 const CHECK_ID = "00000000-0000-4000-8000-0000000000d1";
 const SCHEDULE_ID = "00000000-0000-4000-8000-0000000000f1";
 const scope = {
+  organizationId: "00000000-0000-4000-8000-0000000000a1",
   locationId: LOCATION_ID,
   timeZone: "Europe/Sofia",
 };
@@ -106,6 +114,8 @@ beforeEach(() => {
     [],
   );
   checkScheduleRepository.findTargetsByScheduleIds.mockResolvedValue([]);
+  checkScheduleRepository.insert.mockResolvedValue({ id: SCHEDULE_ID });
+  reminderRepository.findByCheckIds.mockResolvedValue([]);
 });
 
 describe("checkService.delete", () => {
@@ -185,6 +195,28 @@ describe("checkService.update", () => {
     expect(
       checkRepository.archiveActiveSchedulesByCheck,
     ).not.toHaveBeenCalled();
+  });
+
+  it("leaves reminders alone when a save with a schedule does not mention them", async () => {
+    await checkService.update(
+      db,
+      scope,
+      CHECK_ID,
+      save({
+        schedules: [
+          {
+            weekdays: ["monday"],
+            scheduledTimes: ["08:00"],
+            targets: [],
+            completionOpensBeforeMinutes: 0,
+            completionDueAfterMinutes: null,
+          },
+        ],
+      }),
+    );
+
+    expect(checkScheduleRepository.insert).toHaveBeenCalled();
+    expect(reminderRepository.syncForCheck).not.toHaveBeenCalled();
   });
 
   it("is not found for an archived or foreign check", async () => {

@@ -78,4 +78,14 @@ describe("schema", () => {
     expect(columns).not.toContain("organization_id");
     expect(keyNames(tableName).join(" ")).not.toContain("organization");
   });
+
+  it("pins a reminder to its check's location and that location's organization", () => {
+    expect(keyNames("reminders")).toEqual(
+      expect.arrayContaining([
+        "reminders_check_location_fk",
+        "reminders_location_organization_fk",
+        "reminders_check_id_offset_minutes_unique",
+      ]),
+    );
+  });
 });

@@ -7,6 +7,7 @@ import {
   type CheckListResponse,
   type CheckResponse,
   type CheckScheduleInput,
+  type ReminderInput,
   type CreateCheckInput,
   type CheckAppliesTo,
   type ScheduleTargetsIssue,
@@ -27,8 +28,10 @@ import { nameExists, publishIfChanged } from "./check.rules.js";
 import { checkOccurrenceService } from "../check-occurrences/check-occurrence.service.js";
 import { toCheckScheduleResponses } from "../check-schedules/check-schedule.mapper.js";
 import { checkScheduleRepository } from "../check-schedules/check-schedule.repository.js";
+import { reminderRepository } from "../reminders/reminder.repository.js";
 
 export type CheckScope = {
+  organizationId: string;
   locationId: string;
   timeZone: string;
 };
@@ -147,6 +150,19 @@ async function writeSchedules(
   return [...stopped, ...written];
 }
 
+async function writeReminders(
+  tx: DbClient,
+  { organizationId, locationId }: CheckScope,
+  checkId: string,
+  reminders: ReminderInput[],
+): Promise<void> {
+  await reminderRepository.syncForCheck(
+    tx,
+    { organizationId, locationId, checkId },
+    reminders.map(({ offsetMinutes }) => offsetMinutes),
+  );
+}
+
 async function findCheck(
   tx: DbClient,
   scope: CheckScope,
@@ -165,14 +181,18 @@ async function findCheck(
       checkId,
       scope.locationId,
     );
-  const targets = await checkScheduleRepository.findTargetsByScheduleIds(
-    tx,
-    rows.map((row) => row.schedule.id),
-  );
+  const [targets, reminders] = await Promise.all([
+    checkScheduleRepository.findTargetsByScheduleIds(
+      tx,
+      rows.map((row) => row.schedule.id),
+    ),
+    reminderRepository.findByCheckIds(tx, [checkId]),
+  ]);
 
   return {
     check: toCheckDetails(found),
     schedules: toCheckScheduleResponses(rows, targets),
+    reminders: reminders.map(({ offsetMinutes }) => ({ offsetMinutes })),
   };
 }
 
@@ -204,10 +224,16 @@ export const checkService = {
         scope.locationId,
       ),
     ]);
-    const targets = await checkScheduleRepository.findTargetsByScheduleIds(
-      db,
-      rows.map((row) => row.schedule.id),
-    );
+    const [targets, reminders] = await Promise.all([
+      checkScheduleRepository.findTargetsByScheduleIds(
+        db,
+        rows.map((row) => row.schedule.id),
+      ),
+      reminderRepository.findByCheckIds(
+        db,
+        found.map((row) => row.check.id),
+      ),
+    ]);
 
     const schedulesByCheck = new Map<string, CheckResponse["schedules"]>();
     for (const schedule of toCheckScheduleResponses(rows, targets)) {
@@ -216,10 +242,18 @@ export const checkService = {
       schedulesByCheck.set(schedule.checkId, list);
     }
 
+    const remindersByCheck = new Map<string, CheckResponse["reminders"]>();
+    for (const { checkId, offsetMinutes } of reminders) {
+      const list = remindersByCheck.get(checkId) ?? [];
+      list.push({ offsetMinutes });
+      remindersByCheck.set(checkId, list);
+    }
+
     return {
       items: found.map((row) => ({
         check: toCheckDetails(row),
         schedules: schedulesByCheck.get(row.check.id) ?? [],
+        reminders: remindersByCheck.get(row.check.id) ?? [],
       })),
     };
   },
@@ -243,6 +277,9 @@ export const checkService = {
         checkId,
       );
       if (!archived) throw new NotFoundError("Check not found");
+
+      // The check is only archived, so the database's cascade never runs.
+      await writeReminders(tx, scope, checkId, []);
 
       await checkOccurrenceService.reconcileScheduleIds(tx, {
         scheduleIds: await checkRepository.archiveActiveSchedulesByCheck(
@@ -296,6 +333,7 @@ export const checkService = {
           ),
           timeZone: scope.timeZone,
         });
+        await writeReminders(tx, scope, check.id, input.reminders);
 
         return loadCheck(tx, scope, check.id);
       });
@@ -357,6 +395,9 @@ export const checkService = {
           input.schedules,
           input.onDemand ? [] : activeIds,
         );
+
+        const reminders = input.schedules.length > 0 ? input.reminders : [];
+        if (reminders) await writeReminders(tx, scope, checkId, reminders);
 
         await checkRepository.updateActive(tx, scope.locationId, checkId, {
           name: input.name,

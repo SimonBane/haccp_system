@@ -8,6 +8,7 @@ export * from "./checks.js";
 export * from "./check-versions.js";
 export * from "./check-schedules.js";
 export * from "./check-schedule-targets.js";
+export * from "./reminders.js";
 export * from "./check-occurrences.js";
 export * from "./check-records.js";
 export * from "./check-record-readings.js";
