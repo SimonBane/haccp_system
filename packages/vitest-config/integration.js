@@ -1,4 +1,5 @@
 import { defaultExclude, defineConfig, mergeConfig } from "vitest/config";
+import { sourceConditions } from "./source.js";
 
 /**
  * Suites that use real Postgres and Redis.
@@ -17,6 +18,7 @@ export const INTEGRATION_INCLUDE = ["tests/**/*.integration.test.ts"];
 export function defineIntegrationConfig(overrides = {}) {
   return mergeConfig(
     defineConfig({
+      ...sourceConditions,
       test: {
         include: INTEGRATION_INCLUDE,
         exclude: [...defaultExclude, "**/dist/**"],
