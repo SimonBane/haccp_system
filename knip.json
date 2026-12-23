@@ -8,11 +8,6 @@
         "src/app.ts": ["duplicates"]
       }
     },
-    "packages/shared": {
-      "ignoreIssues": {
-        "src/schemas/task-template.ts": ["duplicates"]
-      }
-    },
     "apps/web": {
       "ignore": ["public/sw.js"],
       "ignoreDependencies": ["@fontsource/.+", "server-only"],

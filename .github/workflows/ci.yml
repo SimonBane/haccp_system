@@ -33,6 +33,9 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      - name: Agent docs check
+        run: pnpm docs:check
+
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest
