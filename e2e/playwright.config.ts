@@ -9,11 +9,11 @@ import {
 } from "./support/env.js";
 
 // Local runs only: `start:ci` deliberately reads no env files, and CI sets these at
-// the job level. Never overrides what is already exported.
+// the job level. The first file to set a value wins, so .env (hosted) must come last.
 for (const file of [
   path.join(e2eRoot, ".env.local"),
-  path.join(e2eRoot, "../apps/api/.env"),
   path.join(e2eRoot, "../apps/api/.env.local"),
+  path.join(e2eRoot, "../apps/api/.env"),
 ]) {
   loadEnv({ path: file, override: false, quiet: true });
 }
