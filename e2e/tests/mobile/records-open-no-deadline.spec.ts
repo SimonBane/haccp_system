@@ -40,5 +40,13 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
   const card = rowByKey(page, occurrenceId);
   await expect(card).toBeVisible();
   await expect(card.getByText("Open", { exact: true })).toBeVisible();
-  await expect(card.getByText("No deadline", { exact: true })).toBeVisible();
+
+  // The list leaves the deadline out; the record's history names none and never closes it.
+  await card.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Not recorded yet.")).toBeVisible();
+  await expect(
+    sheet.getByRole("listitem").getByText("Scheduled", { exact: true }),
+  ).toBeVisible();
+  await expect(sheet.getByText("Closed as missed")).toHaveCount(0);
 });

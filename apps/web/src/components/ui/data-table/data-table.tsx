@@ -1,5 +1,6 @@
 "use client";
 
+import { SORT_ORDER } from "@haccp/shared";
 import {
   flexRender,
   useTable,
@@ -8,6 +9,7 @@ import {
   type OnChangeFn,
   type RowData,
   type RowSelectionState,
+  type SortDirection,
   type SortingState,
 } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
@@ -97,6 +99,12 @@ export type DataTableRowGroup = {
   label: React.ReactNode;
   meta?: React.ReactNode;
 };
+
+/** The sort button is named by its column alone, so the header cell carries the direction. */
+function ariaSort(sorted: false | SortDirection) {
+  if (!sorted) return undefined;
+  return sorted === SORT_ORDER.ASC ? "ascending" : "descending";
+}
 
 const TABLE_DEFAULT_COLUMN = {
   filterFn: "includesString" as const,
@@ -386,6 +394,7 @@ export function DataTable<TData extends RowData>({
                   {headerGroup.headers.map((header) => (
                     <TableHead
                       key={header.id}
+                      aria-sort={ariaSort(header.column.getIsSorted())}
                       className={cn(
                         header.column.id === "select" ||
                           header.column.id === "expand" ||

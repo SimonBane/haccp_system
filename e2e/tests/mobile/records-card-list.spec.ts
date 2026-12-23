@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { CLEANING_CHECK_NAME } from "../../support/checks.js";
+import { apiContext, json } from "../../support/api.js";
+import { ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
   dateRangeTrigger,
@@ -10,19 +11,35 @@ import {
   RECORDS_PATH,
   recordsSearch,
 } from "../../support/records.js";
+import { createSchedule, rowByKey } from "../../support/schedules.js";
 
-const CLEANING_TASK = CLEANING_CHECK_NAME;
+type Tenant = {
+  locations: { id: string; isDefault: boolean }[];
+};
 
 test("Records renders as a day list on a phone, with no horizontal scroll", async ({
   page,
 }) => {
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
-  await ensureSubmittedRecord(page, { title: CLEANING_TASK });
+  const api = await apiContext(page);
+  const checks = await ensureE2eChecks(api);
+  const tenant = await json<Tenant>(api, "get", "/tenant/current");
+  const location =
+    tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
+  // The day's last slot leads the list, whatever else the database holds.
+  const scheduleId = await createSchedule(api, location.id, {
+    checkId: checks.scratchTick,
+    scheduledTimes: ["23:59"],
+    completionOpensBeforeMinutes: 1440,
+    completionDueAfterMinutes: null,
+  });
+  await api.dispose();
+  const recordId = await ensureSubmittedRecord(page, { scheduleId });
 
   await page.goto(RECORDS_PATH);
 
   await expect(page.getByRole("table")).toHaveCount(0);
-  await expect(page.getByText(CLEANING_TASK).first()).toBeVisible();
+  await expect(rowByKey(page, recordId)).toBeVisible();
   await expect(dateRangeTrigger(page)).toBeVisible();
 
   // A phone lists every check: no search box or filter menu.
