@@ -132,8 +132,13 @@ test("only time sorts, and the day headings follow either order", async ({
   const sortButtons = page.getByRole("columnheader").getByRole("button");
   await expect(sortButtons).toHaveCount(1);
 
+  // The header keeps its column's name and says how it sorts, for screen readers.
+  const time = page.getByRole("columnheader", { name: "Time", exact: true });
+  await expect(time).toHaveAttribute("aria-sort", "descending");
+
   // Newest first is the default, so the first click turns the order around.
   const byTime = await nextRecordsQuery(page, () => sortButtons.click());
+  await expect(time).toHaveAttribute("aria-sort", "ascending");
   expect(byTime.get("sortBy")).toBe("entryAt");
   expect(byTime.get("sortOrder")).toBe("asc");
   await expect(

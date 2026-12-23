@@ -78,13 +78,6 @@ export function DataTableColumnHeader<
       ) : null}
       <Button
         type="button"
-        aria-label={
-          column.getIsSorted() === SORT_ORDER.DESC
-            ? "Sorted descending. Click to sort ascending."
-            : column.getIsSorted() === SORT_ORDER.ASC
-              ? "Sorted ascending. Click to sort descending."
-              : "Not sorted. Click to sort ascending."
-        }
         variant="ghost"
         size="sm"
         className="-ml-3 h-8 cursor-pointer data-[state=open]:bg-accent"
