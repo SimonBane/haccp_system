@@ -534,7 +534,7 @@ export function CheckBuilder({
           ? await checkSave.mutateAsync({
               locationId: openedAt,
               checkId: null,
-              input,
+              input: { ...input, reminders: [] },
             })
           : await checkSave.mutateAsync({
               locationId: openedAt,

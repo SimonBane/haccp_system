@@ -92,9 +92,8 @@ process won't start.
   non-2xx response, sanitizes all 5xx messages, and reports 5xx — except 503 — to Sentry.
   Translate driver errors with `mapDbMutationError(error, { unique, foreignKey })` from
   `src/lib/db-errors.ts`; use `isContention` for a lost insert race.
-- **Plain admin CRUD** should use `registerAdminCrudRoutes` from
-  `src/core/openapi/route-factory.ts` — pass schemas + a service with `list/create/update/delete`
-  and it generates all four documented routes. `targets` is the smallest end-to-end example.
+- **Plain admin CRUD** uses `registerAdminCrudRoutes` (`src/core/openapi/route-factory.ts`): pass
+  schemas + a `list/create/update/delete` service. `targets` is the smallest end-to-end example.
 - **Multi-tenancy**: Clerk org → `organizations` row (`clerkOrgId`), which owns `locations`;
   a location owns its `targets` (equipment, areas & components) and its `checks` with their versions and schedules — nothing
   about a check is shared between locations. `assignedLocationIds` is `null` for admins ("all locations"), or an explicit
@@ -165,10 +164,9 @@ the schema change, the `.sql`, and `meta/` together.
 
 ## Testing
 
-**Tests are part of the change, not a follow-up.** New behaviour ships with tests. Changing
-existing behaviour means revising the tests that cover it — if none do, that gap is part of the
-work. A bug fix starts with a test that fails for the stated reason, so the fix is proven rather
-than asserted. Match the layer to the claim: pure logic and mocked boundaries in the unit suites,
+**Tests are part of the change, not a follow-up.** New behaviour ships with tests; changed
+behaviour revises the tests that cover it, or adds them if none do. A bug fix starts with a test
+that fails for the stated reason. Match the layer to the claim: pure logic and mocked boundaries in the unit suites,
 anything crossing the database, cache or Clerk in the integration harness. If a change genuinely
 needs no test, say why in the PR.
 
@@ -236,6 +234,11 @@ once the work is done.
   `check_record_deviations` row plus one `check_record_deviation_answers` row per answer, rewritten
   with the record like readings — the only store of a corrective action: the API returns
   `corrective: { answers, note }` and the shared `correctiveText` builds any display text.
+- **Reminders** (`reminders`): minutes from each of a check's times (negative before), saved with the
+  check. They are per check, never per item, and ignore the completion window; a check without a
+  schedule has none. The save syncs by offset so a kept reminder keeps its row. Other modules join
+  this table by adding their own link column and composite key. Nothing sends them yet: see
+  `docs/superpowers/specs/2026-12-22-reminders-design.md`.
 - **Targets** have a fixed `kind` (`equipment` | `area` | `component`); only areas contain others
   (`parentId`), and a component (walls, floor) must sit in one. Component names are unique per area,
   everything else per location (`isTargetNameTaken`); occurrences and records snapshot the item's
@@ -252,9 +255,6 @@ once the work is done.
   purpose: the web app reads 401 as "signed out", so a Clerk blip must not sign out every tablet.
 - Web dialogs/sheets stay mounted with `open` toggled (Base UI owns the exit transition) —
   unmounting them cuts the animation.
-- **Comments**: only add one when the **WHY** is non-obvious — a hidden constraint, a subtle
-  invariant, a workaround for a specific bug, or behavior that would surprise a reader. Never
-  comment what the code does; well-named identifiers already do that. Keep it to one short
-  line — never a multi-line or paragraph comment. When touching existing code, judge its
-  existing comments by the same bar — rewrite or delete ones that are stale, restate the code,
-  are overlong, or no longer meet it; don't leave them unexamined.
+- **Comments**: only when the **WHY** is non-obvious (a hidden constraint, a subtle invariant, a
+  workaround, surprising behavior), never what the code does, and always one short line. When
+  touching existing code, rewrite or delete comments that don't meet that bar.
