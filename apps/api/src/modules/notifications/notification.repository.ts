@@ -42,18 +42,23 @@ function sortKeyOf(
 }
 
 export const notificationRepository = {
-  /** Skips a row whose recipient already has its dedupe key. Returns the new ids. */
-  async insertMany(db: DbClient, rows: NewNotification[]): Promise<string[]> {
+  /** Skips a row whose recipient already has its dedupe key. Returns the new rows. */
+  async insertMany(
+    db: DbClient,
+    rows: NewNotification[],
+  ): Promise<Pick<Notification, "id" | "membershipId">[]> {
     if (rows.length === 0) return [];
 
-    const inserted = await db
+    return db
       .insert(notifications)
       .values(rows)
       .onConflictDoNothing({
         target: [notifications.membershipId, notifications.dedupeKey],
       })
-      .returning({ id: notifications.id });
-    return inserted.map((row) => row.id);
+      .returning({
+        id: notifications.id,
+        membershipId: notifications.membershipId,
+      });
   },
 
   async findPage(

@@ -47,6 +47,8 @@ const envSchema = z
     VAPID_PUBLIC_KEY: z.string().min(1).optional(),
     VAPID_PRIVATE_KEY: z.string().min(1).optional(),
     VAPID_SUBJECT: z.string().min(1).optional(),
+    SUPABASE_URL: z.url().optional(),
+    SUPABASE_SECRET_KEY: z.string().min(1).optional(),
     WEB_APP_URL: z.url().default("http://localhost:3000"),
     REDIS_URL: z.string().regex(/^rediss?:\/\//, {
       error: "REDIS_URL must be a redis:// or rediss:// URL",
@@ -192,6 +194,38 @@ const envSchema = z
           "VAPID_SUBJECT must be a mailto: address or a non-localhost https URL in production",
       });
     }
+
+    if (!data.SUPABASE_URL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SUPABASE_URL"],
+        message: "SUPABASE_URL is required in production",
+      });
+    } else if (
+      !isProductionUrl(data.SUPABASE_URL) ||
+      isPlaceholder(data.SUPABASE_URL)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SUPABASE_URL"],
+        message: "SUPABASE_URL must be a non-localhost https URL in production",
+      });
+    }
+
+    if (!data.SUPABASE_SECRET_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SUPABASE_SECRET_KEY"],
+        message: "SUPABASE_SECRET_KEY is required in production",
+      });
+    } else if (isPlaceholder(data.SUPABASE_SECRET_KEY)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SUPABASE_SECRET_KEY"],
+        message:
+          "SUPABASE_SECRET_KEY must not contain a placeholder value in production",
+      });
+    }
   });
 
 // Issue messages are built above without echoing the offending value, so a thrown
@@ -217,6 +251,8 @@ function parseEnv() {
       VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
       VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
       VAPID_SUBJECT: process.env.VAPID_SUBJECT,
+      SUPABASE_URL: process.env.SUPABASE_URL,
+      SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
       WEB_APP_URL: process.env.WEB_APP_URL,
       REDIS_URL: process.env.REDIS_URL,
       NODE_ENV: process.env.NODE_ENV,

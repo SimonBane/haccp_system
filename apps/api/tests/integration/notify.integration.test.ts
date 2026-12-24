@@ -1,5 +1,7 @@
 import {
   API_ERROR_CODE,
+  LIVE_EVENT,
+  liveTopic,
   NOTIFICATION_KIND,
   ORG_ROLE,
   type OrgRole,
@@ -7,8 +9,9 @@ import {
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
+import { settleBackground } from "../../src/core/background.js";
 import { transactionWithEffects } from "../../src/core/db/after-commit.js";
 import { db } from "../../src/core/db/client.js";
 import {
@@ -16,6 +19,7 @@ import {
   organizationMemberLocations,
   organizationMemberships,
   organizations,
+  pushSubscriptions,
   users,
 } from "../../src/core/db/schema/index.js";
 import {
@@ -32,6 +36,14 @@ import {
 import type { AppEnv } from "../../src/types.js";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
+import { supabaseFake } from "./harness/supabase-fake.js";
+
+const sendNotification = vi.hoisted(() => vi.fn());
+
+vi.mock("web-push", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("web-push")>()),
+  sendNotification,
+}));
 
 type MemberOptions = {
   id?: string;
@@ -46,6 +58,7 @@ describe("notify", () => {
   let org: SeededOrg;
 
   beforeEach(async () => {
+    sendNotification.mockReset().mockResolvedValue({ statusCode: 201 });
     org = await seedOrganization(db, { slug: "notify" });
   });
 
@@ -377,5 +390,89 @@ describe("notify", () => {
 
     expect(postgresErrorCode(error)).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
     expect(await notified()).toEqual([]);
+  });
+
+  describe("live ping", () => {
+    /** Each request's topics, once everything after the commit is done. */
+    async function pinged(): Promise<string[][]> {
+      await settleBackground();
+      return supabaseFake.requests.map((messages) =>
+        messages.map((message) => message.topic).sort(),
+      );
+    }
+
+    const topics = (...members: { clerkUserId: string }[]) =>
+      members.map(({ clerkUserId }) => liveTopic(clerkUserId)).sort();
+
+    it("pings exactly the people it notified, after the commit", async () => {
+      await transactionWithEffects(db, async (tx) => {
+        await notificationService.notify(tx, {
+          organizationId: org.organizationId,
+          kind: NOTIFICATION_KIND.TEST,
+          data: {},
+          to: atMain(),
+        });
+        expect(supabaseFake.requests).toEqual([]);
+      });
+
+      // Neither of them has a device for pushes.
+      expect(await pinged()).toEqual([topics(org.admin, org.employee)]);
+      expect(supabaseFake.requests[0]).toEqual(
+        expect.arrayContaining([
+          {
+            topic: liveTopic(org.employee.clerkUserId),
+            event: LIVE_EVENT.NOTIFICATIONS,
+            payload: {},
+            private: true,
+          },
+        ]),
+      );
+    });
+
+    it("doesn't ping for a repeated key or after a rollback", async () => {
+      const to = { membershipIds: [org.employee.membershipId] };
+      await notify({ to, dedupeKey: "reminder-1" });
+      await notify({ to, dedupeKey: "reminder-1" });
+      expect(await pinged()).toEqual([topics(org.employee)]);
+
+      // Only the admin doesn't have this one yet.
+      supabaseFake.reset();
+      await notify({ to: atMain(), dedupeKey: "reminder-1" });
+      expect(await pinged()).toEqual([topics(org.admin)]);
+
+      supabaseFake.reset();
+      await expect(
+        transactionWithEffects(db, async (tx) => {
+          await notificationService.notify(tx, {
+            organizationId: org.organizationId,
+            kind: NOTIFICATION_KIND.TEST,
+            data: {},
+            to: atMain(),
+          });
+          throw new Error("the feature failed");
+        }),
+      ).rejects.toThrow("the feature failed");
+      expect(await pinged()).toEqual([]);
+    });
+
+    it("pushes without waiting for a ping that hangs", async () => {
+      await db.insert(pushSubscriptions).values({
+        userId: org.employee.userId,
+        endpoint: "https://fcm.googleapis.com/fcm/send/phone",
+        p256dh: "p256dh",
+        auth: "auth",
+        locale: "bg",
+      });
+      const release = supabaseFake.hold();
+
+      try {
+        await notify({ to: atMain() });
+
+        await vi.waitFor(() => expect(sendNotification).toHaveBeenCalled());
+      } finally {
+        release();
+      }
+      await settleBackground();
+    });
   });
 });

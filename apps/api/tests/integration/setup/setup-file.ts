@@ -1,5 +1,6 @@
-import { afterAll, beforeEach, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, vi } from "vitest";
 import { clerkFake } from "../harness/clerk-fake.js";
+import { supabaseFake } from "../harness/supabase-fake.js";
 
 /**
  * Both exports must be replaced together: auth.ts imports `verifyToken` and
@@ -17,6 +18,9 @@ vi.mock("@clerk/backend", async (importOriginal) => {
   };
 });
 
+// The only fetch in these tests: nothing reaches the network.
+vi.stubGlobal("fetch", supabaseFake.fetch);
+
 const { logger } = await import("../../../src/lib/logger.js");
 
 // Injected failures are logged by design; set INTEGRATION_LOG_LEVEL=debug to see them.
@@ -31,8 +35,14 @@ beforeEach(async () => {
   // Clerk first so a fixture seeded in the test body registers against a clean
   // fake; caches last, or they would still describe the rows just deleted.
   clerkFake.reset();
+  supabaseFake.reset();
   await truncateAll(db);
   await flushTestRedis();
+});
+
+// A caller may swallow the fake's error, so the test fails here as well.
+afterEach(() => {
+  expect(supabaseFake.strays).toEqual([]);
 });
 
 afterAll(async () => {

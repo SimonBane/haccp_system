@@ -12,3 +12,7 @@ export const TEST_DATABASE_URL =
 /** Logical DB 15, so FLUSHDB cannot reach a running dev app. */
 export const TEST_REDIS_URL =
   process.env.TEST_REDIS_URL ?? "redis://localhost:6379/15";
+
+/** An address that can't exist: only the fake in supabase-fake.ts answers it. */
+export const TEST_SUPABASE_URL = "https://project.supabase.invalid";
+export const TEST_SUPABASE_SECRET_KEY = "sb_secret_integration";

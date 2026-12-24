@@ -1,4 +1,5 @@
 import {
+  LIVE_EVENT,
   parseNotificationData,
   type NotificationData,
   type NotificationKind,
@@ -11,6 +12,7 @@ import {
 } from "../../core/db/after-commit.js";
 import { db as sharedDb, type Db } from "../../core/db/client.js";
 import { InternalError, NotFoundError } from "../../core/errors/app-errors.js";
+import { publishLive } from "../../core/live/live.js";
 import type { AppMemberContext } from "../../types.js";
 import {
   recipientRepository,
@@ -36,7 +38,7 @@ export type NotifyInput<K extends NotificationKind> = {
 };
 
 export const notificationService = {
-  /** Takes the feature's transaction, so a rollback removes the notification too. Pushes follow the commit. */
+  /** Takes the feature's transaction, so a rollback removes the notification too. The ping and pushes follow the commit. */
   async notify<K extends NotificationKind>(
     tx: EffectTransaction,
     { organizationId, kind, data, to, exceptUserId, dedupeKey }: NotifyInput<K>,
@@ -67,7 +69,19 @@ export const notificationService = {
         dedupeKey,
       })),
     );
-    const waiting = await deliveryRepository.createFor(tx, saved);
+    const notified = new Set(saved.map((row) => row.membershipId));
+    publishLive(
+      tx,
+      LIVE_EVENT.NOTIFICATIONS,
+      recipients
+        .filter(({ membershipId }) => notified.has(membershipId))
+        .map(({ clerkUserId }) => clerkUserId),
+    );
+
+    const waiting = await deliveryRepository.createFor(
+      tx,
+      saved.map((row) => row.id),
+    );
     if (waiting === 0) return;
 
     afterCommit(tx, "send notifications", () =>
