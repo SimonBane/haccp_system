@@ -75,10 +75,19 @@ export async function registerPushDevice({
   return true;
 }
 
-async function removeSubscription(remove: PushDeps["remove"]): Promise<void> {
-  // Not `ready`: without a registration it never settles.
-  const registration = await navigator.serviceWorker.getRegistration();
-  const subscription = await registration?.pushManager.getSubscription();
+async function closeShown(
+  registration: ServiceWorkerRegistration,
+): Promise<void> {
+  for (const notification of await registration.getNotifications()) {
+    notification.close();
+  }
+}
+
+async function removeSubscription(
+  { pushManager }: ServiceWorkerRegistration,
+  remove: PushDeps["remove"],
+): Promise<void> {
+  const subscription = await pushManager.getSubscription();
   if (!subscription) {
     return;
   }
@@ -86,6 +95,19 @@ async function removeSubscription(remove: PushDeps["remove"]): Promise<void> {
   await Promise.allSettled([
     subscription.unsubscribe(),
     remove(subscription.endpoint),
+  ]);
+}
+
+async function clearDevice(remove: PushDeps["remove"]): Promise<void> {
+  // Not `ready`: without a registration it never settles.
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) {
+    return;
+  }
+  await Promise.allSettled([
+    // The next person must not see what the one before was told.
+    closeShown(registration),
+    removeSubscription(registration, remove),
   ]);
 }
 
@@ -98,7 +120,7 @@ export async function removePushDevice({
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    removeSubscription(remove).catch(() => undefined),
+    clearDevice(remove).catch(() => undefined),
     new Promise((resolve) => {
       timer = setTimeout(resolve, timeoutMs);
     }),

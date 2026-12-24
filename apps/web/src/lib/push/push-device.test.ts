@@ -64,7 +64,12 @@ function fakeBrowser({
     } as unknown as PushSubscription;
   }
 
-  const registration = { pushManager };
+  const shown: { close: () => void }[] = [];
+  const registration = {
+    pushManager,
+    getNotifications: (): Promise<{ close: () => void }[]> =>
+      Promise.resolve([...shown]),
+  };
   vi.stubGlobal("Notification", { permission, requestPermission });
   vi.stubGlobal("navigator", {
     serviceWorker: {
@@ -75,7 +80,15 @@ function fakeBrowser({
 
   return {
     pushManager,
+    registration,
     requestPermission,
+    shown,
+    show: () => {
+      const notification = {
+        close: () => void shown.splice(shown.indexOf(notification), 1),
+      };
+      shown.push(notification);
+    },
     held: () => current,
     hold: (key: string) => (current = subscription(key)),
   };
@@ -270,6 +283,38 @@ describe("removePushDevice", () => {
       await vi.advanceTimersByTimeAsync(3_000);
 
       await expect(removing).resolves.toBeUndefined();
+      expect(remove).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("takes the person's notifications off the screen, also without a subscription", async () => {
+    const browser = fakeBrowser();
+    browser.show();
+    browser.show();
+
+    await removePushDevice({ remove });
+
+    expect(browser.shown).toEqual([]);
+  });
+
+  it.each([
+    ["is missing", undefined],
+    ["fails", () => Promise.reject(new Error("Refused"))],
+    ["never answers", () => new Promise<never>(() => undefined)],
+  ])(
+    "still removes the device within 3 seconds when the list of shown ones %s",
+    async (_case, getNotifications) => {
+      vi.useFakeTimers();
+      const browser = fakeBrowser();
+      browser.hold(KEY);
+      Object.assign(browser.registration, { getNotifications });
+      const done = vi.fn();
+
+      void removePushDevice({ remove }).then(done);
+      await vi.advanceTimersByTimeAsync(3_000);
+
+      expect(done).toHaveBeenCalled();
+      expect(browser.held()).toBeNull();
       expect(remove).toHaveBeenCalledTimes(1);
     },
   );
