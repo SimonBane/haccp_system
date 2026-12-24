@@ -32,6 +32,7 @@
     "@hono/zod-openapi": "^1.6.4",
     "@sentry/hono": "^11.27.0",
     "@sentry/node": "^11.27.0",
+    "@vercel/functions": "^4.0.8",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.3",
     "pino": "^10.4.0",

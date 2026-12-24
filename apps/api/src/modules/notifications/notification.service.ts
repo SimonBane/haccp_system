@@ -5,7 +5,8 @@ import {
   type NotificationListResponse,
   type NotificationResponse,
 } from "@haccp/shared";
-import type { Db, DbTransaction } from "../../core/db/client.js";
+import type { EffectTransaction } from "../../core/db/after-commit.js";
+import type { Db } from "../../core/db/client.js";
 import { InternalError, NotFoundError } from "../../core/errors/app-errors.js";
 import type { AppMemberContext } from "../../types.js";
 import {
@@ -32,7 +33,7 @@ export type NotifyInput<K extends NotificationKind> = {
 export const notificationService = {
   /** Takes the feature's transaction, so a rollback removes the notification too. */
   async notify<K extends NotificationKind>(
-    tx: DbTransaction,
+    tx: EffectTransaction,
     { organizationId, kind, data, to, exceptUserId, dedupeKey }: NotifyInput<K>,
   ): Promise<void> {
     let parsed: NotificationData<K>;
