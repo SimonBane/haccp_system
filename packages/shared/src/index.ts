@@ -479,3 +479,8 @@ export {
   type NotificationListResponse,
   type NotificationResponse,
 } from "./schemas/notification.js";
+export {
+  pushSubscriptionInputSchema,
+  pushSubscriptionRemoveSchema,
+  type PushSubscriptionInput,
+} from "./schemas/push-subscription.js";

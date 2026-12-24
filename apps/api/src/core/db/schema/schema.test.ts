@@ -101,4 +101,13 @@ describe("schema", () => {
       ]),
     );
   });
+
+  it("keeps one row per browser, found by its owner", () => {
+    expect(keyNames("push_subscriptions")).toEqual(
+      expect.arrayContaining([
+        "push_subscriptions_endpoint_unique",
+        "push_subscriptions_user_id_idx",
+      ]),
+    );
+  });
 });
