@@ -1294,7 +1294,7 @@
   },
   "Notifications": {
     "title": "Notifications",
-    "bellLabel": "Notifications, {count} unread",
+    "bellLabel": "Notifications, {shown} {count, plural, one {unread} other {unread}}",
     "markAllRead": "Mark all as read",
     "empty": "No notifications yet",
     "showMore": "Show more",

@@ -18,7 +18,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "../hooks/use-notifications";
-import { unreadBadge } from "../lib/notification-view";
+import { bellLabelValues, unreadBadge } from "../lib/notification-view";
 import { MarkAllReadButton, NotificationList } from "./notification-list";
 import { useNotificationPanel } from "./notification-panel-provider";
 
@@ -29,7 +29,7 @@ function useBell() {
 
   return {
     badge,
-    label: badge ? t("bellLabel", { count: badge }) : t("title"),
+    label: badge ? t("bellLabel", bellLabelValues(unreadCount)) : t("title"),
   };
 }
 

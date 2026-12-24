@@ -1,6 +1,10 @@
 import type { NotificationResponse } from "@haccp/shared";
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import bg from "../../../../messages/bg.json";
+import en from "../../../../messages/en.json";
 import {
+  bellLabelValues,
   listView,
   notificationLocationName,
   relativeTimeNow,
@@ -27,6 +31,27 @@ describe("unreadBadge", () => {
     [100, "99+"],
   ])("shows %i as %s", (count, expected) => {
     expect(unreadBadge(count)).toBe(expected);
+  });
+});
+
+describe("bellLabelValues", () => {
+  it.each([
+    ["bg", 1, "Известия, 1 непрочетено"],
+    ["bg", 2, "Известия, 2 непрочетени"],
+    ["bg", 21, "Известия, 21 непрочетени"],
+    ["bg", 100, "Известия, 99+ непрочетени"],
+    ["en", 1, "Notifications, 1 unread"],
+    ["en", 2, "Notifications, 2 unread"],
+    ["en", 21, "Notifications, 21 unread"],
+    ["en", 100, "Notifications, 99+ unread"],
+  ] as const)("reads right in %s for %i", (locale, count, expected) => {
+    const t = createTranslator({
+      locale,
+      messages: { bg, en }[locale],
+      namespace: "Notifications",
+    });
+
+    expect(t("bellLabel", bellLabelValues(count))).toBe(expected);
   });
 });
 

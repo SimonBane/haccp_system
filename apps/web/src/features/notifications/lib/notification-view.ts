@@ -22,6 +22,11 @@ export function unreadBadge(count: number): string | null {
   return count > HIGHEST_SHOWN_COUNT ? `${HIGHEST_SHOWN_COUNT}+` : `${count}`;
 }
 
+/** `count` picks the word, `shown` is what the badge shows. */
+export function bellLabelValues(count: number) {
+  return { count, shown: unreadBadge(count) ?? "0" };
+}
+
 /** Without the ones a newer API sent and this version can't show. */
 export function visibleNotifications(
   items: NotificationResponse[],

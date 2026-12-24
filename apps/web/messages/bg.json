@@ -1294,7 +1294,7 @@
   },
   "Notifications": {
     "title": "Известия",
-    "bellLabel": "Известия, {count} непрочетени",
+    "bellLabel": "Известия, {shown} {count, plural, one {непрочетено} other {непрочетени}}",
     "markAllRead": "Отбележете всички като прочетени",
     "empty": "Все още няма известия",
     "showMore": "Покажете още",
