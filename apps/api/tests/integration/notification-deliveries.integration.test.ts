@@ -142,8 +142,10 @@ async function deliveryTo(endpoint: string): Promise<DeliveryRow> {
 
 /** Moves the clock for every waiting delivery instead of waiting. */
 async function letTimePass(minutes: number): Promise<void> {
+  // A second more, because the database's clock can be behind the one that set the time.
+  const seconds = minutes * 60 + 1;
   await db.update(notificationDeliveries).set({
-    nextAttemptAt: sql`${notificationDeliveries.nextAttemptAt} - make_interval(secs => ${minutes * 60})`,
+    nextAttemptAt: sql`${notificationDeliveries.nextAttemptAt} - make_interval(secs => ${seconds})`,
   });
 }
 
