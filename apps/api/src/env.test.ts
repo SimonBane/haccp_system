@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { generateVAPIDKeys } from "web-push";
+
+const vapid = generateVAPIDKeys();
 
 const BASE_ENV = {
   NODE_ENV: "production",
@@ -10,6 +13,9 @@ const BASE_ENV = {
   CRON_SECRET: "a_real_cron_secret_value",
   WEB_APP_URL: "https://app.example.com",
   CORS_ORIGIN: "https://app.example.com",
+  VAPID_PUBLIC_KEY: vapid.publicKey,
+  VAPID_PRIVATE_KEY: vapid.privateKey,
+  VAPID_SUBJECT: "mailto:team@example.com",
 } as const;
 
 const ENV_KEYS = [
@@ -24,6 +30,9 @@ const ENV_KEYS = [
   "WEB_APP_URL",
   "CORS_ORIGIN",
   "API_PORT",
+  "VAPID_PUBLIC_KEY",
+  "VAPID_PRIVATE_KEY",
+  "VAPID_SUBJECT",
 ] as const;
 
 function applyEnv(overrides: Record<string, string | undefined>): void {
@@ -122,6 +131,59 @@ describe("env in production", () => {
     applyEnv({ ...BASE_ENV, CRON_SECRET: "changeme" });
 
     await expect(loadEnv()).rejects.toThrow(/CRON_SECRET/);
+  });
+
+  it.each(["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"])(
+    "rejects a missing %s",
+    async (name) => {
+      applyEnv({ ...BASE_ENV, [name]: undefined });
+
+      await expect(loadEnv()).rejects.toThrow(`${name}: ${name} is required`);
+    },
+  );
+
+  it.each(["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"])(
+    "rejects a placeholder %s without repeating it",
+    async (name) => {
+      applyEnv({ ...BASE_ENV, [name]: "secret-changeme" });
+
+      await expect(loadEnv()).rejects.toSatisfy((error: Error) => {
+        return (
+          error.message.includes(name) && !error.message.includes("secret-")
+        );
+      });
+    },
+  );
+
+  it.each(["mailto:team@example.com", "https://app.example.com"])(
+    "accepts %s as VAPID_SUBJECT",
+    async (subject) => {
+      applyEnv({ ...BASE_ENV, VAPID_SUBJECT: subject });
+
+      await expect(loadEnv()).resolves.toBeDefined();
+    },
+  );
+
+  it.each([
+    "team@example.com",
+    "mailto:",
+    "mailto:team",
+    "mailto: team@example.com",
+    "mailto:[owner]@example.com",
+    "http://app.example.com",
+    "https://localhost:3000",
+  ])("rejects %j as VAPID_SUBJECT", async (subject) => {
+    applyEnv({ ...BASE_ENV, VAPID_SUBJECT: subject });
+
+    await expect(loadEnv()).rejects.toThrow("VAPID_SUBJECT must be");
+  });
+
+  it("never repeats a rejected VAPID_SUBJECT", async () => {
+    applyEnv({ ...BASE_ENV, VAPID_SUBJECT: "owner-address" });
+
+    await expect(loadEnv()).rejects.toSatisfy(
+      (error: Error) => !error.message.includes("owner-address"),
+    );
   });
 
   it("never includes the offending secret value in the thrown error", async () => {

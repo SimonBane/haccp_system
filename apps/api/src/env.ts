@@ -26,6 +26,11 @@ function isPlaceholder(value: string): boolean {
   return PLACEHOLDER_PATTERN.test(value);
 }
 
+// Push services refuse a subject they can't use to reach us.
+function isContactAddress(value: string): boolean {
+  return /^mailto:[^\s@]+@[^\s@]+$/.test(value) || isProductionUrl(value);
+}
+
 const envSchema = z
   .object({
     API_PORT: z.coerce.number().default(3001),
@@ -36,6 +41,9 @@ const envSchema = z
     CLERK_PUBLISHABLE_KEY: z.string().min(1),
     CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1).optional(),
     CRON_SECRET: z.string().min(1),
+    VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+    VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+    VAPID_SUBJECT: z.string().min(1).optional(),
     WEB_APP_URL: z.url().default("http://localhost:3000"),
     REDIS_URL: z.string().regex(/^rediss?:\/\//, {
       error: "REDIS_URL must be a redis:// or rediss:// URL",
@@ -139,6 +147,41 @@ const envSchema = z
           "CRON_SECRET must not contain a placeholder value in production",
       });
     }
+
+    for (const name of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] as const) {
+      const key = data[name];
+      if (!key) {
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: `${name} is required in production`,
+        });
+      } else if (isPlaceholder(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: `${name} must not contain a placeholder value in production`,
+        });
+      }
+    }
+
+    if (!data.VAPID_SUBJECT) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VAPID_SUBJECT"],
+        message: "VAPID_SUBJECT is required in production",
+      });
+    } else if (
+      !isContactAddress(data.VAPID_SUBJECT) ||
+      isPlaceholder(data.VAPID_SUBJECT)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VAPID_SUBJECT"],
+        message:
+          "VAPID_SUBJECT must be a mailto: address or a non-localhost https URL in production",
+      });
+    }
   });
 
 // Issue messages are built above without echoing the offending value, so a thrown
@@ -161,6 +204,9 @@ function parseEnv() {
       CLERK_PUBLISHABLE_KEY: process.env.CLERK_PUBLISHABLE_KEY,
       CLERK_WEBHOOK_SIGNING_SECRET: process.env.CLERK_WEBHOOK_SIGNING_SECRET,
       CRON_SECRET: process.env.CRON_SECRET,
+      VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
+      VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+      VAPID_SUBJECT: process.env.VAPID_SUBJECT,
       WEB_APP_URL: process.env.WEB_APP_URL,
       REDIS_URL: process.env.REDIS_URL,
       NODE_ENV: process.env.NODE_ENV,
