@@ -4,7 +4,7 @@ import { DrizzleQueryError } from "drizzle-orm";
 import postgres from "postgres";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// The real SDK, wired as in production. Nothing is sent: every event is dropped after it is recorded.
+// The real SDK, wired as in production; only the last step, sending, is replaced.
 vi.hoisted(() => {
   process.env.SENTRY_DSN = "https://public@sentry.invalid/1";
 });
@@ -13,11 +13,15 @@ vi.mock("./lib/sentry.js", () => ({ isSentryEnabled: () => true }));
 const { app } = await import("./app.js");
 const { NotFoundError } = await import("./core/errors/app-errors.js");
 
+const transport = Sentry.getClient()?.getTransport();
+if (!transport) throw new Error("Sentry has no transport");
+vi.spyOn(transport, "send").mockResolvedValue({});
+
 const events: Event[] = [];
 const logs: Log[] = [];
 Sentry.addEventProcessor((event) => {
   events.push(event);
-  return null;
+  return event;
 });
 Sentry.getClient()?.on("beforeCaptureLog", (log) => logs.push(log));
 
