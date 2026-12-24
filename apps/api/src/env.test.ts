@@ -155,6 +155,34 @@ describe("env in production", () => {
     },
   );
 
+  it.each([
+    ["VAPID_PUBLIC_KEY", vapid.publicKey],
+    ["VAPID_PRIVATE_KEY", vapid.privateKey],
+  ])("rejects a cut-off %s without repeating it", async (name, key) => {
+    const cutOff = key.slice(0, -1);
+    applyEnv({ ...BASE_ENV, [name]: cutOff });
+
+    await expect(loadEnv()).rejects.toSatisfy(
+      ({ message }: Error) =>
+        message.includes(`${name}: ${name} must be`) &&
+        !message.includes(cutOff),
+    );
+  });
+
+  it.each([
+    ["VAPID_PUBLIC_KEY", `${vapid.publicKey}=`],
+    ["VAPID_PUBLIC_KEY", `${vapid.publicKey.slice(0, -1)}+`],
+    ["VAPID_PRIVATE_KEY", `${vapid.privateKey}=`],
+    ["VAPID_PRIVATE_KEY", `"${vapid.privateKey.slice(0, -2)}"`],
+  ])(
+    "rejects a %s that isn't base64url of the right length",
+    async (name, key) => {
+      applyEnv({ ...BASE_ENV, [name]: key });
+
+      await expect(loadEnv()).rejects.toThrow(`${name}: ${name} must be`);
+    },
+  );
+
   it.each(["mailto:team@example.com", "https://app.example.com"])(
     "accepts %s as VAPID_SUBJECT",
     async (subject) => {
@@ -201,6 +229,12 @@ describe("env in production", () => {
 });
 
 describe("env in development", () => {
+  it("doesn't check the form of the VAPID keys", async () => {
+    applyEnv({ ...BASE_ENV, NODE_ENV: "development", VAPID_PUBLIC_KEY: "abc" });
+
+    await expect(loadEnv()).resolves.toBeDefined();
+  });
+
   it("accepts the documented localhost defaults", async () => {
     applyEnv({
       NODE_ENV: "development",

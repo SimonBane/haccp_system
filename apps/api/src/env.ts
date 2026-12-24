@@ -31,6 +31,9 @@ function isContactAddress(value: string): boolean {
   return /^mailto:[^\s@]+@[^\s@]+$/.test(value) || isProductionUrl(value);
 }
 
+// Characters of base64url without padding; a cut-off key fails only when a push is sent.
+const VAPID_KEY_LENGTHS = { VAPID_PUBLIC_KEY: 87, VAPID_PRIVATE_KEY: 43 };
+
 const envSchema = z
   .object({
     API_PORT: z.coerce.number().default(3001),
@@ -150,6 +153,7 @@ const envSchema = z
 
     for (const name of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] as const) {
       const key = data[name];
+      const length = VAPID_KEY_LENGTHS[name];
       if (!key) {
         ctx.addIssue({
           code: "custom",
@@ -161,6 +165,12 @@ const envSchema = z
           code: "custom",
           path: [name],
           message: `${name} must not contain a placeholder value in production`,
+        });
+      } else if (key.length !== length || !/^[\w-]+$/.test(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: `${name} must be ${length} base64url characters in production`,
         });
       }
     }
