@@ -81,10 +81,20 @@ async function openFromTap(url) {
   await self.clients.openWindow(url);
 }
 
+function addressOr(fallback, value) {
+  const url = textOr(fallback, value);
+  try {
+    // Not URL.canParse: Safari 16 and Chrome 111 lack it, and nothing polyfills this file.
+    new URL(url, self.location.origin);
+    return url;
+  } catch {
+    return fallback;
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = textOr("/dashboard", event.notification.data?.url);
   event.waitUntil(
-    openFromTap(URL.canParse(url, self.location.origin) ? url : "/dashboard"),
+    openFromTap(addressOr("/dashboard", event.notification.data?.url)),
   );
 });

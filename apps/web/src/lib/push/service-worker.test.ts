@@ -19,6 +19,9 @@ const PUSHED = {
   lang: "en",
 };
 
+/** As in Safari 16 and Chrome 111: Next's polyfills don't reach this file. */
+const OlderURL = Object.assign(class extends URL {}, { canParse: undefined });
+
 type Listener = (event: unknown) => void;
 type ShownNotification = { title: string; [option: string]: unknown };
 type ShowNotification = (
@@ -61,7 +64,7 @@ beforeEach(() => {
       openWindow: openNewWindow,
     },
   };
-  runInContext(SCRIPT, createContext({ self, URL }));
+  runInContext(SCRIPT, createContext({ self, URL: OlderURL }));
 });
 
 async function dispatch(type: string, event: Record<string, unknown>) {
