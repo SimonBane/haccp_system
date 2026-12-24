@@ -1,5 +1,14 @@
 import { ORG_ROLE } from "@haccp/shared";
-import { and, eq, exists, inArray, isNull, ne, or } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  ne,
+  or,
+  type Column,
+} from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
 import {
   organizationMemberLocations,
@@ -26,7 +35,18 @@ export type Recipient = {
   clerkUserId: string | null;
 };
 
-function hasAccessTo(db: DbClient, locationId: string) {
+/** For a query that joins the membership with its user and organization. */
+export function isActiveMember() {
+  return and(
+    eq(organizationMemberships.status, MEMBERSHIP_STATUS.ACTIVE),
+    isNull(organizationMemberships.deletedAt),
+    isNull(users.deletedAt),
+    isNull(organizations.deletedAt),
+  );
+}
+
+/** For a query on memberships. */
+export function hasAccessTo(db: DbClient, locationId: string | Column) {
   return or(
     eq(organizationMemberships.role, ORG_ROLE.ADMIN),
     exists(
@@ -74,10 +94,7 @@ export const recipientRepository = {
       .where(
         and(
           eq(organizationMemberships.organizationId, organizationId),
-          eq(organizationMemberships.status, MEMBERSHIP_STATUS.ACTIVE),
-          isNull(organizationMemberships.deletedAt),
-          isNull(users.deletedAt),
-          isNull(organizations.deletedAt),
+          isActiveMember(),
           locationId ? hasAccessTo(db, locationId) : undefined,
           membershipIds
             ? inArray(organizationMemberships.id, membershipIds)

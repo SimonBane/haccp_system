@@ -110,4 +110,16 @@ describe("schema", () => {
       ]),
     );
   });
+
+  it("keeps one delivery per notification and device, found when it is due", () => {
+    expect(keyNames("notification_deliveries")).toEqual(
+      expect.arrayContaining([
+        "notification_deliveries_notification_fk",
+        "notification_deliveries_push_subscription_fk",
+        "notification_deliveries_notification_id_subscription_id_unique",
+        "notification_deliveries_push_subscription_id_idx",
+        "notification_deliveries_next_attempt_at_waiting_idx",
+      ]),
+    );
+  });
 });

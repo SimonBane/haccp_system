@@ -49,6 +49,10 @@ export const pushSubscriptionRepository = {
     );
   },
 
+  async deleteById(db: DbClient, id: string): Promise<void> {
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, id));
+  },
+
   async deleteOwn(
     db: DbClient,
     userId: string,

@@ -69,7 +69,7 @@ export function parseNotificationData<K extends NotificationKind>(
 }
 
 // hasOwn, not `in`: the kind is outside input, and "toString" is no kind.
-function isNotificationKind(kind: string): kind is NotificationKind {
+export function isNotificationKind(kind: string): kind is NotificationKind {
   return Object.hasOwn(NOTIFICATION_KINDS, kind);
 }
 

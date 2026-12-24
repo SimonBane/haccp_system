@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import { pushSubscriptions, users } from "../../src/core/db/schema/index.js";
 import { logger } from "../../src/lib/logger.js";
+import { someoneWaitsForALock } from "./harness/db.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
 import {
   apiRequest,
@@ -41,16 +42,6 @@ const remove = (actor: Actor, endpoint: string) =>
 
 const rows = () =>
   db.select().from(pushSubscriptions).orderBy(pushSubscriptions.endpoint);
-
-async function someoneWaitsForALock(): Promise<boolean> {
-  const [row] = await db.execute<{ waiting: boolean }>(
-    sql`select exists (
-      select 1 from pg_stat_activity
-      where datname = current_database() and wait_event_type = 'Lock'
-    ) as waiting`,
-  );
-  return row.waiting;
-}
 
 describe("push subscriptions API", () => {
   let org: SeededOrg;
@@ -144,7 +135,7 @@ describe("push subscriptions API", () => {
     const second = register(asEmployee(org), device());
     try {
       await vi.waitFor(async () =>
-        expect(await someoneWaitsForALock()).toBe(true),
+        expect(await someoneWaitsForALock(db)).toBe(true),
       );
     } finally {
       commit();

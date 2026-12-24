@@ -35,6 +35,17 @@ export async function truncateAll(db: Db): Promise<void> {
   );
 }
 
+/** For tests that must let one transaction run into another. */
+export async function someoneWaitsForALock(db: Db): Promise<boolean> {
+  const [row] = await db.execute<{ waiting: boolean }>(
+    sql`select exists (
+      select 1 from pg_stat_activity
+      where datname = current_database() and wait_event_type = 'Lock'
+    ) as waiting`,
+  );
+  return row.waiting;
+}
+
 /** SQLSTATE from a driver error, for asserting constraints without matching message text. */
 export function postgresErrorCode(error: unknown): string | null {
   if (typeof error === "object" && error !== null && "code" in error) {

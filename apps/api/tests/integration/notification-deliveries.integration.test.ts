@@ -1,0 +1,725 @@
+import {
+  NOTIFICATION_KIND,
+  type AppLocale,
+  type NotificationKind,
+} from "@haccp/shared";
+import { asc, eq, sql, type SQL } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WebPushError } from "web-push";
+import { settleBackground } from "../../src/core/background.js";
+import { transactionWithEffects } from "../../src/core/db/after-commit.js";
+import { db } from "../../src/core/db/client.js";
+import {
+  notificationDeliveries,
+  notifications,
+  organizationMemberLocations,
+  organizationMemberships,
+  pushSubscriptions,
+  type NewNotification,
+  type NewNotificationDelivery,
+} from "../../src/core/db/schema/index.js";
+import { env } from "../../src/env.js";
+import { logger } from "../../src/lib/logger.js";
+import { deliveryRepository } from "../../src/modules/notifications/delivery.repository.js";
+import {
+  deliveryService,
+  type DeliverySummary,
+} from "../../src/modules/notifications/delivery.service.js";
+import {
+  notificationService,
+  type NotifyInput,
+} from "../../src/modules/notifications/notification.service.js";
+import {
+  decidePush,
+  type PushContext,
+} from "../../src/modules/notifications/push-decision.js";
+import { someoneWaitsForALock } from "./harness/db.js";
+import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
+import { apiRequest, asAdmin } from "./harness/request.js";
+
+const sendNotification = vi.hoisted(() => vi.fn());
+
+vi.mock("web-push", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("web-push")>()),
+  sendNotification,
+}));
+
+const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
+const PHONE = "https://fcm.googleapis.com/fcm/send/phone";
+const LAPTOP = "https://web.push.apple.com/laptop";
+const TABLET = "https://updates.push.services.mozilla.com/wpush/tablet";
+
+const MINUTE = 60_000;
+const NOTHING = { sent: 0, failed: 0, retried: 0, postponed: 0 };
+
+const minutesAgo = (minutes: number): SQL =>
+  sql`now() - make_interval(secs => ${minutes * 60})`;
+
+type Call = [
+  { endpoint: string },
+  string,
+  { TTL: number; topic: string } & Record<string, unknown>,
+];
+
+const calls = () => sendNotification.mock.calls as Call[];
+const calledEndpoints = () => calls().map(([device]) => device.endpoint);
+
+function refusal(statusCode: number, headers: Record<string, string> = {}) {
+  return new WebPushError("refused", statusCode, headers, "", PHONE);
+}
+
+/** Only this device's push service refuses. */
+function refuse(endpoint: string, error: Error) {
+  sendNotification.mockImplementation((device: { endpoint: string }) =>
+    device.endpoint === endpoint
+      ? Promise.reject(error)
+      : Promise.resolve({ statusCode: 201 }),
+  );
+}
+
+async function addDevice(
+  userId: string,
+  endpoint: string,
+  locale: AppLocale = "bg",
+): Promise<string> {
+  const [row] = await db
+    .insert(pushSubscriptions)
+    .values({ userId, endpoint, p256dh: "p256dh", auth: "auth", locale })
+    .returning({ id: pushSubscriptions.id });
+  return row.id;
+}
+
+type DeliveryRow = {
+  endpoint: string;
+  attempts: number;
+  nextAttemptAt: Date;
+  sentAt: Date | null;
+  failedAt: Date | null;
+};
+
+const deliveries = (): Promise<DeliveryRow[]> =>
+  db
+    .select({
+      endpoint: pushSubscriptions.endpoint,
+      attempts: notificationDeliveries.attempts,
+      nextAttemptAt: notificationDeliveries.nextAttemptAt,
+      sentAt: notificationDeliveries.sentAt,
+      failedAt: notificationDeliveries.failedAt,
+    })
+    .from(notificationDeliveries)
+    .innerJoin(
+      pushSubscriptions,
+      eq(notificationDeliveries.pushSubscriptionId, pushSubscriptions.id),
+    )
+    .orderBy(asc(pushSubscriptions.endpoint));
+
+async function deliveryTo(endpoint: string): Promise<DeliveryRow> {
+  const found = (await deliveries()).find((row) => row.endpoint === endpoint);
+  if (!found) throw new Error(`no delivery to ${endpoint}`);
+  return found;
+}
+
+/** Moves the clock for every waiting delivery instead of waiting. */
+async function letTimePass(minutes: number): Promise<void> {
+  await db.update(notificationDeliveries).set({
+    nextAttemptAt: sql`${notificationDeliveries.nextAttemptAt} - make_interval(secs => ${minutes * 60})`,
+  });
+}
+
+function expectMinutesFromNow(at: Date, minutes: number) {
+  const seconds = (at.getTime() - Date.now()) / 1000;
+  expect(seconds).toBeGreaterThan(minutes * 60 - 10);
+  expect(seconds).toBeLessThanOrEqual(minutes * 60 + 1);
+}
+
+describe("notification deliveries", () => {
+  let org: SeededOrg;
+
+  beforeEach(async () => {
+    sendNotification.mockReset().mockResolvedValue({ statusCode: 201 });
+    org = await seedOrganization(db, { slug: "deliveries" });
+  });
+
+  afterEach(async () => {
+    await settleBackground();
+    vi.restoreAllMocks();
+  });
+
+  async function notify(
+    input: Partial<NotifyInput<"test">> = {},
+  ): Promise<void> {
+    await transactionWithEffects(db, (tx) =>
+      notificationService.notify(tx, {
+        organizationId: org.organizationId,
+        kind: NOTIFICATION_KIND.TEST,
+        data: {},
+        to: { membershipIds: [org.employee.membershipId] },
+        ...input,
+      }),
+    );
+    await settleBackground();
+  }
+
+  /** A notification for the employee that nobody has started to send. */
+  async function waiting(
+    deviceIds: string[],
+    {
+      delivery,
+      ...notification
+    }: Omit<Partial<NewNotification>, "createdAt"> & {
+      createdAt?: SQL;
+      delivery?: Partial<NewNotificationDelivery>;
+    } = {},
+  ): Promise<string> {
+    const [{ id }] = await db
+      .insert(notifications)
+      .values({
+        organizationId: org.organizationId,
+        membershipId: org.employee.membershipId,
+        kind: NOTIFICATION_KIND.TEST,
+        data: {},
+        ...notification,
+      })
+      .returning({ id: notifications.id });
+    await db.insert(notificationDeliveries).values(
+      deviceIds.map((pushSubscriptionId) => ({
+        notificationId: id,
+        pushSubscriptionId,
+        ...delivery,
+      })),
+    );
+    return id;
+  }
+
+  const addEmployeeDevices = (count: number) =>
+    Promise.all(
+      Array.from({ length: count }, (_, index) =>
+        addDevice(org.employee.userId, `${PHONE}-${index}`),
+      ),
+    );
+
+  it("pushes to every device of every recipient, each in its language, right after the commit", async () => {
+    const other = await seedOrganization(db, { slug: "other" });
+    await addDevice(other.admin.userId, `${PHONE}-of-someone-else`);
+    await addDevice(org.admin.userId, TABLET, "bg");
+    await addDevice(org.employee.userId, PHONE, "en");
+    await addDevice(org.employee.userId, LAPTOP, "bg");
+
+    await notify({ to: { locationId: org.locations.main.id } });
+
+    const saved = await db.select().from(notifications);
+    const idFor = (membershipId: string) =>
+      saved.find((row) => row.membershipId === membershipId)?.id;
+    const pushes = calls().map(([device, payload, options]) => {
+      const { notification } = JSON.parse(payload) as {
+        notification: { title: string; tag: string };
+      };
+      expect(options.TTL).toBeGreaterThan(3590);
+      expect(options.TTL).toBeLessThanOrEqual(3600);
+      return [device.endpoint, notification.title, notification.tag];
+    });
+    expect(pushes.sort()).toEqual([
+      [PHONE, "Test notification", idFor(org.employee.membershipId)],
+      [TABLET, "Тестово известие", idFor(org.admin.membershipId)],
+      [LAPTOP, "Тестово известие", idFor(org.employee.membershipId)],
+    ]);
+    expect(await deliveries()).toEqual(
+      [PHONE, TABLET, LAPTOP].map((endpoint): unknown =>
+        expect.objectContaining({
+          endpoint,
+          attempts: 1,
+          sentAt: expect.any(Date),
+          failedAt: null,
+        }),
+      ),
+    );
+  });
+
+  it("doesn't push when the transaction rolls back", async () => {
+    await addDevice(org.employee.userId, PHONE);
+
+    await expect(
+      transactionWithEffects(db, async (tx) => {
+        await notificationService.notify(tx, {
+          organizationId: org.organizationId,
+          kind: NOTIFICATION_KIND.TEST,
+          data: {},
+          to: { membershipIds: [org.employee.membershipId] },
+        });
+        expect(await tx.select().from(notificationDeliveries)).toHaveLength(1);
+        throw new Error("the feature failed");
+      }),
+    ).rejects.toThrow("the feature failed");
+    await settleBackground();
+
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect(await deliveries()).toEqual([]);
+  });
+
+  it("doesn't push again for a key the person already has", async () => {
+    await addDevice(org.employee.userId, PHONE);
+
+    await notify({ dedupeKey: "reminder-1" });
+    await notify({ dedupeKey: "reminder-1" });
+
+    expect(calledEndpoints()).toEqual([PHONE]);
+    expect(await deliveries()).toHaveLength(1);
+  });
+
+  it("saves the notification when a device is removed at the same moment", async () => {
+    await addDevice(org.employee.userId, PHONE);
+    await addDevice(org.employee.userId, LAPTOP);
+    let removed!: () => void;
+    let commit!: () => void;
+    const isRemoved = new Promise<void>((resolve) => (removed = resolve));
+    const mayCommit = new Promise<void>((resolve) => (commit = resolve));
+    const removal = db.transaction(async (tx) => {
+      await tx
+        .delete(pushSubscriptions)
+        .where(eq(pushSubscriptions.endpoint, PHONE));
+      removed();
+      await mayCommit;
+    });
+    await isRemoved;
+
+    const notified = notify();
+    try {
+      await vi.waitFor(async () =>
+        expect(await someoneWaitsForALock(db)).toBe(true),
+      );
+    } finally {
+      commit();
+      await removal;
+    }
+    await notified;
+
+    expect(await db.select().from(notifications)).toHaveLength(1);
+    expect(calledEndpoints()).toEqual([LAPTOP]);
+  });
+
+  it("never sends one delivery twice with two senders at once", async () => {
+    await waiting(await addEmployeeDevices(45));
+
+    // Pauses each taking after its snapshot, so both choose from the same rows.
+    await db.execute(sql`create function pause() returns trigger language plpgsql
+      as $$ begin perform pg_sleep(0.1); return null; end $$`);
+    await db.execute(sql`create trigger pause
+      before update of next_attempt_at on notification_deliveries
+      execute function pause()`);
+    let summaries: DeliverySummary[];
+    try {
+      summaries = await Promise.all([
+        deliveryService.sendDue(db),
+        deliveryService.sendDue(db),
+      ]);
+    } finally {
+      await db.execute(sql`drop function pause cascade`);
+    }
+
+    expect(calls()).toHaveLength(45);
+    expect(new Set(calledEndpoints()).size).toBe(45);
+    expect(summaries[0].sent + summaries[1].sent).toBe(45);
+  });
+
+  it("starts no new batch of 20 after 40 seconds", async () => {
+    await waiting(await addEmployeeDevices(45));
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    sendNotification.mockImplementation(() => {
+      // The 20th push brings the clock to 39 seconds, the 40th past the limit.
+      clock.mockReturnValue(start + (calls().length <= 20 ? 39_000 : 41_000));
+      return Promise.resolve({ statusCode: 201 });
+    });
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, sent: 40 });
+    expect(calls()).toHaveLength(40);
+  });
+
+  it("holds no transaction and no lock while it talks to the push service", async () => {
+    // One only: another's result being recorded would hold a lock for a moment.
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    const open: unknown[] = [];
+    sendNotification.mockImplementation(async () => {
+      open.push(
+        ...(await db.execute(
+          sql`select query from pg_stat_activity
+            where datname = current_database() and state like 'idle in transaction%'`,
+        )),
+      );
+      await db
+        .select({ id: notificationDeliveries.id })
+        .from(notificationDeliveries)
+        .where(sql`${notificationDeliveries.sentAt} is null`)
+        .for("share", { noWait: true });
+      return { statusCode: 201 };
+    });
+
+    await expect(deliveryService.sendDue(db)).resolves.toMatchObject({
+      sent: 1,
+    });
+
+    expect(open).toEqual([]);
+  });
+
+  it("takes a delivery again a minute after its sender died", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    expect(await deliveryRepository.takeDue(db, 20)).toHaveLength(1);
+
+    await expect(deliveryService.sendDue(db)).resolves.toEqual(NOTHING);
+    expectMinutesFromNow((await deliveryTo(PHONE)).nextAttemptAt, 1);
+    expect(sendNotification).not.toHaveBeenCalled();
+
+    await letTimePass(1);
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      sent: 1,
+    });
+    expect(calledEndpoints()).toEqual([PHONE]);
+  });
+
+  it("deletes the device when it is gone, and keeps the notification", async () => {
+    await waiting([
+      await addDevice(org.employee.userId, PHONE),
+      await addDevice(org.employee.userId, LAPTOP),
+    ]);
+    refuse(PHONE, refusal(410));
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, sent: 1, failed: 1 });
+    const devices = await db.select().from(pushSubscriptions);
+    expect(devices.map((device) => device.endpoint)).toEqual([LAPTOP]);
+    expect(await deliveries()).toHaveLength(1);
+    expect(await db.select().from(notifications)).toHaveLength(1);
+  });
+
+  it("tries again later after a failure, only on the device that failed", async () => {
+    const warn = vi.spyOn(logger, "warn");
+    await addDevice(org.employee.userId, PHONE);
+    await addDevice(org.employee.userId, LAPTOP);
+    refuse(PHONE, refusal(500));
+
+    await notify();
+
+    const failed = await deliveryTo(PHONE);
+    expect(failed).toMatchObject({ attempts: 1, sentAt: null, failedAt: null });
+    expectMinutesFromNow(failed.nextAttemptAt, 1);
+    const [row] = await db
+      .select()
+      .from(notificationDeliveries)
+      .where(sql`${notificationDeliveries.sentAt} is null`);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      {
+        err: expect.any(Error),
+        notificationId: row.notificationId,
+        deliveryId: row.id,
+      },
+      expect.any(String),
+    );
+
+    sendNotification.mockReset().mockResolvedValue({ statusCode: 201 });
+    await expect(deliveryService.sendDue(db)).resolves.toEqual(NOTHING);
+    await letTimePass(1);
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      sent: 1,
+    });
+    expect(calledEndpoints()).toEqual([PHONE]);
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 2,
+      sentAt: expect.any(Date),
+      failedAt: null,
+    });
+  });
+
+  it("waits as long as the push service asks", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    refuse(PHONE, refusal(429, { "retry-after": "600" }));
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, retried: 1 });
+    expectMinutesFromNow((await deliveryTo(PHONE)).nextAttemptAt, 10);
+  });
+
+  it("keeps its own gap when the push service asks for less", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    refuse(PHONE, refusal(429, { "retry-after": "5" }));
+
+    await deliveryService.sendDue(db);
+
+    expectMinutesFromNow((await deliveryTo(PHONE)).nextAttemptAt, 1);
+  });
+
+  it("gives up after five attempts", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    refuse(PHONE, refusal(500));
+
+    for (const [index, minutes] of [1, 2, 5, 15].entries()) {
+      await expect(deliveryService.sendDue(db)).resolves.toEqual({
+        ...NOTHING,
+        retried: 1,
+      });
+      const row = await deliveryTo(PHONE);
+      expect(row).toMatchObject({ attempts: index + 1, failedAt: null });
+      expectMinutesFromNow(row.nextAttemptAt, minutes);
+      await letTimePass(minutes);
+    }
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      failed: 1,
+    });
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 5,
+      sentAt: null,
+      failedAt: expect.any(Date),
+    });
+
+    await letTimePass(60);
+    await expect(deliveryService.sendDue(db)).resolves.toEqual(NOTHING);
+    expect(calls()).toHaveLength(5);
+  });
+
+  it.each([
+    ["the usual gap", 59.5, {}],
+    ["the requested wait", 10, { "retry-after": "3600" }],
+    ["an absurd wait", 0, { "retry-after": String(Number.MAX_SAFE_INTEGER) }],
+  ])(
+    "gives up at once when %s would end after the lifetime",
+    async (_, age, headers: Record<string, string>) => {
+      await waiting([await addDevice(org.employee.userId, PHONE)], {
+        createdAt: minutesAgo(age),
+      });
+      refuse(PHONE, refusal(429, headers));
+
+      await expect(deliveryService.sendDue(db)).resolves.toEqual({
+        ...NOTHING,
+        failed: 1,
+      });
+
+      expect(await deliveryTo(PHONE)).toMatchObject({
+        attempts: 1,
+        sentAt: null,
+        failedAt: expect.any(Date),
+      });
+    },
+  );
+
+  it("gives up once the lifetime is over, without calling the push service", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)], {
+      createdAt: minutesAgo(60),
+    });
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, failed: 1 });
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 0,
+      sentAt: null,
+      failedAt: expect.any(Date),
+    });
+  });
+
+  it("gives the push service what is left of the lifetime", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)], {
+      createdAt: minutesAgo(50),
+    });
+
+    await deliveryService.sendDue(db);
+
+    const [[, , { TTL }]] = calls();
+    expect(Number.isInteger(TTL)).toBe(true);
+    expect(TTL).toBeGreaterThan(590);
+    expect(TTL).toBeLessThanOrEqual(600);
+  });
+
+  it("doesn't push to someone removed or without the location by then", async () => {
+    const atMain = { locationId: org.locations.main.id };
+    const phone = await addDevice(org.employee.userId, PHONE);
+    const tablet = await addDevice(org.admin.userId, TABLET);
+    const byAdmin = { membershipId: org.admin.membershipId };
+
+    await waiting([phone], atMain);
+    await expect(deliveryService.sendDue(db)).resolves.toMatchObject({
+      sent: 1,
+    });
+
+    await db.delete(organizationMemberLocations);
+    await waiting([phone], atMain);
+    await waiting([tablet], { ...atMain, ...byAdmin });
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      sent: 1,
+      failed: 1,
+    });
+    // Without a location, being a member is enough.
+    await waiting([phone]);
+    await expect(deliveryService.sendDue(db)).resolves.toMatchObject({
+      sent: 1,
+    });
+
+    await db
+      .update(organizationMemberships)
+      .set({ deletedAt: new Date() })
+      .where(eq(organizationMemberships.id, org.employee.membershipId));
+    await waiting([phone]);
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      failed: 1,
+    });
+
+    expect(calledEndpoints()).toEqual([PHONE, TABLET, PHONE]);
+  });
+
+  it("doesn't push to a device that is someone else's by then", async () => {
+    await waiting([await addDevice(org.admin.userId, PHONE)]);
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, failed: 1 });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("postpones without using an attempt when the decision is later", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    const at = new Date(Date.now() + 30 * MINUTE);
+    const decide = vi.fn<typeof decidePush>(() => ({ when: "later", at }));
+
+    const summary = await deliveryService.sendDue(db, { decide });
+
+    expect(summary).toEqual({ ...NOTHING, postponed: 1 });
+    expect(decide).toHaveBeenCalledExactlyOnceWith({
+      membershipId: org.employee.membershipId,
+      kind: NOTIFICATION_KIND.TEST satisfies NotificationKind,
+      hasAccess: true,
+    });
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 0,
+      nextAttemptAt: at,
+      sentAt: null,
+      failedAt: null,
+    });
+  });
+
+  it("asks again in a minute when later is already past", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    const decide = vi.fn(() => ({ when: "later" as const, at: new Date(0) }));
+
+    const summary = await deliveryService.sendDue(db, { decide });
+
+    expect(summary).toEqual({ ...NOTHING, postponed: 1 });
+    expect(decide).toHaveBeenCalledOnce();
+    expectMinutesFromNow((await deliveryTo(PHONE)).nextAttemptAt, 1);
+  });
+
+  it("fails a kind the running code doesn't know, and sends the rest", async () => {
+    const phone = await addDevice(org.employee.userId, PHONE);
+    const laptop = await addDevice(org.employee.userId, LAPTOP);
+    const tablet = await addDevice(org.employee.userId, TABLET);
+    await waiting([phone], { kind: "later_kind" });
+    await waiting([laptop], { data: "not what the kind holds" });
+    await waiting([tablet]);
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, sent: 1, failed: 2 });
+    expect(calledEndpoints()).toEqual([TABLET]);
+    expect((await deliveryTo(PHONE)).failedAt).toEqual(expect.any(Date));
+    expect((await deliveryTo(LAPTOP)).failedAt).toEqual(expect.any(Date));
+  });
+
+  it("sends the rest when one delivery breaks, and takes that one again later", async () => {
+    const error = vi.spyOn(logger, "error");
+    const devices = await addEmployeeDevices(25);
+    const tablet = await addDevice(org.admin.userId, TABLET);
+    // Due first, so it breaks in the first of two batches.
+    const broken = await waiting([tablet], {
+      membershipId: org.admin.membershipId,
+      delivery: { nextAttemptAt: new Date(Date.now() - MINUTE) },
+    });
+    await waiting(devices);
+    const decide = (context: PushContext) => {
+      if (context.membershipId === org.admin.membershipId) {
+        throw new Error("a bug");
+      }
+      return decidePush(context);
+    };
+
+    const summary = await deliveryService.sendDue(db, { decide });
+
+    expect(summary).toEqual({ ...NOTHING, sent: 25 });
+    expect(error).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        err: expect.objectContaining({ message: "a bug" }),
+        notificationId: broken,
+      }),
+      expect.any(String),
+    );
+    const row = await deliveryTo(TABLET);
+    expect(row).toMatchObject({ attempts: 0, sentAt: null, failedAt: null });
+    expectMinutesFromNow(row.nextAttemptAt, 1);
+  });
+
+  it("leaves deliveries waiting when push isn't configured", async () => {
+    await addDevice(org.employee.userId, PHONE);
+    const subject = env.VAPID_SUBJECT;
+    env.VAPID_SUBJECT = undefined;
+    try {
+      await notify();
+      await expect(deliveryService.sendDue(db)).resolves.toEqual(NOTHING);
+    } finally {
+      env.VAPID_SUBJECT = subject;
+    }
+    expect(sendNotification).not.toHaveBeenCalled();
+
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      sent: 1,
+    });
+  });
+
+  it("drops what is waiting when the device changes hands", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+
+    const response = await apiRequest("/push-subscriptions", {
+      method: "POST",
+      actor: asAdmin(org),
+      body: JSON.stringify({
+        endpoint: PHONE,
+        keys: { p256dh: "admin-p256dh", auth: "admin-auth" },
+        locale: "bg",
+      }),
+    });
+
+    expect(response.status).toBe(204);
+    expect(await db.select().from(notificationDeliveries)).toEqual([]);
+    await expect(deliveryService.sendDue(db)).resolves.toEqual(NOTHING);
+  });
+
+  const runJob = (secret?: string) =>
+    apiRequest("/internal/notifications/send", {
+      headers: secret ? { Authorization: `Bearer ${secret}` } : {},
+    });
+
+  it("sends what is waiting when the job runs", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+
+    const response = await runJob(CRON_SECRET);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ...NOTHING, sent: 1 });
+    expect(calledEndpoints()).toEqual([PHONE]);
+  });
+
+  it("refuses the send job without the cron secret", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+
+    expect((await runJob()).status).toBe(401);
+    expect((await runJob("wrong-secret")).status).toBe(401);
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+});

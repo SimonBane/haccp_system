@@ -5,14 +5,19 @@ import {
   type NotificationListResponse,
   type NotificationResponse,
 } from "@haccp/shared";
-import type { EffectTransaction } from "../../core/db/after-commit.js";
-import type { Db } from "../../core/db/client.js";
+import {
+  afterCommit,
+  type EffectTransaction,
+} from "../../core/db/after-commit.js";
+import { db as sharedDb, type Db } from "../../core/db/client.js";
 import { InternalError, NotFoundError } from "../../core/errors/app-errors.js";
 import type { AppMemberContext } from "../../types.js";
 import {
   recipientRepository,
   type RecipientSelector,
 } from "../memberships/recipient.repository.js";
+import { deliveryRepository } from "./delivery.repository.js";
+import { deliveryService } from "./delivery.service.js";
 import { toNotificationResponse } from "./notification.mapper.js";
 import { notificationRepository } from "./notification.repository.js";
 
@@ -31,7 +36,7 @@ export type NotifyInput<K extends NotificationKind> = {
 };
 
 export const notificationService = {
-  /** Takes the feature's transaction, so a rollback removes the notification too. */
+  /** Takes the feature's transaction, so a rollback removes the notification too. Pushes follow the commit. */
   async notify<K extends NotificationKind>(
     tx: EffectTransaction,
     { organizationId, kind, data, to, exceptUserId, dedupeKey }: NotifyInput<K>,
@@ -51,7 +56,7 @@ export const notificationService = {
       exceptUserId,
     });
 
-    await notificationRepository.insertMany(
+    const saved = await notificationRepository.insertMany(
       tx,
       recipients.map(({ membershipId }) => ({
         organizationId,
@@ -62,6 +67,12 @@ export const notificationService = {
         dedupeKey,
       })),
     );
+    const waiting = await deliveryRepository.createFor(tx, saved);
+    if (waiting === 0) return;
+
+    afterCommit(tx, "send notifications", async () => {
+      await deliveryService.sendDue(sharedDb);
+    });
   },
 
   async list(
