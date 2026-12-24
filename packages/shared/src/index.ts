@@ -27,6 +27,7 @@ export {
   getLocalizedPath,
   type AppLocale,
 } from "./lib/locale-path.js";
+export { LIVE_EVENT, liveTopic, type LiveEvent } from "./lib/live.js";
 export {
   addCalendarDays,
   addCalendarMonths,
