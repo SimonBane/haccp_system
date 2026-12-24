@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/hono/node";
 import { sendNotification, WebPushError } from "web-push";
 import { env } from "../../env.js";
 
@@ -69,10 +70,12 @@ function failed(
     retryAfterSeconds = parseRetryAfter(error.headers["retry-after"]);
     reason = `status ${error.statusCode}`;
   } else if (error instanceof Error) {
-    reason = (error as NodeJS.ErrnoException).code ?? error.message;
+    const { code } = error as { code?: unknown };
+    reason = typeof code === "string" ? code : error.message;
     const secrets = [
       endpoint,
       url?.pathname,
+      url?.search.slice(1),
       p256dh,
       auth,
       env.VAPID_PRIVATE_KEY,
@@ -106,7 +109,8 @@ export async function sendPush(
     const details = vapidDetails();
     if (!details) throw new Error("Push is not configured");
 
-    await withDeadline(
+    // Sentry would record the address with every outgoing call.
+    const request = Sentry.suppressTracing(() =>
       sendNotification({ endpoint, keys: { p256dh, auth } }, payload, {
         vapidDetails: details,
         TTL: ttlSeconds,
@@ -116,6 +120,7 @@ export async function sendPush(
         timeout: TIMEOUT_MS,
       }),
     );
+    await withDeadline(request);
     return { status: "sent" };
   } catch (error) {
     if (

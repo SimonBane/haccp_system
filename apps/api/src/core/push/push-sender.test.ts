@@ -161,6 +161,25 @@ describe("sendPush", () => {
     expect(String(result.error)).toContain("failed: ENOTFOUND");
   });
 
+  it("fails rather than throws on an error whose code is no text", async () => {
+    const error = Object.assign(new Error("broken"), { code: 42 });
+
+    const result = await failure(error);
+
+    expect(String(result.error)).toContain("failed: broken");
+  });
+
+  it("withholds a message quoting the token in a Windows address", async () => {
+    const token = "BQYAAAC%2bdevice-token";
+    const result = await failure(new Error(`bad query token=${token}`), {
+      ...target,
+      endpoint: `https://wns2-db5p.notify.windows.com/w/?token=${token}`,
+    });
+
+    expect(logged(result.error)).not.toContain(token);
+    expect(String(result.error)).toContain("reason withheld");
+  });
+
   it.each([
     ["an HTTP answer", answer(500, { "x-echo": target.endpoint })],
     ["a message quoting the address", new Error(`bad ${target.endpoint}`)],
