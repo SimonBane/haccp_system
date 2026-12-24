@@ -7,6 +7,8 @@ const PUSH_SERVICE_HOSTS = [
   "updates.push.services.mozilla.com",
 ];
 const PUSH_SERVICE_DOMAINS = [".push.apple.com", ".notify.windows.com"];
+// URL keeps characters like ' or { in a host, which another parser may read as its end.
+const PLAIN_HOST_NAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 // Our server calls this address, so anything but a known push service is refused.
 function isPushServiceEndpoint(value: string): boolean {
@@ -20,6 +22,7 @@ function isPushServiceEndpoint(value: string): boolean {
     url.port === "" &&
     url.username === "" &&
     url.password === "" &&
+    PLAIN_HOST_NAME.test(url.hostname) &&
     (PUSH_SERVICE_HOSTS.includes(url.hostname) ||
       PUSH_SERVICE_DOMAINS.some((domain) => url.hostname.endsWith(domain)))
   );

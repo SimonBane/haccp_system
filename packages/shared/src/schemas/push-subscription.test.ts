@@ -51,6 +51,8 @@ describe("push subscription", () => {
     "https:\\\\fcm.googleapis.com\\x",
     "https://localhost/x",
     "https://169.254.169.254/x",
+    "https://169.254.169.254'.push.apple.com/x",
+    "https://.push.apple.com/x",
     "fcm.googleapis.com/x",
     "",
   ])("refuses %j", (endpoint) => {
