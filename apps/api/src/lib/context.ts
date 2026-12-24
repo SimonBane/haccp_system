@@ -68,7 +68,11 @@ export function getCurrentMember(c: Context<AppEnv>): AppMemberContext {
     throw new InternalError("Membership context is not resolved");
   }
 
-  return { membershipId: membership.membershipId, accessibleLocationIds };
+  return {
+    clerkUserId: c.get("userId"),
+    membershipId: membership.membershipId,
+    accessibleLocationIds,
+  };
 }
 
 export function getCurrentLocation(c: Context<AppEnv>): AppLocationContext {

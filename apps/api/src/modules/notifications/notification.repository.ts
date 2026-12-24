@@ -99,6 +99,7 @@ export const notificationRepository = {
     return row ?? null;
   },
 
+  /** False when it was read already, or isn't there for this member. */
   async markRead(
     db: DbClient,
     member: AppMemberContext,
@@ -106,18 +107,25 @@ export const notificationRepository = {
   ): Promise<boolean> {
     const rows = await db
       .update(notifications)
-      .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
-      .where(and(visibleTo(member), eq(notifications.id, id)))
+      .set({ readAt: sql`now()` })
+      .where(
+        and(
+          visibleTo(member),
+          eq(notifications.id, id),
+          isNull(notifications.readAt),
+        ),
+      )
       .returning({ id: notifications.id });
     return rows.length > 0;
   },
 
+  /** Returns how many were unread. */
   async markAllRead(
     db: DbClient,
     member: AppMemberContext,
     upTo: string,
-  ): Promise<void> {
-    await db
+  ): Promise<number> {
+    const result = await db
       .update(notifications)
       .set({ readAt: sql`now()` })
       .where(
@@ -127,6 +135,7 @@ export const notificationRepository = {
           sql`${sortKey} <= ${sortKeyOf(db, member, upTo)}`,
         ),
       );
+    return result.count;
   },
 
   async deleteOlderThan(db: DbClient, days: number): Promise<number> {

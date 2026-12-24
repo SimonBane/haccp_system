@@ -8,6 +8,7 @@ import {
 } from "@haccp/shared";
 import {
   afterCommit,
+  transactionWithEffects,
   type EffectTransaction,
 } from "../../core/db/after-commit.js";
 import { db as sharedDb, type Db } from "../../core/db/client.js";
@@ -122,8 +123,14 @@ export const notificationService = {
   },
 
   async markRead(db: Db, member: AppMemberContext, id: string): Promise<void> {
-    const found = await notificationRepository.markRead(db, member, id);
-    if (!found) throw new NotFoundError(NOT_FOUND);
+    await transactionWithEffects(db, async (tx) => {
+      if (await notificationRepository.markRead(tx, member, id)) {
+        publishLive(tx, LIVE_EVENT.NOTIFICATIONS, [member.clerkUserId]);
+        return;
+      }
+      const found = await notificationRepository.findById(tx, member, id);
+      if (!found) throw new NotFoundError(NOT_FOUND);
+    });
   },
 
   async markAllRead(
@@ -131,7 +138,12 @@ export const notificationService = {
     member: AppMemberContext,
     upTo: string,
   ): Promise<void> {
-    await notificationRepository.markAllRead(db, member, upTo);
+    await transactionWithEffects(db, async (tx) => {
+      const marked = await notificationRepository.markAllRead(tx, member, upTo);
+      if (marked > 0) {
+        publishLive(tx, LIVE_EVENT.NOTIFICATIONS, [member.clerkUserId]);
+      }
+    });
   },
 
   async deleteExpired(db: Db): Promise<{ deleted: number }> {
