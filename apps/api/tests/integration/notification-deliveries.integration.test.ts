@@ -250,12 +250,13 @@ describe("notification deliveries", () => {
     const idFor = (membershipId: string) =>
       saved.find((row) => row.membershipId === membershipId)?.id;
     const pushes = calls().map(([device, payload, options]) => {
-      const { notification } = JSON.parse(payload) as {
-        notification: { title: string; tag: string };
+      const { title, tag } = JSON.parse(payload) as {
+        title: string;
+        tag: string;
       };
       expect(options.TTL).toBeGreaterThan(3590);
       expect(options.TTL).toBeLessThanOrEqual(3600);
-      return [device.endpoint, notification.title, notification.tag];
+      return [device.endpoint, title, tag];
     });
     expect(pushes.sort()).toEqual([
       [PHONE, "Test notification", idFor(org.employee.membershipId)],

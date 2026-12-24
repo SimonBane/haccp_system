@@ -15,13 +15,7 @@ async function loadBuild(webAppUrl = "https://app.example.com") {
       locale: "bg",
       ...input,
     });
-    return {
-      json,
-      ...(JSON.parse(json) as {
-        web_push: number;
-        notification: Record<string, string>;
-      }),
-    };
+    return { json, push: JSON.parse(json) as Record<string, string> };
   };
 }
 
@@ -30,19 +24,15 @@ afterEach(() => {
 });
 
 describe("push payload", () => {
-  it("is a declarative web push that our service worker gets to handle", async () => {
+  it("carries just what our service worker shows, and nothing a browser acts on itself", async () => {
     const build = await loadBuild();
 
-    expect(JSON.parse(build().json)).toEqual({
-      web_push: 8030,
-      mutable: true,
-      notification: {
-        title: "Title",
-        body: "Body",
-        navigate: `https://app.example.com/dashboard?notification=${ID}`,
-        tag: ID,
-        lang: "bg",
-      },
+    expect(build().push).toEqual({
+      title: "Title",
+      body: "Body",
+      url: `https://app.example.com/dashboard?notification=${ID}`,
+      tag: ID,
+      lang: "bg",
     });
   });
 
@@ -51,11 +41,11 @@ describe("push payload", () => {
     async (webAppUrl) => {
       const build = await loadBuild(webAppUrl);
 
-      expect(build({ locale: "bg" }).notification.navigate).toBe(
+      expect(build({ locale: "bg" }).push.url).toBe(
         `https://app.example.com/dashboard?notification=${ID}`,
       );
-      expect(build({ locale: "en" }).notification).toMatchObject({
-        navigate: `https://app.example.com/en/dashboard?notification=${ID}`,
+      expect(build({ locale: "en" }).push).toMatchObject({
+        url: `https://app.example.com/en/dashboard?notification=${ID}`,
         lang: "en",
       });
     },
@@ -65,11 +55,11 @@ describe("push payload", () => {
     const build = await loadBuild();
     const long = "я".repeat(5000);
 
-    const { json, notification } = build({ title: long, body: long });
+    const { json, push } = build({ title: long, body: long });
 
     expect(Buffer.byteLength(json)).toBeLessThan(3000);
-    expect(notification.title).toBe(`${"я".repeat(119)}…`);
-    expect(notification.body).toBe(`${"я".repeat(499)}…`);
+    expect(push.title).toBe(`${"я".repeat(119)}…`);
+    expect(push.body).toBe(`${"я".repeat(499)}…`);
   });
 
   it("leaves a text of exactly the limit alone", async () => {
@@ -77,17 +67,17 @@ describe("push payload", () => {
     const title = "я".repeat(120);
     const body = "я".repeat(500);
 
-    expect(build({ title, body }).notification).toMatchObject({ title, body });
+    expect(build({ title, body }).push).toMatchObject({ title, body });
   });
 
   it("never cuts a character in half", async () => {
     const build = await loadBuild();
     const long = "😀".repeat(5000);
 
-    const { json, notification } = build({ title: long, body: long });
+    const { json, push } = build({ title: long, body: long });
 
-    expect(notification.title).toBe(`${"😀".repeat(119)}…`);
-    expect(notification.body).toBe(`${"😀".repeat(499)}…`);
+    expect(push.title).toBe(`${"😀".repeat(119)}…`);
+    expect(push.body).toBe(`${"😀".repeat(499)}…`);
     expect(Buffer.byteLength(json)).toBeLessThan(3000);
   });
 });

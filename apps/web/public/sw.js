@@ -5,32 +5,28 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-function readPush(event) {
-  // Safari reads the push itself: it passes a notification and no data.
-  if (event.notification) {
-    return event.notification;
-  }
+function textOr(fallback, value) {
+  return typeof value === "string" && value ? value : fallback;
+}
+
+async function showPush(event) {
   try {
-    return event.data?.json()?.notification ?? {};
+    const push = event.data.json();
+    await self.registration.showNotification(textOr("SafeCheck", push.title), {
+      body: textOr(undefined, push.body),
+      tag: textOr(undefined, push.tag),
+      lang: textOr(undefined, push.lang),
+      icon: "/icons/icon-192x192.png",
+      data: { url: push.url },
+    });
   } catch {
-    return {};
+    // Something must show: Apple cancels the subscription of an app that stays silent.
+    await self.registration.showNotification("SafeCheck");
   }
 }
 
 self.addEventListener("push", (event) => {
-  const { title, body, navigate, tag, lang } = readPush(event);
-
-  // Always something visible: Apple cancels the subscription of an app that stays silent.
-  event.waitUntil(
-    self.registration.showNotification(title || "SafeCheck", {
-      body,
-      tag,
-      lang,
-      icon: "/icons/icon-192x192.png",
-      // Not as `navigate`: the browser would open it itself and reload the open app.
-      data: { url: navigate || "/dashboard" },
-    }),
-  );
+  event.waitUntil(showPush(event));
 });
 
 /** A tap the app has not confirmed: while it loads, nobody there is listening yet. */
@@ -87,5 +83,8 @@ async function openFromTap(url) {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(openFromTap(event.notification.data?.url ?? "/dashboard"));
+  const url = textOr("/dashboard", event.notification.data?.url);
+  event.waitUntil(
+    openFromTap(URL.canParse(url, self.location.origin) ? url : "/dashboard"),
+  );
 });
