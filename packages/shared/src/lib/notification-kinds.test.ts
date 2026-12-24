@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { notificationListResponseSchema } from "../schemas/notification.js";
 import {
+  defineKind,
   NOTIFICATION_KIND,
   NOTIFICATION_KIND_VALUES,
   notificationPushLifetimeMinutes,
@@ -17,8 +18,10 @@ const SAMPLES: { [K in NotificationKind]: NotificationData<K> } = {
 
 describe("notification kinds", () => {
   it.each(NOTIFICATION_KIND_VALUES)("%s has text in both languages", (kind) => {
-    const bg = renderNotification(kind, SAMPLES[kind], "bg");
-    const en = renderNotification(kind, SAMPLES[kind], "en");
+    // As the database gives it back.
+    const stored: unknown = JSON.parse(JSON.stringify(SAMPLES[kind]));
+    const bg = renderNotification(kind, stored, "bg");
+    const en = renderNotification(kind, stored, "en");
 
     for (const text of [bg, en]) {
       expect(text?.title).toBeTruthy();
@@ -26,6 +29,31 @@ describe("notification kinds", () => {
     }
     expect(bg?.title).not.toBe(en?.title);
     expect(bg?.body).not.toBe(en?.body);
+  });
+
+  // The typecheck is the test: an unused @ts-expect-error fails it.
+  it("only takes data that is the same after being stored as JSON", () => {
+    const text = () => ({ title: "title", body: "body" });
+    const rest = { pushLifetimeMinutes: 1, texts: { bg: text, en: text } };
+
+    defineKind({
+      ...rest,
+      data: z.object({
+        name: z.string(),
+        note: z.string().optional(),
+        check: z.object({ id: z.string(), times: z.array(z.number()) }),
+      }),
+    });
+    defineKind({
+      ...rest,
+      // @ts-expect-error a date comes back from the database as a string
+      data: z.object({ at: z.date() }),
+    });
+    defineKind({
+      ...rest,
+      // @ts-expect-error the list response takes only an object
+      data: z.array(z.string()),
+    });
   });
 
   it.each(["later_kind", "constructor", "toString", "__proto__"])(

@@ -5,14 +5,18 @@ export const NOTIFICATION_KIND = {
   TEST: "test",
 } as const;
 
-export const NOTIFICATION_KIND_VALUES = [NOTIFICATION_KIND.TEST] as const;
-
 export type NotificationKind =
   (typeof NOTIFICATION_KIND)[keyof typeof NOTIFICATION_KIND];
 
+export const NOTIFICATION_KIND_VALUES: readonly NotificationKind[] =
+  Object.values(NOTIFICATION_KIND);
+
 type NotificationText = { title: string; body: string };
 
-function defineKind<TData extends z.ZodType>({
+// Data is stored as JSON and read back, so it may only hold what survives that.
+export function defineKind<
+  TData extends z.ZodObject & z.ZodType<Record<string, z.core.util.JSONType>>,
+>({
   data,
   pushLifetimeMinutes,
   texts,
