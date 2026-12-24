@@ -1,0 +1,87 @@
+import { z } from "zod";
+import type { AppLocale } from "./locale-path.js";
+
+export const NOTIFICATION_KIND = {
+  TEST: "test",
+} as const;
+
+export const NOTIFICATION_KIND_VALUES = [NOTIFICATION_KIND.TEST] as const;
+
+export type NotificationKind =
+  (typeof NOTIFICATION_KIND)[keyof typeof NOTIFICATION_KIND];
+
+type NotificationText = { title: string; body: string };
+
+function defineKind<TData extends z.ZodType>({
+  data,
+  pushLifetimeMinutes,
+  texts,
+}: {
+  data: TData;
+  /** How long a push service keeps trying to deliver it. */
+  pushLifetimeMinutes: number;
+  texts: Record<AppLocale, (data: z.infer<TData>) => NotificationText>;
+}) {
+  return {
+    data,
+    pushLifetimeMinutes,
+    render(value: unknown, locale: AppLocale): NotificationText | null {
+      const parsed = data.safeParse(value);
+      return parsed.success ? texts[locale](parsed.data) : null;
+    },
+  };
+}
+
+const NOTIFICATION_KINDS = {
+  [NOTIFICATION_KIND.TEST]: defineKind({
+    data: z.object({}),
+    pushLifetimeMinutes: 60,
+    texts: {
+      bg: () => ({
+        title: "Тестово известие",
+        body: "Известията работят на това устройство.",
+      }),
+      en: () => ({
+        title: "Test notification",
+        body: "Notifications work on this device.",
+      }),
+    },
+  }),
+} satisfies Record<NotificationKind, ReturnType<typeof defineKind>>;
+
+export type NotificationData<K extends NotificationKind> = z.infer<
+  (typeof NOTIFICATION_KINDS)[K]["data"]
+>;
+
+export function parseNotificationData<K extends NotificationKind>(
+  kind: K,
+  data: unknown,
+): NotificationData<K> {
+  // Keyed by K so TypeScript ties each schema to its own kind.
+  const kinds: {
+    [P in NotificationKind]: { data: z.ZodType<NotificationData<P>> };
+  } = NOTIFICATION_KINDS;
+  return kinds[kind].data.parse(data);
+}
+
+// hasOwn, not `in`: the kind is outside input, and "toString" is no kind.
+function isNotificationKind(kind: string): kind is NotificationKind {
+  return Object.hasOwn(NOTIFICATION_KINDS, kind);
+}
+
+/** Null for a kind this version doesn't know, or data that doesn't fit it. */
+export function renderNotification(
+  kind: string,
+  data: unknown,
+  locale: AppLocale,
+): NotificationText | null {
+  return isNotificationKind(kind)
+    ? NOTIFICATION_KINDS[kind].render(data, locale)
+    : null;
+}
+
+export function notificationPushLifetimeMinutes(
+  kind: NotificationKind,
+): number {
+  return NOTIFICATION_KINDS[kind].pushLifetimeMinutes;
+}

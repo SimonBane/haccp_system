@@ -462,3 +462,20 @@ export {
   type RecordsReportTooLarge,
   type RecordsSortField,
 } from "./schemas/records.js";
+export {
+  NOTIFICATION_KIND,
+  NOTIFICATION_KIND_VALUES,
+  notificationPushLifetimeMinutes,
+  parseNotificationData,
+  renderNotification,
+  type NotificationData,
+  type NotificationKind,
+} from "./lib/notification-kinds.js";
+export {
+  markAllNotificationsReadSchema,
+  notificationListQuerySchema,
+  notificationListResponseSchema,
+  notificationResponseSchema,
+  type NotificationListResponse,
+  type NotificationResponse,
+} from "./schemas/notification.js";
