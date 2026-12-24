@@ -4,6 +4,11 @@ vi.mock("@/env", () => ({
   env: { NEXT_PUBLIC_API_URL: "https://api.example.test" },
 }));
 
+const reportError = vi.hoisted(() => vi.fn());
+vi.mock("./error-reporting", () => ({
+  reportUnexpectedWebError: reportError,
+}));
+
 import { ApiRequestError } from "./api-utils.js";
 import { createQueryClient, shouldRetryQuery } from "./query-client.js";
 
@@ -80,5 +85,37 @@ describe("query error policy", () => {
       }),
     ).rejects.toBe(error);
     expect(showError).toHaveBeenCalledOnce();
+  });
+
+  async function failRefetch(meta?: { quietRefetch: boolean }) {
+    const showError = vi.fn();
+    const client = createQueryClient({ showError });
+    const error = requestError(500);
+    client.setQueryData(["loaded"], { ok: true });
+
+    await expect(
+      client.fetchQuery({
+        queryKey: ["loaded"],
+        queryFn: async () => Promise.reject(error),
+        staleTime: 0,
+        retry: false,
+        meta,
+      }),
+    ).rejects.toBe(error);
+
+    return { showError, error };
+  }
+
+  it("shows no toast when a quiet query fails to refetch, and still reports it", async () => {
+    const { showError, error } = await failRefetch({ quietRefetch: true });
+
+    expect(showError).not.toHaveBeenCalled();
+    expect(reportError).toHaveBeenCalledWith(error);
+  });
+
+  it("still shows a toast for other queries that fail to refetch", async () => {
+    const { showError, error } = await failRefetch();
+
+    expect(showError).toHaveBeenCalledExactlyOnceWith(error);
   });
 });

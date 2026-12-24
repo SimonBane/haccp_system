@@ -7,6 +7,10 @@ declare module "@tanstack/react-query" {
     mutationMeta: {
       handlesError?: boolean;
     };
+    queryMeta: {
+      /** Refreshes unasked, so a failure to refresh is nothing the person has to hear about. */
+      quietRefetch?: boolean;
+    };
   }
 }
 
@@ -44,7 +48,7 @@ export function createQueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         reportUnexpectedWebError(error);
-        if (query.state.data !== undefined) {
+        if (query.state.data !== undefined && !query.meta?.quietRefetch) {
           showError(error);
         }
       },

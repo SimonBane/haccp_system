@@ -20,6 +20,9 @@ export const queryKeys = {
   // Org-scoped so switching Clerk org cannot serve the previous org's cache.
   locations: (organizationId: string) => ["locations", organizationId] as const,
   employees: (organizationId: string) => ["employees", organizationId] as const,
+  // Person-scoped too: the cache survives signing out, and a tablet is shared.
+  notifications: (organizationId: string, userId: string) =>
+    ["notifications", organizationId, userId] as const,
 };
 
 export function isLocationScopedQueryKey(

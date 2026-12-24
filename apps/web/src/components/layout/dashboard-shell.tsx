@@ -8,6 +8,7 @@ import { MobileTopBar } from "@/components/layout/mobile-top-bar";
 import { ShellSlotProvider } from "@/components/layout/shell-slots";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { LocationQuerySync } from "@/features/tenant/location-query-sync";
+import { LiveProvider } from "@/lib/live/live-provider";
 
 function DashboardLayout({ children }: { children: ReactNode }) {
   return (
@@ -32,8 +33,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SidebarProvider>
-      <DashboardLayout>{children}</DashboardLayout>
-    </SidebarProvider>
+    <LiveProvider>
+      <SidebarProvider>
+        <DashboardLayout>{children}</DashboardLayout>
+      </SidebarProvider>
+    </LiveProvider>
   );
 }
