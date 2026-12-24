@@ -84,14 +84,17 @@ const envSchema = z
     }
 
     if (
-      !data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      // A secret key here would be shipped to every browser.
+      !data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.startsWith(
+        "sb_publishable_",
+      ) ||
       isPlaceholder(data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
     ) {
       ctx.addIssue({
         code: "custom",
         path: ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
         message:
-          "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required in production",
+          "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a publishable key (sb_publishable_...) in production",
       });
     }
 

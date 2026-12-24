@@ -225,6 +225,13 @@ const envSchema = z
         message:
           "SUPABASE_SECRET_KEY must not contain a placeholder value in production",
       });
+    } else if (data.SUPABASE_SECRET_KEY.startsWith("sb_publishable_")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SUPABASE_SECRET_KEY"],
+        message:
+          "SUPABASE_SECRET_KEY must not be the publishable key in production",
+      });
     }
   });
 

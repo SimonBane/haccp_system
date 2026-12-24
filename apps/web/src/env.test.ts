@@ -120,6 +120,22 @@ describe("env when VERCEL_ENV=production", () => {
     );
   });
 
+  it.each(["sb_secret_realvalue", "eyJhbGciOiJIUzI1NiJ9.e30.legacy"])(
+    "refuses to ship %s to browsers, without repeating it",
+    async (key) => {
+      applyEnv({
+        ...VALID_PRODUCTION_ENV,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+      });
+
+      await expect(loadEnv()).rejects.toSatisfy(
+        ({ message }: Error) =>
+          message.includes("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") &&
+          !message.includes(key),
+      );
+    },
+  );
+
   it.each([
     ["missing", undefined],
     ["placeholder", "changeme"],

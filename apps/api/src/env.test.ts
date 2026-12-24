@@ -235,6 +235,26 @@ describe("env in production", () => {
     );
   });
 
+  it("rejects a publishable key as SUPABASE_SECRET_KEY without repeating it", async () => {
+    const key = "sb_publishable_realvalue";
+    applyEnv({ ...BASE_ENV, SUPABASE_SECRET_KEY: key });
+
+    await expect(loadEnv()).rejects.toSatisfy(
+      ({ message }: Error) =>
+        message.includes("SUPABASE_SECRET_KEY: SUPABASE_SECRET_KEY must") &&
+        !message.includes(key),
+    );
+  });
+
+  it("accepts a legacy secret key", async () => {
+    applyEnv({
+      ...BASE_ENV,
+      SUPABASE_SECRET_KEY: "eyJhbGciOiJIUzI1NiJ9.e30.legacy",
+    });
+
+    await expect(loadEnv()).resolves.toBeDefined();
+  });
+
   it("never includes the offending secret value in the thrown error", async () => {
     const secretValue = "whsec_super_secret_do_not_leak";
     applyEnv({
