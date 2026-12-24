@@ -94,8 +94,9 @@ organizationRoutes.openapi(
 
 organizationRoutes.put("/current/logo", async (c) => {
   const { clerkOrgId, userId } = requireOrgContext(c);
-  const body = await c.req.parseBody();
-  const file = body.file;
+  // Rejects a form it can't read with a plain TypeError.
+  const body = await c.req.parseBody().catch(() => null);
+  const file = body?.file;
 
   if (!(file instanceof File)) {
     throw new ValidationError("Logo file is required");
