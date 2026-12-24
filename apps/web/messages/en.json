@@ -1292,6 +1292,16 @@
       "logOut": "Log out"
     }
   },
+  "Notifications": {
+    "title": "Notifications",
+    "bellLabel": "Notifications, {count} unread",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "showMore": "Show more",
+    "unread": "Unread",
+    "open": "Open",
+    "close": "Close"
+  },
   "LocaleSwitcher": {
     "label": "Language",
     "bg": "Български",

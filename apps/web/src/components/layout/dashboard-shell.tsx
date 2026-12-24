@@ -7,6 +7,8 @@ import { FullPageLoader } from "@/components/layout/full-page-loader";
 import { MobileTopBar } from "@/components/layout/mobile-top-bar";
 import { ShellSlotProvider } from "@/components/layout/shell-slots";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { NotificationPanelProvider } from "@/features/notifications/components/notification-panel-provider";
+import { NotificationToasts } from "@/features/notifications/components/notification-toasts";
 import { LocationQuerySync } from "@/features/tenant/location-query-sync";
 import { LiveProvider } from "@/lib/live/live-provider";
 
@@ -14,6 +16,7 @@ function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <ShellSlotProvider>
       <LocationQuerySync />
+      <NotificationToasts />
       <AppSidebar />
       <SidebarInset>
         <MobileTopBar />
@@ -35,7 +38,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <LiveProvider>
       <SidebarProvider>
-        <DashboardLayout>{children}</DashboardLayout>
+        <NotificationPanelProvider>
+          <DashboardLayout>{children}</DashboardLayout>
+        </NotificationPanelProvider>
       </SidebarProvider>
     </LiveProvider>
   );

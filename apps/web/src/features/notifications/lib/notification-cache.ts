@@ -28,6 +28,8 @@ export function notificationList(
     isPending: query.isPending,
     // A failed first load is not an empty inbox.
     isError: query.isError && !query.data,
+    error: query.error,
+    retry: () => void query.refetch(),
   };
 }
 

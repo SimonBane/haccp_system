@@ -15,6 +15,7 @@ import {
   LocationSwitcherSidebarItem,
   useHasLocationSwitcher,
 } from "@/features/tenant/location-picker";
+import { SidebarNotificationBell } from "@/features/notifications/components/notification-bell";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import {
   Sidebar,
@@ -116,6 +117,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {isAdmin ? <NavMain items={adminNav} groupLabel={t("admin")} /> : null}
       </SidebarContent>
       <SidebarFooter>
+        <SidebarNotificationBell />
         <NavUser />
       </SidebarFooter>
     </Sidebar>

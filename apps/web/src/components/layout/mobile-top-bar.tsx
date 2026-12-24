@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useShellSlotRef } from "@/components/layout/shell-slots";
+import { TopBarNotificationBell } from "@/features/notifications/components/notification-bell";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export function MobileTopBar() {
@@ -47,8 +48,9 @@ export function MobileTopBar() {
 
         <div
           ref={actionsRef}
-          className="flex min-w-10 shrink-0 items-center justify-end gap-1"
+          className="flex shrink-0 items-center justify-end gap-1 empty:hidden"
         />
+        <TopBarNotificationBell />
       </div>
     </header>
   );
