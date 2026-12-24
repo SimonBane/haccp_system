@@ -15,7 +15,13 @@ function item(id: string, readAt: string | null = null): NotificationResponse {
 
 describe("newArrivals", () => {
   it("finds nothing new on the first load", () => {
-    expect(newArrivals(null, [item("b"), item("a")])).toEqual([]);
+    expect(newArrivals(undefined, [item("b"), item("a")])).toEqual([]);
+  });
+
+  it("finds all unread ones after an inbox that was empty", () => {
+    const items = [item("b"), item("a", "2026-01-15T10:00:00.000Z")];
+
+    expect(newArrivals(null, items).map(({ id }) => id)).toEqual(["b"]);
   });
 
   it("finds unread ones above the last newest, and not older pages", () => {

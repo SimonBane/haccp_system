@@ -48,7 +48,10 @@ export function createQueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         reportUnexpectedWebError(error);
-        if (query.state.data !== undefined && !query.meta?.quietRefetch) {
+        // A next page is something the person asked for, so it is not quiet.
+        const quiet =
+          query.meta?.quietRefetch && !query.state.fetchMeta?.fetchMore;
+        if (query.state.data !== undefined && !quiet) {
           showError(error);
         }
       },

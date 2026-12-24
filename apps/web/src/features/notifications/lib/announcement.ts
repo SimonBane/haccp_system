@@ -1,12 +1,16 @@
 import type { NotificationResponse } from "@haccp/shared";
 
 export function newArrivals(
-  previousNewestId: string | null,
+  previousNewestId: string | null | undefined,
   items: NotificationResponse[],
 ): NotificationResponse[] {
-  const seenFrom = items.findIndex((item) => item.id === previousNewestId);
+  // null is an inbox seen empty; undefined is not loaded yet and, like a gone id, is not found.
+  const seenFrom =
+    previousNewestId === null
+      ? items.length
+      : items.findIndex((item) => item.id === previousNewestId);
 
-  // Not found is also the first load: rather announce nothing than everything.
+  // Not found: rather announce nothing than everything.
   if (seenFrom === -1) {
     return [];
   }

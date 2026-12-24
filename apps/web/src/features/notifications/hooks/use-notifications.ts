@@ -11,7 +11,10 @@ import { useMemo } from "react";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import { useLiveEvent, useLiveStatus } from "@/lib/live/live-provider";
-import { refreshNotifications } from "../lib/notification-cache";
+import {
+  notificationList,
+  refreshNotifications,
+} from "../lib/notification-cache";
 
 const REFETCH_WHILE_DISCONNECTED_MS = 30_000;
 
@@ -49,11 +52,5 @@ export function useNotifications() {
     [query.data],
   );
 
-  return {
-    items,
-    unreadCount: query.data?.pages[0]?.unreadCount ?? 0,
-    hasMore: query.hasNextPage,
-    showMore: () => void query.fetchNextPage(),
-    isPending: query.isPending,
-  };
+  return { items, ...notificationList(query) };
 }

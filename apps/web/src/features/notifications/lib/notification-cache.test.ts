@@ -1,8 +1,18 @@
-import type { NotificationResponse } from "@haccp/shared";
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import type {
+  NotificationListResponse,
+  NotificationResponse,
+} from "@haccp/shared";
+import {
+  InfiniteQueryObserver,
+  MutationObserver,
+  QueryClient,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import {
   markReadInCache,
+  markReadOptions,
+  notificationList,
   patchReadInCache,
   refreshNotifications,
   type NotificationPages,
@@ -140,5 +150,188 @@ describe("refreshNotifications", () => {
     await settled();
 
     expect(requests).toHaveLength(2);
+  });
+});
+
+/** A mounted infinite query, as the list uses it, whose requests are answered by hand. */
+function watchedList() {
+  const client = new QueryClient();
+  const requests: {
+    cursor: string | null;
+    answer: (page: NotificationListResponse) => void;
+    fail: (error: Error) => void;
+  }[] = [];
+  const observer = new InfiniteQueryObserver(client, {
+    queryKey: KEY,
+    queryFn: ({ pageParam }) =>
+      new Promise<NotificationListResponse>((answer, fail) =>
+        requests.push({ cursor: pageParam, answer, fail }),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    retry: false,
+  });
+  observer.subscribe(() => {});
+  const list = () => notificationList(observer.getCurrentResult());
+  const data = () => client.getQueryData<NotificationPages>(KEY);
+  const ids = () =>
+    data()?.pages.flatMap((page) => page.items.map((one) => one.id));
+  return { client, requests, list, data, ids };
+}
+
+function page(
+  items: NotificationResponse[],
+  nextCursor: string | null = null,
+): NotificationListResponse {
+  return {
+    items,
+    unreadCount: items.filter((one) => !one.readAt).length,
+    nextCursor,
+  };
+}
+
+describe("notificationList", () => {
+  it("does not let Show more take a running refresh's place, and is busy meanwhile", async () => {
+    const { client, requests, list, ids } = watchedList();
+    requests[0]?.answer(page([item("a")], "a"));
+    await settled();
+    void refreshNotifications(client, KEY);
+    await settled();
+
+    list().showMore();
+    expect(list().isLoadingMore).toBe(true);
+    requests[1]?.answer(page([item("new"), item("a")], "a"));
+    await settled();
+
+    expect(ids()).toEqual(["new", "a"]);
+    expect(list().isLoadingMore).toBe(false);
+
+    list().showMore();
+    expect(list().isLoadingMore).toBe(true);
+    expect(requests.at(-1)?.cursor).toBe("a");
+    requests.at(-1)?.answer(page([item("old")]));
+    await settled();
+
+    expect(ids()).toEqual(["new", "a", "old"]);
+    expect(list().hasMore).toBe(false);
+  });
+
+  it("tells a failed first load from an empty inbox", async () => {
+    const { requests, list } = watchedList();
+    expect(list()).toMatchObject({ isPending: true, isError: false });
+
+    requests[0]?.fail(new Error("down"));
+    await settled();
+
+    expect(list()).toMatchObject({ isPending: false, isError: true });
+  });
+
+  it("keeps the list when a later refresh fails", async () => {
+    const { client, requests, list } = watchedList();
+    requests[0]?.answer(page([item("a")]));
+    await settled();
+
+    void refreshNotifications(client, KEY);
+    await settled();
+    requests[1]?.fail(new Error("down"));
+    await settled();
+
+    expect(list()).toMatchObject({ isError: false, unreadCount: 1 });
+  });
+});
+
+/** Mark-reads on a loaded list, whose POSTs are answered by hand. */
+async function markingList(first: NotificationListResponse) {
+  const watchedQuery = watchedList();
+  const { client, requests } = watchedQuery;
+  requests[0]?.answer(first);
+  await settled();
+
+  const posts: { succeed: () => void; fail: () => void }[] = [];
+  const send = () =>
+    new Promise<void>((resolve, reject) =>
+      posts.push({
+        succeed: resolve,
+        fail: () => reject(new Error("down")),
+      }),
+    );
+
+  async function mark(ids: "all" | string[]) {
+    const mutation = new MutationObserver(
+      client,
+      markReadOptions(client, KEY, { send, ids: () => ids }),
+    );
+    void mutation.mutate(undefined).catch(() => {});
+    await settled();
+  }
+
+  return { ...watchedQuery, posts, mark };
+}
+
+describe("markReadOptions", () => {
+  it("refreshes once, when the last mark-read has settled", async () => {
+    const { requests, posts, mark } = await markingList(
+      page([item("a"), item("b")]),
+    );
+    await mark(["a"]);
+    await mark(["b"]);
+
+    posts[0]?.succeed();
+    await settled();
+    expect(requests).toHaveLength(1);
+
+    posts[1]?.succeed();
+    await settled();
+    expect(requests).toHaveLength(2);
+  });
+
+  it("shows nothing as read when the mark-reads and the refresh all fail", async () => {
+    const { requests, posts, mark, data } = await markingList(
+      page([item("a"), item("b")]),
+    );
+    await mark(["a"]);
+    await mark(["b"]);
+    expect(counts(data())).toEqual([0]);
+
+    posts[0]?.fail();
+    await settled();
+    posts[1]?.fail();
+    await settled();
+    requests[1]?.fail(new Error("down"));
+    await settled();
+
+    expect(readTimes(data())).toEqual([null, null]);
+    expect(counts(data())).toEqual([2]);
+  });
+
+  it("gives back the count of a failed mark-all that had nothing unread loaded", async () => {
+    const { posts, mark, data } = await markingList({
+      items: [item("a", EARLIER)],
+      unreadCount: 5,
+      nextCursor: null,
+    });
+    await mark("all");
+    expect(counts(data())).toEqual([0]);
+
+    posts[0]?.fail();
+    await settled();
+
+    expect(counts(data())).toEqual([5]);
+    expect(readTimes(data())).toEqual([EARLIER]);
+  });
+
+  it("does not add to a count that a newer fetch has already corrected", async () => {
+    const { client, requests, posts, mark, data } = await markingList(
+      page([item("a"), item("b")]),
+    );
+    await mark(["a"]);
+    void client.refetchQueries({ queryKey: KEY });
+    requests[1]?.answer(page([item("a"), item("b")]));
+    await settled();
+
+    posts[0]?.fail();
+    await settled();
+
+    expect(counts(data())).toEqual([2]);
   });
 });

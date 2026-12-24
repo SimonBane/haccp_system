@@ -1,14 +1,35 @@
 import type { NotificationListResponse } from "@haccp/shared";
 import type {
   InfiniteData,
+  InfiniteQueryObserverResult,
   QueryClient,
   QueryKey,
+  UseMutationOptions,
 } from "@tanstack/react-query";
 
 export type NotificationPages = InfiniteData<
   NotificationListResponse,
   string | null
 >;
+
+/** What one mark-read changed, so that only that is taken back if it fails. */
+type ReadPatch = { readAt: string; ids: string[]; count: number };
+
+export function notificationList(
+  query: InfiniteQueryObserverResult<InfiniteData<NotificationListResponse>>,
+) {
+  return {
+    unreadCount: query.data?.pages[0]?.unreadCount ?? 0,
+    hasMore: query.hasNextPage,
+    // Never in place of a running refresh: the next page would arrive and the refresh be forgotten.
+    showMore: () => void query.fetchNextPage({ cancelRefetch: false }),
+    // Busy during a refresh too, as a tap then only joins it.
+    isLoadingMore: query.isFetching,
+    isPending: query.isPending,
+    // A failed first load is not an empty inbox.
+    isError: query.isError && !query.data,
+  };
+}
 
 export function markReadInCache(
   data: NotificationPages,
@@ -37,17 +58,61 @@ export function markReadInCache(
   };
 }
 
+// Not a snapshot restore: that would bring back what another failed mark-read had patched.
+function unmarkReadInCache(
+  data: NotificationPages,
+  patch: ReadPatch,
+): NotificationPages {
+  let found = false;
+  const pages = data.pages.map((page) => ({
+    ...page,
+    items: page.items.map((item) => {
+      if (item.readAt !== patch.readAt || !patch.ids.includes(item.id)) {
+        return item;
+      }
+      found = true;
+      return { ...item, readAt: null };
+    }),
+  }));
+  // None of its marks left means a newer fetch replaced them, count and all.
+  const count = found || patch.ids.length === 0 ? patch.count : 0;
+
+  return {
+    ...data,
+    pages: pages.map((page) => ({
+      ...page,
+      unreadCount: page.unreadCount + count,
+    })),
+  };
+}
+
 export async function patchReadInCache(
   queryClient: QueryClient,
   queryKey: QueryKey,
   ids: "all" | string[],
-): Promise<void> {
+): Promise<ReadPatch | undefined> {
   // A refetch already in flight would put the old list back over the patch.
   await queryClient.cancelQueries({ queryKey, exact: true });
-  queryClient.setQueryData<NotificationPages>(
-    queryKey,
-    (data) => data && markReadInCache(data, ids, new Date().toISOString()),
-  );
+  const before = queryClient.getQueryData<NotificationPages>(queryKey);
+  if (!before) {
+    return;
+  }
+
+  const readAt = new Date().toISOString();
+  const after = markReadInCache(before, ids, readAt);
+  queryClient.setQueryData(queryKey, after);
+
+  return {
+    readAt,
+    ids: before.pages
+      .flatMap((page) => page.items)
+      .filter(
+        (item) => !item.readAt && (ids === "all" || ids.includes(item.id)),
+      )
+      .map((item) => item.id),
+    count:
+      (before.pages[0]?.unreadCount ?? 0) - (after.pages[0]?.unreadCount ?? 0),
+  };
 }
 
 export async function refreshNotifications(
@@ -61,4 +126,39 @@ export async function refreshNotifications(
     { queryKey, exact: true },
     { cancelRefetch: false },
   );
+}
+
+export function markReadOptions<TVariables>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  {
+    send,
+    ids,
+  }: {
+    send: (variables: TVariables) => Promise<void>;
+    ids: (variables: TVariables) => "all" | string[];
+  },
+): UseMutationOptions<void, Error, TVariables, ReadPatch | undefined> {
+  const mutationKey = [...queryKey, "mark-read"];
+
+  return {
+    mutationKey,
+    mutationFn: send,
+    onMutate: (variables) =>
+      patchReadInCache(queryClient, queryKey, ids(variables)),
+    onError: (_error, _variables, patch) => {
+      if (patch) {
+        queryClient.setQueryData<NotificationPages>(
+          queryKey,
+          (data) => data && unmarkReadInCache(data, patch),
+        );
+      }
+    },
+    onSettled: () => {
+      // An earlier refetch would show the ones still on their way as unread.
+      if (queryClient.isMutating({ mutationKey }) === 1) {
+        void refreshNotifications(queryClient, queryKey);
+      }
+    },
+  };
 }

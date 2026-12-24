@@ -1,3 +1,4 @@
+import { InfiniteQueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/env", () => ({
@@ -117,5 +118,34 @@ describe("query error policy", () => {
     const { showError, error } = await failRefetch();
 
     expect(showError).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  it("shows a toast when a quiet query's next page fails, and is quiet again for the refetch after it", async () => {
+    const showError = vi.fn();
+    const client = createQueryClient({ showError });
+    let failing = false;
+    const observer = new InfiniteQueryObserver(client, {
+      queryKey: ["paged"],
+      queryFn: ({ pageParam }) =>
+        failing
+          ? Promise.reject(requestError(500))
+          : Promise.resolve(pageParam),
+      initialPageParam: 1,
+      getNextPageParam: (lastPage) => lastPage + 1,
+      meta: { quietRefetch: true },
+      retry: false,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    await vi.waitFor(() =>
+      expect(observer.getCurrentResult().isSuccess).toBe(true),
+    );
+    failing = true;
+
+    await observer.fetchNextPage();
+    expect(showError).toHaveBeenCalledOnce();
+
+    await observer.refetch();
+    expect(showError).toHaveBeenCalledOnce();
+    unsubscribe();
   });
 });
