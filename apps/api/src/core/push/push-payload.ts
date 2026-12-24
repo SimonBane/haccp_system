@@ -29,6 +29,8 @@ export function buildPushPayload({
 
   return JSON.stringify({
     web_push: 8030,
+    // Without it the browser shows the push itself and never wakes our service worker.
+    mutable: true,
     notification: {
       title: shorten(title, TITLE_LIMIT),
       body: shorten(body, BODY_LIMIT),

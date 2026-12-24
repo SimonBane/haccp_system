@@ -30,11 +30,12 @@ afterEach(() => {
 });
 
 describe("push payload", () => {
-  it("is a declarative web push", async () => {
+  it("is a declarative web push that our service worker gets to handle", async () => {
     const build = await loadBuild();
 
     expect(JSON.parse(build().json)).toEqual({
       web_push: 8030,
+      mutable: true,
       notification: {
         title: "Title",
         body: "Body",
