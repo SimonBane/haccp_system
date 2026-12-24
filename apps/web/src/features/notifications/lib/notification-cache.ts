@@ -6,6 +6,10 @@ import type {
   QueryKey,
   UseMutationOptions,
 } from "@tanstack/react-query";
+import type { LiveStatus } from "@/lib/live/live-connection";
+
+/** How long our own mark-read's ping may take to come back. */
+const OWN_PING_MS = 1_000;
 
 export type NotificationPages = InfiniteData<
   NotificationListResponse,
@@ -14,6 +18,11 @@ export type NotificationPages = InfiniteData<
 
 /** What one mark-read changed, so that only that is taken back if it fails. */
 type ReadPatch = { readAt: string; ids: string[]; count: number };
+
+export function refetchInterval(liveStatus: LiveStatus): number {
+  // While connected too: a ping is sent once, and can get lost.
+  return liveStatus === "disconnected" ? 30_000 : 5 * 60_000;
+}
 
 export function notificationList(
   query: InfiniteQueryObserverResult<InfiniteData<NotificationListResponse>>,
@@ -130,6 +139,18 @@ export async function refreshNotifications(
   );
 }
 
+const markReadKey = (queryKey: QueryKey) => [...queryKey, "mark-read"];
+
+export async function refreshOnPing(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+): Promise<void> {
+  // A mark-read under way refreshes when it settles; now, its rows could come back as unread.
+  if (queryClient.isMutating({ mutationKey: markReadKey(queryKey) }) === 0) {
+    await refreshNotifications(queryClient, queryKey);
+  }
+}
+
 export function markReadOptions<TVariables>(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -141,7 +162,7 @@ export function markReadOptions<TVariables>(
     ids: (variables: TVariables) => "all" | string[];
   },
 ): UseMutationOptions<void, Error, TVariables, ReadPatch | undefined> {
-  const mutationKey = [...queryKey, "mark-read"];
+  const mutationKey = markReadKey(queryKey);
 
   return {
     mutationKey,
@@ -156,7 +177,9 @@ export function markReadOptions<TVariables>(
         );
       }
     },
-    onSettled: () => {
+    onSettled: async () => {
+      // Still under way meanwhile, so its own ping doesn't cause a second refresh.
+      await new Promise((resolve) => setTimeout(resolve, OWN_PING_MS));
       // An earlier refetch would show the ones still on their way as unread.
       if (queryClient.isMutating({ mutationKey }) === 1) {
         void refreshNotifications(queryClient, queryKey);

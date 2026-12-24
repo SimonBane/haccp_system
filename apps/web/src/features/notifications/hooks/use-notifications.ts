@@ -13,10 +13,9 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { useLiveEvent, useLiveStatus } from "@/lib/live/live-provider";
 import {
   notificationList,
-  refreshNotifications,
+  refetchInterval,
+  refreshOnPing,
 } from "../lib/notification-cache";
-
-const REFETCH_WHILE_DISCONNECTED_MS = 30_000;
 
 export function useNotifications() {
   const { userId, orgId } = useAuth();
@@ -39,12 +38,11 @@ export function useNotifications() {
     meta: { quietRefetch: true },
     // Plain `true` would skip a tab shown again within the staleTime.
     refetchOnWindowFocus: "always",
-    refetchInterval:
-      liveStatus === "disconnected" ? REFETCH_WHILE_DISCONNECTED_MS : false,
+    refetchInterval: refetchInterval(liveStatus),
   });
 
   useLiveEvent(LIVE_EVENT.NOTIFICATIONS, () => {
-    void refreshNotifications(queryClient, queryKey);
+    void refreshOnPing(queryClient, queryKey);
   });
 
   const items = useMemo<NotificationResponse[]>(

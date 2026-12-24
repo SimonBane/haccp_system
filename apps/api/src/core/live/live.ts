@@ -18,7 +18,7 @@ function reasonFor(error: unknown): string {
   return typeof code === "string" ? code : error.name;
 }
 
-// Never throws and is never retried: the app refetches on its own too.
+// Never throws and is never retried: the open app also refetches every few minutes.
 async function broadcast(
   projectUrl: string,
   secretKey: string,

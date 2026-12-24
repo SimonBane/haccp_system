@@ -8,13 +8,15 @@ import {
   QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   markReadInCache,
   markReadOptions,
   notificationList,
   patchReadInCache,
+  refetchInterval,
   refreshNotifications,
+  refreshOnPing,
   type NotificationPages,
 } from "./notification-cache.js";
 
@@ -65,7 +67,10 @@ function watched() {
   return { client, requests, data };
 }
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settled = () =>
+  vi.isFakeTimers()
+    ? vi.advanceTimersByTimeAsync(1)
+    : new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("markReadInCache", () => {
   it("marks one as read and lowers the count once, also when it was read already", () => {
@@ -150,6 +155,13 @@ describe("refreshNotifications", () => {
     await settled();
 
     expect(requests).toHaveLength(2);
+  });
+});
+
+describe("refetchInterval", () => {
+  it("makes up for a lost ping also while connected, only less often", () => {
+    expect(refetchInterval("disconnected")).toBe(30_000);
+    expect(refetchInterval("connected")).toBe(5 * 60_000);
   });
 });
 
@@ -269,6 +281,17 @@ async function markingList(first: NotificationListResponse) {
 }
 
 describe("markReadOptions", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Until the ping that our own mark-read causes has had its time to arrive. */
+  const pingTime = () => vi.advanceTimersByTimeAsync(1_000);
+
   it("refreshes once, when the last mark-read has settled", async () => {
     const { requests, posts, mark } = await markingList(
       page([item("a"), item("b")]),
@@ -277,11 +300,11 @@ describe("markReadOptions", () => {
     await mark(["b"]);
 
     posts[0]?.succeed();
-    await settled();
+    await pingTime();
     expect(requests).toHaveLength(1);
 
     posts[1]?.succeed();
-    await settled();
+    await pingTime();
     expect(requests).toHaveLength(2);
   });
 
@@ -296,7 +319,7 @@ describe("markReadOptions", () => {
     posts[0]?.fail();
     await settled();
     posts[1]?.fail();
-    await settled();
+    await pingTime();
     requests[1]?.fail(new Error("down"));
     await settled();
 
@@ -333,5 +356,73 @@ describe("markReadOptions", () => {
     await settled();
 
     expect(counts(data())).toEqual([2]);
+  });
+
+  it("keeps the others read when the ping of the first of two arrives", async () => {
+    const { client, requests, posts, mark, data } = await markingList(
+      page([item("a"), item("b")]),
+    );
+    await mark(["a"]);
+    await mark(["b"]);
+
+    posts[0]?.succeed();
+    void refreshOnPing(client, KEY);
+    await pingTime();
+
+    expect(requests).toHaveLength(1);
+    expect(counts(data())).toEqual([0]);
+  });
+
+  it.each([
+    ["before its own answer", 0],
+    ["just after its own answer", 300],
+  ])("refreshes once when its ping arrives %s", async (_case, pingAfterMs) => {
+    const { client, requests, posts, mark } = await markingList(
+      page([item("a")]),
+    );
+    await mark(["a"]);
+
+    if (pingAfterMs === 0) {
+      void refreshOnPing(client, KEY);
+    }
+    posts[0]?.succeed();
+    await vi.advanceTimersByTimeAsync(pingAfterMs);
+    if (pingAfterMs > 0) {
+      void refreshOnPing(client, KEY);
+    }
+    await pingTime();
+
+    expect(requests).toHaveLength(2);
+  });
+
+  it.each(["succeeds", "fails"] as const)(
+    "shows what arrived during a mark-read that %s",
+    async (outcome) => {
+      const { client, requests, posts, mark, ids } = await markingList(
+        page([item("a")]),
+      );
+      await mark(["a"]);
+      void refreshOnPing(client, KEY);
+
+      if (outcome === "succeeds") {
+        posts[0]?.succeed();
+      } else {
+        posts[0]?.fail();
+      }
+      await pingTime();
+      requests[1]?.answer(page([item("new"), item("a", NOW)]));
+      await settled();
+
+      expect(ids()).toEqual(["new", "a"]);
+    },
+  );
+
+  it("refreshes at once for a ping without a mark-read under way", async () => {
+    const { client, requests } = await markingList(page([item("a")]));
+
+    void refreshOnPing(client, KEY);
+    await settled();
+
+    expect(requests).toHaveLength(2);
   });
 });
