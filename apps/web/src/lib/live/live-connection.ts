@@ -2,6 +2,7 @@ import { LIVE_EVENT, type LiveEvent } from "@haccp/shared";
 import {
   REALTIME_SUBSCRIBE_STATES,
   RealtimeClient,
+  type RealtimeClientOptions,
   type WebSocketLikeConstructor,
 } from "@supabase/realtime-js";
 import { getLiveToken, type GetToken } from "@/lib/live/live-token";
@@ -35,6 +36,35 @@ function socketUrl(url: string): string {
   return new URL("/realtime/v1", url).href.replace(/^http/, "ws");
 }
 
+/** The library adds window listeners for each client and never removes them, so they are noted here. */
+function createClient(address: string, options: RealtimeClientOptions) {
+  const added: Parameters<typeof window.removeEventListener>[] = [];
+  const addEventListener = Object.getOwnPropertyDescriptor(
+    window,
+    "addEventListener",
+  );
+  const original = window.addEventListener.bind(window);
+  window.addEventListener = (...args: Parameters<typeof original>) => {
+    added.push(args);
+    original(...args);
+  };
+  try {
+    const client = new RealtimeClient(address, options);
+    const removeListeners = () => {
+      for (const args of added) {
+        window.removeEventListener(...args);
+      }
+    };
+    return { client, removeListeners };
+  } finally {
+    if (addEventListener) {
+      Object.defineProperty(window, "addEventListener", addEventListener);
+    } else {
+      Reflect.deleteProperty(window, "addEventListener");
+    }
+  }
+}
+
 /** Joins once with its own client: realtime-js carries leftovers of a lost socket into the next one. */
 function joinOnce({
   url,
@@ -48,14 +78,14 @@ function joinOnce({
 }: JoinOptions): () => void {
   let dropped = false;
 
-  // The library never removes its window listeners, and they would reopen a dropped client's socket.
+  // A dropped client's retry timers must not open a socket again.
   function openSocket(address: string | URL) {
     return dropped
       ? { readyState: WebSocket.CLOSED, close() {} }
       : new WebSocket(address);
   }
 
-  const client = new RealtimeClient(socketUrl(url), {
+  const { client, removeListeners } = createClient(socketUrl(url), {
     params: { apikey: publishableKey },
     accessToken: () => getLiveToken(getToken),
     // Browsers slow a hidden tab's timers below the heartbeat.
@@ -88,6 +118,7 @@ function joinOnce({
 
   return () => {
     dropped = true;
+    removeListeners();
     void client.removeChannel(channel);
     // The library keeps its worker until the socket has closed, which a dead network can prevent.
     client.workerRef?.terminate();

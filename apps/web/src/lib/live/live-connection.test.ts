@@ -482,6 +482,27 @@ describe("connectLive", () => {
     }
   });
 
+  it("leaves no window listeners behind, however often it joins", async () => {
+    const added = vi.spyOn(window, "addEventListener");
+    const removed = vi.spyOn(window, "removeEventListener");
+    const listening = () => added.mock.calls.length - removed.mock.calls.length;
+    const { close } = setUp();
+    await settle();
+    const whileConnected = listening();
+
+    for (let drop = 0; drop < 3; drop += 1) {
+      closeChannel();
+      await vi.advanceTimersByTimeAsync(5_000);
+    }
+    expect(joins).toHaveLength(4);
+    expect(listening()).toBe(whileConnected);
+
+    close();
+    expect(listening()).toBe(0);
+    added.mockRestore();
+    removed.mockRestore();
+  });
+
   it("sends a new token with the heartbeat", async () => {
     const getToken = vi.fn<GetToken>().mockResolvedValue(TOKEN);
     setUp(getToken);
