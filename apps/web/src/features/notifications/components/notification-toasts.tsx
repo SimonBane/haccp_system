@@ -10,6 +10,7 @@ import { useOpenNotification } from "../hooks/use-open-notification";
 import { announcement, newArrivals } from "../lib/announcement";
 import { visibleNotifications } from "../lib/notification-view";
 import { useNotificationPanel } from "./notification-panel-provider";
+import { usePushDevice } from "./push-device-provider";
 
 export function NotificationToasts() {
   const t = useTranslations("Notifications");
@@ -18,6 +19,7 @@ export function NotificationToasts() {
   const { items, isPending, isError } = useNotifications();
   const { open: isListOpen } = useNotificationPanel();
   const openNotification = useOpenNotification();
+  const { pushOn } = usePushDevice();
   const previousNewestId = useRef<string | null>(undefined);
   const shownId = useRef<string>(undefined);
   const isLoaded = !isPending && !isError;
@@ -34,7 +36,7 @@ export function NotificationToasts() {
     const [newest] = visibleNotifications(arrivals, locale);
     const how = announcement({
       isMobile,
-      pushOn: false,
+      pushOn,
       pageVisible: document.visibilityState === "visible",
     });
     if (!newest || isListOpen || how === "none") {
@@ -64,13 +66,16 @@ export function NotificationToasts() {
     announce(arrivals);
   }, [isLoaded, items]);
 
-  const onListOpen = useEffectEvent(hideShown);
+  const dismissShown = useEffectEvent(hideShown);
 
   useEffect(() => {
     if (isListOpen) {
-      onListOpen();
+      dismissShown();
     }
   }, [isListOpen]);
+
+  // Toasts live outside the shell, so this one would outlast signing out.
+  useEffect(() => () => dismissShown(), []);
 
   return null;
 }

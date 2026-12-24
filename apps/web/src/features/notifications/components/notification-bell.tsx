@@ -21,6 +21,7 @@ import { useNotifications } from "../hooks/use-notifications";
 import { bellLabelValues, unreadBadge } from "../lib/notification-view";
 import { MarkAllReadButton, NotificationList } from "./notification-list";
 import { useNotificationPanel } from "./notification-panel-provider";
+import { PushRow } from "./push-row";
 
 function useBell() {
   const t = useTranslations("Notifications");
@@ -70,6 +71,7 @@ export function SidebarNotificationBell() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <NotificationList />
         </div>
+        <PushRow />
       </PopoverContent>
     </Popover>
   );
@@ -112,9 +114,10 @@ export function TopBarNotificationBell() {
           title={t("title")}
         />
         <MarkAllReadButton className="mr-2 h-11 self-end" />
-        <div className="min-h-0 flex-1 overflow-y-auto border-t pb-[env(safe-area-inset-bottom)]">
+        <div className="min-h-0 flex-1 overflow-y-auto border-t last:pb-[env(safe-area-inset-bottom)]">
           <NotificationList />
         </div>
+        <PushRow />
       </SheetContent>
     </Sheet>
   );

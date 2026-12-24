@@ -10,6 +10,7 @@ import { useNotificationMutations } from "./use-notification-mutations";
 
 export function useOpenNotification(): (
   notification: NotificationResponse,
+  options?: { replace?: boolean },
 ) => void {
   const router = useRouter();
   const { setLocationId } = useTenant();
@@ -17,7 +18,7 @@ export function useOpenNotification(): (
   const { markRead } = useNotificationMutations();
 
   return useCallback(
-    (notification) => {
+    (notification, { replace = false } = {}) => {
       if (!notification.readAt) {
         markRead(notification.id);
       }
@@ -28,7 +29,12 @@ export function useOpenNotification(): (
           // Leaves the location alone when the person can't access this one.
           setLocationId(notification.locationId);
         }
-        router.push(notificationHref(notification) ?? "/dashboard");
+        const href = notificationHref(notification) ?? "/dashboard";
+        if (replace) {
+          router.replace(href);
+        } else {
+          router.push(href);
+        }
       });
     },
     [markRead, router, setLocationId, setOpen],

@@ -7,16 +7,22 @@ import { FullPageLoader } from "@/components/layout/full-page-loader";
 import { MobileTopBar } from "@/components/layout/mobile-top-bar";
 import { ShellSlotProvider } from "@/components/layout/shell-slots";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { NotificationOpener } from "@/features/notifications/components/notification-opener";
 import { NotificationPanelProvider } from "@/features/notifications/components/notification-panel-provider";
 import { NotificationToasts } from "@/features/notifications/components/notification-toasts";
+import { PushDeviceProvider } from "@/features/notifications/components/push-device-provider";
 import { LocationQuerySync } from "@/features/tenant/location-query-sync";
 import { LiveProvider } from "@/lib/live/live-provider";
 
 function DashboardLayout({ children }: { children: ReactNode }) {
+  const { userId } = useAuth();
+
   return (
     <ShellSlotProvider>
       <LocationQuerySync />
-      <NotificationToasts />
+      {/* Keyed: what was already announced belongs to one person. */}
+      <NotificationToasts key={userId} />
+      <NotificationOpener />
       <AppSidebar />
       <SidebarInset>
         <MobileTopBar />
@@ -39,7 +45,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     <LiveProvider>
       <SidebarProvider>
         <NotificationPanelProvider>
-          <DashboardLayout>{children}</DashboardLayout>
+          <PushDeviceProvider>
+            <DashboardLayout>{children}</DashboardLayout>
+          </PushDeviceProvider>
         </NotificationPanelProvider>
       </SidebarProvider>
     </LiveProvider>
