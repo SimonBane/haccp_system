@@ -1,8 +1,9 @@
 -- Run once per Supabase project, after the API with /internal/notifications/send is deployed.
 -- Needs a vault secret named cron_secret, equal to the API's CRON_SECRET.
 -- Replace <API_URL> first.
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_cron with schema pg_catalog;
+-- pg_net can't be moved to another schema later.
+create extension if not exists pg_net with schema extensions;
 
 select cron.schedule('send-due-notifications', '* * * * *', $$
   select net.http_get(

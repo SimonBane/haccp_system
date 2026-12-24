@@ -94,13 +94,15 @@ pnpm --filter @haccp/api notify:test --org <org_…> --email <address>
 ```
 
 `notify:test:supabase` does the same on the hosted database. Without push keys on the computer it
-only saves the notification, and the hosted job pushes it within a minute. Keep a local key pair
-out of `.env` and `.env.supabase`: push services refuse a pair the device didn't register with.
+only saves the notification, and the hosted job pushes it within a minute. A local key pair goes in
+`apps/api/.env.local` only: from `.env` or `.env.supabase`, `notify:test:supabase` would take
+everyone's waiting pushes on the hosted database and have them refused.
 
 The hosted job is `supabase/notification-jobs.sql`: every minute it has the API send what is still
 waiting. Run it once per Supabase project, after the API with `/internal/notifications/send` is
 deployed, with `<API_URL>` replaced and a vault secret named `cron_secret` equal to the API's
-`CRON_SECRET`.
+`CRON_SECRET`; change both together. The cron run itself always succeeds, so check
+`net._http_response` for status 200 to see whether the job works.
 
 The push variables of `apps/api` are optional locally (without them nothing is pushed) and
 required in production: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:`
