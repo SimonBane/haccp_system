@@ -70,9 +70,9 @@ export const notificationService = {
     const waiting = await deliveryRepository.createFor(tx, saved);
     if (waiting === 0) return;
 
-    afterCommit(tx, "send notifications", async () => {
-      await deliveryService.sendDue(sharedDb);
-    });
+    afterCommit(tx, "send notifications", () =>
+      deliveryService.sendSoon(sharedDb),
+    );
   },
 
   async list(

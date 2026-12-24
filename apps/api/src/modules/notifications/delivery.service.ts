@@ -4,6 +4,7 @@ import {
   renderNotification,
   type AppLocale,
 } from "@haccp/shared";
+import { reportTaskFailure } from "../../core/background.js";
 import type { Db } from "../../core/db/client.js";
 import { buildPushPayload } from "../../core/push/push-payload.js";
 import { isPushConfigured, sendPush } from "../../core/push/push-sender.js";
@@ -109,16 +110,43 @@ async function deliver(
   }
 }
 
+let activeRun: Promise<void> | null = null;
+let lookAgain = false;
+
+async function sendWhileAsked(db: Db): Promise<void> {
+  const stopAt = Date.now() + MAX_RUN_MS;
+  try {
+    do {
+      lookAgain = false;
+      await deliveryService.sendDue(db, { stopAt });
+    } while (lookAgain && Date.now() < stopAt);
+  } finally {
+    // In the same step as the check above, or a call in between would be lost.
+    activeRun = null;
+  }
+}
+
 export const deliveryService = {
+  /** For after a commit. One run per instance: a call during one makes it look again. Never rejects. */
+  sendSoon(db: Db): Promise<void> {
+    lookAgain = true;
+    activeRun ??= sendWhileAsked(db).catch((err: unknown) =>
+      reportTaskFailure("send notifications", err),
+    );
+    return activeRun;
+  },
+
   /** Sends whatever is due, for everyone. Safe to run several times at once. */
   async sendDue(
     db: Db,
-    { decide = decidePush }: { decide?: typeof decidePush } = {},
+    {
+      decide = decidePush,
+      stopAt = Date.now() + MAX_RUN_MS,
+    }: { decide?: typeof decidePush; stopAt?: number } = {},
   ): Promise<DeliverySummary> {
     const summary = { sent: 0, failed: 0, retried: 0, postponed: 0 };
     if (!isPushConfigured()) return summary;
 
-    const stopAt = Date.now() + MAX_RUN_MS;
     while (Date.now() < stopAt) {
       const ids = await deliveryRepository.takeDue(db, BATCH_SIZE);
       if (ids.length === 0) break;

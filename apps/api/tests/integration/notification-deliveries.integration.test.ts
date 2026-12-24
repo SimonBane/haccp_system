@@ -3,6 +3,7 @@ import {
   type AppLocale,
   type NotificationKind,
 } from "@haccp/shared";
+import { setTimeout } from "node:timers/promises";
 import { asc, eq, sql, type SQL } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebPushError } from "web-push";
@@ -145,17 +146,18 @@ describe("notification deliveries", () => {
     vi.restoreAllMocks();
   });
 
+  const testForEmployee = (): NotifyInput<"test"> => ({
+    organizationId: org.organizationId,
+    kind: NOTIFICATION_KIND.TEST,
+    data: {},
+    to: { membershipIds: [org.employee.membershipId] },
+  });
+
   async function notify(
     input: Partial<NotifyInput<"test">> = {},
   ): Promise<void> {
     await transactionWithEffects(db, (tx) =>
-      notificationService.notify(tx, {
-        organizationId: org.organizationId,
-        kind: NOTIFICATION_KIND.TEST,
-        data: {},
-        to: { membershipIds: [org.employee.membershipId] },
-        ...input,
-      }),
+      notificationService.notify(tx, { ...testForEmployee(), ...input }),
     );
     await settleBackground();
   }
@@ -240,12 +242,7 @@ describe("notification deliveries", () => {
 
     await expect(
       transactionWithEffects(db, async (tx) => {
-        await notificationService.notify(tx, {
-          organizationId: org.organizationId,
-          kind: NOTIFICATION_KIND.TEST,
-          data: {},
-          to: { membershipIds: [org.employee.membershipId] },
-        });
+        await notificationService.notify(tx, testForEmployee());
         expect(await tx.select().from(notificationDeliveries)).toHaveLength(1);
         throw new Error("the feature failed");
       }),
@@ -320,6 +317,52 @@ describe("notification deliveries", () => {
     expect(new Set(calledEndpoints()).size).toBe(45);
     expect(summaries[0].sent + summaries[1].sent).toBe(45);
   });
+
+  /** Counts pushes underway, each taking a moment. */
+  function countInFlight() {
+    const seen = { now: 0, most: 0 };
+    sendNotification.mockImplementation(async () => {
+      seen.now += 1;
+      seen.most = Math.max(seen.most, seen.now);
+      await setTimeout(10);
+      seen.now -= 1;
+      return { statusCode: 201 };
+    });
+    return seen;
+  }
+
+  it.each([
+    ["one transaction", 1, 75],
+    ["several transactions at once", 15, 5],
+  ])(
+    "sends 20 at a time however often notify is called in %s",
+    async (_, transactions, callsInEach) => {
+      await addEmployeeDevices(4);
+      const inFlight = countInFlight();
+
+      await Promise.all(
+        Array.from({ length: transactions }, () =>
+          transactionWithEffects(db, async (tx) => {
+            for (let call = 0; call < callsInEach; call += 1) {
+              await notificationService.notify(tx, testForEmployee());
+            }
+          }),
+        ),
+      );
+      await settleBackground();
+
+      expect(inFlight.most).toBe(20);
+      const pushed = calls().map(([device, , { topic }]) => [
+        device.endpoint,
+        topic,
+      ]);
+      expect(pushed).toHaveLength(300);
+      expect(new Set(pushed.map(String)).size).toBe(300);
+      const rows = await deliveries();
+      expect(rows).toHaveLength(300);
+      expect(rows.every((row) => row.sentAt && row.attempts === 1)).toBe(true);
+    },
+  );
 
   it("starts no new batch of 20 after 40 seconds", async () => {
     await waiting(await addEmployeeDevices(45));
