@@ -6,6 +6,10 @@
     {
       "path": "/internal/check-occurrences/materialize",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/internal/notifications/cleanup",
+      "schedule": "30 2 * * *"
     }
   ]
 }

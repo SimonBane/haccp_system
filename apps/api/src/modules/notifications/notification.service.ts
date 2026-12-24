@@ -2,10 +2,19 @@ import {
   parseNotificationData,
   type NotificationData,
   type NotificationKind,
+  type NotificationListResponse,
+  type NotificationResponse,
 } from "@haccp/shared";
-import type { DbTransaction } from "../../core/db/client.js";
+import type { Db, DbTransaction } from "../../core/db/client.js";
+import { NotFoundError } from "../../core/errors/app-errors.js";
+import type { AppMemberContext } from "../../types.js";
 import { recipientRepository } from "../memberships/recipient.repository.js";
+import { toNotificationResponse } from "./notification.mapper.js";
 import { notificationRepository } from "./notification.repository.js";
+
+const PAGE_SIZE = 20;
+const RETENTION_DAYS = 90;
+const NOT_FOUND = "Notification not found";
 
 export type NotifyInput<K extends NotificationKind> = {
   organizationId: string;
@@ -44,5 +53,58 @@ export const notificationService = {
         dedupeKey,
       })),
     );
+  },
+
+  async list(
+    db: Db,
+    member: AppMemberContext,
+    cursor?: string,
+  ): Promise<NotificationListResponse> {
+    const [rows, unreadCount] = await Promise.all([
+      // One extra row tells whether another page follows.
+      notificationRepository.findPage(db, member, {
+        after: cursor,
+        limit: PAGE_SIZE + 1,
+      }),
+      notificationRepository.countUnread(db, member),
+    ]);
+    const page = rows.slice(0, PAGE_SIZE);
+
+    return {
+      items: page.map(toNotificationResponse),
+      unreadCount,
+      nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1].id : null,
+    };
+  },
+
+  async get(
+    db: Db,
+    member: AppMemberContext,
+    id: string,
+  ): Promise<NotificationResponse> {
+    const row = await notificationRepository.findById(db, member, id);
+    if (!row) throw new NotFoundError(NOT_FOUND);
+    return toNotificationResponse(row);
+  },
+
+  async markRead(db: Db, member: AppMemberContext, id: string): Promise<void> {
+    const found = await notificationRepository.markRead(db, member, id);
+    if (!found) throw new NotFoundError(NOT_FOUND);
+  },
+
+  async markAllRead(
+    db: Db,
+    member: AppMemberContext,
+    upTo: string,
+  ): Promise<void> {
+    await notificationRepository.markAllRead(db, member, upTo);
+  },
+
+  async deleteExpired(db: Db): Promise<{ deleted: number }> {
+    const deleted = await notificationRepository.deleteOlderThan(
+      db,
+      RETENTION_DAYS,
+    );
+    return { deleted };
   },
 };

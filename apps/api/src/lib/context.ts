@@ -6,6 +6,7 @@ import type { ResolvedTenant } from "../modules/tenant/tenant.service.js";
 import type {
   AppEnv,
   AppLocationContext,
+  AppMemberContext,
   AppOrganizationContext,
   AppTenantContext,
 } from "../types.js";
@@ -57,6 +58,17 @@ export function requireOrgContext(c: Context<AppEnv>) {
 
 export function getDb(c: Context<AppEnv>): Db {
   return c.get("db");
+}
+
+export function getCurrentMember(c: Context<AppEnv>): AppMemberContext {
+  const membership = c.get("membership");
+  const accessibleLocationIds = c.get("assignedLocationIds");
+
+  if (!membership || accessibleLocationIds === undefined) {
+    throw new InternalError("Membership context is not resolved");
+  }
+
+  return { membershipId: membership.membershipId, accessibleLocationIds };
 }
 
 export function getCurrentLocation(c: Context<AppEnv>): AppLocationContext {
