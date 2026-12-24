@@ -702,7 +702,12 @@ describe("notification deliveries", () => {
       sent: 1,
     });
 
-    await db.delete(organizationMemberLocations);
+    await db
+      .update(organizationMemberLocations)
+      .set({ locationId: org.locations.annex.id })
+      .where(
+        eq(organizationMemberLocations.membershipId, org.employee.membershipId),
+      );
     const info = vi.spyOn(logger, "info");
     const lost = await idsOf(await waiting([phone], atMain));
     await waiting([tablet], { ...atMain, ...byAdmin });
