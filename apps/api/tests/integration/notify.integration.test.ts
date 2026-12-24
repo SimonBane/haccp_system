@@ -429,6 +429,23 @@ describe("notify", () => {
       );
     });
 
+    it("sends one request for all of a transaction's notifications", async () => {
+      const toEmployee = { membershipIds: [org.employee.membershipId] };
+
+      await transactionWithEffects(db, async (tx) => {
+        for (const to of [atMain(), toEmployee, atMain()]) {
+          await notificationService.notify(tx, {
+            organizationId: org.organizationId,
+            kind: NOTIFICATION_KIND.TEST,
+            data: {},
+            to,
+          });
+        }
+      });
+
+      expect(await pinged()).toEqual([topics(org.admin, org.employee)]);
+    });
+
     it("doesn't ping for a repeated key or after a rollback", async () => {
       const to = { membershipIds: [org.employee.membershipId] };
       await notify({ to, dedupeKey: "reminder-1" });
@@ -436,11 +453,11 @@ describe("notify", () => {
       expect(await pinged()).toEqual([topics(org.employee)]);
 
       // Only the admin doesn't have this one yet.
-      supabaseFake.reset();
+      supabaseFake.clearRequests();
       await notify({ to: atMain(), dedupeKey: "reminder-1" });
       expect(await pinged()).toEqual([topics(org.admin)]);
 
-      supabaseFake.reset();
+      supabaseFake.clearRequests();
       await expect(
         transactionWithEffects(db, async (tx) => {
           await notificationService.notify(tx, {

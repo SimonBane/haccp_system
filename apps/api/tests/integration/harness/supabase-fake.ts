@@ -53,6 +53,11 @@ export const supabaseFake = {
     return release;
   },
 
+  /** For the middle of a test, where a stray call must still count. */
+  clearRequests(): void {
+    requests.length = 0;
+  },
+
   reset(): void {
     requests.length = 0;
     strays.length = 0;

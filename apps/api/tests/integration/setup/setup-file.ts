@@ -18,7 +18,7 @@ vi.mock("@clerk/backend", async (importOriginal) => {
   };
 });
 
-// The only fetch in these tests: nothing reaches the network.
+// Stands in for every fetch here, so no fetch reaches the network.
 vi.stubGlobal("fetch", supabaseFake.fetch);
 
 const { logger } = await import("../../../src/lib/logger.js");

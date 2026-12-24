@@ -1,6 +1,8 @@
-import { LIVE_EVENT } from "@haccp/shared";
+import { LIVE_EVENT, type LiveEvent } from "@haccp/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "../db/client.js";
+
+type Call = [LiveEvent, (string | null)[]];
 
 const URL_ = "https://project.supabase.invalid";
 const KEY = "sb_secret_unit_key";
@@ -28,28 +30,44 @@ async function loadLive(env: Record<string, string | undefined> = {}) {
   const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
   const error = vi.spyOn(logger, "error").mockImplementation(() => {});
 
+  /** One transaction that makes these calls, and everything after it. */
+  async function commit(...calls: Call[]) {
+    await transactionWithEffects(db, (tx) => {
+      for (const [event, clerkUserIds] of calls) {
+        publishLive(tx, event, clerkUserIds);
+      }
+      return Promise.resolve();
+    });
+    await settleBackground();
+  }
+
   return {
     warn,
     error,
-    async publish(clerkUserIds: (string | null)[]) {
-      await transactionWithEffects(db, (tx) => {
-        publishLive(tx, LIVE_EVENT.NOTIFICATIONS, clerkUserIds);
-        return Promise.resolve();
-      });
+    commit,
+    publish: (clerkUserIds: (string | null)[]) =>
+      commit([LIVE_EVENT.NOTIFICATIONS, clerkUserIds]),
+    async rollBack(clerkUserIds: string[]) {
+      await expect(
+        transactionWithEffects(db, (tx) => {
+          publishLive(tx, LIVE_EVENT.NOTIFICATIONS, clerkUserIds);
+          return Promise.reject(new Error("the feature failed"));
+        }),
+      ).rejects.toThrow("the feature failed");
       await settleBackground();
     },
   };
 }
 
-function sent() {
-  const [url, init] = fetchMock.mock.calls[0];
+function sent(request = 0) {
+  const [url, init] = fetchMock.mock.calls[request];
   const body = JSON.parse(init?.body as string) as { messages: unknown[] };
   return { url, init, body };
 }
 
-const message = (clerkUserId: string) => ({
+const message = (clerkUserId: string, event = "notifications") => ({
   topic: `user:${clerkUserId}`,
-  event: "notifications",
+  event,
   payload: {},
   private: true,
 });
@@ -112,6 +130,61 @@ describe("publishLive", () => {
     ]);
   });
 
+  it("collects a transaction's calls into one request, each person once", async () => {
+    const live = await loadLive();
+
+    await live.commit(
+      [LIVE_EVENT.NOTIFICATIONS, ["user_a", "user_b"]],
+      [LIVE_EVENT.NOTIFICATIONS, [null]],
+      [LIVE_EVENT.NOTIFICATIONS, ["user_b", "user_c"]],
+      [LIVE_EVENT.NOTIFICATIONS, ["user_a"]],
+    );
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(sent().body.messages).toEqual([
+      message("user_a"),
+      message("user_b"),
+      message("user_c"),
+    ]);
+  });
+
+  it("gives one person a message per event, in the same request", async () => {
+    const live = await loadLive();
+    // There is only one event so far.
+    const other = "today" as LiveEvent;
+
+    await live.commit(
+      [LIVE_EVENT.NOTIFICATIONS, ["user_a"]],
+      [other, ["user_a"]],
+      [LIVE_EVENT.NOTIFICATIONS, ["user_a"]],
+    );
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(sent().body.messages).toEqual([
+      message("user_a"),
+      message("user_a", "today"),
+    ]);
+  });
+
+  it("keeps separate transactions separate", async () => {
+    const live = await loadLive();
+
+    await live.publish(["user_a"]);
+    await live.publish(["user_b"]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sent(0).body.messages).toEqual([message("user_a")]);
+    expect(sent(1).body.messages).toEqual([message("user_b")]);
+  });
+
+  it("sends nothing after a rollback", async () => {
+    const live = await loadLive();
+
+    await live.rollBack(["user_a"]);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["nobody", []],
     ["only people without a Clerk id", [null, null]],
@@ -160,7 +233,7 @@ describe("publishLive", () => {
     await live.publish(["user_a"]);
 
     expect(live.warn).toHaveBeenCalledExactlyOnceWith(
-      { event: "notifications", reason },
+      { events: ["notifications"], reason },
       "Live message not sent",
     );
     // An error here would mean the background wrapper took it for a failed task.
@@ -178,7 +251,7 @@ describe("publishLive", () => {
     await live.publish(["user_a"]);
 
     expect(live.warn).toHaveBeenCalledExactlyOnceWith(
-      { event: "notifications", reason: "TypeError" },
+      { events: ["notifications"], reason: "TypeError" },
       "Live message not sent",
     );
   });
