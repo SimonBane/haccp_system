@@ -15,6 +15,7 @@ import {
 } from "react";
 import { env } from "@/env";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { reportUnexpectedWebError } from "@/lib/api/error-reporting";
 import { registerPushDevice } from "@/lib/push/push-device";
 import {
   isIosDevice,
@@ -44,7 +45,10 @@ function readPermission(): NotificationPermission | null {
   return supported ? Notification.permission : null;
 }
 
-function readRowState(permission: NotificationPermission | null): PushRowState {
+function readRowState(
+  permission: NotificationPermission | null,
+  registrationFailed: boolean,
+): PushRowState {
   if (typeof window === "undefined") {
     return "hidden";
   }
@@ -54,6 +58,7 @@ function readRowState(permission: NotificationPermission | null): PushRowState {
     isIos: isIosDevice(navigator),
     isStandalone: window.matchMedia("(display-mode: standalone)").matches,
     permission,
+    registrationFailed,
   });
 }
 
@@ -62,7 +67,13 @@ export function PushDeviceProvider({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const { fetchVoid } = useAuthenticatedFetch();
   const [permission, setPermission] = useState(readPermission);
-  const [registeredFor, setRegisteredFor] = useState<string | null>(null);
+  const [lastAttempt, setLastAttempt] = useState<{
+    userId: string;
+    failed: boolean;
+  } | null>(null);
+  const [retries, setRetries] = useState(0);
+  const attempt = lastAttempt?.userId === userId ? lastAttempt : null;
+  const registrationFailed = attempt?.failed ?? false;
 
   const register = useEffectEvent((input: PushSubscriptionInput) =>
     fetchVoid("/push-subscriptions", {
@@ -71,6 +82,19 @@ export function PushDeviceProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify(input),
     }),
   );
+
+  const report = useEffectEvent((error: unknown) => {
+    // Once in a row, and never offline: every return to the page tries again.
+    if (navigator.onLine && !registrationFailed) {
+      reportUnexpectedWebError(error);
+    }
+  });
+
+  const retry = useEffectEvent(() => {
+    if (registrationFailed && document.visibilityState === "visible") {
+      setRetries((count) => count + 1);
+    }
+  });
 
   useEffect(() => {
     if (!userId || !VAPID_PUBLIC_KEY || permission !== "granted") {
@@ -82,22 +106,31 @@ export function PushDeviceProvider({ children }: { children: ReactNode }) {
       register: (input) => register(input),
       vapidPublicKey: VAPID_PUBLIC_KEY,
       locale,
-    })
-      .catch(() => false)
-      .then((registered) => {
+    }).then(
+      (registered) => {
         if (isCurrent) {
-          setRegisteredFor(registered ? userId : null);
+          setLastAttempt(registered ? { userId, failed: false } : null);
         }
-      });
+      },
+      (error: unknown) => {
+        if (isCurrent) {
+          report(error);
+          setLastAttempt({ userId, failed: true });
+        }
+      },
+    );
 
     return () => {
       isCurrent = false;
     };
-  }, [userId, permission, locale]);
+  }, [userId, permission, locale, retries]);
 
   useEffect(() => {
     // Allowed or blocked in the settings, the person comes back to the same page.
-    const refresh = () => setPermission(readPermission());
+    const refresh = () => {
+      setPermission(readPermission());
+      retry();
+    };
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
@@ -105,13 +138,13 @@ export function PushDeviceProvider({ children }: { children: ReactNode }) {
   const turnOn = useCallback(async () => {
     await Notification.requestPermission();
     setPermission(readPermission());
-  }, []);
+    if (registrationFailed) {
+      setRetries((count) => count + 1);
+    }
+  }, [registrationFailed]);
 
-  const rowState = readRowState(permission);
-  const pushOn =
-    permission === "granted" &&
-    registeredFor !== null &&
-    registeredFor === userId;
+  const rowState = readRowState(permission, registrationFailed);
+  const pushOn = permission === "granted" && attempt?.failed === false;
   const value = useMemo(
     () => ({ rowState, pushOn, turnOn }),
     [rowState, pushOn, turnOn],

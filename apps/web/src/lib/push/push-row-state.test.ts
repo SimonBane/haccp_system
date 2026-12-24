@@ -7,6 +7,7 @@ const COMPUTER = {
   isIos: false,
   isStandalone: false,
   permission: "default",
+  registrationFailed: false,
 } as const;
 
 const IPHONE_IN_SAFARI = {
@@ -50,6 +51,16 @@ describe("pushRowState", () => {
       "when notifications are allowed",
       { ...COMPUTER, permission: "granted" },
       "hidden",
+    ],
+    [
+      "when they are allowed but the device could not be registered",
+      { ...COMPUTER, permission: "granted", registrationFailed: true },
+      "turn_on",
+    ],
+    [
+      "when they were blocked after a failed registration",
+      { ...COMPUTER, permission: "denied", registrationFailed: true },
+      "blocked",
     ],
   ] as const)("%s", (_case, input, expected) => {
     expect(pushRowState(input)).toBe(expected);

@@ -6,12 +6,15 @@ export function pushRowState({
   isIos,
   isStandalone,
   permission,
+  registrationFailed,
 }: {
   configured: boolean;
   supported: boolean;
   isIos: boolean;
   isStandalone: boolean;
   permission: NotificationPermission | null;
+  /** The last attempt, not one still running: the row would flash on every load. */
+  registrationFailed: boolean;
 }): PushRowState {
   if (!configured) {
     return "hidden";
@@ -29,6 +32,8 @@ export function pushRowState({
       return "turn_on";
     case "denied":
       return "blocked";
+    case "granted":
+      return registrationFailed ? "turn_on" : "hidden";
     default:
       return "hidden";
   }
