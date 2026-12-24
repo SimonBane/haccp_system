@@ -5,7 +5,7 @@ import * as Sentry from "@sentry/hono/node";
 import { API_ERROR_CODE, apiErrorSchema } from "@haccp/shared";
 import { z, ZodError } from "zod";
 import { AppError } from "../errors/app-errors.js";
-import { isQueryTimeout } from "../../lib/db-errors.js";
+import { isQueryTimeout, withoutQueryValues } from "../../lib/db-errors.js";
 import { logger } from "../../lib/logger.js";
 import { isSentryEnabled } from "../../lib/sentry.js";
 import type { AppEnv } from "../../types.js";
@@ -25,7 +25,7 @@ function captureServerError(
   code: string,
   statusCode: number,
 ): void {
-  Sentry.captureException(error, {
+  Sentry.captureException(withoutQueryValues(error), {
     tags: {
       request_id: requestId,
       api_error_code: code,
