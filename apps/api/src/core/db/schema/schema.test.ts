@@ -88,4 +88,17 @@ describe("schema", () => {
       ]),
     );
   });
+
+  it("pins a notification to its recipient's and its location's organization", () => {
+    expect(keyNames("notifications")).toEqual(
+      expect.arrayContaining([
+        "notifications_membership_organization_fk",
+        "notifications_location_organization_fk",
+        "notifications_membership_id_dedupe_key_unique",
+        "notifications_membership_id_created_at_id_idx",
+        "notifications_membership_id_unread_idx",
+        "notifications_location_id_organization_id_idx",
+      ]),
+    );
+  });
 });
