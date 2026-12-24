@@ -1,4 +1,5 @@
 import type { Context, ErrorHandler, NotFoundHandler } from "hono";
+import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import * as Sentry from "@sentry/hono/node";
 import { API_ERROR_CODE, apiErrorSchema } from "@haccp/shared";
@@ -76,6 +77,17 @@ export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
 
   if (err instanceof ZodError) {
     return c.json(validationPayload(err, requestId), 400);
+  }
+
+  // Hono's own refusal of a body it can't read.
+  if (err instanceof HTTPException && err.status < 500) {
+    const payload = apiErrorSchema.parse({
+      error: API_ERROR_CODE.VALIDATION,
+      message: err.message,
+      requestId,
+    });
+
+    return c.json(payload, err.status);
   }
 
   if (isQueryTimeout(err)) {

@@ -101,6 +101,27 @@ describe("Locations", () => {
     };
   }
 
+  it.each([
+    ["malformed", 400, { body: "{" }],
+    ["missing", 400, {}],
+    [
+      "not JSON",
+      415,
+      { body: "Bar", headers: { "content-type": "text/plain" } },
+    ],
+  ])("refuses a body that is %s", async (_, status, request) => {
+    const response = await apiRequest("/locations", {
+      method: "POST",
+      actor: asAdmin(org),
+      ...request,
+    });
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({
+      error: API_ERROR_CODE.VALIDATION,
+    });
+  });
+
   it("deletes a location whose checks and items were all deleted, with what they left behind", async () => {
     const kiosk = await createLocation("Kiosk");
     const itemResponse = await apiRequest(`/locations/${kiosk.id}/targets`, {

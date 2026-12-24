@@ -1,4 +1,4 @@
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   updateOrganizationNameSchema,
@@ -28,13 +28,7 @@ const patchCurrentRoute = createRoute({
   tags: ["Organizations"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: updateOrganizationSchema,
-        },
-      },
-    },
+    body: jsonBody(updateOrganizationSchema),
   },
   responses: {
     200: jsonResponse(organizationResponseSchema),
@@ -70,13 +64,7 @@ const patchCurrentNameRoute = createRoute({
   tags: ["Organizations"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: updateOrganizationNameSchema,
-        },
-      },
-    },
+    body: jsonBody(updateOrganizationNameSchema),
   },
   responses: {
     200: jsonResponse(organizationResponseSchema),
