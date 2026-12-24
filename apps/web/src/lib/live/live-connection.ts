@@ -2,13 +2,13 @@ import { LIVE_EVENT, type LiveEvent } from "@haccp/shared";
 import {
   REALTIME_SUBSCRIBE_STATES,
   RealtimeClient,
-  type RealtimeChannel,
+  type WebSocketLikeConstructor,
 } from "@supabase/realtime-js";
 import { getLiveToken, type GetToken } from "@/lib/live/live-token";
 
 const RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000];
 const LONGEST_RETRY_DELAY_MS = 30_000;
-const LONGEST_TIMER_MS = 2 ** 31 - 1;
+const TOKEN_TIME_LIMIT_MS = 10_000;
 
 export type LiveStatus = "connected" | "disconnected";
 
@@ -21,6 +21,12 @@ type ConnectLiveOptions = {
   onStatus: (status: LiveStatus) => void;
 };
 
+type JoinOptions = Omit<ConnectLiveOptions, "onStatus"> & {
+  token: string;
+  onJoined: () => void;
+  onLost: () => void;
+};
+
 function isLiveEvent(event: string): event is LiveEvent {
   return (Object.values(LIVE_EVENT) as string[]).includes(event);
 }
@@ -29,28 +35,74 @@ function socketUrl(url: string): string {
   return new URL("/realtime/v1", url).href.replace(/^http/, "ws");
 }
 
-export function connectLive({
+/** Joins once with its own client: realtime-js carries leftovers of a lost socket into the next one. */
+function joinOnce({
   url,
   publishableKey,
   topic,
   getToken,
+  token,
   onEvent,
-  onStatus,
-}: ConnectLiveOptions): () => void {
+  onJoined,
+  onLost,
+}: JoinOptions): () => void {
+  let dropped = false;
+
+  // The library never removes its window listeners, and they would reopen a dropped client's socket.
+  function openSocket(address: string | URL) {
+    return dropped
+      ? { readyState: WebSocket.CLOSED, close() {} }
+      : new WebSocket(address);
+  }
+
   const client = new RealtimeClient(socketUrl(url), {
     params: { apikey: publishableKey },
     accessToken: () => getLiveToken(getToken),
     // Browsers slow a hidden tab's timers below the heartbeat.
     worker: true,
-    // The library stops reconnecting in a hidden tab, so join() does it and the library never should.
-    reconnectAfterMs: () => LONGEST_TIMER_MS,
+    // `new` on a plain function gives back the object it returns.
+    transport: openSocket as unknown as WebSocketLikeConstructor,
+    // Leaving the only channel closes the socket too.
+    disconnectOnEmptyChannelsAfterMs: 0,
   });
+  // A token passed in is set before this returns, so the join carries it.
+  void client.setAuth(token);
 
-  let channel: RealtimeChannel | null = null;
+  const channel = client
+    .channel(topic, { config: { private: true } })
+    .on("broadcast", { event: "*" }, ({ event }) => {
+      if (isLiveEvent(event)) {
+        onEvent(event);
+      }
+    })
+    .subscribe((result) => {
+      if (dropped) {
+        return;
+      }
+      if (result === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
+        onJoined();
+      } else {
+        onLost();
+      }
+    });
+
+  return () => {
+    dropped = true;
+    void client.removeChannel(channel);
+    // The library keeps its worker until the socket has closed, which a dead network can prevent.
+    client.workerRef?.terminate();
+  };
+}
+
+export function connectLive({
+  onStatus,
+  ...options
+}: ConnectLiveOptions): () => void {
   let status: LiveStatus | null = null;
-  let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let failedAttempts = 0;
-  let closed = false;
+  let attempt = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let drop: (() => void) | null = null;
 
   function report(next: LiveStatus) {
     if (next !== status) {
@@ -59,90 +111,72 @@ export function connectLive({
     }
   }
 
-  function leaveChannel() {
-    const left = channel;
-    channel = null;
-    if (left) {
-      // Leaving also cancels the library's own rejoin, so only one of us retries.
-      void client.removeChannel(left);
+  function clearTimer() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
     }
-    // The library sends what it queued while offline, so old joins would pile up.
-    client.sendBuffer.length = 0;
   }
 
-  async function closeSocket() {
-    // On a closing socket this would only cancel the cleanup the library has already planned.
-    if (!client.isDisconnecting()) {
-      await client.disconnect();
-    }
+  function endAttempt() {
+    attempt += 1;
+    clearTimer();
+    drop?.();
+    drop = null;
   }
 
   function retryLater() {
-    leaveChannel();
+    endAttempt();
     const delay = RETRY_DELAYS_MS[failedAttempts] ?? LONGEST_RETRY_DELAY_MS;
     failedAttempts += 1;
-    retryTimer = setTimeout(() => void join(), delay);
+    timer = setTimeout(() => void join(), delay);
     report("disconnected");
   }
 
   async function join() {
-    retryTimer = null;
-
-    if (!client.isConnected()) {
-      // Subscribing opens a new socket only once the old one is gone.
-      await closeSocket();
-    }
-    const token = await getLiveToken(getToken).catch(() => null);
-    if (token) {
-      await client.setAuth(token);
-    }
-    if (closed) {
+    endAttempt();
+    const current = attempt;
+    timer = setTimeout(retryLater, TOKEN_TIME_LIMIT_MS);
+    const token = await getLiveToken(options.getToken).catch(() => null);
+    if (current !== attempt) {
       return;
     }
-    if (!token || client.isDisconnecting()) {
+    if (!token) {
       retryLater();
       return;
     }
-
-    const joining = client.channel(topic, { config: { private: true } });
-    channel = joining;
-    joining
-      .on("broadcast", { event: "*" }, ({ event }) => {
-        if (isLiveEvent(event)) {
-          onEvent(event);
-        }
-      })
-      .subscribe((result) => {
-        if (channel !== joining) {
-          return;
-        }
-        if (result === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
-          failedAttempts = 0;
-          report("connected");
-        } else {
-          retryLater();
-        }
-      });
+    clearTimer();
+    drop = joinOnce({
+      ...options,
+      token,
+      onJoined: () => {
+        failedAttempts = 0;
+        report("connected");
+      },
+      onLost: retryLater,
+    });
   }
 
   function joinWhenVisible() {
-    if (document.visibilityState === "visible" && retryTimer) {
-      clearTimeout(retryTimer);
+    if (document.visibilityState === "visible" && timer) {
       void join();
     }
   }
 
+  function joinWhenRestored(event: PageTransitionEvent) {
+    if (event.persisted) {
+      void join();
+      report("disconnected");
+    }
+  }
+
   document.addEventListener("visibilitychange", joinWhenVisible);
+  window.addEventListener("pageshow", joinWhenRestored);
   void join();
 
   return () => {
-    closed = true;
     document.removeEventListener("visibilitychange", joinWhenVisible);
-    if (retryTimer) {
-      clearTimeout(retryTimer);
-      retryTimer = null;
-    }
-    leaveChannel();
-    void closeSocket();
+    window.removeEventListener("pageshow", joinWhenRestored);
+    endAttempt();
   };
 }

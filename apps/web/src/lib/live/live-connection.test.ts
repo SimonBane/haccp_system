@@ -1,114 +1,187 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { connectLive, type LiveStatus } from "@/lib/live/live-connection";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import type { connectLive, LiveStatus } from "@/lib/live/live-connection";
 import type { GetToken } from "@/lib/live/live-token";
 
-type SubscribeStatus = "SUBSCRIBED" | "CHANNEL_ERROR" | "TIMED_OUT" | "CLOSED";
+// The real realtime-js runs here, against a fake browser and server, so an upgrade that behaves differently fails.
 
-const { FakeRealtimeClient, clients } = vi.hoisted(() => {
-  class FakeChannel {
-    report: (status: SubscribeStatus) => void = () => {};
-    receive: (message: { event: string }) => void = () => {};
+type JoinPayload = {
+  access_token?: string;
+  config: { private: boolean };
+};
+type Frame = [
+  joinRef: string | null,
+  ref: string | null,
+  topic: string,
+  event: string,
+  payload: unknown,
+];
+type CloseEvent = { code: number };
 
-    constructor(
-      readonly topic: string,
-      readonly params: unknown,
-      readonly token: string | null,
-    ) {}
+const TOPIC = "realtime:user:user_1";
+const TOKEN = tokenFor("first");
+const MINUTE = 60_000;
 
-    on(
-      _type: "broadcast",
-      _filter: { event: string },
-      callback: (message: { event: string }) => void,
-    ) {
-      this.receive = callback;
-      return this;
-    }
+function tokenFor(name: string): string {
+  const claims = JSON.stringify({ name, exp: 4_000_000_000 });
+  return `header.${Buffer.from(claims).toString("base64url")}.signature`;
+}
 
-    subscribe(callback: (status: SubscribeStatus) => void) {
-      this.report = callback;
-      return this;
-    }
-  }
+let server: {
+  online: boolean;
+  joins: "accepted" | "refused" | "unanswered";
+  answersHeartbeats: boolean;
+  finishesClosing: boolean;
+};
+let sockets: FakeSocket[];
+let joins: JoinPayload[];
+let workers: Set<FakeWorker>;
+let page: EventTarget & { visibilityState: DocumentVisibilityState };
+let connect: typeof connectLive;
+let closeAfterTest: () => void;
 
-  /** Copies what realtime-js 2.121 does: one channel per topic, and leaving reports CLOSED at once. */
-  class FakeRealtimeClient {
-    created: FakeChannel[] = [];
-    open: FakeChannel[] = [];
-    sendBuffer: (() => void)[] = [];
-    token: string | null = null;
-    connected = true;
-    disconnecting = false;
-    disconnect = vi.fn(() => Promise.resolve("ok"));
+class FakeSocket {
+  static readonly CLOSED = 3;
 
-    constructor(
-      readonly endPoint: string,
-      readonly options: {
-        params: { apikey: string };
-        worker: boolean;
-        accessToken: () => Promise<string | null>;
-        reconnectAfterMs: (tries: number) => number;
-      },
-    ) {
-      clients.push(this);
-    }
+  readyState: number = 0;
+  bufferedAmount = 0;
+  sent: Frame[] = [];
+  joinRef: string | null = null;
+  onopen?: () => void;
+  onmessage?: (message: { data: string }) => void;
+  onerror?: (error: Event) => void;
+  onclose?: (event: CloseEvent) => void;
 
-    isConnected() {
-      return this.connected;
-    }
-
-    isDisconnecting() {
-      return this.disconnecting;
-    }
-
-    setAuth(token: string) {
-      this.token = token;
-      return Promise.resolve();
-    }
-
-    channel(topic: string, params: unknown) {
-      const existing = this.open.find((channel) => channel.topic === topic);
-      if (existing) {
-        return existing;
+  constructor(readonly url: string) {
+    sockets.push(this);
+    queueMicrotask(() => {
+      if (this.readyState !== 0) {
+        return;
       }
-      const channel = new FakeChannel(topic, params, this.token);
-      this.created.push(channel);
-      this.open.push(channel);
-      return channel;
-    }
+      if (server.online) {
+        this.readyState = 1;
+        this.onopen?.();
+      } else {
+        this.readyState = 3;
+        this.onerror?.(new Event("error"));
+        this.onclose?.({ code: 1006 });
+      }
+    });
+  }
 
-    removeChannel(channel: FakeChannel) {
-      this.open = this.open.filter((other) => other !== channel);
-      channel.report("CLOSED");
-      return Promise.resolve("ok");
+  send(data: string) {
+    const frame = JSON.parse(data) as Frame;
+    this.sent.push(frame);
+    const [joinRef, ref, topic, event, payload] = frame;
+    const reply = (status: "ok" | "error", response: object = {}) =>
+      queueMicrotask(() =>
+        this.receive([joinRef, ref, topic, "phx_reply", { status, response }]),
+      );
+
+    if (event === "heartbeat" && server.answersHeartbeats) {
+      reply("ok");
+    } else if (event === "phx_leave") {
+      this.joinRef = null;
+      reply("ok");
+    } else if (event === "phx_join") {
+      joins.push(payload as JoinPayload);
+      if (server.joins === "accepted") {
+        this.joinRef = joinRef;
+        reply("ok");
+      } else if (server.joins === "refused") {
+        reply("error", { reason: "MissingPartition" });
+      }
     }
   }
 
-  const clients: FakeRealtimeClient[] = [];
-  return { FakeRealtimeClient, clients };
-});
+  receive(frame: Frame) {
+    if (this.readyState === 1) {
+      this.onmessage?.({ data: JSON.stringify(frame) });
+    }
+  }
 
-vi.mock("@supabase/realtime-js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@supabase/realtime-js")>()),
-  RealtimeClient: FakeRealtimeClient,
-}));
+  close() {
+    if (this.readyState < 2) {
+      this.readyState = 2;
+      if (server.finishesClosing) {
+        queueMicrotask(() => this.end());
+      }
+    }
+  }
 
-const TOKEN = `header.${Buffer.from(JSON.stringify({ exp: 4_000_000_000 })).toString("base64url")}.signature`;
+  /** What a socket does when the other side goes away: no error, just a close. */
+  end(code = 1000) {
+    if (this.readyState !== 3) {
+      this.readyState = 3;
+      this.joinRef = null;
+      this.onclose?.({ code });
+    }
+  }
+}
 
-type FakePage = { visibilityState: DocumentVisibilityState };
+class FakeWorker {
+  onmessage?: (message: { data: { event: string } }) => void;
 
-let page: EventTarget & FakePage;
+  constructor() {
+    workers.add(this);
+  }
 
-function showPage(visibilityState: DocumentVisibilityState) {
-  page.visibilityState = visibilityState;
-  page.dispatchEvent(new Event("visibilitychange"));
+  postMessage() {}
+
+  terminate() {
+    workers.delete(this);
+  }
 }
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
+const openSockets = () => sockets.filter((socket) => socket.readyState < 2);
+const joinedSockets = () => sockets.filter((socket) => socket.joinRef);
+
+function setVisibility(visibilityState: DocumentVisibilityState) {
+  page.visibilityState = visibilityState;
+  page.dispatchEvent(new Event("visibilitychange"));
+  window.dispatchEvent(new Event("visibilitychange"));
+}
+
+function dispatchPersisted(type: "pagehide" | "pageshow") {
+  window.dispatchEvent(Object.assign(new Event(type), { persisted: true }));
+}
+
+function goBackAndForward() {
+  dispatchPersisted("pagehide");
+  dispatchPersisted("pageshow");
+}
+
+async function beat() {
+  workers.forEach((worker) =>
+    worker.onmessage?.({ data: { event: "keepAlive" } }),
+  );
+  await settle();
+}
+
+function closeChannel() {
+  const [socket] = joinedSockets();
+  const ref = socket.joinRef;
+  socket.joinRef = null;
+  socket.receive([ref, ref, TOPIC, "phx_close", {}]);
+}
+
+function dropSocket() {
+  joinedSockets()[0].end(1006);
+}
 
 function setUp(getToken: GetToken = () => Promise.resolve(TOKEN)) {
   const statuses: LiveStatus[] = [];
   const events: string[] = [];
-  const close = connectLive({
+  const close = connect({
     url: "https://project.supabase.co",
     publishableKey: "sb_publishable_test",
     topic: "user:user_1",
@@ -116,240 +189,315 @@ function setUp(getToken: GetToken = () => Promise.resolve(TOKEN)) {
     onEvent: (event) => events.push(event),
     onStatus: (status) => statuses.push(status),
   });
-  const client = clients.at(-1)!;
-
-  return {
-    client,
-    close,
-    events,
-    statuses,
-    report: (status: SubscribeStatus) => client.created.at(-1)!.report(status),
-  };
+  closeAfterTest = close;
+  return { close, events, statuses };
 }
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  page = Object.assign<EventTarget, FakePage>(new EventTarget(), {
-    visibilityState: "visible",
-  });
+beforeAll(async () => {
+  page = Object.assign<EventTarget, Pick<typeof page, "visibilityState">>(
+    new EventTarget(),
+    { visibilityState: "visible" },
+  );
   vi.stubGlobal("document", page);
+  vi.stubGlobal(
+    "window",
+    Object.assign(new EventTarget(), { Worker: FakeWorker }),
+  );
+  vi.stubGlobal("Worker", FakeWorker);
+  vi.stubGlobal("WebSocket", FakeSocket);
+
+  // The library keeps the `window` it finds when it is first imported.
+  ({ connectLive: connect } = await import("@/lib/live/live-connection"));
 });
 
-afterEach(() => {
-  clients.length = 0;
+beforeEach(() => {
+  server = {
+    online: true,
+    joins: "accepted",
+    answersHeartbeats: true,
+    finishesClosing: true,
+  };
+  sockets = [];
+  joins = [];
+  workers = new Set();
+  vi.useFakeTimers();
+  setVisibility("visible");
+});
+
+afterEach(async () => {
+  closeAfterTest();
+  await vi.advanceTimersByTimeAsync(5 * MINUTE);
   vi.useRealTimers();
+});
+
+afterAll(() => {
   vi.unstubAllGlobals();
 });
 
 describe("connectLive", () => {
-  it("opens the project's socket with the key, fresh tokens and a worker heartbeat", async () => {
-    const { client } = setUp();
-
-    expect(client.endPoint).toBe("wss://project.supabase.co/realtime/v1");
-    expect(client.options).toMatchObject({
-      params: { apikey: "sb_publishable_test" },
-      worker: true,
-    });
-    await expect(client.options.accessToken()).resolves.toBe(TOKEN);
-  });
-
-  it("joins the person's topic as a private channel", async () => {
-    const { client } = setUp();
+  it("opens the project's socket with the publishable key", async () => {
+    setUp();
     await settle();
 
-    expect(client.created).toHaveLength(1);
-    expect(client.created[0]).toMatchObject({
-      topic: "user:user_1",
-      params: { config: { private: true } },
-    });
-  });
-
-  it("has the token before it joins", async () => {
-    let signIn: (token: string) => void = () => {};
-    const { client } = setUp(
-      () => new Promise((resolve) => (signIn = resolve)),
-    );
-    await settle();
-    expect(client.created).toHaveLength(0);
-
-    signIn(TOKEN);
-    await settle();
-
-    expect(client.created[0]?.token).toBe(TOKEN);
-  });
-
-  it("reports connected on SUBSCRIBED and disconnected on anything else", async () => {
-    const { report, statuses } = setUp();
-    await settle();
-
-    for (const failure of ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"] as const) {
-      report("SUBSCRIBED");
-      report(failure);
-      await vi.advanceTimersByTimeAsync(1_000);
-    }
-
-    expect(statuses).toEqual([
-      "connected",
-      "disconnected",
-      "connected",
-      "disconnected",
-      "connected",
-      "disconnected",
+    expect(sockets.map((socket) => socket.url)).toEqual([
+      "wss://project.supabase.co/realtime/v1/websocket?apikey=sb_publishable_test&vsn=2.0.0",
     ]);
   });
 
-  it.each(["CLOSED", "CHANNEL_ERROR", "TIMED_OUT"] as const)(
-    "joins again with a new channel 1 second after %s",
-    async (failure) => {
-      const { client, report } = setUp();
-      await settle();
-      report("SUBSCRIBED");
-
-      report(failure);
-      expect(client.open).toHaveLength(0);
-      await vi.advanceTimersByTimeAsync(999);
-      expect(client.created).toHaveLength(1);
-      await vi.advanceTimersByTimeAsync(1);
-
-      expect(client.created).toHaveLength(2);
-      expect(client.open).toEqual([client.created[1]]);
-    },
-  );
-
-  it("tries again when the first join is refused", async () => {
-    const { client, report, statuses } = setUp();
+  it("joins the person's topic as a private channel, with the token", async () => {
+    setUp();
     await settle();
 
-    report("CHANNEL_ERROR");
-    await vi.advanceTimersByTimeAsync(1_000);
-    report("SUBSCRIBED");
+    expect(sockets[0].sent[0]).toMatchObject([
+      expect.any(String),
+      expect.any(String),
+      TOPIC,
+      "phx_join",
+      { access_token: TOKEN, config: { private: true } },
+    ]);
+  });
 
-    expect(client.open).toEqual([client.created[1]]);
+  it("reports connected on SUBSCRIBED and disconnected on anything else", async () => {
+    const { statuses } = setUp();
+    await settle();
+    expect(statuses).toEqual(["connected"]);
+
+    closeChannel();
+    expect(statuses).toEqual(["connected", "disconnected"]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(statuses).toEqual(["connected", "disconnected", "connected"]);
+
+    dropSocket();
+    expect(statuses.at(-1)).toBe("disconnected");
+  });
+
+  it.each([
+    ["the server closes the channel", closeChannel],
+    ["the socket drops", dropSocket],
+  ])("joins again 1 second after %s", async (_case, lose) => {
+    const { statuses } = setUp();
+    await settle();
+
+    lose();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(joins).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(joins).toHaveLength(2);
+    expect(joinedSockets()).toHaveLength(1);
+    expect(openSockets()).toHaveLength(1);
+    expect(statuses.at(-1)).toBe("connected");
+  });
+
+  it("tries again when a join is refused", async () => {
+    server.joins = "refused";
+    const { statuses } = setUp();
+    await settle();
+    expect(statuses).toEqual(["disconnected"]);
+
+    server.joins = "accepted";
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(joins).toHaveLength(2);
+    expect(joinedSockets()).toHaveLength(1);
+    expect(statuses).toEqual(["disconnected", "connected"]);
+  });
+
+  it("tries again when a join is not answered", async () => {
+    server.joins = "unanswered";
+    const { statuses } = setUp();
+    await settle();
+    server.joins = "accepted";
+
+    await vi.advanceTimersByTimeAsync(11_000);
+
+    expect(joinedSockets()).toHaveLength(1);
     expect(statuses).toEqual(["disconnected", "connected"]);
   });
 
   it("waits 1, 2, 5, 10, then 30 seconds between attempts, and starts over once connected", async () => {
-    const { client, report } = setUp();
+    server.joins = "refused";
+    setUp();
     await settle();
 
     for (const delay of [1_000, 2_000, 5_000, 10_000, 30_000, 30_000]) {
-      const attempts = client.created.length;
-      report("CHANNEL_ERROR");
+      const attempts = joins.length;
       await vi.advanceTimersByTimeAsync(delay - 1);
-      expect(client.created).toHaveLength(attempts);
+      expect(joins).toHaveLength(attempts);
       await vi.advanceTimersByTimeAsync(1);
-      expect(client.created).toHaveLength(attempts + 1);
-      expect(client.open).toHaveLength(1);
+      expect(joins).toHaveLength(attempts + 1);
     }
 
-    report("SUBSCRIBED");
-    report("CLOSED");
-    const attempts = client.created.length;
+    server.joins = "accepted";
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(joinedSockets()).toHaveLength(1);
+    closeChannel();
+    const attempts = joins.length;
     await vi.advanceTimersByTimeAsync(1_000);
 
-    expect(client.created).toHaveLength(attempts + 1);
+    expect(joins).toHaveLength(attempts + 1);
   });
 
-  it("ignores a channel it has already replaced", async () => {
-    const { client, report, statuses } = setUp();
+  it("joins once when the server is back after an outage", async () => {
+    setUp();
     await settle();
-    report("CHANNEL_ERROR");
-    await vi.advanceTimersByTimeAsync(1_000);
-    report("SUBSCRIBED");
+    server.online = false;
+    dropSocket();
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    expect(joins).toHaveLength(1);
 
-    client.created[0].report("CLOSED");
-    await vi.advanceTimersByTimeAsync(60_000);
+    server.online = true;
+    await vi.advanceTimersByTimeAsync(30_000);
 
-    expect(client.created).toHaveLength(2);
-    expect(statuses).toEqual(["disconnected", "connected"]);
+    expect(joins).toHaveLength(2);
+    expect(joinedSockets()).toHaveLength(1);
   });
 
   it("joins again at once when the page becomes visible while disconnected", async () => {
-    const { client, report } = setUp();
+    setUp();
     await settle();
-    report("CLOSED");
+    closeChannel();
 
-    showPage("hidden");
+    setVisibility("hidden");
     await settle();
-    expect(client.created).toHaveLength(1);
-    showPage("visible");
+    expect(joins).toHaveLength(1);
+    setVisibility("visible");
     await settle();
-    expect(client.created).toHaveLength(2);
+    expect(joins).toHaveLength(2);
 
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(client.created).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(joins).toHaveLength(2);
   });
 
-  it("keeps its channel when the page becomes visible while connected", async () => {
-    const { client, report } = setUp();
+  it("keeps its connection when the page becomes visible while connected", async () => {
+    setUp();
     await settle();
-    report("SUBSCRIBED");
 
-    showPage("hidden");
-    showPage("visible");
-    await vi.advanceTimersByTimeAsync(60_000);
+    setVisibility("hidden");
+    setVisibility("visible");
+    await vi.advanceTimersByTimeAsync(MINUTE);
 
-    expect(client.created).toHaveLength(1);
+    expect(joins).toHaveLength(1);
+    expect(sockets).toHaveLength(1);
   });
 
-  it("starts from a closed socket when the old one dropped", async () => {
-    const { client, report } = setUp();
+  it("recovers from a dropped socket in a hidden tab", async () => {
+    setUp();
     await settle();
-    report("SUBSCRIBED");
-    expect(client.disconnect).not.toHaveBeenCalled();
+    setVisibility("hidden");
 
-    client.connected = false;
-    report("CHANNEL_ERROR");
+    dropSocket();
     await vi.advanceTimersByTimeAsync(1_000);
 
-    expect(client.disconnect).toHaveBeenCalledTimes(1);
-    expect(client.created).toHaveLength(2);
+    expect(joinedSockets()).toHaveLength(1);
   });
 
-  it("is the only one that reconnects", () => {
-    const { client } = setUp();
-    const oneDay = 24 * 60 * 60 * 1_000;
-
-    expect(client.options.reconnectAfterMs(1)).toBeGreaterThan(oneDay);
-  });
-
-  it("waits for a socket that is still closing", async () => {
-    const { client, report } = setUp();
+  it("recovers when heartbeats go unanswered", async () => {
+    const { statuses } = setUp();
     await settle();
-    client.connected = false;
-    client.disconnecting = true;
+    server.answersHeartbeats = false;
+    server.finishesClosing = false;
+    await beat();
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(statuses).toEqual(["connected", "disconnected"]);
 
-    report("CHANNEL_ERROR");
+    server.answersHeartbeats = true;
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(client.created).toHaveLength(1);
-    expect(client.disconnect).not.toHaveBeenCalled();
-    client.disconnecting = false;
-    await vi.advanceTimersByTimeAsync(2_000);
+    expect(statuses.at(-1)).toBe("connected");
+    await beat();
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
 
-    expect(client.created).toHaveLength(2);
+    expect(openSockets()).toHaveLength(1);
+    expect(statuses).toEqual(["connected", "disconnected", "connected"]);
   });
 
-  it("does not let joins queue up while offline", async () => {
-    const { client, report } = setUp();
+  it("keeps the new socket when the old one dropped during a heartbeat", async () => {
+    const { statuses } = setUp();
     await settle();
-    client.connected = false;
-    client.sendBuffer.push(() => {});
+    server.answersHeartbeats = false;
+    await beat();
+    dropSocket();
+    server.answersHeartbeats = true;
+    await vi.advanceTimersByTimeAsync(1_000);
 
-    report("TIMED_OUT");
+    await beat();
+    await vi.advanceTimersByTimeAsync(MINUTE);
 
-    expect(client.sendBuffer).toHaveLength(0);
+    expect(statuses).toEqual(["connected", "disconnected", "connected"]);
+  });
+
+  it("notices a lost connection after the page came back from the back/forward cache", async () => {
+    const { statuses } = setUp();
+    await settle();
+
+    server.finishesClosing = false;
+    goBackAndForward();
+    server.finishesClosing = true;
+    sockets[0].end();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(joinedSockets()).toHaveLength(1);
+    expect(openSockets()).toHaveLength(1);
+    expect(statuses).toEqual(["connected", "disconnected", "connected"]);
+
+    joinedSockets()[0].end();
+    expect(statuses.at(-1)).toBe("disconnected");
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(joinedSockets()).toHaveLength(1);
+    expect(statuses.at(-1)).toBe("connected");
+  });
+
+  it("never lets a connection it gave up open another socket", async () => {
+    setUp();
+    await settle();
+    server.finishesClosing = false;
+    closeChannel();
+    goBackAndForward();
+    setVisibility("hidden");
+    setVisibility("visible");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(openSockets()).toHaveLength(1);
+
+    server.finishesClosing = true;
+    for (let visit = 0; visit < 3; visit += 1) {
+      goBackAndForward();
+      setVisibility("hidden");
+      setVisibility("visible");
+      await vi.advanceTimersByTimeAsync(MINUTE);
+      expect(openSockets()).toHaveLength(1);
+      expect(joinedSockets()).toHaveLength(1);
+      expect(workers.size).toBe(1);
+    }
+  });
+
+  it("sends a new token with the heartbeat", async () => {
+    const getToken = vi.fn<GetToken>().mockResolvedValue(TOKEN);
+    setUp(getToken);
+    await settle();
+    const renewed = tokenFor("renewed");
+    getToken.mockResolvedValue(renewed);
+
+    await beat();
+
+    expect(sockets[0].sent.at(-1)).toMatchObject([
+      expect.any(String),
+      expect.any(String),
+      TOPIC,
+      "access_token",
+      { access_token: renewed },
+    ]);
   });
 
   it("slows down instead of joining while signed out", async () => {
     const getToken = vi.fn<GetToken>().mockResolvedValue(null);
-    const { client, statuses } = setUp(getToken);
+    const { statuses } = setUp(getToken);
 
     await vi.advanceTimersByTimeAsync(18_000);
     expect(getToken).toHaveBeenCalledTimes(5);
     await vi.advanceTimersByTimeAsync(29_999);
     expect(getToken).toHaveBeenCalledTimes(5);
 
-    expect(client.created).toHaveLength(0);
+    expect(sockets).toHaveLength(0);
     expect(statuses).toEqual(["disconnected"]);
   });
 
@@ -358,76 +506,95 @@ describe("connectLive", () => {
       .fn<GetToken>()
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue(TOKEN);
-    const { client, statuses } = setUp(getToken);
+    const { statuses } = setUp(getToken);
     await settle();
-    expect(client.created).toHaveLength(0);
     expect(statuses).toEqual(["disconnected"]);
 
     await vi.advanceTimersByTimeAsync(1_000);
 
-    expect(client.created).toHaveLength(1);
+    expect(statuses).toEqual(["disconnected", "connected"]);
+  });
+
+  it("stops waiting for a token after 10 seconds, and ignores it if it comes later", async () => {
+    let answerLate: (token: string) => void = () => {};
+    const getToken = vi
+      .fn<GetToken>()
+      .mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)))
+      .mockResolvedValue(TOKEN);
+    const { statuses } = setUp(getToken);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(statuses).toEqual(["disconnected"]);
+    answerLate(tokenFor("late"));
+    await settle();
+    expect(joins).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(joins.map((join) => join.access_token)).toEqual([TOKEN]);
+    expect(statuses).toEqual(["disconnected", "connected"]);
   });
 
   it("passes known events on and ignores unknown ones", async () => {
-    const { client, events } = setUp();
+    const { events } = setUp();
     await settle();
 
-    client.created[0].receive({ event: "notifications" });
-    client.created[0].receive({ event: "something-newer" });
+    for (const event of ["notifications", "something-newer"]) {
+      const message = { type: "broadcast", event, payload: {} };
+      sockets[0].receive([null, null, TOPIC, "broadcast", message]);
+    }
 
     expect(events).toEqual(["notifications"]);
   });
 
-  it("does not join again after being closed by us", async () => {
-    const { client, close, report, statuses } = setUp();
-    await settle();
-    report("SUBSCRIBED");
+  it.each([true, false])(
+    "leaves nothing behind when closed by us (socket finishes closing: %s)",
+    async (finishesClosing) => {
+      const { close, statuses } = setUp();
+      await settle();
+      server.finishesClosing = finishesClosing;
 
-    close();
-    showPage("visible");
-    await vi.advanceTimersByTimeAsync(60_000);
+      close();
+      await settle();
+      expect(workers.size).toBe(0);
+      goBackAndForward();
+      setVisibility("hidden");
+      setVisibility("visible");
+      await vi.advanceTimersByTimeAsync(5 * MINUTE);
+      goBackAndForward();
+      setVisibility("visible");
+      await vi.advanceTimersByTimeAsync(5 * MINUTE);
 
-    expect(client.open).toHaveLength(0);
-    expect(client.created).toHaveLength(1);
-    expect(client.disconnect).toHaveBeenCalledTimes(1);
-    expect(statuses).toEqual(["connected"]);
-  });
+      expect(joins).toHaveLength(1);
+      expect(sockets).toHaveLength(1);
+      expect(openSockets()).toHaveLength(0);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(statuses).toEqual(["connected"]);
+    },
+  );
 
   it("stops waiting for the next attempt when closed", async () => {
-    const { client, close, report } = setUp();
+    const { close } = setUp();
     await settle();
-    report("CLOSED");
+    closeChannel();
 
     close();
-    expect(vi.getTimerCount()).toBe(0);
-    showPage("visible");
-    await settle();
+    setVisibility("visible");
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
 
-    expect(client.created).toHaveLength(1);
+    expect(joins).toHaveLength(1);
+    expect(openSockets()).toHaveLength(0);
   });
 
   it("does not join when closed while the token was on its way", async () => {
     let signIn: (token: string) => void = () => {};
-    const { client, close } = setUp(
-      () => new Promise((resolve) => (signIn = resolve)),
-    );
+    const { close } = setUp(() => new Promise((resolve) => (signIn = resolve)));
     await settle();
 
     close();
+    expect(vi.getTimerCount()).toBe(0);
     signIn(TOKEN);
     await settle();
 
-    expect(client.created).toHaveLength(0);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("leaves a socket that is already closing to the library's own cleanup", async () => {
-    const { client, close } = setUp();
-    await settle();
-    client.disconnecting = true;
-
-    close();
-
-    expect(client.disconnect).not.toHaveBeenCalled();
+    expect(sockets).toHaveLength(0);
   });
 });
