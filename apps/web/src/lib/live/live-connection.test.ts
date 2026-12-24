@@ -143,7 +143,7 @@ class FakeWorker {
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
 const openSockets = () => sockets.filter((socket) => socket.readyState < 2);
-const joinedSockets = () => sockets.filter((socket) => socket.joinRef);
+const joinedSockets = () => openSockets().filter((socket) => socket.joinRef);
 
 function setVisibility(visibilityState: DocumentVisibilityState) {
   page.visibilityState = visibilityState;
@@ -445,6 +445,18 @@ describe("connectLive", () => {
 
     expect(joinedSockets()).toHaveLength(1);
     expect(statuses.at(-1)).toBe("connected");
+  });
+
+  it("starts over after the back/forward cache even if the old socket never reports its end", async () => {
+    const { statuses } = setUp();
+    await settle();
+
+    server.finishesClosing = false;
+    goBackAndForward();
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(statuses).toEqual(["connected", "disconnected", "connected"]);
+    expect(joinedSockets()).toHaveLength(1);
   });
 
   it("never lets a connection it gave up open another socket", async () => {
