@@ -11,6 +11,7 @@ import {
   bearerSecurity,
   defineRouteHandler,
   errorResponse,
+  jsonBody,
   jsonResponse,
 } from "../../core/openapi/responses.js";
 import {
@@ -87,7 +88,7 @@ const createRouteDef = createRoute({
   description:
     "Creates a check — its first version and this location's schedules — in one transaction.",
   request: {
-    body: { content: { "application/json": { schema: createCheckSchema } } },
+    body: jsonBody(createCheckSchema),
   },
   responses: {
     201: jsonResponse(checkResponseSchema, "Created"),
@@ -108,7 +109,7 @@ const saveRouteDef = createRoute({
     "Saves a check and this location's schedules in one transaction, publishing a version only when its fields changed.",
   request: {
     params: checkIdParamSchema,
-    body: { content: { "application/json": { schema: updateCheckSchema } } },
+    body: jsonBody(updateCheckSchema),
   },
   responses: {
     200: jsonResponse(checkResponseSchema),

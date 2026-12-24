@@ -129,6 +129,25 @@ describe("Staff without an email", () => {
     expect(invitations()).toBe(before);
   });
 
+  it.each([
+    ["no content type", {}],
+    ["a JSON content type", { "content-type": "application/json" }],
+  ])(
+    "invites a draft with an email from an empty request with %s",
+    async (_, headers) => {
+      const draft = await json(await post(staff({ email: "ivan@shop.bg" })));
+
+      const res = await apiRequest(`/employees/${draft.id}/invite`, {
+        method: "POST",
+        actor: asAdmin(org),
+        headers,
+      });
+
+      expect(res.status).toBe(200);
+      expect((await json(res)).status).toBe("invited");
+    },
+  );
+
   it("gives access: sets the email and role, then invites", async () => {
     const s = await addStaff();
     const res = await invite(s.id, {

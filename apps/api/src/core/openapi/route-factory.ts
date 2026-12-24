@@ -6,6 +6,7 @@ import { getDb, getCurrentLocation } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import {
   errorResponse,
+  jsonBody,
   jsonResponse,
   defineRouteHandler,
   bearerSecurity,
@@ -80,13 +81,7 @@ export function registerAdminCrudRoutes<
     tags: [options.tag],
     security: bearerSecurity,
     request: {
-      body: {
-        content: {
-          "application/json": {
-            schema: options.schemas.create,
-          },
-        },
-      },
+      body: jsonBody(options.schemas.create),
     },
     responses: {
       201: jsonResponse(options.schemas.item, "Created"),
@@ -104,13 +99,7 @@ export function registerAdminCrudRoutes<
     security: bearerSecurity,
     request: {
       params: locationResourceParamSchema,
-      body: {
-        content: {
-          "application/json": {
-            schema: options.schemas.update,
-          },
-        },
-      },
+      body: jsonBody(options.schemas.update),
     },
     responses: {
       200: jsonResponse(options.schemas.item),

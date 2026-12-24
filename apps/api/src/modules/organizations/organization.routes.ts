@@ -1,4 +1,4 @@
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   updateOrganizationNameSchema,
@@ -28,13 +28,7 @@ const patchCurrentRoute = createRoute({
   tags: ["Organizations"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: updateOrganizationSchema,
-        },
-      },
-    },
+    body: jsonBody(updateOrganizationSchema),
   },
   responses: {
     200: jsonResponse(organizationResponseSchema),
@@ -70,13 +64,7 @@ const patchCurrentNameRoute = createRoute({
   tags: ["Organizations"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: updateOrganizationNameSchema,
-        },
-      },
-    },
+    body: jsonBody(updateOrganizationNameSchema),
   },
   responses: {
     200: jsonResponse(organizationResponseSchema),
@@ -106,8 +94,9 @@ organizationRoutes.openapi(
 
 organizationRoutes.put("/current/logo", async (c) => {
   const { clerkOrgId, userId } = requireOrgContext(c);
-  const body = await c.req.parseBody();
-  const file = body.file;
+  // Rejects a form it can't read with a plain TypeError.
+  const body = await c.req.parseBody().catch(() => null);
+  const file = body?.file;
 
   if (!(file instanceof File)) {
     throw new ValidationError("Logo file is required");
