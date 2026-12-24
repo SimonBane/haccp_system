@@ -1,5 +1,6 @@
 import {
   NOTIFICATION_KIND,
+  renderNotification,
   type AppLocale,
   type NotificationKind,
 } from "@haccp/shared";
@@ -43,6 +44,25 @@ const sendNotification = vi.hoisted(() => vi.fn());
 vi.mock("web-push", async (importOriginal) => ({
   ...(await importOriginal<typeof import("web-push")>()),
   sendNotification,
+}));
+
+const sentry = vi.hoisted(() => ({
+  enabled: false,
+  captureException: vi.fn(),
+  flush: vi.fn<(timeout?: number) => Promise<boolean>>(),
+}));
+
+vi.mock("@haccp/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@haccp/shared")>();
+  return { ...actual, renderNotification: vi.fn(actual.renderNotification) };
+});
+vi.mock("../../src/lib/sentry.js", () => ({
+  isSentryEnabled: () => sentry.enabled,
+}));
+vi.mock("@sentry/hono/node", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@sentry/hono/node")>()),
+  captureException: sentry.captureException,
+  flush: sentry.flush,
 }));
 
 const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
@@ -139,10 +159,16 @@ describe("notification deliveries", () => {
   beforeEach(async () => {
     sendNotification.mockReset().mockResolvedValue({ statusCode: 201 });
     org = await seedOrganization(db, { slug: "deliveries" });
+    sentry.enabled = true;
+    sentry.captureException.mockReset();
+    sentry.flush.mockReset().mockResolvedValue(true);
   });
 
   afterEach(async () => {
     await settleBackground();
+    sentry.enabled = false;
+    // Back to the real one.
+    vi.mocked(renderNotification).mockReset();
     vi.restoreAllMocks();
   });
 
@@ -191,6 +217,15 @@ describe("notification deliveries", () => {
       })),
     );
     return id;
+  }
+
+  /** The ids by which a log line or a report names the one delivery. */
+  async function idsOf(notificationId: string) {
+    const [{ id }] = await db
+      .select({ id: notificationDeliveries.id })
+      .from(notificationDeliveries)
+      .where(eq(notificationDeliveries.notificationId, notificationId));
+    return { notificationId, deliveryId: id };
   }
 
   const addEmployeeDevices = (count: number) =>
@@ -423,7 +458,8 @@ describe("notification deliveries", () => {
   });
 
   it("deletes the device when it is gone, and keeps the notification", async () => {
-    await waiting([
+    const info = vi.spyOn(logger, "info");
+    const notificationId = await waiting([
       await addDevice(org.employee.userId, PHONE),
       await addDevice(org.employee.userId, LAPTOP),
     ]);
@@ -436,6 +472,11 @@ describe("notification deliveries", () => {
     expect(devices.map((device) => device.endpoint)).toEqual([LAPTOP]);
     expect(await deliveries()).toHaveLength(1);
     expect(await db.select().from(notifications)).toHaveLength(1);
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      { notificationId, deliveryId: expect.any(String) },
+      "Device is gone",
+    );
+    expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
   it("tries again later after a failure, only on the device that failed", async () => {
@@ -496,8 +537,11 @@ describe("notification deliveries", () => {
     expectMinutesFromNow((await deliveryTo(PHONE)).nextAttemptAt, 1);
   });
 
-  it("gives up after five attempts", async () => {
-    await waiting([await addDevice(org.employee.userId, PHONE)]);
+  it("gives up after five attempts, and reports it once", async () => {
+    const warn = vi.spyOn(logger, "warn");
+    const ids = await idsOf(
+      await waiting([await addDevice(org.employee.userId, PHONE)]),
+    );
     refuse(PHONE, refusal(500));
 
     for (const [index, minutes] of [1, 2, 5, 15].entries()) {
@@ -510,6 +554,7 @@ describe("notification deliveries", () => {
       expectMinutesFromNow(row.nextAttemptAt, minutes);
       await letTimePass(minutes);
     }
+    expect(sentry.captureException).not.toHaveBeenCalled();
     await expect(deliveryService.sendDue(db)).resolves.toEqual({
       ...NOTHING,
       failed: 1,
@@ -523,6 +568,41 @@ describe("notification deliveries", () => {
     await letTimePass(60);
     await expect(deliveryService.sendDue(db)).resolves.toEqual(NOTHING);
     expect(calls()).toHaveLength(5);
+    expect(warn).toHaveBeenCalledWith(
+      { ...ids, reason: "attempts used up" },
+      "Delivery given up",
+    );
+    expect(sentry.captureException).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: "Push to fcm.googleapis.com failed: status 500",
+      }),
+      { tags: { background_task: "send notifications" }, extra: ids },
+    );
+    expect(sentry.flush).toHaveBeenCalledOnce();
+  });
+
+  it("holds the run until Sentry has its reports", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)], {
+      createdAt: minutesAgo(59.5),
+    });
+    refuse(PHONE, refusal(403));
+    let flushed!: (sent: boolean) => void;
+    sentry.flush.mockReturnValue(
+      new Promise((resolve) => {
+        flushed = resolve;
+      }),
+    );
+    let ended = false;
+
+    const run = deliveryService.sendDue(db).then(() => {
+      ended = true;
+    });
+    await vi.waitFor(() => expect(sentry.flush).toHaveBeenCalledWith(2000));
+    await setTimeout(50);
+    expect(ended).toBe(false);
+
+    flushed(true);
+    await run;
   });
 
   it.each([
@@ -532,9 +612,12 @@ describe("notification deliveries", () => {
   ])(
     "gives up at once when %s would end after the lifetime",
     async (_, age, headers: Record<string, string>) => {
-      await waiting([await addDevice(org.employee.userId, PHONE)], {
-        createdAt: minutesAgo(age),
-      });
+      const warn = vi.spyOn(logger, "warn");
+      const ids = await idsOf(
+        await waiting([await addDevice(org.employee.userId, PHONE)], {
+          createdAt: minutesAgo(age),
+        }),
+      );
       refuse(PHONE, refusal(429, headers));
 
       await expect(deliveryService.sendDue(db)).resolves.toEqual({
@@ -547,13 +630,21 @@ describe("notification deliveries", () => {
         sentAt: null,
         failedAt: expect.any(Date),
       });
+      expect(warn).toHaveBeenCalledWith(
+        { ...ids, reason: "no time for another attempt" },
+        "Delivery given up",
+      );
+      expect(sentry.captureException).toHaveBeenCalledOnce();
     },
   );
 
   it("gives up once the lifetime is over, without calling the push service", async () => {
-    await waiting([await addDevice(org.employee.userId, PHONE)], {
-      createdAt: minutesAgo(60),
-    });
+    const info = vi.spyOn(logger, "info");
+    const ids = await idsOf(
+      await waiting([await addDevice(org.employee.userId, PHONE)], {
+        createdAt: minutesAgo(60),
+      }),
+    );
 
     const summary = await deliveryService.sendDue(db);
 
@@ -564,6 +655,27 @@ describe("notification deliveries", () => {
       sentAt: null,
       failedAt: expect.any(Date),
     });
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      { ...ids, reason: "lifetime over" },
+      "Delivery given up",
+    );
+    expect(sentry.captureException).not.toHaveBeenCalled();
+    expect(sentry.flush).not.toHaveBeenCalled();
+  });
+
+  it("lets a text that throws run out of time like any other", async () => {
+    vi.mocked(renderNotification).mockImplementation(() => {
+      throw new Error("broken text");
+    });
+    const phone = await addDevice(org.employee.userId, PHONE);
+    await waiting([phone], { createdAt: minutesAgo(60) });
+
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      failed: 1,
+    });
+
+    expect((await deliveryTo(PHONE)).failedAt).toEqual(expect.any(Date));
   });
 
   it("gives the push service what is left of the lifetime", async () => {
@@ -591,13 +703,18 @@ describe("notification deliveries", () => {
     });
 
     await db.delete(organizationMemberLocations);
-    await waiting([phone], atMain);
+    const info = vi.spyOn(logger, "info");
+    const lost = await idsOf(await waiting([phone], atMain));
     await waiting([tablet], { ...atMain, ...byAdmin });
     await expect(deliveryService.sendDue(db)).resolves.toEqual({
       ...NOTHING,
       sent: 1,
       failed: 1,
     });
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      { ...lost, reason: "no access" },
+      "Delivery given up",
+    );
     // Without a location, being a member is enough.
     await waiting([phone]);
     await expect(deliveryService.sendDue(db)).resolves.toMatchObject({
@@ -663,8 +780,11 @@ describe("notification deliveries", () => {
     const phone = await addDevice(org.employee.userId, PHONE);
     const laptop = await addDevice(org.employee.userId, LAPTOP);
     const tablet = await addDevice(org.employee.userId, TABLET);
-    await waiting([phone], { kind: "later_kind" });
-    await waiting([laptop], { data: "not what the kind holds" });
+    const warn = vi.spyOn(logger, "warn");
+    const unknown = await idsOf(await waiting([phone], { kind: "later_kind" }));
+    const misfit = await idsOf(
+      await waiting([laptop], { data: "not what the kind holds" }),
+    );
     await waiting([tablet]);
 
     const summary = await deliveryService.sendDue(db);
@@ -673,6 +793,15 @@ describe("notification deliveries", () => {
     expect(calledEndpoints()).toEqual([TABLET]);
     expect((await deliveryTo(PHONE)).failedAt).toEqual(expect.any(Date));
     expect((await deliveryTo(LAPTOP)).failedAt).toEqual(expect.any(Date));
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      { ...unknown, reason: "unknown kind" },
+      "Delivery given up",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      { ...misfit, reason: "data doesn't fit the kind" },
+      "Delivery given up",
+    );
   });
 
   it("sends the rest when one delivery breaks, and takes that one again later", async () => {
@@ -702,6 +831,14 @@ describe("notification deliveries", () => {
       }),
       expect.any(String),
     );
+    expect(sentry.captureException).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: "a bug" }),
+      {
+        tags: { background_task: "send notifications" },
+        extra: await idsOf(broken),
+      },
+    );
+    expect(sentry.flush).toHaveBeenCalledOnce();
     const row = await deliveryTo(TABLET);
     expect(row).toMatchObject({ attempts: 0, sentAt: null, failedAt: null });
     expectMinutesFromNow(row.nextAttemptAt, 1);

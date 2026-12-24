@@ -7,22 +7,29 @@ const SENTRY_FLUSH_MS = 2000;
 
 const running = new Set<Promise<void>>();
 
-/** Vercel may freeze the instance once waitUntil settles, with a report still unsent. */
-export async function flushReports(): Promise<void> {
-  await Sentry.flush(SENTRY_FLUSH_MS);
+/** To Sentry only. The task must await flushReports before it ends. */
+export function reportTaskError(
+  name: string,
+  err: unknown,
+  extra?: Record<string, string>,
+): void {
+  if (!isSentryEnabled()) return;
+  Sentry.captureException(err, { tags: { background_task: name }, extra });
 }
 
-/** Resolves once the report is out. */
+/** Vercel may freeze the instance once waitUntil settles, with a report still unsent. */
+export async function flushReports(): Promise<void> {
+  if (isSentryEnabled()) await Sentry.flush(SENTRY_FLUSH_MS);
+}
+
+/** Logs and reports a failed task. Resolves once the report is out. */
 export async function reportTaskFailure(
   name: string,
   err: unknown,
 ): Promise<void> {
   logger.error({ err, task: name }, "Background task failed");
-
-  if (isSentryEnabled()) {
-    Sentry.captureException(err, { tags: { background_task: name } });
-    await flushReports();
-  }
+  reportTaskError(name, err);
+  await flushReports();
 }
 
 async function run(name: string, task: () => Promise<void>): Promise<void> {
