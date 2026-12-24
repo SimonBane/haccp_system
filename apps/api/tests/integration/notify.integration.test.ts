@@ -1,7 +1,14 @@
-import { NOTIFICATION_KIND, ORG_ROLE, type OrgRole } from "@haccp/shared";
+import {
+  API_ERROR_CODE,
+  NOTIFICATION_KIND,
+  ORG_ROLE,
+  type OrgRole,
+} from "@haccp/shared";
 import { eq } from "drizzle-orm";
+import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ZodError } from "zod";
 import { db } from "../../src/core/db/client.js";
 import {
   notifications,
@@ -14,15 +21,19 @@ import {
   MEMBERSHIP_STATUS,
   type MembershipStatus,
 } from "../../src/core/db/schema/organization-memberships.js";
+import { errorHandler } from "../../src/core/middleware/error-handler.js";
+import { requestIdMiddleware } from "../../src/core/middleware/request-id.js";
 import { recipientRepository } from "../../src/modules/memberships/recipient.repository.js";
 import {
   notificationService,
   type NotifyInput,
 } from "../../src/modules/notifications/notification.service.js";
+import type { AppEnv } from "../../src/types.js";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
 
 type MemberOptions = {
+  id?: string;
   role?: OrgRole;
   status?: MembershipStatus;
   locationIds?: string[];
@@ -38,6 +49,7 @@ describe("notify", () => {
   });
 
   async function addMember({
+    id,
     role = ORG_ROLE.EMPLOYEE,
     status = MEMBERSHIP_STATUS.ACTIVE,
     locationIds = [org.locations.main.id],
@@ -56,6 +68,7 @@ describe("notify", () => {
     const [membership] = await db
       .insert(organizationMemberships)
       .values({
+        id,
         organizationId: org.organizationId,
         userId: user.id,
         role,
@@ -125,6 +138,24 @@ describe("notify", () => {
     ]);
   });
 
+  it("lists the recipients by membership id", async () => {
+    const membershipIds = [
+      "ffffffff-0000-7000-8000-000000000003",
+      "ffffffff-0000-7000-8000-000000000002",
+      "ffffffff-0000-7000-8000-000000000001",
+    ];
+    for (const id of membershipIds) await addMember({ id });
+
+    const found = await recipientRepository.findActive(db, {
+      organizationId: org.organizationId,
+      membershipIds,
+    });
+
+    expect(found.map((recipient) => recipient.membershipId)).toEqual(
+      [...membershipIds].reverse(),
+    );
+  });
+
   it("stores the location, the key and only the data the kind knows", async () => {
     await notify({
       to: { ...atMain(), membershipIds: [org.employee.membershipId] },
@@ -154,6 +185,20 @@ describe("notify", () => {
     expect(await notified()).toEqual([org.employee.membershipId]);
     const [row] = await db.select().from(notifications);
     expect(row.locationId).toBeNull();
+  });
+
+  // The typecheck is the test: never called.
+  it("has no way to ask for the whole organization", () => {
+    const calls = (organizationId: string) => [
+      // @ts-expect-error no filter would mean everyone
+      recipientRepository.findActive(db, { organizationId }),
+      // @ts-expect-error an undefined location is no filter either
+      recipientRepository.findActive(db, {
+        organizationId,
+        locationId: undefined,
+      }),
+    ];
+    expect(calls).toBeTypeOf("function");
   });
 
   it("reaches nobody when the list of members is empty", async () => {
@@ -269,16 +314,40 @@ describe("notify", () => {
 
   it("rejects data that doesn't fit the kind", async () => {
     const data = "nope" as unknown as NotifyInput<"test">["data"];
+    const rejection = {
+      message: 'Notification data doesn\'t fit kind "test"',
+      cause: expect.any(ZodError),
+    };
 
-    await expect(notify({ to: atMain(), data })).rejects.toThrow(
-      "expected object",
+    await expect(notify({ to: atMain(), data })).rejects.toMatchObject(
+      rejection,
     );
     // Nobody to tell is no excuse: the caller's mistake shows either way.
-    await expect(notify({ to: { membershipIds: [] }, data })).rejects.toThrow(
-      "expected object",
-    );
+    await expect(
+      notify({ to: { membershipIds: [] }, data }),
+    ).rejects.toMatchObject(rejection);
 
     expect(await notified()).toEqual([]);
+  });
+
+  it("answers 500, not 400, to data that doesn't fit the kind", async () => {
+    const app = new Hono<AppEnv>();
+    app.use("*", requestIdMiddleware);
+    app.onError(errorHandler);
+    app.post("/", async (c) => {
+      await notify({
+        to: atMain(),
+        data: "nope" as unknown as NotifyInput<"test">["data"],
+      });
+      return c.body(null, 204);
+    });
+
+    const response = await app.request("/", { method: "POST" });
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({
+      error: API_ERROR_CODE.INTERNAL,
+    });
   });
 
   it("never reaches a member of another organization, even by id", async () => {

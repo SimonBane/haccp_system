@@ -9,11 +9,14 @@ import {
 } from "../../core/db/schema/index.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 
-export type RecipientFilter = {
+/** At least one of the two: with neither, the whole organization would match. */
+export type RecipientSelector =
+  /** A location means its admins and the employees assigned there. */
+  | { locationId: string; membershipIds?: string[] }
+  | { membershipIds: string[]; locationId?: never };
+
+export type RecipientFilter = RecipientSelector & {
   organizationId: string;
-  /** Admins and the employees assigned there. */
-  locationId?: string;
-  membershipIds?: string[];
   exceptUserId?: string;
 };
 
@@ -53,9 +56,9 @@ export const recipientRepository = {
       exceptUserId,
     }: RecipientFilter,
   ): Promise<Recipient[]> {
-    // An empty list names nobody; it must never read as "no filter".
     if (membershipIds?.length === 0) return [];
 
+    // Overlapping sends must insert in one order, or their unique keys deadlock.
     return db
       .select({
         membershipId: organizationMemberships.id,
@@ -81,6 +84,7 @@ export const recipientRepository = {
             : undefined,
           exceptUserId ? ne(users.id, exceptUserId) : undefined,
         ),
-      );
+      )
+      .orderBy(organizationMemberships.id);
   },
 };

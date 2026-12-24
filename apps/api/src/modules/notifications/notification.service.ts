@@ -6,9 +6,12 @@ import {
   type NotificationResponse,
 } from "@haccp/shared";
 import type { Db, DbTransaction } from "../../core/db/client.js";
-import { NotFoundError } from "../../core/errors/app-errors.js";
+import { InternalError, NotFoundError } from "../../core/errors/app-errors.js";
 import type { AppMemberContext } from "../../types.js";
-import { recipientRepository } from "../memberships/recipient.repository.js";
+import {
+  recipientRepository,
+  type RecipientSelector,
+} from "../memberships/recipient.repository.js";
 import { toNotificationResponse } from "./notification.mapper.js";
 import { notificationRepository } from "./notification.repository.js";
 
@@ -20,10 +23,8 @@ export type NotifyInput<K extends NotificationKind> = {
   organizationId: string;
   kind: K;
   data: NotificationData<K>;
-  /** At least one of the two; both together means these members, if they have access. */
-  to:
-    | { locationId: string; membershipIds?: string[] }
-    | { membershipIds: string[]; locationId?: never };
+  /** Both together means these members, if they have access. */
+  to: RecipientSelector;
   exceptUserId?: string;
   dedupeKey?: string;
 };
@@ -34,11 +35,18 @@ export const notificationService = {
     tx: DbTransaction,
     { organizationId, kind, data, to, exceptUserId, dedupeKey }: NotifyInput<K>,
   ): Promise<void> {
-    const parsed = parseNotificationData(kind, data);
+    let parsed: NotificationData<K>;
+    try {
+      parsed = parseNotificationData(kind, data);
+    } catch (cause) {
+      // A bare ZodError answers 400 and is never reported, yet this is our bug.
+      throw new InternalError(`Notification data doesn't fit kind "${kind}"`, {
+        cause,
+      });
+    }
     const recipients = await recipientRepository.findActive(tx, {
+      ...to,
       organizationId,
-      locationId: to.locationId,
-      membershipIds: to.membershipIds,
       exceptUserId,
     });
 
