@@ -1,7 +1,6 @@
 import { createECDH, randomBytes } from "node:crypto";
-import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import https from "node:https";
-import { connect, type AddressInfo } from "node:net";
+import { connect, createServer, type AddressInfo, type Server } from "node:net";
 import * as Sentry from "@sentry/hono/node";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { generateVAPIDKeys } from "web-push";
@@ -11,7 +10,7 @@ const TRACE_ID = "0af7651916cd43dd8448eb211c80319c";
 const DEVICE = "device-secret";
 const TOKEN = "token-secret";
 
-const received: IncomingHttpHeaders[] = [];
+const received: string[] = [];
 const envelopes: string[] = [];
 const realAgent = https.globalAgent;
 let server: Server;
@@ -19,10 +18,16 @@ let status = 201;
 let sendPush: typeof import("./push-sender.js").sendPush;
 
 beforeAll(async () => {
-  server = createServer((request, response) => {
-    received.push(request.headers);
-    request.resume();
-    response.writeHead(status).end();
+  // Not an http server, because Sentry would record what that receives.
+  server = createServer((socket) => {
+    let head = "";
+    socket.on("data", (chunk) => {
+      if (head.includes("\r\n\r\n")) return;
+      head += chunk.toString("latin1");
+      if (!head.includes("\r\n\r\n")) return;
+      received.push(head.toLowerCase());
+      socket.write(`HTTP/1.1 ${status} Any\r\nContent-Length: 0\r\n\r\n`);
+    });
   });
   await new Promise<void>((resolve) =>
     server.listen(0, "127.0.0.1", () => resolve()),
@@ -110,7 +115,7 @@ it("sees other outgoing calls, so the tests below prove something", async () => 
 
   expect(error).toContain(DEVICE);
   expect(trace).toContain(DEVICE);
-  expect(received[0]).toHaveProperty("sentry-trace");
+  expect(received[0]).toContain("sentry-trace:");
 });
 
 it.each([
@@ -136,6 +141,7 @@ it("tells the push service nothing about our trace", async () => {
   await inRequest(push);
 
   expect(received).toHaveLength(1);
-  expect(received[0]).not.toHaveProperty("sentry-trace");
-  expect(received[0]).not.toHaveProperty("baggage");
+  expect(received[0]).toContain("topic:");
+  expect(received[0]).not.toContain("sentry-trace:");
+  expect(received[0]).not.toContain("baggage:");
 });
