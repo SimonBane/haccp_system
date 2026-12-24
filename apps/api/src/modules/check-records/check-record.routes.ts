@@ -12,7 +12,7 @@ import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   getCurrentLocation,
   getCurrentOrganization,
@@ -33,9 +33,7 @@ const createRecordRoute = createRoute({
     "Submit the first record for an occurrence. Any org member may record.",
   request: {
     params: checkRecordParamSchema,
-    body: {
-      content: { "application/json": { schema: checkRecordInputSchema } },
-    },
+    body: jsonBody(checkRecordInputSchema),
   },
   responses: {
     201: jsonResponse(checkRecordResponseSchema, "Created"),
@@ -62,9 +60,7 @@ const createOnDemandRecordRoute = createRoute({
     "Log an entry for a check staff can log when needed. Any org member may record.",
   request: {
     params: onDemandCheckParamSchema,
-    body: {
-      content: { "application/json": { schema: onDemandRecordInputSchema } },
-    },
+    body: jsonBody(onDemandRecordInputSchema),
   },
   responses: {
     201: jsonResponse(checkRecordResponseSchema, "Created"),
@@ -85,11 +81,7 @@ const updateRecordRoute = createRoute({
     "Edit the current value or reactivate a voided record. Any org member may record.",
   request: {
     params: recordParamSchema,
-    body: {
-      content: {
-        "application/json": { schema: checkRecordInputSchema },
-      },
-    },
+    body: jsonBody(checkRecordInputSchema),
   },
   responses: {
     200: jsonResponse(checkRecordResponseSchema),

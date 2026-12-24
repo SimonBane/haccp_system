@@ -39,7 +39,8 @@ export async function apiRequest(
     ...init,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      "content-type": "application/json",
+      // Only with a body, as the web app sends it.
+      ...(init.body ? { "content-type": "application/json" } : {}),
       ...headers,
     },
   });

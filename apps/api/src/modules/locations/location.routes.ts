@@ -1,4 +1,4 @@
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   createLocationSchema,
@@ -36,13 +36,7 @@ const createRouteDef = createRoute({
   tags: ["Locations"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: createLocationSchema,
-        },
-      },
-    },
+    body: jsonBody(createLocationSchema),
   },
   responses: {
     201: jsonResponse(locationResponseSchema, "Created"),
@@ -60,13 +54,7 @@ const updateRouteDef = createRoute({
   security: bearerSecurity,
   request: {
     params: uuidParamSchema,
-    body: {
-      content: {
-        "application/json": {
-          schema: updateLocationSchema,
-        },
-      },
-    },
+    body: jsonBody(updateLocationSchema),
   },
   responses: {
     200: jsonResponse(locationResponseSchema),

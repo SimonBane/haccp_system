@@ -11,6 +11,7 @@ import {
   bearerSecurity,
   defineRouteHandler,
   errorResponse,
+  jsonBody,
   jsonResponse,
 } from "../../core/openapi/responses.js";
 import { getCurrentLocation, getDb } from "../../lib/context.js";
@@ -38,9 +39,7 @@ const duplicateRoute = createRoute({
   security: bearerSecurity,
   request: {
     params: locationResourceParamSchema,
-    body: {
-      content: { "application/json": { schema: targetDuplicateInputSchema } },
-    },
+    body: jsonBody(targetDuplicateInputSchema),
   },
   responses: {
     201: jsonResponse(targetResponseSchema, "Created"),
