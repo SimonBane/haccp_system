@@ -742,6 +742,27 @@ describe("notification deliveries", () => {
     expect(calledEndpoints()).toEqual([PHONE, TABLET, PHONE]);
   });
 
+  it("doesn't push what the person has read by then", async () => {
+    const info = vi.spyOn(logger, "info");
+    const phone = await addDevice(org.employee.userId, PHONE);
+    const read = await idsOf(await waiting([phone], { readAt: new Date() }));
+    await waiting([await addDevice(org.employee.userId, LAPTOP)]);
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, sent: 1, failed: 1 });
+    expect(calledEndpoints()).toEqual([LAPTOP]);
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 0,
+      sentAt: null,
+      failedAt: expect.any(Date),
+    });
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      { ...read, reason: "already read" },
+      "Delivery given up",
+    );
+  });
+
   it("doesn't push to a device that is someone else's by then", async () => {
     await waiting([await addDevice(org.admin.userId, PHONE)]);
 
@@ -763,6 +784,7 @@ describe("notification deliveries", () => {
       membershipId: org.employee.membershipId,
       kind: NOTIFICATION_KIND.TEST satisfies NotificationKind,
       hasAccess: true,
+      isRead: false,
     });
     expect(sendNotification).not.toHaveBeenCalled();
     expect(await deliveryTo(PHONE)).toMatchObject({

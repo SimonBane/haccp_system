@@ -41,6 +41,7 @@ const GIVE_UP_LEVELS = {
   "data doesn't fit the kind": "warn",
   "lifetime over": "info",
   "no access": "info",
+  "already read": "info",
   "attempts used up": "warn",
   "no time for another attempt": "warn",
 } as const;
@@ -99,8 +100,13 @@ async function deliver(
   const text = renderNotification(kind, notification.data, locale);
   if (!text) return giveUp("data doesn't fit the kind");
 
-  const decision = decide({ membershipId, kind, hasAccess });
-  if (decision.when === "never") return giveUp("no access");
+  const decision = decide({
+    membershipId,
+    kind,
+    hasAccess,
+    isRead: notification.readAt !== null,
+  });
+  if (decision.when === "never") return giveUp(decision.reason);
   if (decision.when === "later") {
     // A time already past would be due at once, again and again.
     if (decision.at.getTime() > Date.now()) {
