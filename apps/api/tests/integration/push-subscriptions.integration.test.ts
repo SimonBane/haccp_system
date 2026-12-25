@@ -203,6 +203,7 @@ describe("push subscriptions API", () => {
       const written = JSON.stringify(serializers.err(err));
       expect(written).toContain("refuse_all");
       expect(written).not.toContain(PHONE);
+      expect(written).not.toMatch(/first-(p256dh|auth)/);
     } finally {
       await db.execute(
         sql`alter table push_subscriptions drop constraint refuse_all`,

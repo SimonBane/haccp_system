@@ -2,6 +2,7 @@ import {
   getLocalizedPath,
   NOTIFICATION_PARAM,
   type AppLocale,
+  type PushPayload,
 } from "@haccp/shared";
 import { env } from "../../env.js";
 
@@ -37,5 +38,5 @@ export function buildPushPayload({
     url: `${appUrl}${path}?${NOTIFICATION_PARAM}=${notificationId}`,
     tag: notificationId,
     lang: locale,
-  });
+  } satisfies PushPayload);
 }

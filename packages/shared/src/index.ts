@@ -473,6 +473,7 @@ export {
   renderNotification,
   type NotificationData,
   type NotificationKind,
+  type PushPayload,
 } from "./lib/notification-kinds.js";
 export {
   markAllNotificationsReadSchema,

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
-import { NOTIFICATION_PARAM } from "@haccp/shared";
+import { NOTIFICATION_PARAM, type PushPayload } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WORKER_MESSAGE } from "./worker-message";
 
@@ -12,14 +12,13 @@ const ORIGIN = "https://app.example.com";
 const ID = "0197a1b2-0000-7000-8000-000000000001";
 const LINK = `${ORIGIN}/en/dashboard?${NOTIFICATION_PARAM}=${ID}`;
 
-/** The shape that apps/api/src/core/push/push-payload.test.ts pins. */
 const PUSHED = {
   title: "Test notification",
   body: "Push works",
   url: LINK,
   tag: ID,
   lang: "en",
-};
+} satisfies PushPayload;
 
 /** As in Safari 16 and Chrome 111: Next's polyfills don't reach this file. */
 const OlderURL = Object.assign(class extends URL {}, { canParse: undefined });
