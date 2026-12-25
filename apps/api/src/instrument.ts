@@ -29,6 +29,11 @@ if (isSentryEnabled()) {
 
       return inheritOrSampleWith(0.1);
     },
+    // A failed query's span carries Postgres' message, which can quote a value.
+    beforeSendSpan: (span) => {
+      delete span.attributes?.["sentry.status.message"];
+      return span;
+    },
     beforeSendLog: (log) => {
       if (log.level === "debug" || log.level === "trace") {
         return null;
