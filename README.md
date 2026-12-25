@@ -100,6 +100,8 @@ everyone's waiting pushes on the hosted database and have them refused. Open app
 if the computer has `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; without them they catch up within
 5 minutes.
 
+A Vercel preview saves notifications in the hosted database too, but never pushes them.
+
 The hosted job is `supabase/notification-jobs.sql`: every minute it has the API send what is still
 waiting. Run it once per Supabase project, after the API with `/internal/notifications/send` is
 deployed, with `<API_URL>` replaced and a vault secret named `cron_secret` equal to the API's

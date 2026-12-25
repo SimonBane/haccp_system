@@ -742,6 +742,27 @@ describe("notification deliveries", () => {
     expect(calledEndpoints()).toEqual([PHONE, TABLET, PHONE]);
   });
 
+  it("doesn't push what the person has read by then", async () => {
+    const info = vi.spyOn(logger, "info");
+    const phone = await addDevice(org.employee.userId, PHONE);
+    const read = await idsOf(await waiting([phone], { readAt: new Date() }));
+    await waiting([await addDevice(org.employee.userId, LAPTOP)]);
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, sent: 1, failed: 1 });
+    expect(calledEndpoints()).toEqual([LAPTOP]);
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 0,
+      sentAt: null,
+      failedAt: expect.any(Date),
+    });
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      { ...read, reason: "already read" },
+      "Delivery given up",
+    );
+  });
+
   it("doesn't push to a device that is someone else's by then", async () => {
     await waiting([await addDevice(org.admin.userId, PHONE)]);
 
@@ -763,6 +784,7 @@ describe("notification deliveries", () => {
       membershipId: org.employee.membershipId,
       kind: NOTIFICATION_KIND.TEST satisfies NotificationKind,
       hasAccess: true,
+      isRead: false,
     });
     expect(sendNotification).not.toHaveBeenCalled();
     expect(await deliveryTo(PHONE)).toMatchObject({
@@ -784,29 +806,56 @@ describe("notification deliveries", () => {
     expectMinutesFromNow((await deliveryTo(PHONE)).nextAttemptAt, 1);
   });
 
-  it("fails a kind the running code doesn't know, and sends the rest", async () => {
-    const phone = await addDevice(org.employee.userId, PHONE);
-    const laptop = await addDevice(org.employee.userId, LAPTOP);
-    const tablet = await addDevice(org.employee.userId, TABLET);
+  it("leaves a kind it doesn't know for a newer version, and sends the rest", async () => {
     const warn = vi.spyOn(logger, "warn");
-    const unknown = await idsOf(await waiting([phone], { kind: "later_kind" }));
-    const misfit = await idsOf(
-      await waiting([laptop], { data: "not what the kind holds" }),
-    );
-    await waiting([tablet]);
+    await waiting([await addDevice(org.employee.userId, PHONE)], {
+      kind: "later_kind",
+    });
+    await waiting([await addDevice(org.employee.userId, TABLET)]);
 
     const summary = await deliveryService.sendDue(db);
 
-    expect(summary).toEqual({ ...NOTHING, sent: 1, failed: 2 });
+    expect(summary).toEqual({ ...NOTHING, sent: 1, postponed: 1 });
     expect(calledEndpoints()).toEqual([TABLET]);
+    const row = await deliveryTo(PHONE);
+    expect(row).toMatchObject({ attempts: 0, sentAt: null, failedAt: null });
+    expectMinutesFromNow(row.nextAttemptAt, 1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("gives up on a kind that no version has known for a day", async () => {
+    const warn = vi.spyOn(logger, "warn");
+    const phone = await addDevice(org.employee.userId, PHONE);
+    const kind = "later_kind";
+    const old = await idsOf(
+      await waiting([phone], { kind, createdAt: minutesAgo(24 * 60) }),
+    );
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, failed: 1 });
     expect((await deliveryTo(PHONE)).failedAt).toEqual(expect.any(Date));
-    expect((await deliveryTo(LAPTOP)).failedAt).toEqual(expect.any(Date));
-    expect(warn).toHaveBeenCalledTimes(2);
-    expect(warn).toHaveBeenCalledWith(
-      { ...unknown, reason: "unknown kind" },
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      { ...old, reason: "unknown kind" },
       "Delivery given up",
     );
-    expect(warn).toHaveBeenCalledWith(
+  });
+
+  it("fails data that doesn't fit the kind, and sends the rest", async () => {
+    const warn = vi.spyOn(logger, "warn");
+    const misfit = await idsOf(
+      await waiting([await addDevice(org.employee.userId, LAPTOP)], {
+        data: "not what the kind holds",
+      }),
+    );
+    await waiting([await addDevice(org.employee.userId, TABLET)]);
+
+    const summary = await deliveryService.sendDue(db);
+
+    expect(summary).toEqual({ ...NOTHING, sent: 1, failed: 1 });
+    expect(calledEndpoints()).toEqual([TABLET]);
+    expect((await deliveryTo(LAPTOP)).failedAt).toEqual(expect.any(Date));
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
       { ...misfit, reason: "data doesn't fit the kind" },
       "Delivery given up",
     );
@@ -868,6 +917,21 @@ describe("notification deliveries", () => {
       ...NOTHING,
       sent: 1,
     });
+  });
+
+  it("leaves nothing for the live job to push from a preview, which shares its database", async () => {
+    await addDevice(org.employee.userId, PHONE);
+    env.isPreview = true;
+    try {
+      await notify();
+    } finally {
+      env.isPreview = false;
+    }
+
+    expect(await db.select().from(notifications)).toHaveLength(1);
+    expect(await deliveryService.sendDue(db)).toEqual(NOTHING);
+    expect(await deliveries()).toEqual([]);
+    expect(sendNotification).not.toHaveBeenCalled();
   });
 
   it("drops what is waiting when the device changes hands", async () => {

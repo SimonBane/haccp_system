@@ -14,6 +14,7 @@ import {
 import { db as sharedDb, type Db } from "../../core/db/client.js";
 import { InternalError, NotFoundError } from "../../core/errors/app-errors.js";
 import { publishLive } from "../../core/live/live.js";
+import { env } from "../../env.js";
 import type { AppMemberContext } from "../../types.js";
 import {
   recipientRepository,
@@ -78,6 +79,9 @@ export const notificationService = {
         .filter(({ membershipId }) => notified.has(membershipId))
         .map(({ clerkUserId }) => clerkUserId),
     );
+
+    // The live job would push whatever a preview leaves waiting in its database.
+    if (env.isPreview) return;
 
     const waiting = await deliveryRepository.createFor(
       tx,

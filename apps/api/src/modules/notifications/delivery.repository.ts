@@ -94,6 +94,7 @@ export const deliveryRepository = {
           kind: notifications.kind,
           data: notifications.data,
           createdAt: notifications.createdAt,
+          readAt: notifications.readAt,
         },
         device: {
           id: pushSubscriptions.id,
