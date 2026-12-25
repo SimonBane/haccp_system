@@ -13,3 +13,4 @@ export * from "./check-occurrences.js";
 export * from "./check-records.js";
 export * from "./check-record-readings.js";
 export * from "./check-record-deviations.js";
+export * from "./notifications.js";
