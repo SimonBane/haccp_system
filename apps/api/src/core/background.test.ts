@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { logger } from "../lib/logger.js";
 import { runInBackground, settleBackground } from "./background.js";
@@ -56,6 +57,18 @@ describe("runInBackground", () => {
     expect(sentry.captureException).toHaveBeenCalledWith(failure, {
       tags: { background_task: "send-pushes" },
     });
+  });
+
+  it("keeps the values of a failed query out of Sentry", async () => {
+    sentry.enabled = true;
+    const failure = new DrizzleQueryError("select $1", ["Ivan's phone"]);
+
+    runInBackground("send-pushes", () => Promise.reject(failure));
+    await settleBackground();
+
+    const [reported] = sentry.captureException.mock.calls[0] as [Error];
+    expect(reported.message).toBe("Failed query: select $1");
+    expect(reported.stack).not.toContain("Ivan's phone");
   });
 
   it("catches a task that throws before it returns a promise", async () => {

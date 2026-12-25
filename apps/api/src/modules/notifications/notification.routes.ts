@@ -11,7 +11,7 @@ import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { getCurrentMember, getDb } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { notificationService } from "./notification.service.js";
@@ -74,13 +74,7 @@ const markAllReadRoute = createRoute({
   tags: ["Notifications"],
   security: bearerSecurity,
   request: {
-    body: {
-      // Without this a body that isn't JSON skips validation and arrives as {}.
-      required: true,
-      content: {
-        "application/json": { schema: markAllNotificationsReadSchema },
-      },
-    },
+    body: jsonBody(markAllNotificationsReadSchema),
   },
   responses: {
     204: { description: "Marked as read" },

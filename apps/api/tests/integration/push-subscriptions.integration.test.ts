@@ -14,6 +14,11 @@ import {
   type Actor,
 } from "./harness/request.js";
 
+/** What the logger itself does to an error before writing it. */
+const serializers = (
+  logger as unknown as Record<symbol, { err: (error: Error) => unknown }>
+)[pino.symbols.serializersSym];
+
 const PHONE = "https://fcm.googleapis.com/fcm/send/phone";
 const LAPTOP = "https://web.push.apple.com/laptop";
 
@@ -195,7 +200,7 @@ describe("push subscriptions API", () => {
       expect(response.status).toBe(500);
       expect(log).toHaveBeenCalledOnce();
       const [{ err }] = log.mock.calls[0] as unknown as [{ err: Error }];
-      const written = JSON.stringify(pino.stdSerializers.err(err));
+      const written = JSON.stringify(serializers.err(err));
       expect(written).toContain("refuse_all");
       expect(written).not.toContain(PHONE);
     } finally {

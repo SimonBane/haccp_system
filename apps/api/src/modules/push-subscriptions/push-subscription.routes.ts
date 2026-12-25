@@ -4,7 +4,7 @@ import {
   pushSubscriptionRemoveSchema,
 } from "@haccp/shared";
 import { errorResponse } from "../../core/openapi/route-factory.js";
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { getDb, requireOrgContext } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { pushSubscriptionService } from "./push-subscription.service.js";
@@ -17,13 +17,7 @@ const registerRoute = createRoute({
   tags: ["Push subscriptions"],
   security: bearerSecurity,
   request: {
-    body: {
-      // Without this a body that isn't JSON skips validation and arrives as {}.
-      required: true,
-      content: {
-        "application/json": { schema: pushSubscriptionInputSchema },
-      },
-    },
+    body: jsonBody(pushSubscriptionInputSchema),
   },
   responses: {
     204: { description: "Registered" },
@@ -39,12 +33,7 @@ const removeRoute = createRoute({
   tags: ["Push subscriptions"],
   security: bearerSecurity,
   request: {
-    body: {
-      required: true,
-      content: {
-        "application/json": { schema: pushSubscriptionRemoveSchema },
-      },
-    },
+    body: jsonBody(pushSubscriptionRemoveSchema),
   },
   responses: {
     204: { description: "Removed, or there was nothing of yours to remove" },
