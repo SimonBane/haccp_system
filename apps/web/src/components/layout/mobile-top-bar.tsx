@@ -46,11 +46,11 @@ export function MobileTopBar() {
           <div ref={centerRef} className="flex shrink-0 items-center gap-1.5" />
         </div>
 
+        <TopBarNotificationBell />
         <div
           ref={actionsRef}
           className="flex shrink-0 items-center justify-end gap-1 empty:hidden"
         />
-        <TopBarNotificationBell />
       </div>
     </header>
   );

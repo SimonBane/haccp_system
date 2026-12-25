@@ -97,7 +97,7 @@ export function TopBarNotificationBell() {
       >
         <BellIcon className="size-5" />
         {badge ? (
-          <Badge className="absolute top-0.5 left-5 h-4 min-w-4 px-1 text-[10px] tabular-nums">
+          <Badge className="absolute top-0.5 left-4.5 h-4 min-w-4 px-0.5 text-[10px] tabular-nums">
             {badge}
           </Badge>
         ) : null}
