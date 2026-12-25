@@ -11,6 +11,7 @@ import { locationRoutes } from "../modules/locations/location.routes.js";
 import { notificationJobRoutes } from "../modules/notifications/notification-job.routes.js";
 import { notificationRoutes } from "../modules/notifications/notification.routes.js";
 import { organizationRoutes } from "../modules/organizations/organization.routes.js";
+import { pushSubscriptionRoutes } from "../modules/push-subscriptions/push-subscription.routes.js";
 import { recordsRoutes } from "../modules/records/records.routes.js";
 import { targetRoutes } from "../modules/targets/target.routes.js";
 import { checkOccurrenceRoutes } from "../modules/check-occurrences/check-occurrence.routes.js";
@@ -77,6 +78,7 @@ function mountLocationScoped(
 
 mountProtected("/tenant", tenantRoutes);
 mountProtected("/notifications", notificationRoutes);
+mountProtected("/push-subscriptions", pushSubscriptionRoutes);
 mountAdminProtected("/organizations", organizationRoutes);
 mountAdminProtected("/employees", employeeRoutes);
 // Location-scoped routers before admin `/locations`, or Hono runs admin middleware on every `/locations/*` path.

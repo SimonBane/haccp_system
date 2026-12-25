@@ -1,0 +1,215 @@
+import {
+  isNotificationKind,
+  notificationPushLifetimeMinutes,
+  renderNotification,
+  type AppLocale,
+} from "@haccp/shared";
+import {
+  flushReports,
+  reportTaskError,
+  reportTaskFailure,
+} from "../../core/background.js";
+import type { Db } from "../../core/db/client.js";
+import { buildPushPayload } from "../../core/push/push-payload.js";
+import { isPushConfigured, sendPush } from "../../core/push/push-sender.js";
+import { logger } from "../../lib/logger.js";
+import { pushSubscriptionRepository } from "../push-subscriptions/push-subscription.repository.js";
+import {
+  deliveryRepository,
+  type DeliveryToSend,
+} from "./delivery.repository.js";
+import { decidePush } from "./push-decision.js";
+
+const TASK = "send notifications";
+const BATCH_SIZE = 20;
+const MAX_RUN_MS = 40_000;
+const MINUTE_MS = 60_000;
+/** The wait after each failed attempt; the attempt after the last wait is the final one. */
+const RETRY_GAPS_MINUTES = [1, 2, 5, 15];
+
+export type DeliverySummary = {
+  sent: number;
+  failed: number;
+  retried: number;
+  postponed: number;
+};
+
+type Outcome = keyof DeliverySummary;
+
+const GIVE_UP_LEVELS = {
+  "unknown kind": "warn",
+  "data doesn't fit the kind": "warn",
+  "lifetime over": "info",
+  "no access": "info",
+  "attempts used up": "warn",
+  "no time for another attempt": "warn",
+} as const;
+
+type GiveUpReason = keyof typeof GIVE_UP_LEVELS;
+
+/** When to try again, or why not. */
+function nextAttempt(
+  attempts: number,
+  retryAfterSeconds: number | null,
+  expiresAt: number,
+): Date | GiveUpReason {
+  if (attempts > RETRY_GAPS_MINUTES.length) return "attempts used up";
+
+  const gapMs = RETRY_GAPS_MINUTES[attempts - 1] * MINUTE_MS;
+  const at = Date.now() + Math.max(gapMs, (retryAfterSeconds ?? 0) * 1000);
+  return at < expiresAt ? new Date(at) : "no time for another attempt";
+}
+
+/** What logs and reports may name it by; the device's address is a secret. */
+const idsOf = ({ id, notification }: DeliveryToSend) => ({
+  notificationId: notification.id,
+  deliveryId: id,
+});
+
+type Report = (error: unknown, ids: ReturnType<typeof idsOf>) => void;
+
+async function deliver(
+  db: Db,
+  delivery: DeliveryToSend,
+  decide: typeof decidePush,
+  report: Report,
+): Promise<Outcome> {
+  const { id, attempts: used, notification, device, hasAccess } = delivery;
+  const ids = idsOf(delivery);
+  const giveUp = async (
+    reason: GiveUpReason,
+    attempts = used,
+  ): Promise<Outcome> => {
+    await deliveryRepository.record(db, id, { attempts, failedAt: new Date() });
+    logger[GIVE_UP_LEVELS[reason]]({ ...ids, reason }, "Delivery given up");
+    return "failed";
+  };
+
+  const { kind, membershipId } = notification;
+  if (!isNotificationKind(kind)) return giveUp("unknown kind");
+
+  const expiresAt =
+    notification.createdAt.getTime() +
+    notificationPushLifetimeMinutes(kind) * MINUTE_MS;
+  const remainingMs = expiresAt - Date.now();
+  if (remainingMs <= 0) return giveUp("lifetime over");
+
+  // After the lifetime, so a text that throws still runs out of time.
+  const locale = device.locale as AppLocale;
+  const text = renderNotification(kind, notification.data, locale);
+  if (!text) return giveUp("data doesn't fit the kind");
+
+  const decision = decide({ membershipId, kind, hasAccess });
+  if (decision.when === "never") return giveUp("no access");
+  if (decision.when === "later") {
+    // A time already past would be due at once, again and again.
+    if (decision.at.getTime() > Date.now()) {
+      await deliveryRepository.record(db, id, { nextAttemptAt: decision.at });
+    }
+    return "postponed";
+  }
+
+  const result = await sendPush(
+    device,
+    buildPushPayload({ notificationId: notification.id, ...text, locale }),
+    {
+      notificationId: notification.id,
+      ttlSeconds: Math.ceil(remainingMs / 1000),
+    },
+  );
+  const attempts = used + 1;
+
+  switch (result.status) {
+    case "sent":
+      await deliveryRepository.record(db, id, { attempts, sentAt: new Date() });
+      return "sent";
+    case "gone":
+      // Its deliveries go with it.
+      await pushSubscriptionRepository.deleteById(db, device.id);
+      logger.info(ids, "Device is gone");
+      return "failed";
+    case "failed": {
+      logger.warn({ err: result.error, ...ids }, "Push failed");
+      const next = nextAttempt(attempts, result.retryAfterSeconds, expiresAt);
+      if (next instanceof Date) {
+        await deliveryRepository.record(db, id, {
+          attempts,
+          nextAttemptAt: next,
+        });
+        return "retried";
+      }
+      const outcome = await giveUp(next, attempts);
+      report(result.error, ids);
+      return outcome;
+    }
+  }
+}
+
+let activeRun: Promise<void> | null = null;
+let lookAgain = false;
+
+async function sendWhileAsked(db: Db): Promise<void> {
+  const stopAt = Date.now() + MAX_RUN_MS;
+  try {
+    do {
+      lookAgain = false;
+      await deliveryService.sendDue(db, { stopAt });
+    } while (lookAgain && Date.now() < stopAt);
+  } finally {
+    // In the same step as the check above, or a call in between would be lost.
+    activeRun = null;
+  }
+}
+
+export const deliveryService = {
+  /** For after a commit. One run per instance: a call during one makes it look again. Never rejects. */
+  sendSoon(db: Db): Promise<void> {
+    lookAgain = true;
+    activeRun ??= sendWhileAsked(db).catch((err: unknown) =>
+      reportTaskFailure(TASK, err),
+    );
+    return activeRun;
+  },
+
+  /** Sends whatever is due, for everyone. Safe to run several times at once. */
+  async sendDue(
+    db: Db,
+    {
+      decide = decidePush,
+      stopAt = Date.now() + MAX_RUN_MS,
+    }: { decide?: typeof decidePush; stopAt?: number } = {},
+  ): Promise<DeliverySummary> {
+    const summary = { sent: 0, failed: 0, retried: 0, postponed: 0 };
+    if (!isPushConfigured()) return summary;
+
+    let reported = false;
+    const report: Report = (error, ids) => {
+      reportTaskError(TASK, error, ids);
+      reported = true;
+    };
+
+    try {
+      while (Date.now() < stopAt) {
+        const taken = await deliveryRepository.takeDue(db, BATCH_SIZE);
+        if (taken.length === 0) break;
+
+        const batch = await deliveryRepository.findForSending(db, taken);
+        await Promise.all(
+          batch.map(async (delivery) => {
+            try {
+              summary[await deliver(db, delivery, decide, report)] += 1;
+            } catch (err) {
+              const ids = idsOf(delivery);
+              // Still taken, so it comes up again in a minute.
+              logger.error({ err, ...ids }, "Delivery failed unexpectedly");
+              report(err, ids);
+            }
+          }),
+        );
+      }
+    } finally {
+      if (reported) await flushReports();
+    }
+    return summary;
+  },
+};

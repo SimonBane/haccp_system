@@ -465,6 +465,7 @@ export {
 export {
   NOTIFICATION_KIND,
   NOTIFICATION_KIND_VALUES,
+  isNotificationKind,
   notificationPushLifetimeMinutes,
   parseNotificationData,
   renderNotification,
@@ -479,3 +480,8 @@ export {
   type NotificationListResponse,
   type NotificationResponse,
 } from "./schemas/notification.js";
+export {
+  pushSubscriptionInputSchema,
+  pushSubscriptionRemoveSchema,
+  type PushSubscriptionInput,
+} from "./schemas/push-subscription.js";

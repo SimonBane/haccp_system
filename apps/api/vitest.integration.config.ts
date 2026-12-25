@@ -1,8 +1,12 @@
 import { defineIntegrationConfig } from "@haccp/vitest-config/integration";
+import { generateVAPIDKeys } from "web-push";
 import {
   TEST_DATABASE_URL,
   TEST_REDIS_URL,
 } from "./tests/integration/harness/test-env.js";
+
+// A fresh pair each run, so no key is committed.
+const vapidKeys = generateVAPIDKeys();
 
 export default defineIntegrationConfig({
   test: {
@@ -20,6 +24,9 @@ export default defineIntegrationConfig({
       CLERK_PUBLISHABLE_KEY: "pk_test_integration",
       CLERK_WEBHOOK_SIGNING_SECRET: "whsec_test_integration",
       CRON_SECRET: "test-cron-secret-integration",
+      VAPID_PUBLIC_KEY: vapidKeys.publicKey,
+      VAPID_PRIVATE_KEY: vapidKeys.privateKey,
+      VAPID_SUBJECT: "mailto:push@example.com",
     },
   },
 });

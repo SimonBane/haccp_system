@@ -9,6 +9,7 @@ import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
+import { transactionWithEffects } from "../../src/core/db/after-commit.js";
 import { db } from "../../src/core/db/client.js";
 import {
   notifications,
@@ -91,7 +92,7 @@ describe("notify", () => {
   const notify = (
     input: Partial<NotifyInput<"test">> & Pick<NotifyInput<"test">, "to">,
   ) =>
-    db.transaction((tx) =>
+    transactionWithEffects(db, (tx) =>
       notificationService.notify(tx, {
         organizationId: org.organizationId,
         kind: NOTIFICATION_KIND.TEST,
@@ -262,7 +263,7 @@ describe("notify", () => {
 
   it("saves nothing when the surrounding transaction rolls back", async () => {
     await expect(
-      db.transaction(async (tx) => {
+      transactionWithEffects(db, async (tx) => {
         await notificationService.notify(tx, {
           organizationId: org.organizationId,
           kind: NOTIFICATION_KIND.TEST,
