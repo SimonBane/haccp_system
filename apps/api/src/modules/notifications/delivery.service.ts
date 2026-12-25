@@ -24,6 +24,7 @@ const TASK = "send notifications";
 const BATCH_SIZE = 20;
 const MAX_RUN_MS = 40_000;
 const MINUTE_MS = 60_000;
+const UNKNOWN_KIND_WAIT_MS = 24 * 60 * MINUTE_MS;
 /** The wait after each failed attempt; the attempt after the last wait is the final one. */
 const RETRY_GAPS_MINUTES = [1, 2, 5, 15];
 
@@ -87,11 +88,16 @@ async function deliver(
   };
 
   const { kind, membershipId } = notification;
-  if (!isNotificationKind(kind)) return giveUp("unknown kind");
+  const createdAt = notification.createdAt.getTime();
+  if (!isNotificationKind(kind)) {
+    // Saved by a newer version, during a deploy or before a rollback: that one can send it.
+    return Date.now() - createdAt < UNKNOWN_KIND_WAIT_MS
+      ? "postponed"
+      : giveUp("unknown kind");
+  }
 
   const expiresAt =
-    notification.createdAt.getTime() +
-    notificationPushLifetimeMinutes(kind) * MINUTE_MS;
+    createdAt + notificationPushLifetimeMinutes(kind) * MINUTE_MS;
   const remainingMs = expiresAt - Date.now();
   if (remainingMs <= 0) return giveUp("lifetime over");
 
