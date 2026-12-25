@@ -255,6 +255,18 @@ describe("isPushConfigured", () => {
     expect(isPushConfigured()).toBe(true);
   });
 
+  it.each([
+    ["production", true],
+    ["preview", false],
+  ])("with keys on a %s deployment is %s", async (VERCEL_ENV, expected) => {
+    const { isPushConfigured, sendPush } = await loadSender({ VERCEL_ENV });
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+
+    expect(isPushConfigured()).toBe(expected);
+    await sendPush(target, "{}", { notificationId: ID, ttlSeconds: 3600 });
+    expect(sendNotification).toHaveBeenCalledTimes(expected ? 1 : 0);
+  });
+
   it.each(["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"])(
     "is not configured without %s, and nothing is sent",
     async (name) => {

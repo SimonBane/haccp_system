@@ -870,6 +870,21 @@ describe("notification deliveries", () => {
     });
   });
 
+  it("leaves nothing for the live job to push from a preview, which shares its database", async () => {
+    await addDevice(org.employee.userId, PHONE);
+    env.isPreview = true;
+    try {
+      await notify();
+    } finally {
+      env.isPreview = false;
+    }
+
+    expect(await db.select().from(notifications)).toHaveLength(1);
+    expect(await deliveryService.sendDue(db)).toEqual(NOTHING);
+    expect(await deliveries()).toEqual([]);
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
   it("drops what is waiting when the device changes hands", async () => {
     await waiting([await addDevice(org.employee.userId, PHONE)]);
 

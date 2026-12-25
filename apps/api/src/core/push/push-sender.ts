@@ -17,7 +17,7 @@ function vapidDetails() {
     VAPID_PUBLIC_KEY: publicKey,
     VAPID_PRIVATE_KEY: privateKey,
   } = env;
-  return subject && publicKey && privateKey
+  return !env.isPreview && subject && publicKey && privateKey
     ? { subject, publicKey, privateKey }
     : null;
 }

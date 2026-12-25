@@ -56,6 +56,7 @@ const envSchema = z
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),
+    VERCEL_ENV: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== "production") {
@@ -263,6 +264,7 @@ function parseEnv() {
       WEB_APP_URL: process.env.WEB_APP_URL,
       REDIS_URL: process.env.REDIS_URL,
       NODE_ENV: process.env.NODE_ENV,
+      VERCEL_ENV: process.env.VERCEL_ENV,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -277,4 +279,6 @@ const parsedEnv = parseEnv();
 export const env = {
   ...parsedEnv,
   corsOrigins: parseCorsOrigins(parsedEnv.CORS_ORIGIN),
+  /** A Vercel preview: runs like production, on the live database. */
+  isPreview: parsedEnv.VERCEL_ENV === "preview",
 };
