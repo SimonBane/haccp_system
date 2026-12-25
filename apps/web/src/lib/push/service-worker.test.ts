@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
+import { NOTIFICATION_PARAM } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { WORKER_MESSAGE } from "./worker-message";
 
 const SCRIPT = readFileSync(
   new URL("../../../public/sw.js", import.meta.url),
@@ -8,7 +10,7 @@ const SCRIPT = readFileSync(
 );
 const ORIGIN = "https://app.example.com";
 const ID = "0197a1b2-0000-7000-8000-000000000001";
-const LINK = `${ORIGIN}/en/dashboard?notification=${ID}`;
+const LINK = `${ORIGIN}/en/dashboard?${NOTIFICATION_PARAM}=${ID}`;
 
 /** The shape that apps/api/src/core/push/push-payload.test.ts pins. */
 const PUSHED = {
@@ -151,7 +153,7 @@ describe("a tap", () => {
 
     expect(close).toHaveBeenCalled();
     expect(app.postMessage.mock.calls).toEqual([
-      [{ type: "open-notification", id: ID }],
+      [{ type: WORKER_MESSAGE.OPEN, id: ID }],
     ]);
     expect(app.focus).toHaveBeenCalledTimes(1);
     expect(app.navigate).not.toHaveBeenCalled();
@@ -229,7 +231,7 @@ describe("a tap", () => {
 describe("a tap while the app is still loading", () => {
   async function ready(client = openWindow("/dashboard")) {
     await dispatch("message", {
-      data: { type: "ready-for-notifications" },
+      data: { type: WORKER_MESSAGE.READY },
       source: client,
     });
     return client.postMessage.mock.calls;
@@ -240,7 +242,7 @@ describe("a tap while the app is still loading", () => {
     await tap();
 
     await expect(ready()).resolves.toEqual([
-      [{ type: "open-notification", id: ID }],
+      [{ type: WORKER_MESSAGE.OPEN, id: ID }],
     ]);
   });
 
@@ -248,7 +250,7 @@ describe("a tap while the app is still loading", () => {
     windows = [openWindow("/dashboard")];
     await tap();
     await dispatch("message", {
-      data: { type: "notification-received", id: ID },
+      data: { type: WORKER_MESSAGE.RECEIVED, id: ID },
       source: windows[0],
     });
 

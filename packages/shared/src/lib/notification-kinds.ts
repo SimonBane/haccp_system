@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { AppLocale } from "./locale-path.js";
 
+/** Carries the id in the address a push opens. public/sw.js reads it too. */
+export const NOTIFICATION_PARAM = "notification";
+
 export const NOTIFICATION_KIND = {
   TEST: "test",
 } as const;

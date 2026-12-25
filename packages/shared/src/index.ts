@@ -466,6 +466,7 @@ export {
 export {
   NOTIFICATION_KIND,
   NOTIFICATION_KIND_VALUES,
+  NOTIFICATION_PARAM,
   isNotificationKind,
   notificationPushLifetimeMinutes,
   parseNotificationData,

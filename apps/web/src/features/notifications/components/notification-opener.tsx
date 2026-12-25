@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  NOTIFICATION_PARAM,
   notificationResponseSchema,
   type NotificationResponse,
 } from "@haccp/shared";
@@ -9,14 +10,18 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { z } from "zod";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { WORKER_MESSAGE, type WorkerMessage } from "@/lib/push/worker-message";
 import { useOpenNotification } from "../hooks/use-open-notification";
 
 const openMessageSchema = z.object({
-  type: z.literal("open-notification"),
+  type: z.literal(WORKER_MESSAGE.OPEN),
   id: z.string(),
 });
 
-async function tellServiceWorker(message: { type: string; id?: string }) {
+async function tellServiceWorker(message: {
+  type: WorkerMessage;
+  id?: string;
+}) {
   const { active } = await navigator.serviceWorker.ready;
   active?.postMessage(message);
 }
@@ -25,7 +30,7 @@ async function tellServiceWorker(message: { type: string; id?: string }) {
 export function NotificationOpener() {
   const router = useRouter();
   const pathname = usePathname();
-  const addressId = useSearchParams().get("notification");
+  const addressId = useSearchParams().get(NOTIFICATION_PARAM);
   const [messageId, setMessageId] = useState<string | null>(null);
   const { fetchJson } = useAuthenticatedFetch();
   const openNotification = useOpenNotification();
@@ -74,7 +79,7 @@ export function NotificationOpener() {
       const message = openMessageSchema.safeParse(event.data);
       if (message.success) {
         void tellServiceWorker({
-          type: "notification-received",
+          type: WORKER_MESSAGE.RECEIVED,
           id: message.data.id,
         });
         setMessageId(message.data.id);
@@ -82,7 +87,7 @@ export function NotificationOpener() {
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     // Asks for a tap made while this page was loading.
-    void tellServiceWorker({ type: "ready-for-notifications" });
+    void tellServiceWorker({ type: WORKER_MESSAGE.READY });
     return () =>
       navigator.serviceWorker.removeEventListener("message", onMessage);
   }, []);

@@ -1,4 +1,5 @@
 import { verifyToken } from "@clerk/backend";
+import { ORG_ROLE } from "@haccp/shared";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { env } from "../../env.js";
@@ -68,7 +69,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
 });
 
 function assertOrgAdmin(c: Context<AppEnv>): void {
-  if (c.get("orgRole") !== "org:admin") {
+  if (c.get("orgRole") !== ORG_ROLE.ADMIN) {
     throw new ForbiddenError("Admin access required");
   }
 }

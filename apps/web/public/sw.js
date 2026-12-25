@@ -5,6 +5,16 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+/** The same as WORKER_MESSAGE in src/lib/push/worker-message.ts; the test compares them. */
+const MESSAGE = {
+  OPEN: "open-notification",
+  READY: "ready-for-notifications",
+  RECEIVED: "notification-received",
+};
+
+/** The same as NOTIFICATION_PARAM in @haccp/shared. */
+const NOTIFICATION_PARAM = "notification";
+
 function textOr(fallback, value) {
   return typeof value === "string" && value ? value : fallback;
 }
@@ -33,16 +43,16 @@ self.addEventListener("push", (event) => {
 let unopenedId = null;
 
 function sendToApp(app, id) {
-  app.postMessage({ type: "open-notification", id });
+  app.postMessage({ type: MESSAGE.OPEN, id });
 }
 
 self.addEventListener("message", (event) => {
   const { type, id } = event.data ?? {};
 
-  if (type === "ready-for-notifications" && unopenedId) {
+  if (type === MESSAGE.READY && unopenedId) {
     sendToApp(event.source, unopenedId);
   }
-  if (type === "notification-received" && id === unopenedId) {
+  if (type === MESSAGE.RECEIVED && id === unopenedId) {
     unopenedId = null;
   }
 });
@@ -58,7 +68,7 @@ async function openFromTap(url) {
 
   if (app) {
     const id = new URL(url, self.location.origin).searchParams.get(
-      "notification",
+      NOTIFICATION_PARAM,
     );
     if (id) {
       unopenedId = id;

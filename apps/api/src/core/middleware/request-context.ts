@@ -1,3 +1,4 @@
+import { ORG_ROLE } from "@haccp/shared";
 import { createMiddleware } from "hono/factory";
 import { ForbiddenError } from "../errors/app-errors.js";
 import { getDb } from "../../lib/context.js";
@@ -12,7 +13,7 @@ export const requestContextMiddleware = createMiddleware<AppEnv>(
     }
 
     const orgRole = c.get("orgRole");
-    const isAdmin = orgRole === "org:admin";
+    const isAdmin = orgRole === ORG_ROLE.ADMIN;
 
     const { tenant, user, membership } =
       await provisioningService.resolveRequestContext(getDb(c), {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ORG_ROLE } from "@haccp/shared";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
@@ -45,7 +46,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { organization } = useTenant();
   const hasLocationSwitcher = useHasLocationSwitcher();
 
-  const isAdmin = orgRole === "org:admin";
+  const isAdmin = orgRole === ORG_ROLE.ADMIN;
 
   const navLabels = useMemo(
     () => ({

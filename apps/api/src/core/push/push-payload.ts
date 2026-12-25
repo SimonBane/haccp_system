@@ -1,4 +1,8 @@
-import { getLocalizedPath, type AppLocale } from "@haccp/shared";
+import {
+  getLocalizedPath,
+  NOTIFICATION_PARAM,
+  type AppLocale,
+} from "@haccp/shared";
 import { env } from "../../env.js";
 
 const TITLE_LIMIT = 120;
@@ -30,7 +34,7 @@ export function buildPushPayload({
   return JSON.stringify({
     title: shorten(title, TITLE_LIMIT),
     body: shorten(body, BODY_LIMIT),
-    url: `${appUrl}${path}?notification=${notificationId}`,
+    url: `${appUrl}${path}?${NOTIFICATION_PARAM}=${notificationId}`,
     tag: notificationId,
     lang: locale,
   });
