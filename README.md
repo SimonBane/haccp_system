@@ -85,9 +85,9 @@ points at `localhost`, uses `http://` instead of `https://`, or looks like a pla
 
 ## Notifications
 
-A notification is saved with the change that caused it and pushed to the person's registered
-devices after the commit. To check push on real phones, send a test notification to one active
-member of an organization:
+A notification is saved with the change that caused it. After the commit it is pushed to the
+person's registered devices, and their open apps are pinged through Supabase Realtime. To check
+push on real phones, send a test notification to one active member of an organization:
 
 ```bash
 pnpm --filter @haccp/api notify:test --org <org_…> --email <address>
@@ -96,7 +96,9 @@ pnpm --filter @haccp/api notify:test --org <org_…> --email <address>
 `notify:test:supabase` does the same on the hosted database. Without push keys on the computer it
 only saves the notification, and the hosted job pushes it within a minute. A local key pair goes in
 `apps/api/.env.local` only: from `.env` or `.env.supabase`, `notify:test:supabase` would take
-everyone's waiting pushes on the hosted database and have them refused.
+everyone's waiting pushes on the hosted database and have them refused. Open apps are pinged only
+if the computer has `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; without them they catch up within
+5 minutes.
 
 The hosted job is `supabase/notification-jobs.sql`: every minute it has the API send what is still
 waiting. Run it once per Supabase project, after the API with `/internal/notifications/send` is
@@ -104,10 +106,19 @@ deployed, with `<API_URL>` replaced and a vault secret named `cron_secret` equal
 `CRON_SECRET`; change both together. The cron run itself always succeeds, so check
 `net._http_response` for status 200 to see whether the job works.
 
+`supabase/live-channel.sql` lets each person listen to their own pings, and nobody send any. Run it
+once per Supabase project too.
+
 The push variables of `apps/api` are optional locally (without them nothing is pushed) and
 required in production: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:`
 address or the app's https address). Make a pair with `pnpm dlx web-push generate-vapid-keys`;
-local and hosted pairs differ.
+local and hosted pairs differ. `apps/web` needs the same `VAPID_PUBLIC_KEY` as
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
+
+The live variables are also optional locally (without them the app refreshes every 30 seconds) and
+required in production: `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (`sb_secret_...`) for `apps/api`,
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`) for
+`apps/web`.
 
 ## Project structure
 

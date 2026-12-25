@@ -3,6 +3,8 @@ import { generateVAPIDKeys } from "web-push";
 import {
   TEST_DATABASE_URL,
   TEST_REDIS_URL,
+  TEST_SUPABASE_SECRET_KEY,
+  TEST_SUPABASE_URL,
 } from "./tests/integration/harness/test-env.js";
 
 // A fresh pair each run, so no key is committed.
@@ -27,6 +29,8 @@ export default defineIntegrationConfig({
       VAPID_PUBLIC_KEY: vapidKeys.publicKey,
       VAPID_PRIVATE_KEY: vapidKeys.privateKey,
       VAPID_SUBJECT: "mailto:push@example.com",
+      SUPABASE_URL: TEST_SUPABASE_URL,
+      SUPABASE_SECRET_KEY: TEST_SUPABASE_SECRET_KEY,
     },
   },
 });

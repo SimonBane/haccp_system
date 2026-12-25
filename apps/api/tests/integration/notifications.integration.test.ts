@@ -1,4 +1,6 @@
 import {
+  LIVE_EVENT,
+  liveTopic,
   NOTIFICATION_KIND,
   notificationListResponseSchema,
   notificationResponseSchema,
@@ -6,6 +8,7 @@ import {
 } from "@haccp/shared";
 import { sql, type SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
+import { settleBackground } from "../../src/core/background.js";
 import { db } from "../../src/core/db/client.js";
 import {
   notifications,
@@ -21,6 +24,7 @@ import {
   asEmployee,
   type Actor,
 } from "./harness/request.js";
+import { supabaseFake } from "./harness/supabase-fake.js";
 
 const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000099";
@@ -346,6 +350,55 @@ describe("notifications API", () => {
     expect(times[admins]).toBeNull();
     expect(times[alreadyRead]).toBe(before[alreadyRead]);
     expect((await list(asEmployee(org))).unreadCount).toBe(1);
+  });
+
+  describe("tells the person's other devices", () => {
+    /** What this request made us send, once everything after its commit is done. */
+    async function pingsOf(request: Promise<Response>, status = 204) {
+      supabaseFake.clearRequests();
+      expect((await request).status).toBe(status);
+      await settleBackground();
+      return [...supabaseFake.requests];
+    }
+
+    const toEmployee = () => [
+      [
+        {
+          topic: liveTopic(org.employee.clerkUserId),
+          event: LIVE_EVENT.NOTIFICATIONS,
+          payload: {},
+          private: true,
+        },
+      ],
+    ];
+
+    it("when one is marked as read, but not when it already was", async () => {
+      const id = await seedOne(employeeOf(org));
+
+      expect(await pingsOf(markRead(asEmployee(org), id))).toEqual(
+        toEmployee(),
+      );
+      expect(await pingsOf(markRead(asEmployee(org), id))).toEqual([]);
+    });
+
+    it("when all are marked as read, but not when none was unread", async () => {
+      const [, newest] = await seed(employeeOf(org), [
+        { createdAt: daysAgo(2) },
+        { createdAt: daysAgo(1) },
+      ]);
+
+      expect(await pingsOf(markAllRead(asEmployee(org), newest))).toEqual(
+        toEmployee(),
+      );
+      expect(await pingsOf(markAllRead(asEmployee(org), newest))).toEqual([]);
+    });
+
+    it("but nobody about one that isn't theirs", async () => {
+      const admins = await seedOne(adminOf(org));
+
+      expect(await pingsOf(markRead(asEmployee(org), admins), 404)).toEqual([]);
+      expect(await pingsOf(markAllRead(asEmployee(org), admins))).toEqual([]);
+    });
   });
 
   it("splits a shared creation time where the list does", async () => {

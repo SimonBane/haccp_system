@@ -9,7 +9,6 @@
       }
     },
     "apps/web": {
-      "ignore": ["public/sw.js"],
       "ignoreDependencies": ["@fontsource/.+", "server-only"],
       "ignoreIssues": {
         "src/components/ui/**": ["exports", "types"]

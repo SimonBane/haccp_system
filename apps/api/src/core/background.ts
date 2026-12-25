@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/hono/node";
 import { waitUntil } from "@vercel/functions";
+import { withoutQueryValues } from "../lib/db-errors.js";
 import { logger } from "../lib/logger.js";
 import { isSentryEnabled } from "../lib/sentry.js";
 
@@ -14,7 +15,10 @@ export function reportTaskError(
   extra?: Record<string, string>,
 ): void {
   if (!isSentryEnabled()) return;
-  Sentry.captureException(err, { tags: { background_task: name }, extra });
+  Sentry.captureException(withoutQueryValues(err), {
+    tags: { background_task: name },
+    extra,
+  });
 }
 
 /** Vercel may freeze the instance once waitUntil settles, with a report still unsent. */

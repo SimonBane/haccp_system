@@ -26,14 +26,15 @@ import {
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { setLocaleCookie } from "@/i18n/locale-cookie";
 import { routing, type Locale } from "@/i18n/routing";
-import { getClerkLocalePath } from "@/lib/clerk-localization";
+import { useSignOut } from "@/lib/auth/use-sign-out";
 
 type UserMenuItemsProps = {
   onNavigate?: () => void;
 };
 
 export function UserMenuDropdownItems({ onNavigate }: UserMenuItemsProps) {
-  const { signOut, openUserProfile } = useClerk();
+  const { openUserProfile } = useClerk();
+  const signOut = useSignOut();
   const t = useTranslations("Sidebar.userMenu");
   const tLocale = useTranslations("LocaleSwitcher");
   const locale = useLocale();
@@ -117,7 +118,7 @@ export function UserMenuDropdownItems({ onNavigate }: UserMenuItemsProps) {
         variant="destructive"
         onClick={() => {
           onNavigate?.();
-          void signOut({ redirectUrl: getClerkLocalePath(locale, "/sign-in") });
+          void signOut();
         }}
       >
         <LogOutIcon />

@@ -13,6 +13,9 @@ function isProductionUrl(value: string): boolean {
   }
 }
 
+// An uncompressed P-256 key without padding; a cut-off one fails only when a device subscribes.
+const VAPID_PUBLIC_KEY_PATTERN = /^[\w-]{87}$/;
+
 function isPlaceholder(value: string): boolean {
   return PLACEHOLDER_PATTERN.test(value);
 }
@@ -26,6 +29,9 @@ const envSchema = z
     NEXT_PUBLIC_API_URL: z.string().default("http://localhost:3001"),
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().optional(),
     CLERK_SECRET_KEY: z.string().optional(),
+    NEXT_PUBLIC_SUPABASE_URL: z.string().optional(),
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().optional(),
     VERCEL_ENV: z.string().optional(),
   })
   .superRefine((data, ctx) => {
@@ -63,6 +69,45 @@ const envSchema = z
         message: "CLERK_SECRET_KEY is required in production",
       });
     }
+
+    if (
+      !data.NEXT_PUBLIC_SUPABASE_URL ||
+      !isProductionUrl(data.NEXT_PUBLIC_SUPABASE_URL) ||
+      isPlaceholder(data.NEXT_PUBLIC_SUPABASE_URL)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["NEXT_PUBLIC_SUPABASE_URL"],
+        message:
+          "NEXT_PUBLIC_SUPABASE_URL must be a non-localhost https URL in production",
+      });
+    }
+
+    if (
+      // A secret key here would be shipped to every browser.
+      !data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.startsWith(
+        "sb_publishable_",
+      ) ||
+      isPlaceholder(data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
+        message:
+          "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a publishable key (sb_publishable_...) in production",
+      });
+    }
+
+    if (
+      !VAPID_PUBLIC_KEY_PATTERN.test(data.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["NEXT_PUBLIC_VAPID_PUBLIC_KEY"],
+        message:
+          "NEXT_PUBLIC_VAPID_PUBLIC_KEY must be 87 base64url characters in production",
+      });
+    }
   });
 
 // Issue messages above never echo the offending value, so a thrown ZodError
@@ -81,6 +126,10 @@ function parseEnv() {
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
         process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
       CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
+      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
       VERCEL_ENV: process.env.VERCEL_ENV,
     });
   } catch (error) {

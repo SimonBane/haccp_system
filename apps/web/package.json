@@ -26,6 +26,7 @@
     "@hookform/resolvers": "^7.0.21",
     "@react-pdf/renderer": "4.9.2",
     "@sentry/nextjs": "^11.27.0",
+    "@supabase/realtime-js": "^2.121.0",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-table": "^9.3.1",
     "class-variance-authority": "^0.7.1",

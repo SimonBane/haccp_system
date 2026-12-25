@@ -42,18 +42,23 @@ function sortKeyOf(
 }
 
 export const notificationRepository = {
-  /** Skips a row whose recipient already has its dedupe key. Returns the new ids. */
-  async insertMany(db: DbClient, rows: NewNotification[]): Promise<string[]> {
+  /** Skips a row whose recipient already has its dedupe key. Returns the new rows. */
+  async insertMany(
+    db: DbClient,
+    rows: NewNotification[],
+  ): Promise<Pick<Notification, "id" | "membershipId">[]> {
     if (rows.length === 0) return [];
 
-    const inserted = await db
+    return db
       .insert(notifications)
       .values(rows)
       .onConflictDoNothing({
         target: [notifications.membershipId, notifications.dedupeKey],
       })
-      .returning({ id: notifications.id });
-    return inserted.map((row) => row.id);
+      .returning({
+        id: notifications.id,
+        membershipId: notifications.membershipId,
+      });
   },
 
   async findPage(
@@ -94,6 +99,7 @@ export const notificationRepository = {
     return row ?? null;
   },
 
+  /** False when it was read already, or isn't there for this member. */
   async markRead(
     db: DbClient,
     member: AppMemberContext,
@@ -101,18 +107,25 @@ export const notificationRepository = {
   ): Promise<boolean> {
     const rows = await db
       .update(notifications)
-      .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
-      .where(and(visibleTo(member), eq(notifications.id, id)))
+      .set({ readAt: sql`now()` })
+      .where(
+        and(
+          visibleTo(member),
+          eq(notifications.id, id),
+          isNull(notifications.readAt),
+        ),
+      )
       .returning({ id: notifications.id });
     return rows.length > 0;
   },
 
+  /** Returns how many were unread. */
   async markAllRead(
     db: DbClient,
     member: AppMemberContext,
     upTo: string,
-  ): Promise<void> {
-    await db
+  ): Promise<number> {
+    const result = await db
       .update(notifications)
       .set({ readAt: sql`now()` })
       .where(
@@ -122,6 +135,7 @@ export const notificationRepository = {
           sql`${sortKey} <= ${sortKeyOf(db, member, upTo)}`,
         ),
       );
+    return result.count;
   },
 
   async deleteOlderThan(db: DbClient, days: number): Promise<number> {

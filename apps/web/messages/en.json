@@ -1292,6 +1292,22 @@
       "logOut": "Log out"
     }
   },
+  "Notifications": {
+    "title": "Notifications",
+    "bellLabel": "Notifications, {shown} {count, plural, one {unread} other {unread}}",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "showMore": "Show more",
+    "unread": "Unread",
+    "open": "Open",
+    "close": "Close",
+    "push": {
+      "prompt": "Get notified on this device",
+      "turnOn": "Turn on",
+      "installFirst": "To get notifications on this device, add the app to your Home Screen from the Share menu and open it from there.",
+      "blocked": "Notifications are blocked. Allow them for this app in your device or browser settings."
+    }
+  },
   "LocaleSwitcher": {
     "label": "Language",
     "bg": "Български",

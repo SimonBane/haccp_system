@@ -16,6 +16,8 @@ const BASE_ENV = {
   VAPID_PUBLIC_KEY: vapid.publicKey,
   VAPID_PRIVATE_KEY: vapid.privateKey,
   VAPID_SUBJECT: "mailto:team@example.com",
+  SUPABASE_URL: "https://project.supabase.invalid",
+  SUPABASE_SECRET_KEY: "sb_secret_realvalue",
 } as const;
 
 const ENV_KEYS = [
@@ -33,6 +35,8 @@ const ENV_KEYS = [
   "VAPID_PUBLIC_KEY",
   "VAPID_PRIVATE_KEY",
   "VAPID_SUBJECT",
+  "SUPABASE_URL",
+  "SUPABASE_SECRET_KEY",
 ] as const;
 
 function applyEnv(overrides: Record<string, string | undefined>): void {
@@ -133,16 +137,19 @@ describe("env in production", () => {
     await expect(loadEnv()).rejects.toThrow(/CRON_SECRET/);
   });
 
-  it.each(["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"])(
-    "rejects a missing %s",
-    async (name) => {
-      applyEnv({ ...BASE_ENV, [name]: undefined });
+  it.each([
+    "VAPID_PUBLIC_KEY",
+    "VAPID_PRIVATE_KEY",
+    "VAPID_SUBJECT",
+    "SUPABASE_URL",
+    "SUPABASE_SECRET_KEY",
+  ])("rejects a missing %s", async (name) => {
+    applyEnv({ ...BASE_ENV, [name]: undefined });
 
-      await expect(loadEnv()).rejects.toThrow(`${name}: ${name} is required`);
-    },
-  );
+    await expect(loadEnv()).rejects.toThrow(`${name}: ${name} is required`);
+  });
 
-  it.each(["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"])(
+  it.each(["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "SUPABASE_SECRET_KEY"])(
     "rejects a placeholder %s without repeating it",
     async (name) => {
       applyEnv({ ...BASE_ENV, [name]: "secret-changeme" });
@@ -212,6 +219,40 @@ describe("env in production", () => {
     await expect(loadEnv()).rejects.toSatisfy(
       (error: Error) => !error.message.includes("owner-address"),
     );
+  });
+
+  it.each([
+    "http://project.supabase.co",
+    "https://localhost:54321",
+    "https://placeholder.supabase.co",
+  ])("rejects %s as SUPABASE_URL without repeating it", async (url) => {
+    applyEnv({ ...BASE_ENV, SUPABASE_URL: url });
+
+    await expect(loadEnv()).rejects.toSatisfy(
+      ({ message }: Error) =>
+        message.includes("SUPABASE_URL: SUPABASE_URL must be") &&
+        !message.includes(url),
+    );
+  });
+
+  it("rejects a publishable key as SUPABASE_SECRET_KEY without repeating it", async () => {
+    const key = "sb_publishable_realvalue";
+    applyEnv({ ...BASE_ENV, SUPABASE_SECRET_KEY: key });
+
+    await expect(loadEnv()).rejects.toSatisfy(
+      ({ message }: Error) =>
+        message.includes("SUPABASE_SECRET_KEY: SUPABASE_SECRET_KEY must") &&
+        !message.includes(key),
+    );
+  });
+
+  it("accepts a legacy secret key", async () => {
+    applyEnv({
+      ...BASE_ENV,
+      SUPABASE_SECRET_KEY: "eyJhbGciOiJIUzI1NiJ9.e30.legacy",
+    });
+
+    await expect(loadEnv()).resolves.toBeDefined();
   });
 
   it("never includes the offending secret value in the thrown error", async () => {

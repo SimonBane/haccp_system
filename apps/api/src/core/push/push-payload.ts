@@ -1,4 +1,9 @@
-import { getLocalizedPath, type AppLocale } from "@haccp/shared";
+import {
+  getLocalizedPath,
+  NOTIFICATION_PARAM,
+  type AppLocale,
+  type PushPayload,
+} from "@haccp/shared";
 import { env } from "../../env.js";
 
 const TITLE_LIMIT = 120;
@@ -12,7 +17,7 @@ function shorten(text: string, limit: number): string {
     : `${characters.slice(0, limit - 1).join("")}…`;
 }
 
-/** WebKit's declarative web push format, which our service worker reads too. */
+/** Not Safari's declarative format: a tap on one of those reloads the open app. */
 export function buildPushPayload({
   notificationId,
   title,
@@ -28,15 +33,10 @@ export function buildPushPayload({
   const path = getLocalizedPath(locale, "/dashboard");
 
   return JSON.stringify({
-    web_push: 8030,
-    // Without it the browser shows the push itself and never wakes our service worker.
-    mutable: true,
-    notification: {
-      title: shorten(title, TITLE_LIMIT),
-      body: shorten(body, BODY_LIMIT),
-      navigate: `${appUrl}${path}?notification=${notificationId}`,
-      tag: notificationId,
-      lang: locale,
-    },
-  });
+    title: shorten(title, TITLE_LIMIT),
+    body: shorten(body, BODY_LIMIT),
+    url: `${appUrl}${path}?${NOTIFICATION_PARAM}=${notificationId}`,
+    tag: notificationId,
+    lang: locale,
+  } satisfies PushPayload);
 }
