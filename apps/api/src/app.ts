@@ -18,7 +18,8 @@ import type { AppEnv } from "./types.js";
 export const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
 
 if (isSentryEnabled()) {
-  app.use(sentry(app));
+  // errorHandler reports; on its own this would send every 404 too, and failed queries with their values.
+  app.use(sentry(app, { shouldHandleError: () => false }));
 }
 
 app.use("*", requestIdMiddleware);

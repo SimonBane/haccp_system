@@ -1,3 +1,5 @@
+import { DrizzleQueryError } from "drizzle-orm";
+import postgres from "postgres";
 import { AppError, ConflictError } from "../core/errors/app-errors.js";
 
 function isPostgresError(error: unknown, code: string): boolean {
@@ -56,4 +58,54 @@ export function mapDbMutationError(
   }
 
   throw error;
+}
+
+/** The parts of a Postgres error that name our schema; its message, detail and where quote values. */
+const POSTGRES_NAMES = [
+  "table_name",
+  "column_name",
+  "constraint_name",
+  "routine",
+] as const;
+
+function describePostgresError(error: postgres.PostgresError): string {
+  const names = POSTGRES_NAMES.filter((name) => error[name]).map(
+    (name) => `${name} ${error[name]}`,
+  );
+  return [`Postgres error ${error.code}`, ...names].join(", ");
+}
+
+function rebuildError(
+  error: Error,
+  name: string,
+  message: string,
+  properties: object = {},
+): Error {
+  // A stack begins with the message, so only what follows it is kept.
+  const stack = error.stack ?? "";
+  const start = stack.indexOf(error.message);
+  const frames = start < 0 ? "" : stack.slice(start + error.message.length);
+
+  return Object.assign(new Error(message), properties, {
+    name,
+    stack: `${name}: ${message}${frames}`,
+  });
+}
+
+/** For logs and Sentry: the same error, minus the query values that database errors quote. */
+export function withoutQueryValues(error: unknown): unknown {
+  if (!(error instanceof Error)) return error;
+  if (error instanceof postgres.PostgresError) {
+    return rebuildError(error, "PostgresError", describePostgresError(error));
+  }
+
+  const cause = withoutQueryValues(error.cause);
+  if (error instanceof DrizzleQueryError) {
+    const message = `Failed query: ${error.query}`;
+    return rebuildError(error, "DrizzleQueryError", message, { cause });
+  }
+
+  return cause === error.cause
+    ? error
+    : rebuildError(error, error.name, error.message, { ...error, cause });
 }

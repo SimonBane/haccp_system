@@ -1,4 +1,4 @@
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   createEmployeeSchema,
@@ -39,13 +39,7 @@ const createRouteDef = createRoute({
   tags: ["Employees"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: createEmployeeSchema,
-        },
-      },
-    },
+    body: jsonBody(createEmployeeSchema),
   },
   responses: {
     201: jsonResponse(employeeResponseSchema, "Created"),
@@ -63,13 +57,7 @@ const updateRoleRouteDef = createRoute({
   security: bearerSecurity,
   request: {
     params: uuidParamSchema,
-    body: {
-      content: {
-        "application/json": {
-          schema: updateEmployeeRoleSchema,
-        },
-      },
-    },
+    body: jsonBody(updateEmployeeRoleSchema),
   },
   responses: {
     200: jsonResponse(employeeResponseSchema),
@@ -87,13 +75,7 @@ const updateLocationsRouteDef = createRoute({
   security: bearerSecurity,
   request: {
     params: uuidParamSchema,
-    body: {
-      content: {
-        "application/json": {
-          schema: updateEmployeeLocationsSchema,
-        },
-      },
-    },
+    body: jsonBody(updateEmployeeLocationsSchema),
   },
   responses: {
     200: jsonResponse(employeeResponseSchema),
@@ -111,13 +93,7 @@ const updateProfileRouteDef = createRoute({
   security: bearerSecurity,
   request: {
     params: uuidParamSchema,
-    body: {
-      content: {
-        "application/json": {
-          schema: updateEmployeeProfileSchema,
-        },
-      },
-    },
+    body: jsonBody(updateEmployeeProfileSchema),
   },
   responses: {
     200: jsonResponse(employeeResponseSchema),
@@ -129,10 +105,12 @@ const updateProfileRouteDef = createRoute({
   },
 });
 
-// Some clients send `Content-Type: application/json` with an empty body, which the validator rejects.
+// The body is optional, but the validator refuses an empty one sent as JSON.
 employeeRoutes.use("/:id/invite", async (c, next) => {
   if (c.req.method === "POST" && (await c.req.text()) === "") {
-    c.req.raw = new Request(c.req.raw, { body: "{}" });
+    const headers = new Headers(c.req.header());
+    headers.set("Content-Type", "application/json");
+    c.req.raw = new Request(c.req.raw, { headers, body: "{}" });
     c.req.bodyCache = {};
   }
 

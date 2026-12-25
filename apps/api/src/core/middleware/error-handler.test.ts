@@ -1,6 +1,7 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { API_ERROR_CODE, apiErrorSchema } from "@haccp/shared";
 import { DrizzleQueryError } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ConflictError,
@@ -8,6 +9,7 @@ import {
   ServiceUnavailableError,
   ValidationError,
 } from "../errors/app-errors.js";
+import { logger } from "../../lib/logger.js";
 import type { AppEnv } from "../../types.js";
 import {
   errorHandler,
@@ -29,9 +31,12 @@ vi.mock("@sentry/hono/node", () => ({
   getIsolationScope: () => ({ setAttribute: vi.fn() }),
 }));
 
+const logError = vi.spyOn(logger, "error").mockImplementation(() => {});
+
 beforeEach(() => {
   sentry.enabled = false;
   sentry.captureException.mockClear();
+  logError.mockClear();
 });
 
 function testApp() {
@@ -82,6 +87,79 @@ describe("errorHandler", () => {
       message: "An unexpected error occurred",
     });
     expect(JSON.stringify(body)).not.toContain("temperature detail");
+  });
+
+  it("logs and reports an internal error", async () => {
+    sentry.enabled = true;
+    const failure = new InternalError("Failed to create temperature detail");
+    const app = testApp();
+    app.get("/internal", () => {
+      throw failure;
+    });
+
+    const { requestId } = await errorBody(await app.request("/internal"));
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      { err: failure, requestId },
+      "Failed to create temperature detail",
+    );
+    expect(sentry.captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+      tags: {
+        request_id: requestId,
+        api_error_code: API_ERROR_CODE.INTERNAL,
+        http_status: "500",
+      },
+    });
+  });
+
+  it.each([
+    ["malformed JSON", 400, { "Content-Type": "application/json" }, "{"],
+    ["an empty JSON body", 400, { "Content-Type": "application/json" }, ""],
+    ["another content type", 415, { "Content-Type": "text/plain" }, "name"],
+  ])(
+    "answers %s with %i, not as our failure",
+    async (_, status, headers, body) => {
+      sentry.enabled = true;
+      const app = testApp();
+      const route = createRoute({
+        method: "post",
+        path: "/body",
+        request: {
+          body: {
+            content: {
+              "application/json": { schema: z.object({ name: z.string() }) },
+            },
+          },
+        },
+        responses: { 204: { description: "Saved" } },
+      });
+      app.openapi(route, (c) => c.body(null, 204));
+
+      const response = await app.request("/body", {
+        method: "POST",
+        headers,
+        body,
+      });
+
+      expect(response.status).toBe(status);
+      expect((await errorBody(response)).error).toBe(API_ERROR_CODE.VALIDATION);
+      expect(logError).not.toHaveBeenCalled();
+      expect(sentry.captureException).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still treats a 5xx from the framework as our failure", async () => {
+    sentry.enabled = true;
+    const app = testApp();
+    app.get("/broken", () => {
+      throw new HTTPException(502, { message: "upstream secret" });
+    });
+
+    const response = await app.request("/broken");
+
+    expect(response.status).toBe(500);
+    expect((await errorBody(response)).message).not.toContain("secret");
+    expect(sentry.captureException).toHaveBeenCalledOnce();
   });
 
   it("sanitizes unknown exceptions", async () => {
