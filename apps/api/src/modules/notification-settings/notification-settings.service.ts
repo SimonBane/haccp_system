@@ -42,8 +42,8 @@ export const notificationSettingsService = {
     return change(db, person, async (tx) => {
       await notificationSettingsRepository.upsert(tx, person.userId, {
         enabled,
-        // Off ends the pause, so turning back on is really on.
-        pausedUntil: enabled === false ? null : undefined,
+        // Off and on both end the pause, so on is really on.
+        pausedUntil: enabled === undefined ? undefined : null,
       });
       if (workingHours !== undefined) {
         await notificationSettingsRepository.replaceHours(

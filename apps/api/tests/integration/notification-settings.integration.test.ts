@@ -206,6 +206,15 @@ describe("notification settings API", () => {
     expect(on.pausedUntil).toBeNull();
   });
 
+  it("turns on without the pause made while off", async () => {
+    await answerOf(update(asEmployee(org), { enabled: false }));
+    await answerOf(pause(asEmployee(org), { until: "tomorrow" }));
+
+    const on = await answerOf(update(asEmployee(org), { enabled: true }));
+
+    expect(on).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
+  });
+
   it("stores a pause while notifications are off", async () => {
     await answerOf(update(asEmployee(org), { enabled: false }));
 
@@ -351,6 +360,14 @@ describe("notification settings API", () => {
       workingHours: SOME_DAYS,
       pausedUntil,
     });
+
+    // And the other way round.
+    const admins = await answerOf(pause(asAdmin(org), { until: "hour" }));
+    await answerOf(update(asEmployee(org), { workingHours: EVERY_DAY }));
+    await answerOf(pause(asEmployee(org), { until: "tomorrow" }));
+    await answerOf(resume(asEmployee(org)));
+
+    expect(await answerOf(read(asAdmin(org)))).toEqual(admins);
   });
 
   it("reads several people's settings in one query", async () => {

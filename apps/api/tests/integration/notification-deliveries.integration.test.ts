@@ -1,10 +1,8 @@
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
-  getWeekdayFromDate,
   NOTIFICATION_KIND,
   ORG_ROLE,
   renderNotification,
-  zonedDateString,
   type AppLocale,
   type NotificationKind,
   type PushPayload,
@@ -961,28 +959,29 @@ describe("notification deliveries", () => {
       organizationId: there.organizationId,
       membershipId: alsoThere.id,
     });
-    const weekdayAhead = () =>
-      getWeekdayFromDate(zonedDateString(new Date(), ahead));
-    const today = weekdayAhead();
     await saveSettings(userId, {});
-    await db
-      .insert(notificationWorkingHours)
-      .values({ userId, weekday: today, startsAt: "00:00", endsAt: "00:00" });
+    await db.insert(notificationWorkingHours).values({
+      userId,
+      weekday: "friday",
+      startsAt: "00:00",
+      endsAt: "00:00",
+    });
     const info = vi.spyOn(logger, "info");
+    // Friday 02:00 in Kiritimati, Thursday 01:00 in Pago Pago.
+    const now = new Date("2026-12-24T12:00:00Z");
 
-    await deliveryService.sendDue(db);
+    await deliveryService.sendDue(db, {
+      decide: (context) => decidePush({ ...context, now }),
+    });
 
-    // Unless midnight passed there since `today` was read.
-    if (weekdayAhead() === today) {
-      const pushed = calls().map(
-        ([, payload]) => (JSON.parse(payload) as PushPayload).tag,
-      );
-      expect(pushed).toEqual([fromHere]);
-      expect(info).toHaveBeenCalledExactlyOnceWith(
-        { ...(await idsOf(fromThere)), reason: "outside working hours" },
-        "Delivery given up",
-      );
-    }
+    const pushed = calls().map(
+      ([, payload]) => (JSON.parse(payload) as PushPayload).tag,
+    );
+    expect(pushed).toEqual([fromHere]);
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      { ...(await idsOf(fromThere)), reason: "outside working hours" },
+      "Delivery given up",
+    );
   });
 
   it("sends to someone without settings", async () => {
