@@ -382,7 +382,7 @@ export function DataTable<TData extends RowData>({
       ) : (
         <div
           className={cn(
-            "min-h-0 overflow-auto rounded-md border bg-card shadow-xs",
+            "min-h-0 overflow-auto rounded-xl bg-card shadow-xs ring-1 ring-foreground/10",
             isBusy && "opacity-60 transition-opacity",
             className,
           )}
