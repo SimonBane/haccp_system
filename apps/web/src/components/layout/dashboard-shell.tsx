@@ -7,6 +7,7 @@ import { FullPageLoader } from "@/components/layout/full-page-loader";
 import { MobileTopBar } from "@/components/layout/mobile-top-bar";
 import { ShellSlotProvider } from "@/components/layout/shell-slots";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { CustomPauseProvider } from "@/features/notification-settings/components/custom-pause-provider";
 import { NotificationOpener } from "@/features/notifications/components/notification-opener";
 import { NotificationPanelProvider } from "@/features/notifications/components/notification-panel-provider";
 import { NotificationToasts } from "@/features/notifications/components/notification-toasts";
@@ -48,7 +49,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <NotificationPanelProvider>
           <PushDeviceProvider>
             <SettingsProvider>
-              <DashboardLayout>{children}</DashboardLayout>
+              <CustomPauseProvider>
+                <DashboardLayout>{children}</DashboardLayout>
+              </CustomPauseProvider>
             </SettingsProvider>
           </PushDeviceProvider>
         </NotificationPanelProvider>

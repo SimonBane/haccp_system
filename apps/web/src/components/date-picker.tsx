@@ -22,6 +22,9 @@ type DatePickerProps = {
   id?: string;
   /** "YYYY-MM-DD", or "" when nothing is picked. */
   value: string;
+  /** "YYYY-MM-DD" bounds. A phone's own wheel may let other dates through. */
+  min?: string;
+  max?: string;
   onChange: (value: string) => void;
   placeholder: string;
   invalid?: boolean;
@@ -33,6 +36,8 @@ type DatePickerProps = {
 export function DatePicker({
   id,
   value,
+  min,
+  max,
   onChange,
   placeholder,
   invalid,
@@ -48,6 +53,8 @@ export function DatePicker({
         id={id}
         type="date"
         value={value}
+        min={min}
+        max={max}
         aria-invalid={invalid}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -84,6 +91,10 @@ export function DatePicker({
           autoFocus
           defaultMonth={selected}
           selected={selected}
+          disabled={[
+            ...(min ? [{ before: calendarDateToLocalDate(min) }] : []),
+            ...(max ? [{ after: calendarDateToLocalDate(max) }] : []),
+          ]}
           onSelect={(date) => {
             if (date) pick(localTodayDateFromDate(date));
           }}

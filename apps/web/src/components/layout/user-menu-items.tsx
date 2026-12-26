@@ -24,6 +24,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { NotificationsSubmenu } from "@/features/notification-settings/components/notifications-submenu";
 import { useSettings } from "@/features/settings/settings-provider";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { setLocaleCookie } from "@/i18n/locale-cookie";
@@ -72,6 +73,7 @@ export function UserMenuDropdownItems({ onNavigate }: UserMenuItemsProps) {
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
         <DropdownMenuLabel>{t("preferences")}</DropdownMenuLabel>
+        <NotificationsSubmenu onNavigate={onNavigate} />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <LanguagesIcon />

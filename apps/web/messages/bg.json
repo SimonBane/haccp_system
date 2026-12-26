@@ -1321,6 +1321,36 @@
       "weekendNote": "Няма да получавате известия в събота и неделя."
     }
   },
+  "NotificationMenu": {
+    "title": "Известия",
+    "paused": "На пауза",
+    "off": "Изключени",
+    "pauseLabel": "Пауза на известията",
+    "hour": "За 1 час",
+    "tomorrow": "До утре",
+    "custom": "По избор…",
+    "setHours": "Задайте работното си време",
+    "editHours": "Променете работното си време",
+    "resume": "Възобновете известията",
+    "pausedUntil": {
+      "today": "На пауза до {time}",
+      "tomorrow": "На пауза до утре в {time}",
+      "later": "На пауза до {date} в {time}"
+    },
+    "isOff": "Известията са изключени",
+    "turnOnInSettings": "Включете ги от настройките",
+    "blocked": "Блокирани на това устройство"
+  },
+  "CustomPause": {
+    "title": "Пауза на известията до",
+    "date": "Дата",
+    "time": "Час",
+    "submit": "Пауза",
+    "close": "Затворете",
+    "datePlaceholder": "Изберете дата",
+    "dateOutOfRange": "Изберете дата от {min} до {max}.",
+    "laterTime": "Изберете по-късен час."
+  },
   "Notifications": {
     "title": "Известия",
     "bellLabel": "Известия, {shown} {count, plural, one {непрочетено} other {непрочетени}}",
