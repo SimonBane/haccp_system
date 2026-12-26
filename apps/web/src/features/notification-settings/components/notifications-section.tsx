@@ -34,6 +34,8 @@ function EnabledRow({ enabled }: { enabled: boolean }) {
         </div>
         <Switch
           size="lg"
+          // 44 px to touch, as the rest of the popup.
+          className="after:-inset-y-[11px]"
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
           checked={enabled}

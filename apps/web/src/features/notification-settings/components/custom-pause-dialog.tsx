@@ -41,11 +41,13 @@ type Choice = { date: string; time: string };
 export function CustomPauseDialog({
   open,
   openedAt,
-  onOpenChange,
+  onDismiss,
+  onSaved,
 }: {
   open: boolean;
   openedAt: Date;
-  onOpenChange: (open: boolean) => void;
+  onDismiss: () => void;
+  onSaved: () => void;
 }) {
   const t = useTranslations("CustomPause");
   const timeZone = useOrgTimeZone();
@@ -59,6 +61,7 @@ export function CustomPauseDialog({
   );
   const formId = useId();
   const dateId = useId();
+  const dateLabelId = useId();
   const timeId = useId();
 
   // The last tick can be older than the opening.
@@ -89,19 +92,18 @@ export function CustomPauseDialog({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (outOfRange || pause.isPending) return;
-    pause.mutate(
-      { until: "moment", date, time },
-      { onSuccess: () => onOpenChange(false) },
-    );
+    pause.mutate({ until: "moment", date, time }, { onSuccess: onSaved });
   }
 
   return (
     <ResponsiveFormDialog
       open={open}
-      onOpenChange={onOpenChange}
+      // It only ever asks to close: nothing inside opens it.
+      onOpenChange={onDismiss}
       title={t("title")}
       closeLabel={t("close")}
-      className="sm:max-w-sm"
+      // md, where the sheet becomes a dialog: the sheet must stay full width.
+      className="md:max-w-sm"
       footer={
         <DialogFooter>
           <Button
@@ -119,9 +121,12 @@ export function CustomPauseDialog({
       <form ref={form} id={formId} noValidate onSubmit={submit}>
         <FieldGroup className="gap-4">
           <Field data-invalid={outOfRange}>
-            <FieldLabel htmlFor={dateId}>{t("date")}</FieldLabel>
+            <FieldLabel id={dateLabelId} htmlFor={dateId}>
+              {t("date")}
+            </FieldLabel>
             <DatePicker
               id={dateId}
+              labelId={dateLabelId}
               value={date}
               min={range.min}
               max={range.max}

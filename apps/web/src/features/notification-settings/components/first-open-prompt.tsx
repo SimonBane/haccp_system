@@ -160,7 +160,7 @@ function Prompt({ userId }: { userId: string }) {
           initialFocus={popup}
           side="bottom"
           showCloseButton={false}
-          className="max-h-[90dvh] items-center gap-0 overflow-y-auto rounded-t-xl px-5 pt-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center outline-none"
+          className="max-h-[90dvh] items-center gap-0 overflow-y-auto rounded-t-xl px-5 pt-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center outline-none motion-reduce:duration-0"
         >
           {body}
         </SheetContent>

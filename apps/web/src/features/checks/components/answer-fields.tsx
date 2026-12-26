@@ -188,6 +188,7 @@ function AnswerField({
     <Field data-invalid={Boolean(issue)}>
       <div className={HINTED_LABEL_CLASS}>
         <FieldLabel
+          id={`${id}-label`}
           htmlFor={id}
           className={field.required ? REQUIRED_LABEL_CLASS : undefined}
         >
@@ -219,6 +220,7 @@ function AnswerField({
       ) : (
         <DatePicker
           id={id}
+          labelId={`${id}-label`}
           value={value}
           invalid={Boolean(issue)}
           placeholder={t("datePlaceholder")}

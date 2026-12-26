@@ -276,4 +276,14 @@ describe("createAnswerGuard", () => {
     vi.advanceTimersByTime(1);
     expect(guard.accepts()).toBe(true);
   });
+
+  it("is not stopped by a clock set back", () => {
+    const guard = createAnswerGuard(400);
+
+    guard.arrived();
+    vi.setSystemTime(Date.now() - 3_600_000);
+    vi.advanceTimersByTime(400);
+
+    expect(guard.accepts()).toBe(true);
+  });
 });

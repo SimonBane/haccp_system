@@ -8,7 +8,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePersonalPopup } from "@/hooks/use-personal-popup";
+import { createAnswerGuard } from "../lib/first-open";
 import { CustomPauseDialog } from "./custom-pause-dialog";
+
+/** The second click of a double click lands on the new popup's backdrop. */
+const DOUBLE_CLICK_MS = 500;
 
 type CustomPauseContextValue = { openCustomPause: () => void };
 
@@ -17,32 +22,30 @@ const CustomPauseContext = createContext<CustomPauseContextValue | null>(null);
 /** Holds the popup, so it outlives the menu or drawer that opened it. */
 export function CustomPauseProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
-  const [popup, setPopup] = useState(() => ({
-    open: false,
-    openedAt: new Date(),
-  }));
-  const [owner, setOwner] = useState(userId);
+  const { open, openedAt, show, close } = usePersonalPopup();
+  const [guard] = useState(() => createAnswerGuard(DOUBLE_CLICK_MS));
   const value = useMemo(
     () => ({
-      openCustomPause: () => setPopup({ open: true, openedAt: new Date() }),
+      openCustomPause: () => {
+        guard.arrived();
+        show();
+      },
     }),
-    [],
+    [guard, show],
   );
-
-  // A key on the provider would remount the whole dashboard, so only the popup starts over.
-  if (owner !== userId) {
-    setOwner(userId);
-    setPopup((current) => ({ ...current, open: false }));
-  }
 
   return (
     <CustomPauseContext.Provider value={value}>
       {children}
+      {/* A key on the provider would remount the whole dashboard, so only the popup starts over. */}
       <CustomPauseDialog
         key={userId}
-        open={popup.open}
-        openedAt={popup.openedAt}
-        onOpenChange={(open) => setPopup((current) => ({ ...current, open }))}
+        open={open}
+        openedAt={openedAt}
+        onDismiss={() => {
+          if (guard.accepts()) close();
+        }}
+        onSaved={close}
       />
     </CustomPauseContext.Provider>
   );

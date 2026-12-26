@@ -87,9 +87,10 @@ export function createAnswerGuard(marginMs: number) {
   return {
     /** The opening animation has finished. */
     arrived: () => {
-      acceptsFrom = Date.now() + marginMs;
+      acceptsFrom = performance.now() + marginMs;
     },
-    accepts: () => Date.now() >= acceptsFrom,
+    // Not the wall clock: one set back would stop every answer.
+    accepts: () => performance.now() >= acceptsFrom,
   };
 }
 
