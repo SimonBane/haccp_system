@@ -46,7 +46,7 @@ export function KindPicker({
           <ToggleGroupItem
             key={kind}
             value={kind}
-            className="h-auto min-h-11 gap-1.5 rounded-lg px-2 py-2 text-center leading-tight whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-foreground aria-pressed:hover:bg-primary/10 md:min-h-9"
+            className="h-auto min-h-11 gap-1.5 px-2 py-2 text-center leading-tight whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-foreground aria-pressed:hover:bg-primary/10 md:min-h-9"
           >
             <KindIcon className="shrink-0" aria-hidden />
             {t(`kinds.${kind}`)}

@@ -186,7 +186,7 @@ export function RecordsView({
             variant="outline"
             size="icon-lg"
             aria-label={t("printReport")}
-            className="shrink-0 rounded-lg border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
+            className="shrink-0 border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
             onClick={openPrint}
           >
             <PrinterIcon className="size-5" />

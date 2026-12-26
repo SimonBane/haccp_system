@@ -19,7 +19,7 @@ export function limitChipClass(
   { interactive = false }: { interactive?: boolean } = {},
 ): string {
   return cn(
-    "inline-flex h-8 max-w-44 shrink-0 items-center gap-1.5 truncate rounded-lg border px-2.5 text-[13px] font-medium whitespace-nowrap tabular-nums",
+    "inline-flex h-8 max-w-44 shrink-0 items-center gap-1.5 truncate rounded-md border px-2.5 text-[13px] font-medium whitespace-nowrap tabular-nums",
     TONE_CLASS[tone],
     interactive &&
       "cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
