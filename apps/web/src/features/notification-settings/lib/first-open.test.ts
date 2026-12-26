@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createAnswerGuard,
   firstOpenAnswer,
+  isPageBusy,
   runWhenQuiet,
   shouldAskOnFirstOpen,
 } from "./first-open";
@@ -186,5 +188,92 @@ describe("runWhenQuiet", () => {
 
     expect(watching()).toBe(false);
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+/** Stands for the page: it knows only which of the asked selectors each element matches. */
+function pageWith(...elements: { matching: string; hidden?: boolean }[]) {
+  return {
+    querySelectorAll: (selectors: string) =>
+      elements
+        .filter(({ matching }) => selectors.split(", ").includes(matching))
+        .map(({ hidden }) => ({
+          getClientRects: () => ({ length: hidden ? 0 : 1 }),
+        })),
+  };
+}
+
+const FREE = {
+  isFetching: false,
+  root: pageWith(),
+  focused: { tagName: "BODY", isContentEditable: false },
+};
+
+const SKELETON = '[data-slot="skeleton"]';
+
+describe("isPageBusy", () => {
+  it.each([
+    ["nothing is going on", {}],
+    ["nothing has focus", { focused: null }],
+    ["a button has focus", { focused: { tagName: "BUTTON" } }],
+    [
+      "a skeleton is in the page but not shown",
+      { root: pageWith({ matching: SKELETON, hidden: true }) },
+    ],
+  ])("is free when %s", (_case, change) => {
+    expect(isPageBusy({ ...FREE, ...change })).toBe(false);
+  });
+
+  it.each([
+    ["something is being fetched", { isFetching: true }],
+    ["a skeleton is shown", { root: pageWith({ matching: SKELETON }) }],
+    [
+      "one skeleton of several is shown",
+      {
+        root: pageWith(
+          { matching: SKELETON, hidden: true },
+          { matching: SKELETON },
+        ),
+      },
+    ],
+    ["an input has focus", { focused: { tagName: "INPUT" } }],
+    ["a text area has focus", { focused: { tagName: "TEXTAREA" } }],
+    ["a select has focus", { focused: { tagName: "SELECT" } }],
+    [
+      "editable content has focus",
+      { focused: { tagName: "DIV", isContentEditable: true } },
+    ],
+    ["a dialog is open", { root: pageWith({ matching: '[role="dialog"]' }) }],
+    [
+      "an alert is open",
+      { root: pageWith({ matching: '[role="alertdialog"]' }) },
+    ],
+    ["a menu is open", { root: pageWith({ matching: '[role="menu"]' }) }],
+    ["a list is open", { root: pageWith({ matching: '[role="listbox"]' }) }],
+  ])("is busy when %s", (_case, change) => {
+    expect(isPageBusy({ ...FREE, ...change })).toBe(true);
+  });
+});
+
+describe("createAnswerGuard", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("takes no answer before the popup has arrived", () => {
+    const guard = createAnswerGuard(400);
+
+    vi.advanceTimersByTime(60_000);
+
+    expect(guard.accepts()).toBe(false);
+  });
+
+  it("takes an answer once the margin after arriving has passed", () => {
+    const guard = createAnswerGuard(400);
+
+    guard.arrived();
+    vi.advanceTimersByTime(399);
+    expect(guard.accepts()).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(guard.accepts()).toBe(true);
   });
 });

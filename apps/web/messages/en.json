@@ -1355,7 +1355,7 @@
   "FirstOpen": {
     "title": "Get reminders for your checks",
     "description": "Your phone tells you when a check is due. Change this any time in Settings.",
-    "descriptionComputer": "This device tells you when a check is due. Change this any time in Settings.",
+    "descriptionDevice": "This device tells you when a check is due. Change this any time in Settings.",
     "turnOn": "Turn on",
     "notNow": "Not now"
   },

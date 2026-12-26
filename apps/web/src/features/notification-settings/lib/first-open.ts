@@ -45,6 +45,54 @@ export function firstOpenAnswer(
   };
 }
 
+const OPEN_POPUP =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+// Server-rendered pages show these while they load, and no query runs then.
+const SKELETON = '[data-slot="skeleton"]';
+const FIELD_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
+
+/** Whether asking now would get in the way of what is on screen or under way. */
+export function isPageBusy({
+  isFetching,
+  root,
+  focused,
+}: {
+  isFetching: boolean;
+  root: {
+    querySelectorAll: (
+      selectors: string,
+    ) => ArrayLike<{ getClientRects: () => { length: number } }>;
+  };
+  focused: { tagName: string; isContentEditable?: boolean } | null;
+}): boolean {
+  const isTyping =
+    focused !== null &&
+    (FIELD_TAGS.includes(focused.tagName) ||
+      focused.isContentEditable === true);
+
+  return (
+    isFetching ||
+    isTyping ||
+    root.querySelectorAll(OPEN_POPUP).length > 0 ||
+    Array.from(root.querySelectorAll(SKELETON)).some(
+      (skeleton) => skeleton.getClientRects().length > 0,
+    )
+  );
+}
+
+/** A popup still arriving catches taps meant for the page: those answer nothing. */
+export function createAnswerGuard(marginMs: number) {
+  let acceptsFrom = Number.POSITIVE_INFINITY;
+
+  return {
+    /** The opening animation has finished. */
+    arrived: () => {
+      acceptsFrom = Date.now() + marginMs;
+    },
+    accepts: () => Date.now() >= acceptsFrom,
+  };
+}
+
 /** Calls `run` once, after `isBusy` has stayed false for `delayMs`; returns how to give up. */
 export function runWhenQuiet({
   isBusy,

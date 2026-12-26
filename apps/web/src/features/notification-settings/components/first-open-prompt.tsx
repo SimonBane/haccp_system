@@ -19,18 +19,19 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { usePushDevice } from "@/features/notifications/components/push-device-provider";
-import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useNotificationSettings } from "../hooks/use-notification-settings";
 import {
+  createAnswerGuard,
   firstOpenAnswer,
+  isPageBusy,
   runWhenQuiet,
   shouldAskOnFirstOpen,
 } from "../lib/first-open";
 
 const QUIET_MS = 1000;
-const OPEN_POPUP =
-  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+/** Counted from the end of the opening animation, or from opening where there is none. */
+const ANSWER_MARGIN_MS = 400;
 
 // Read on each call: blocked storage throws on the property itself.
 const DEVICE_STORAGE = {
@@ -39,20 +40,28 @@ const DEVICE_STORAGE = {
     window.localStorage.setItem(key, value),
 };
 
-/** Calls `run` once nothing is loading and no popup is open. */
+/** Calls `run` once the page has loaded and the person is not in the middle of something. */
 function whenPageIsFree(queryClient: QueryClient, run: () => void) {
   return runWhenQuiet({
     isBusy: () =>
-      queryClient.isFetching() > 0 ||
-      document.querySelector(OPEN_POPUP) !== null,
+      isPageBusy({
+        isFetching: queryClient.isFetching() > 0,
+        root: document,
+        focused: document.activeElement,
+      }),
     watch: (onChange) => {
       const unsubscribe = queryClient.getQueryCache().subscribe(onChange);
       // Popups are portals: opening and closing one adds and removes nodes.
       const observer = new MutationObserver(onChange);
       observer.observe(document.body, { childList: true, subtree: true });
+      // Moving focus changes neither the cache nor the DOM.
+      document.addEventListener("focusin", onChange);
+      document.addEventListener("focusout", onChange);
       return () => {
         unsubscribe();
         observer.disconnect();
+        document.removeEventListener("focusin", onChange);
+        document.removeEventListener("focusout", onChange);
       };
     },
     run,
@@ -74,9 +83,8 @@ function Prompt({ userId }: { userId: string }) {
   const { settings } = useNotificationSettings();
   const [open, setOpen] = useState(false);
   const popup = useRef<HTMLDivElement>(null);
+  const [guard] = useState(() => createAnswerGuard(ANSWER_MARGIN_MS));
   const isMobile = useIsMobile();
-  // A phone or tablet, whatever its width.
-  const isTouch = useCoarsePointer();
   const { installed, permission } = canAsk;
   const enabled = settings?.enabled;
 
@@ -92,15 +100,30 @@ function Prompt({ userId }: { userId: string }) {
     return whenPageIsFree(queryClient, () => setOpen(true));
   }, [open, installed, permission, enabled, userId, queryClient]);
 
-  function close() {
+  function answered() {
     firstOpenAnswer(DEVICE_STORAGE, userId).remember();
     setOpen(false);
   }
 
+  // A tap outside or Escape.
+  function dismiss(_open: boolean, details: { cancel: () => void }) {
+    if (guard.accepts()) answered();
+    else details.cancel();
+  }
+
+  function decline() {
+    if (guard.accepts()) answered();
+  }
+
   function accept() {
-    // First: an iPhone asks only when called directly in the tap's handler.
+    if (!guard.accepts()) return;
+    // Before anything else: an iPhone asks only when called directly in the tap's handler.
     void turnOn();
-    close();
+    answered();
+  }
+
+  function arrive(isOpen: boolean) {
+    if (isOpen) guard.arrived();
   }
 
   const Title = isMobile ? SheetTitle : DialogTitle;
@@ -112,7 +135,7 @@ function Prompt({ userId }: { userId: string }) {
         {t("title")}
       </Title>
       <Description className="mt-2 text-balance">
-        {t(isTouch ? "description" : "descriptionComputer")}
+        {t(isMobile ? "description" : "descriptionDevice")}
       </Description>
       <Button type="button" className="mt-5 h-11 w-full" onClick={accept}>
         {t("turnOn")}
@@ -121,7 +144,7 @@ function Prompt({ userId }: { userId: string }) {
         type="button"
         variant="ghost"
         className="mt-2 h-11 w-full"
-        onClick={close}
+        onClick={decline}
       >
         {t("notNow")}
       </Button>
@@ -130,7 +153,7 @@ function Prompt({ userId }: { userId: string }) {
 
   if (isMobile) {
     return (
-      <Sheet open={open} onOpenChange={close}>
+      <Sheet open={open} onOpenChange={dismiss} onOpenChangeComplete={arrive}>
         {/* Focus stays off the buttons: nobody asked for this, so a stray Enter must not answer it. */}
         <SheetContent
           ref={popup}
@@ -146,7 +169,7 @@ function Prompt({ userId }: { userId: string }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={close}>
+    <Dialog open={open} onOpenChange={dismiss} onOpenChangeComplete={arrive}>
       <DialogContent
         ref={popup}
         initialFocus={popup}
