@@ -94,30 +94,35 @@ describe("listView", () => {
 
 describe("notificationLocationName", () => {
   const shop = { id: "shop", name: "Main shop" };
+  const annex = { id: "annex", name: "Annex" };
 
-  it("names the location when the organization uses several", () => {
+  it("names the location for someone with several", () => {
     expect(
       notificationLocationName(
         { multipleLocationsEnabled: true },
-        [shop],
+        [shop, annex],
         "shop",
       ),
     ).toBe("Main shop");
   });
 
   it.each([
-    ["the organization uses one", false, "shop"],
-    ["the person can't access it", true, "other"],
-    ["the notification has none", true, null],
-  ])("is null when %s", (_, multipleLocationsEnabled, locationId) => {
-    expect(
-      notificationLocationName(
-        { multipleLocationsEnabled },
-        [shop],
-        locationId,
-      ),
-    ).toBeNull();
-  });
+    ["the organization uses one", false, [shop, annex], "shop"],
+    ["there is only one", true, [shop], "shop"],
+    ["the person can't access it", true, [shop, annex], "other"],
+    ["the notification has none", true, [shop, annex], null],
+  ])(
+    "is null when %s",
+    (_, multipleLocationsEnabled, locations, locationId) => {
+      expect(
+        notificationLocationName(
+          { multipleLocationsEnabled },
+          locations,
+          locationId,
+        ),
+      ).toBeNull();
+    },
+  );
 });
 
 describe("withLocation", () => {

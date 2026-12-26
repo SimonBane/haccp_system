@@ -4,6 +4,7 @@ import {
   type LocationResponse,
   type NotificationResponse,
 } from "@haccp/shared";
+import { hasMultipleLocations } from "@/features/tenant/lib/multiple-locations";
 
 const HIGHEST_SHOWN_COUNT = 99;
 const MINUTE_MS = 60_000;
@@ -63,7 +64,7 @@ export function notificationLocationName(
   locations: readonly Pick<LocationResponse, "id" | "name">[],
   locationId: string | null,
 ): string | null {
-  if (!organization.multipleLocationsEnabled) {
+  if (!hasMultipleLocations(organization, locations)) {
     return null;
   }
   return locations.find(({ id }) => id === locationId)?.name ?? null;
