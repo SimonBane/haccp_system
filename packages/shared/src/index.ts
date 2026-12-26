@@ -32,7 +32,6 @@ export {
   addCalendarDays,
   addCalendarMonths,
   calendarDateRange,
-  calendarWeekday,
   compareCalendarDates,
   endOfCalendarMonth,
   isCalendarDate,

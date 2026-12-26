@@ -3,7 +3,6 @@ import {
   addCalendarDays,
   addCalendarMonths,
   calendarDateRange,
-  calendarWeekday,
   compareCalendarDates,
   endOfCalendarMonth,
   isCalendarDate,
@@ -133,17 +132,5 @@ describe("addCalendarMonths", () => {
     expect(addCalendarMonths("2026-03-31", -1)).toBe("2026-02-28");
     expect(addCalendarMonths("2028-03-31", -1)).toBe("2028-02-29");
     expect(addCalendarMonths("2026-01-31", 1)).toBe("2026-02-28");
-  });
-});
-
-describe("calendarWeekday", () => {
-  it("names the day of the week", () => {
-    expect(calendarWeekday("2026-12-26")).toBe("saturday");
-    expect(calendarWeekday("2026-12-27")).toBe("sunday");
-    expect(calendarWeekday("2027-01-01")).toBe("friday");
-  });
-
-  it("throws on a malformed date string", () => {
-    expect(() => calendarWeekday("2026-8-19")).toThrow();
   });
 });

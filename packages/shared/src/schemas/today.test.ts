@@ -4,12 +4,20 @@ import {
   buildTodayCheckItemFromOccurrence,
   deriveRecordState,
   deriveTodayCheckStatusFromOccurrence,
+  getWeekdayFromDate,
   RECORD_STATE,
   todayCheckItemSchema,
 } from "./today.js";
 
 const AVAILABLE_AT = new Date("2026-01-15T00:00:00Z");
 const DUE_AT = new Date("2026-01-15T07:00:00Z");
+
+describe("getWeekdayFromDate", () => {
+  it("names the day of the week", () => {
+    expect(getWeekdayFromDate("2026-12-26")).toBe("saturday");
+    expect(getWeekdayFromDate("2027-01-01")).toBe("friday");
+  });
+});
 
 describe("deriveRecordState", () => {
   it("is none when there is no record", () => {

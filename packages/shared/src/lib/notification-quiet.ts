@@ -5,11 +5,8 @@ import {
   type PauseNotifications,
   type WorkingHours,
 } from "../schemas/notification-settings.js";
-import {
-  addCalendarDays,
-  addCalendarMonths,
-  calendarWeekday,
-} from "./calendar-date.js";
+import { getWeekdayFromDate } from "../schemas/today.js";
+import { addCalendarDays, addCalendarMonths } from "./calendar-date.js";
 import {
   wallClockToInstant,
   zonedDateString,
@@ -23,7 +20,8 @@ function isWorkingTime(
   now: Date,
   timeZone: string,
 ): boolean {
-  const range = workingHours[calendarWeekday(zonedDateString(now, timeZone))];
+  const range =
+    workingHours[getWeekdayFromDate(zonedDateString(now, timeZone))];
   if (!range) return false;
 
   const time = zonedTimeString(now, timeZone);
@@ -52,7 +50,7 @@ export function pauseStartTime(
   workingHours: WorkingHours | null,
   date: string,
 ): string {
-  return workingHours?.[calendarWeekday(date)]?.from ?? PAUSE_FALLBACK_TIME;
+  return workingHours?.[getWeekdayFromDate(date)]?.from ?? PAUSE_FALLBACK_TIME;
 }
 
 /** Null for a moment that is past or more than a year ahead. */
