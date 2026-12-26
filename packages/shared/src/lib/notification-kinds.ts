@@ -15,6 +15,7 @@ export type PushPayload = {
 
 export const NOTIFICATION_KIND = {
   TEST: "test",
+  CHECK_REMINDER: "check_reminder",
 } as const;
 
 export type NotificationKind =
@@ -61,6 +62,29 @@ const NOTIFICATION_KINDS = {
         title: "Test notification",
         body: "Notifications work on this device.",
       }),
+    },
+  }),
+  [NOTIFICATION_KIND.CHECK_REMINDER]: defineKind({
+    data: z.object({
+      scheduledTime: z.string(),
+      checkNames: z.array(z.string()).min(1),
+    }),
+    pushLifetimeMinutes: 30,
+    texts: {
+      bg: ({ scheduledTime, checkNames }) =>
+        checkNames.length === 1
+          ? { title: checkNames[0], body: `Насрочена за ${scheduledTime}` }
+          : {
+              title: `${checkNames.length} проверки, насрочени за ${scheduledTime}`,
+              body: checkNames.join(", "),
+            },
+      en: ({ scheduledTime, checkNames }) =>
+        checkNames.length === 1
+          ? { title: checkNames[0], body: `Scheduled for ${scheduledTime}` }
+          : {
+              title: `${checkNames.length} checks scheduled for ${scheduledTime}`,
+              body: checkNames.join(", "),
+            },
     },
   }),
 } satisfies Record<NotificationKind, ReturnType<typeof defineKind>>;
