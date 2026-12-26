@@ -9,7 +9,6 @@ import {
 import type { Context } from "hono";
 import {
   bearerSecurity,
-  defineRouteHandler,
   errorResponse,
   jsonBody,
   jsonResponse,
@@ -121,52 +120,37 @@ const saveRouteDef = createRoute({
   },
 });
 
-checkRoutes.openapi(
-  listRouteDef,
-  defineRouteHandler(listRouteDef, async (c) => {
-    return c.json(await checkService.list(getDb(c), scopeOf(c)), 200);
-  }),
-);
+checkRoutes.openapi(listRouteDef, async (c) => {
+  return c.json(await checkService.list(getDb(c), scopeOf(c)), 200);
+});
 
-checkRoutes.openapi(
-  getRouteDef,
-  defineRouteHandler(getRouteDef, async (c) => {
-    const { checkId } = c.req.valid("param");
-    return c.json(await checkService.get(getDb(c), scopeOf(c), checkId), 200);
-  }),
-);
+checkRoutes.openapi(getRouteDef, async (c) => {
+  const { checkId } = c.req.valid("param");
+  return c.json(await checkService.get(getDb(c), scopeOf(c), checkId), 200);
+});
 
-checkRoutes.openapi(
-  deleteRouteDef,
-  defineRouteHandler(deleteRouteDef, async (c) => {
-    const { checkId } = c.req.valid("param");
-    await checkService.delete(getDb(c), scopeOf(c), checkId);
-    return c.body(null, 204);
-  }),
-);
+checkRoutes.openapi(deleteRouteDef, async (c) => {
+  const { checkId } = c.req.valid("param");
+  await checkService.delete(getDb(c), scopeOf(c), checkId);
+  return c.body(null, 204);
+});
 
-checkRoutes.openapi(
-  createRouteDef,
-  defineRouteHandler(createRouteDef, async (c) => {
-    const created = await checkService.create(
-      getDb(c),
-      scopeOf(c),
-      c.req.valid("json"),
-    );
-    return c.json(created, 201);
-  }),
-);
+checkRoutes.openapi(createRouteDef, async (c) => {
+  const created = await checkService.create(
+    getDb(c),
+    scopeOf(c),
+    c.req.valid("json"),
+  );
+  return c.json(created, 201);
+});
 
-checkRoutes.openapi(
-  saveRouteDef,
-  defineRouteHandler(saveRouteDef, async (c) => {
-    const { checkId } = c.req.valid("param");
-    const saved = await checkService.update(
-      getDb(c),
-      scopeOf(c),
-      checkId,
-      c.req.valid("json"),
-    );
-    return c.json(saved, 200);
-  }),
-);
+checkRoutes.openapi(saveRouteDef, async (c) => {
+  const { checkId } = c.req.valid("param");
+  const saved = await checkService.update(
+    getDb(c),
+    scopeOf(c),
+    checkId,
+    c.req.valid("json"),
+  );
+  return c.json(saved, 200);
+});

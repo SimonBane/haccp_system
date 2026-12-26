@@ -1,11 +1,7 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
 import { requireCronSecret } from "../../core/middleware/cron-secret.js";
-import {
-  defineRouteHandler,
-  errorResponse,
-  jsonResponse,
-} from "../../core/openapi/responses.js";
+import { errorResponse, jsonResponse } from "../../core/openapi/responses.js";
 import { getDb } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { deliveryService } from "./delivery.service.js";
@@ -26,13 +22,10 @@ const cleanupRoute = createRoute({
   },
 });
 
-notificationJobRoutes.openapi(
-  cleanupRoute,
-  defineRouteHandler(cleanupRoute, async (c) => {
-    const result = await notificationService.deleteExpired(getDb(c));
-    return c.json(result, 200);
-  }),
-);
+notificationJobRoutes.openapi(cleanupRoute, async (c) => {
+  const result = await notificationService.deleteExpired(getDb(c));
+  return c.json(result, 200);
+});
 
 const sendRoute = createRoute({
   method: "get",
@@ -52,10 +45,7 @@ const sendRoute = createRoute({
   },
 });
 
-notificationJobRoutes.openapi(
-  sendRoute,
-  defineRouteHandler(sendRoute, async (c) => {
-    const summary = await deliveryService.sendDue(getDb(c));
-    return c.json(summary, 200);
-  }),
-);
+notificationJobRoutes.openapi(sendRoute, async (c) => {
+  const summary = await deliveryService.sendDue(getDb(c));
+  return c.json(summary, 200);
+});

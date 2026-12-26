@@ -9,7 +9,6 @@ import {
 import { registerAdminCrudRoutes } from "../../core/openapi/route-factory.js";
 import {
   bearerSecurity,
-  defineRouteHandler,
   errorResponse,
   jsonBody,
   jsonResponse,
@@ -51,17 +50,14 @@ const duplicateRoute = createRoute({
   },
 });
 
-targetRoutes.openapi(
-  duplicateRoute,
-  defineRouteHandler(duplicateRoute, async (c) => {
-    const { id: locationId } = getCurrentLocation(c);
-    const { id } = c.req.valid("param");
-    const created = await targetService.duplicate(
-      getDb(c),
-      locationId,
-      id,
-      c.req.valid("json"),
-    );
-    return c.json(created, 201);
-  }),
-);
+targetRoutes.openapi(duplicateRoute, async (c) => {
+  const { id: locationId } = getCurrentLocation(c);
+  const { id } = c.req.valid("param");
+  const created = await targetService.duplicate(
+    getDb(c),
+    locationId,
+    id,
+    c.req.valid("json"),
+  );
+  return c.json(created, 201);
+});

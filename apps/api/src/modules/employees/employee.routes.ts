@@ -11,7 +11,6 @@ import {
   uuidParamSchema,
 } from "@haccp/shared";
 import {
-  defineRouteHandler,
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
@@ -176,138 +175,115 @@ const deleteRouteDef = createRoute({
   },
 });
 
-employeeRoutes.openapi(
-  listRoute,
-  defineRouteHandler(listRoute, async (c) => {
-    const { organizationId } = requireOrgContext(c);
-    const result = await employeeService.list(
-      getDb(c),
-      organizationId,
-      getTenant(c).locations,
-    );
-    return c.json(result, 200);
-  }),
-);
+employeeRoutes.openapi(listRoute, async (c) => {
+  const { organizationId } = requireOrgContext(c);
+  const result = await employeeService.list(
+    getDb(c),
+    organizationId,
+    getTenant(c).locations,
+  );
+  return c.json(result, 200);
+});
 
-employeeRoutes.openapi(
-  createRouteDef,
-  defineRouteHandler(createRouteDef, async (c) => {
-    const { clerkOrgId, organizationId, userId } = requireOrgContext(c);
-    const tenant = getTenant(c);
-    const input = c.req.valid("json");
-    const created = await employeeService.create(
-      getDb(c),
-      organizationId,
-      clerkOrgId,
-      userId,
-      tenant.organization.locale,
-      input,
-      tenant.locations,
-    );
-    return c.json(created, 201);
-  }),
-);
+employeeRoutes.openapi(createRouteDef, async (c) => {
+  const { clerkOrgId, organizationId, userId } = requireOrgContext(c);
+  const tenant = getTenant(c);
+  const input = c.req.valid("json");
+  const created = await employeeService.create(
+    getDb(c),
+    organizationId,
+    clerkOrgId,
+    userId,
+    tenant.organization.locale,
+    input,
+    tenant.locations,
+  );
+  return c.json(created, 201);
+});
 
-employeeRoutes.openapi(
-  updateRoleRouteDef,
-  defineRouteHandler(updateRoleRouteDef, async (c) => {
-    const { clerkOrgId, organizationId, userDbId } = requireOrgContext(c);
-    const tenant = getTenant(c);
-    const { id } = c.req.valid("param");
-    const input = c.req.valid("json");
-    const updated = await employeeService.updateRole(
-      getDb(c),
-      organizationId,
-      clerkOrgId,
-      userDbId,
-      id,
-      input,
-      tenant.locations,
-    );
-    return c.json(updated, 200);
-  }),
-);
+employeeRoutes.openapi(updateRoleRouteDef, async (c) => {
+  const { clerkOrgId, organizationId, userDbId } = requireOrgContext(c);
+  const tenant = getTenant(c);
+  const { id } = c.req.valid("param");
+  const input = c.req.valid("json");
+  const updated = await employeeService.updateRole(
+    getDb(c),
+    organizationId,
+    clerkOrgId,
+    userDbId,
+    id,
+    input,
+    tenant.locations,
+  );
+  return c.json(updated, 200);
+});
 
-employeeRoutes.openapi(
-  updateLocationsRouteDef,
-  defineRouteHandler(updateLocationsRouteDef, async (c) => {
-    const { clerkOrgId, organizationId } = requireOrgContext(c);
-    const tenant = getTenant(c);
-    const { id } = c.req.valid("param");
-    const input = c.req.valid("json");
-    const updated = await employeeService.updateLocations(
-      getDb(c),
-      organizationId,
-      clerkOrgId,
-      id,
-      input,
-      tenant.locations,
-    );
-    return c.json(updated, 200);
-  }),
-);
+employeeRoutes.openapi(updateLocationsRouteDef, async (c) => {
+  const { clerkOrgId, organizationId } = requireOrgContext(c);
+  const tenant = getTenant(c);
+  const { id } = c.req.valid("param");
+  const input = c.req.valid("json");
+  const updated = await employeeService.updateLocations(
+    getDb(c),
+    organizationId,
+    clerkOrgId,
+    id,
+    input,
+    tenant.locations,
+  );
+  return c.json(updated, 200);
+});
 
-employeeRoutes.openapi(
-  updateProfileRouteDef,
-  defineRouteHandler(updateProfileRouteDef, async (c) => {
-    const { clerkOrgId, organizationId, userId, userDbId } =
-      requireOrgContext(c);
-    const tenant = getTenant(c);
-    const { id } = c.req.valid("param");
-    const input = c.req.valid("json");
-    const updated = await employeeService.updateProfile(
-      getDb(c),
-      organizationId,
-      clerkOrgId,
-      userId,
-      tenant.organization.locale,
-      userDbId,
-      id,
-      input,
-      tenant.locations,
-    );
-    return c.json(updated, 200);
-  }),
-);
+employeeRoutes.openapi(updateProfileRouteDef, async (c) => {
+  const { clerkOrgId, organizationId, userId, userDbId } = requireOrgContext(c);
+  const tenant = getTenant(c);
+  const { id } = c.req.valid("param");
+  const input = c.req.valid("json");
+  const updated = await employeeService.updateProfile(
+    getDb(c),
+    organizationId,
+    clerkOrgId,
+    userId,
+    tenant.organization.locale,
+    userDbId,
+    id,
+    input,
+    tenant.locations,
+  );
+  return c.json(updated, 200);
+});
 
-employeeRoutes.openapi(
-  inviteRoute,
-  defineRouteHandler(inviteRoute, async (c) => {
-    const { clerkOrgId, organizationId, userId, userDbId } =
-      requireOrgContext(c);
-    const tenant = getTenant(c);
-    const { id } = c.req.valid("param");
-    const input = c.req.valid("json") ?? {};
-    const updated = await employeeService.invite(
-      getDb(c),
-      organizationId,
-      clerkOrgId,
-      userId,
-      tenant.organization.locale,
-      userDbId,
-      id,
-      input,
-      tenant.locations,
-    );
-    return c.json(updated, 200);
-  }),
-);
+employeeRoutes.openapi(inviteRoute, async (c) => {
+  const { clerkOrgId, organizationId, userId, userDbId } = requireOrgContext(c);
+  const tenant = getTenant(c);
+  const { id } = c.req.valid("param");
+  const input = c.req.valid("json") ?? {};
+  const updated = await employeeService.invite(
+    getDb(c),
+    organizationId,
+    clerkOrgId,
+    userId,
+    tenant.organization.locale,
+    userDbId,
+    id,
+    input,
+    tenant.locations,
+  );
+  return c.json(updated, 200);
+});
 
-employeeRoutes.openapi(
-  revokeInvitationRoute,
-  defineRouteHandler(revokeInvitationRoute, async (c) => {
-    const { clerkOrgId, organizationId } = requireOrgContext(c);
-    const { id } = c.req.valid("param");
-    const updated = await employeeService.revokeInvitation(
-      getDb(c),
-      organizationId,
-      clerkOrgId,
-      id,
-      getTenant(c).locations,
-    );
-    return c.json(updated, 200);
-  }),
-);
+employeeRoutes.openapi(revokeInvitationRoute, async (c) => {
+  const { clerkOrgId, organizationId } = requireOrgContext(c);
+  const { id } = c.req.valid("param");
+  const updated = await employeeService.revokeInvitation(
+    getDb(c),
+    organizationId,
+    clerkOrgId,
+    id,
+    getTenant(c).locations,
+  );
+  return c.json(updated, 200);
+});
 
 employeeRoutes.openapi(deleteRouteDef, async (c) => {
   const { clerkOrgId, organizationId } = requireOrgContext(c);

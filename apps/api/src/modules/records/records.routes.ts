@@ -8,7 +8,6 @@ import {
   recordsReportResponseSchema,
 } from "@haccp/shared";
 import {
-  defineRouteHandler,
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
@@ -42,23 +41,20 @@ const listRecordsRoute = createRoute({
   },
 });
 
-recordsRoutes.openapi(
-  listRecordsRoute,
-  defineRouteHandler(listRecordsRoute, async (c) => {
-    const query = c.req.valid("query");
-    const { id: locationId } = getCurrentLocation(c);
-    const { organizationId } = requireOrgContext(c);
+recordsRoutes.openapi(listRecordsRoute, async (c) => {
+  const query = c.req.valid("query");
+  const { id: locationId } = getCurrentLocation(c);
+  const { organizationId } = requireOrgContext(c);
 
-    const result = await recordsService.listRecords(getDb(c), {
-      locationId,
-      organizationId,
-      timeZone: getCurrentOrganization(c).timezone,
-      query,
-    });
+  const result = await recordsService.listRecords(getDb(c), {
+    locationId,
+    organizationId,
+    timeZone: getCurrentOrganization(c).timezone,
+    query,
+  });
 
-    return c.json(result, 200);
-  }),
-);
+  return c.json(result, 200);
+});
 
 const reportRecordsRoute = createRoute({
   method: "get",
@@ -78,23 +74,20 @@ const reportRecordsRoute = createRoute({
   },
 });
 
-recordsRoutes.openapi(
-  reportRecordsRoute,
-  defineRouteHandler(reportRecordsRoute, async (c) => {
-    const query = c.req.valid("query");
-    const { id: locationId } = getCurrentLocation(c);
-    const { organizationId } = requireOrgContext(c);
+recordsRoutes.openapi(reportRecordsRoute, async (c) => {
+  const query = c.req.valid("query");
+  const { id: locationId } = getCurrentLocation(c);
+  const { organizationId } = requireOrgContext(c);
 
-    const result = await recordsService.getRecordsReport(getDb(c), {
-      locationId,
-      organizationId,
-      timeZone: getCurrentOrganization(c).timezone,
-      query,
-    });
+  const result = await recordsService.getRecordsReport(getDb(c), {
+    locationId,
+    organizationId,
+    timeZone: getCurrentOrganization(c).timezone,
+    query,
+  });
 
-    return c.json(result, 200);
-  }),
-);
+  return c.json(result, 200);
+});
 
 const listJournalsRoute = createRoute({
   method: "get",
@@ -114,23 +107,20 @@ const listJournalsRoute = createRoute({
   },
 });
 
-recordsRoutes.openapi(
-  listJournalsRoute,
-  defineRouteHandler(listJournalsRoute, async (c) => {
-    const query = c.req.valid("query");
-    const { id: locationId } = getCurrentLocation(c);
-    const { organizationId } = requireOrgContext(c);
+recordsRoutes.openapi(listJournalsRoute, async (c) => {
+  const query = c.req.valid("query");
+  const { id: locationId } = getCurrentLocation(c);
+  const { organizationId } = requireOrgContext(c);
 
-    const result = await recordsService.listJournals(getDb(c), {
-      locationId,
-      organizationId,
-      timeZone: getCurrentOrganization(c).timezone,
-      query,
-    });
+  const result = await recordsService.listJournals(getDb(c), {
+    locationId,
+    organizationId,
+    timeZone: getCurrentOrganization(c).timezone,
+    query,
+  });
 
-    return c.json(result, 200);
-  }),
-);
+  return c.json(result, 200);
+});
 
 const filterOptionsRoute = createRoute({
   method: "get",
@@ -146,13 +136,10 @@ const filterOptionsRoute = createRoute({
   },
 });
 
-recordsRoutes.openapi(
-  filterOptionsRoute,
-  defineRouteHandler(filterOptionsRoute, async (c) => {
-    const { id: locationId } = getCurrentLocation(c);
+recordsRoutes.openapi(filterOptionsRoute, async (c) => {
+  const { id: locationId } = getCurrentLocation(c);
 
-    const result = await recordsService.getFilterOptions(getDb(c), locationId);
+  const result = await recordsService.getFilterOptions(getDb(c), locationId);
 
-    return c.json(result, 200);
-  }),
-);
+  return c.json(result, 200);
+});

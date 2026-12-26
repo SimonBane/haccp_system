@@ -7,7 +7,6 @@ import {
   uuidParamSchema,
 } from "@haccp/shared";
 import {
-  defineRouteHandler,
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
@@ -84,31 +83,25 @@ const markAllReadRoute = createRoute({
   },
 });
 
-notificationRoutes.openapi(
-  listRoute,
-  defineRouteHandler(listRoute, async (c) => {
-    const { cursor } = c.req.valid("query");
-    const result = await notificationService.list(
-      getDb(c),
-      getCurrentMember(c),
-      cursor,
-    );
-    return c.json(result, 200);
-  }),
-);
+notificationRoutes.openapi(listRoute, async (c) => {
+  const { cursor } = c.req.valid("query");
+  const result = await notificationService.list(
+    getDb(c),
+    getCurrentMember(c),
+    cursor,
+  );
+  return c.json(result, 200);
+});
 
-notificationRoutes.openapi(
-  getRoute,
-  defineRouteHandler(getRoute, async (c) => {
-    const { id } = c.req.valid("param");
-    const result = await notificationService.get(
-      getDb(c),
-      getCurrentMember(c),
-      id,
-    );
-    return c.json(result, 200);
-  }),
-);
+notificationRoutes.openapi(getRoute, async (c) => {
+  const { id } = c.req.valid("param");
+  const result = await notificationService.get(
+    getDb(c),
+    getCurrentMember(c),
+    id,
+  );
+  return c.json(result, 200);
+});
 
 notificationRoutes.openapi(markReadRoute, async (c) => {
   const { id } = c.req.valid("param");

@@ -1,10 +1,6 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
-import {
-  defineRouteHandler,
-  errorResponse,
-  jsonResponse,
-} from "../../core/openapi/responses.js";
+import { errorResponse, jsonResponse } from "../../core/openapi/responses.js";
 import { requireCronSecret } from "../../core/middleware/cron-secret.js";
 import { getDb } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
@@ -33,12 +29,9 @@ const materializeRoute = createRoute({
   },
 });
 
-checkOccurrenceRoutes.openapi(
-  materializeRoute,
-  defineRouteHandler(materializeRoute, async (c) => {
-    const summary = await checkOccurrenceService.reconcileAllOrganizations(
-      getDb(c),
-    );
-    return c.json(summary, 200);
-  }),
-);
+checkOccurrenceRoutes.openapi(materializeRoute, async (c) => {
+  const summary = await checkOccurrenceService.reconcileAllOrganizations(
+    getDb(c),
+  );
+  return c.json(summary, 200);
+});
