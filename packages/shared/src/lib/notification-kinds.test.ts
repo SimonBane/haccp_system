@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z, ZodError } from "zod";
 import { notificationListResponseSchema } from "../schemas/notification.js";
+import type { AppLocale } from "./locale-path.js";
 import {
   defineKind,
   NOTIFICATION_KIND,
@@ -14,6 +15,10 @@ import {
 
 const SAMPLES: { [K in NotificationKind]: NotificationData<K> } = {
   test: {},
+  check_reminder: {
+    scheduledTime: "09:00",
+    checkNames: ["Cleaning", "Fridge check"],
+  },
 };
 
 describe("notification kinds", () => {
@@ -27,8 +32,8 @@ describe("notification kinds", () => {
       expect(text?.title).toBeTruthy();
       expect(text?.body).toBeTruthy();
     }
-    expect(bg?.title).not.toBe(en?.title);
-    expect(bg?.body).not.toBe(en?.body);
+    // As a whole: a part can be just the names of checks.
+    expect(bg).not.toEqual(en);
   });
 
   // The typecheck is the test: an unused @ts-expect-error fails it.
@@ -94,5 +99,48 @@ describe("notification kinds", () => {
     };
 
     expect(notificationListResponseSchema.parse(response)).toEqual(response);
+  });
+});
+
+describe("check reminder", () => {
+  const render = (checkNames: string[], locale: AppLocale) =>
+    renderNotification(
+      NOTIFICATION_KIND.CHECK_REMINDER,
+      { scheduledTime: "09:00", checkNames },
+      locale,
+    );
+
+  it("names a single check", () => {
+    expect(render(["Cleaning"], "en")).toEqual({
+      title: "Cleaning",
+      body: "Scheduled for 09:00",
+    });
+    expect(render(["Cleaning"], "bg")).toEqual({
+      title: "Cleaning",
+      body: "Насрочена за 09:00",
+    });
+  });
+
+  it("counts and lists several", () => {
+    const names = ["Cleaning", "Fridge check"];
+
+    expect(render(names, "en")).toEqual({
+      title: "2 checks scheduled for 09:00",
+      body: "Cleaning, Fridge check",
+    });
+    expect(render(names, "bg")).toEqual({
+      title: "2 проверки, насрочени за 09:00",
+      body: "Cleaning, Fridge check",
+    });
+  });
+
+  it("shows nothing without a check", () => {
+    expect(render([], "en")).toBeNull();
+  });
+
+  it("keeps a push for 30 minutes", () => {
+    expect(
+      notificationPushLifetimeMinutes(NOTIFICATION_KIND.CHECK_REMINDER),
+    ).toBe(30);
   });
 });

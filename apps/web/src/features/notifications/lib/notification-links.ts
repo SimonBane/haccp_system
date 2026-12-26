@@ -7,6 +7,7 @@ import {
 
 const NOTIFICATION_PAGES: Record<NotificationKind, string> = {
   [NOTIFICATION_KIND.TEST]: "/dashboard",
+  [NOTIFICATION_KIND.CHECK_REMINDER]: "/dashboard",
 };
 
 /** Null for a kind this version doesn't know. */

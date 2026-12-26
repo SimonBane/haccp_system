@@ -4,6 +4,7 @@ import {
   type LocationResponse,
   type NotificationResponse,
 } from "@haccp/shared";
+import { hasMultipleLocations } from "@/features/tenant/lib/multiple-locations";
 
 const HIGHEST_SHOWN_COUNT = 99;
 const MINUTE_MS = 60_000;
@@ -63,10 +64,18 @@ export function notificationLocationName(
   locations: readonly Pick<LocationResponse, "id" | "name">[],
   locationId: string | null,
 ): string | null {
-  if (!organization.multipleLocationsEnabled) {
+  if (!hasMultipleLocations(organization, locations)) {
     return null;
   }
   return locations.find(({ id }) => id === locationId)?.name ?? null;
+}
+
+/** For where the location has no line of its own. The API's pushes read the same. */
+export function withLocation(
+  body: string,
+  locationName: string | null,
+): string {
+  return locationName ? `${locationName} · ${body}` : body;
 }
 
 /** The clock ticks once a minute, so anything younger reads "now" instead of a frozen "in 20 seconds". */

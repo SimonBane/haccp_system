@@ -123,7 +123,12 @@ async function deliver(
 
   const result = await sendPush(
     device,
-    buildPushPayload({ notificationId: notification.id, ...text, locale }),
+    buildPushPayload({
+      notificationId: notification.id,
+      ...text,
+      locationName: notification.locationName,
+      locale,
+    }),
     {
       notificationId: notification.id,
       ttlSeconds: Math.ceil(remainingMs / 1000),

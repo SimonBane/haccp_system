@@ -9,7 +9,7 @@ import {
 } from "../lib/notification-view";
 
 export function NotificationRow({
-  item: { notification, title },
+  item: { notification, title, body },
   locationName,
   now,
   onOpen,
@@ -47,6 +47,7 @@ export function NotificationRow({
         <span className={cn("line-clamp-2", isUnread && "font-semibold")}>
           {title}
         </span>
+        <span className="truncate text-sm">{body}</span>
         <span className="flex text-xs text-muted-foreground">
           {locationName ? (
             <>

@@ -1,6 +1,8 @@
-import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { DbClient } from "../../core/db/client.js";
 import {
+  locations,
   notificationDeliveries,
   notifications,
   organizationMemberships,
@@ -84,6 +86,18 @@ export const deliveryRepository = {
 
   /** What a push needs, with the person's access as it is now. */
   async findForSending(db: DbClient, ids: string[]) {
+    const site = alias(locations, "site");
+    // The web app too names a location only to someone with several.
+    const reachable = db
+      .select({ total: count() })
+      .from(site)
+      .where(
+        and(
+          eq(site.organizationId, organizationMemberships.organizationId),
+          hasAccessTo(db, site.id),
+        ),
+      );
+
     return db
       .select({
         id: notificationDeliveries.id,
@@ -95,6 +109,9 @@ export const deliveryRepository = {
           data: notifications.data,
           createdAt: notifications.createdAt,
           readAt: notifications.readAt,
+          locationName: sql<
+            string | null
+          >`case when ${organizations.multipleLocationsEnabled} and ${reachable} > 1 then ${locations.name} end`,
         },
         device: {
           id: pushSubscriptions.id,
@@ -130,6 +147,7 @@ export const deliveryRepository = {
         organizations,
         eq(organizationMemberships.organizationId, organizations.id),
       )
+      .leftJoin(locations, eq(notifications.locationId, locations.id))
       .where(inArray(notificationDeliveries.id, ids));
   },
 

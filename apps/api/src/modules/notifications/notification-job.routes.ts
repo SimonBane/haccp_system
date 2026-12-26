@@ -4,6 +4,7 @@ import { requireCronSecret } from "../../core/middleware/cron-secret.js";
 import { errorResponse, jsonResponse } from "../../core/openapi/responses.js";
 import { getDb } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
+import { dueReminderService } from "../reminders/due-reminder.service.js";
 import { deliveryService } from "./delivery.service.js";
 import { notificationService } from "./notification.service.js";
 
@@ -46,6 +47,8 @@ const sendRoute = createRoute({
 });
 
 notificationJobRoutes.openapi(sendRoute, async (c) => {
-  const summary = await deliveryService.sendDue(getDb(c));
+  const db = getDb(c);
+  await dueReminderService.notifyDue(db);
+  const summary = await deliveryService.sendDue(db);
   return c.json(summary, 200);
 });

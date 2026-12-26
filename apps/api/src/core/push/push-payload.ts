@@ -22,19 +22,24 @@ export function buildPushPayload({
   notificationId,
   title,
   body,
+  locationName,
   locale,
 }: {
   notificationId: string;
   title: string;
   body: string;
+  locationName: string | null;
   locale: AppLocale;
 }): string {
   const appUrl = env.WEB_APP_URL.replace(/\/$/, "");
   const path = getLocalizedPath(locale, "/dashboard");
 
+  // First, so that shortening a long body never cuts it off.
+  const text = locationName ? `${locationName} · ${body}` : body;
+
   return JSON.stringify({
     title: shorten(title, TITLE_LIMIT),
-    body: shorten(body, BODY_LIMIT),
+    body: shorten(text, BODY_LIMIT),
     url: `${appUrl}${path}?${NOTIFICATION_PARAM}=${notificationId}`,
     tag: notificationId,
     lang: locale,

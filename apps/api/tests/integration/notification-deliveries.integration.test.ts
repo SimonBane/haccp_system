@@ -3,6 +3,7 @@ import {
   renderNotification,
   type AppLocale,
   type NotificationKind,
+  type PushPayload,
 } from "@haccp/shared";
 import { setTimeout } from "node:timers/promises";
 import { asc, eq, sql, type SQL } from "drizzle-orm";
@@ -12,10 +13,15 @@ import { settleBackground } from "../../src/core/background.js";
 import { transactionWithEffects } from "../../src/core/db/after-commit.js";
 import { db } from "../../src/core/db/client.js";
 import {
+  checks,
+  checkSchedules,
+  checkVersions,
+  locations,
   notificationDeliveries,
   notifications,
   organizationMemberLocations,
   organizationMemberships,
+  organizations,
   pushSubscriptions,
   type NewNotification,
   type NewNotificationDelivery,
@@ -273,6 +279,68 @@ describe("notification deliveries", () => {
         }),
       ),
     );
+  });
+
+  describe("names the location", () => {
+    const text = "Notifications work on this device.";
+
+    async function bodyFor(
+      person: SeededOrg["admin"],
+      to: NotifyInput<"test">["to"] = { locationId: org.locations.main.id },
+    ): Promise<string> {
+      await addDevice(person.userId, PHONE, "en");
+      await notify({ to });
+      expect(sendNotification).toHaveBeenCalledOnce();
+      return (JSON.parse(calls()[0][1]) as PushPayload).body;
+    }
+
+    it("for an admin of several", async () => {
+      expect(await bodyFor(org.admin)).toBe(`Main site · ${text}`);
+    });
+
+    it("for an employee of several", async () => {
+      await db.insert(organizationMemberLocations).values({
+        membershipId: org.employee.membershipId,
+        locationId: org.locations.annex.id,
+        organizationId: org.organizationId,
+      });
+
+      expect(await bodyFor(org.employee)).toBe(`Main site · ${text}`);
+    });
+
+    it("not for an employee of one", async () => {
+      expect(await bodyFor(org.employee)).toBe(text);
+    });
+
+    it("not when there is only one, though another organization has more", async () => {
+      await seedOrganization(db, { slug: "other" });
+      const atAnnex = org.locations.annex.id;
+      await db
+        .delete(checkSchedules)
+        .where(eq(checkSchedules.locationId, atAnnex));
+      await db
+        .delete(checkVersions)
+        .where(eq(checkVersions.locationId, atAnnex));
+      await db.delete(checks).where(eq(checks.locationId, atAnnex));
+      await db.delete(locations).where(eq(locations.id, atAnnex));
+
+      expect(await bodyFor(org.admin)).toBe(text);
+    });
+
+    it("not when the organization has the setting off", async () => {
+      await db
+        .update(organizations)
+        .set({ multipleLocationsEnabled: false })
+        .where(eq(organizations.id, org.organizationId));
+
+      expect(await bodyFor(org.admin)).toBe(text);
+    });
+
+    it("not when the notification has none", async () => {
+      expect(
+        await bodyFor(org.admin, { membershipIds: [org.admin.membershipId] }),
+      ).toBe(text);
+    });
   });
 
   it("doesn't push when the transaction rolls back", async () => {

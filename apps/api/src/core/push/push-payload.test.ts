@@ -12,6 +12,7 @@ async function loadBuild(webAppUrl = "https://app.example.com") {
       notificationId: ID,
       title: "Title",
       body: "Body",
+      locationName: null,
       locale: "bg",
       ...input,
     });
@@ -60,6 +61,19 @@ describe("push payload", () => {
     expect(Buffer.byteLength(json)).toBeLessThan(3000);
     expect(push.title).toBe(`${"я".repeat(119)}…`);
     expect(push.body).toBe(`${"я".repeat(499)}…`);
+  });
+
+  it("starts the text with the location, which survives shortening", async () => {
+    const build = await loadBuild();
+
+    expect(build({ locationName: "Annex" }).push.body).toBe("Annex · Body");
+
+    const { json, push } = build({
+      locationName: "Annex",
+      body: "я".repeat(5000),
+    });
+    expect(push.body).toBe(`Annex · ${"я".repeat(491)}…`);
+    expect(Buffer.byteLength(json)).toBeLessThan(3000);
   });
 
   it("leaves a text of exactly the limit alone", async () => {
