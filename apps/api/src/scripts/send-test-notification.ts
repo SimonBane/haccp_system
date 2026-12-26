@@ -52,8 +52,8 @@ async function main(): Promise<number> {
 
   console.log(
     isPushConfigured()
-      ? "Notification saved. This computer has push keys, so it has already tried their devices. Only registered devices get a push."
-      : "Notification saved. This computer has no push keys: on the hosted database, the job pushes it within a minute. Only registered devices get a push.",
+      ? "Notification saved. This computer has push keys, so it has already tried their devices. Only registered devices get a push, and none if the person turned notifications off, paused them or is outside working hours."
+      : "Notification saved. This computer has no push keys: on the hosted database, the job pushes it within a minute. Only registered devices get a push, and none if the person turned notifications off, paused them or is outside working hours.",
   );
   return 0;
 }

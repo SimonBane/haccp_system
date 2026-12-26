@@ -488,3 +488,22 @@ export {
   pushSubscriptionRemoveSchema,
   type PushSubscriptionInput,
 } from "./schemas/push-subscription.js";
+export {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  MIDNIGHT,
+  PAUSE_FALLBACK_TIME,
+  notificationSettingsResponseSchema,
+  pauseNotificationsSchema,
+  updateNotificationSettingsSchema,
+  type NotificationSettings,
+  type PauseNotifications,
+  type UpdateNotificationSettings,
+  type WorkingHours,
+  type WorkingRange,
+} from "./schemas/notification-settings.js";
+export {
+  pauseEnd,
+  pauseStartTime,
+  quietReason,
+  type QuietReason,
+} from "./lib/notification-quiet.js";

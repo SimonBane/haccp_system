@@ -824,7 +824,7 @@ describe("database constraints", () => {
       expect(row.pausedUntil).toBeNull();
     });
 
-    it("takes one range per weekday", async () => {
+    it("accepts every weekday", async () => {
       await settings();
 
       for (const weekday of [
@@ -838,10 +838,27 @@ describe("database constraints", () => {
       ]) {
         expect(await codeFor(hours({ weekday }))).toBeNull();
       }
+    });
+
+    it("takes one range per weekday", async () => {
+      await settings();
+      await hours();
+
       expect(await codeFor(hours({ startsAt: "19:00", endsAt: "20:00" }))).toBe(
         PG_ERROR.UNIQUE_VIOLATION,
       );
     });
+
+    it.each(["startsAt", "endsAt"])(
+      "refuses a day without %s",
+      async (time) => {
+        await settings();
+
+        expect(await codeFor(hours({ [time]: null }))).toBe(
+          PG_ERROR.NOT_NULL_VIOLATION,
+        );
+      },
+    );
 
     it.each([
       ["00:00", "00:00"],

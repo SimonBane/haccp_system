@@ -5,6 +5,7 @@ import {
   locations,
   notificationDeliveries,
   notifications,
+  notificationSettings,
   organizationMemberships,
   organizations,
   pushSubscriptions,
@@ -15,6 +16,7 @@ import {
   hasAccessTo,
   isActiveMember,
 } from "../memberships/recipient.repository.js";
+import { settingsColumns } from "../notification-settings/notification-settings.repository.js";
 
 type DeliveryProgress = Partial<
   Pick<
@@ -84,7 +86,7 @@ export const deliveryRepository = {
     return rows.map((row) => row.id);
   },
 
-  /** What a push needs, with the person's access as it is now. */
+  /** What a push needs, with the person's access and settings as they are now. */
   async findForSending(db: DbClient, ids: string[]) {
     const site = alias(locations, "site");
     // The web app too names a location only to someone with several.
@@ -128,6 +130,8 @@ export const deliveryRepository = {
             hasAccessTo(db, notifications.locationId),
           ),
         )}`,
+        timeZone: organizations.timezone,
+        ...settingsColumns(db, users.id),
       })
       .from(notificationDeliveries)
       .innerJoin(
@@ -148,6 +152,7 @@ export const deliveryRepository = {
         eq(organizationMemberships.organizationId, organizations.id),
       )
       .leftJoin(locations, eq(notifications.locationId, locations.id))
+      .leftJoin(notificationSettings, eq(notificationSettings.userId, users.id))
       .where(inArray(notificationDeliveries.id, ids));
   },
 
