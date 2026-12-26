@@ -1,0 +1,83 @@
+import {
+  MIDNIGHT,
+  PAUSE_FALLBACK_TIME,
+  type NotificationSettings,
+  type PauseNotifications,
+  type WorkingHours,
+} from "../schemas/notification-settings.js";
+import {
+  addCalendarDays,
+  addCalendarMonths,
+  calendarWeekday,
+} from "./calendar-date.js";
+import {
+  wallClockToInstant,
+  zonedDateString,
+  zonedTimeString,
+} from "./timezone.js";
+
+export type QuietReason = "turned off" | "paused" | "outside working hours";
+
+function isWorkingTime(
+  workingHours: WorkingHours,
+  now: Date,
+  timeZone: string,
+): boolean {
+  const range = workingHours[calendarWeekday(zonedDateString(now, timeZone))];
+  if (!range) return false;
+
+  const time = zonedTimeString(now, timeZone);
+  return time >= range.from && (range.to === MIDNIGHT || time <= range.to);
+}
+
+export function quietReason(
+  settings: NotificationSettings,
+  { now, timeZone }: { now: Date; timeZone: string },
+): QuietReason | null {
+  if (!settings.enabled) return "turned off";
+  if (settings.pausedUntil && now < new Date(settings.pausedUntil)) {
+    return "paused";
+  }
+  if (
+    settings.workingHours &&
+    !isWorkingTime(settings.workingHours, now, timeZone)
+  ) {
+    return "outside working hours";
+  }
+  return null;
+}
+
+/** The day's first working minute, or 06:00. */
+export function pauseStartTime(
+  workingHours: WorkingHours | null,
+  date: string,
+): string {
+  return workingHours?.[calendarWeekday(date)]?.from ?? PAUSE_FALLBACK_TIME;
+}
+
+/** Null for a moment that is past or more than a year ahead. */
+export function pauseEnd(
+  pause: PauseNotifications,
+  {
+    workingHours,
+    now,
+    timeZone,
+  }: { workingHours: WorkingHours | null; now: Date; timeZone: string },
+): Date | null {
+  if (pause.until === "hour") return new Date(now.getTime() + 60 * 60_000);
+
+  const today = zonedDateString(now, timeZone);
+  if (pause.until === "tomorrow") {
+    const tomorrow = addCalendarDays(today, 1);
+    return wallClockToInstant(
+      tomorrow,
+      pauseStartTime(workingHours, tomorrow),
+      timeZone,
+    );
+  }
+
+  const moment = wallClockToInstant(pause.date, pause.time, timeZone);
+  const isPast = moment <= now;
+  const isTooFar = pause.date > addCalendarMonths(today, 12);
+  return isPast || isTooFar ? null : moment;
+}

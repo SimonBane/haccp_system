@@ -1,3 +1,6 @@
+// A type only: importing the list itself would close an import cycle through form.ts.
+import type { CheckScheduleWeekday } from "../schemas/check-schedule.js";
+
 const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function isCalendarDate(date: string): boolean {
@@ -37,6 +40,23 @@ export function addCalendarDays(date: string, days: number): string {
     shifted.getUTCMonth() + 1,
     shifted.getUTCDate(),
   );
+}
+
+const WEEKDAYS_FROM_SUNDAY: CheckScheduleWeekday[] = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+
+export function calendarWeekday(date: string): CheckScheduleWeekday {
+  const { year, month, day } = calendarParts(date);
+  return WEEKDAYS_FROM_SUNDAY[
+    new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  ];
 }
 
 export function calendarDateRange(
