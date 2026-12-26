@@ -1,6 +1,8 @@
 {
   "extends": "@haccp/typescript-config/node.json",
   "compilerOptions": {
+    // Repeated from the base: Vercel reads only this file, and turns strict off when it's missing.
+    "module": "NodeNext",
     "outDir": "dist",
     // The repo root, so tests/ and @haccp/shared's source type-check: TS6059 fires
     // even under --noEmit. tsconfig.build.json narrows emit back to src/.
