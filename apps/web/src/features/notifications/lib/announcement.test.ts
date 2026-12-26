@@ -5,8 +5,8 @@ import { announcement, newArrivals } from "./announcement.js";
 function item(id: string, readAt: string | null = null): NotificationResponse {
   return {
     id,
-    kind: "test",
-    data: {},
+    kind: "check_reminder",
+    data: { scheduledTime: "09:00", checkNames: ["Cleaning"] },
     locationId: null,
     createdAt: "2026-01-15T09:00:00.000Z",
     readAt,

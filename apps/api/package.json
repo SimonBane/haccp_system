@@ -22,8 +22,6 @@
     "db:seed:supabase": "tsx --env-file=.env --env-file=.env.supabase src/scripts/seed-demo.ts",
     "db:restore": "tsx --env-file=.env --env-file=.env.local src/scripts/restore-tenants.ts",
     "db:restore:supabase": "tsx --env-file=.env --env-file=.env.supabase src/scripts/restore-tenants.ts",
-    "notify:test": "tsx --env-file=.env --env-file=.env.local src/scripts/send-test-notification.ts",
-    "notify:test:supabase": "tsx --env-file=.env --env-file=.env.supabase src/scripts/send-test-notification.ts",
     "db:studio": "node --env-file=.env --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs studio",
     "test:coverage": "vitest run --coverage"
   },

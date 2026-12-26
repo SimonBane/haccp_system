@@ -2,7 +2,6 @@ import {
   API_ERROR_CODE,
   LIVE_EVENT,
   liveTopic,
-  NOTIFICATION_KIND,
   ORG_ROLE,
   type OrgRole,
 } from "@haccp/shared";
@@ -36,6 +35,7 @@ import {
 import type { AppEnv } from "../../src/types.js";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
+import { REMINDER } from "./harness/notifications.js";
 import { supabaseFake } from "./harness/supabase-fake.js";
 
 const sendNotification = vi.hoisted(() => vi.fn());
@@ -103,13 +103,13 @@ describe("notify", () => {
   }
 
   const notify = (
-    input: Partial<NotifyInput<"test">> & Pick<NotifyInput<"test">, "to">,
+    input: Partial<NotifyInput<"check_reminder">> &
+      Pick<NotifyInput<"check_reminder">, "to">,
   ) =>
     transactionWithEffects(db, (tx) =>
       notificationService.notify(tx, {
         organizationId: org.organizationId,
-        kind: NOTIFICATION_KIND.TEST,
-        data: {},
+        ...REMINDER,
         ...input,
       }),
     );
@@ -174,8 +174,9 @@ describe("notify", () => {
     await notify({
       to: { ...atMain(), membershipIds: [org.employee.membershipId] },
       data: {
+        ...REMINDER.data,
         extra: "not part of the kind",
-      } as unknown as NotifyInput<"test">["data"],
+      } as NotifyInput<"check_reminder">["data"],
       dedupeKey: "key-1",
     });
 
@@ -184,8 +185,7 @@ describe("notify", () => {
         organizationId: org.organizationId,
         membershipId: org.employee.membershipId,
         locationId: org.locations.main.id,
-        kind: NOTIFICATION_KIND.TEST,
-        data: {},
+        ...REMINDER,
         dedupeKey: "key-1",
         createdAt: expect.any(Date),
         readAt: null,
@@ -279,8 +279,7 @@ describe("notify", () => {
       transactionWithEffects(db, async (tx) => {
         await notificationService.notify(tx, {
           organizationId: org.organizationId,
-          kind: NOTIFICATION_KIND.TEST,
-          data: {},
+          ...REMINDER,
           to: atMain(),
         });
         expect(await tx.select().from(notifications)).toHaveLength(2);
@@ -327,9 +326,9 @@ describe("notify", () => {
   });
 
   it("rejects data that doesn't fit the kind", async () => {
-    const data = "nope" as unknown as NotifyInput<"test">["data"];
+    const data = "nope" as unknown as NotifyInput<"check_reminder">["data"];
     const rejection = {
-      message: 'Notification data doesn\'t fit kind "test"',
+      message: 'Notification data doesn\'t fit kind "check_reminder"',
       cause: expect.any(ZodError),
     };
 
@@ -351,7 +350,7 @@ describe("notify", () => {
     app.post("/", async (c) => {
       await notify({
         to: atMain(),
-        data: "nope" as unknown as NotifyInput<"test">["data"],
+        data: "nope" as unknown as NotifyInput<"check_reminder">["data"],
       });
       return c.body(null, 204);
     });
@@ -408,8 +407,7 @@ describe("notify", () => {
       await transactionWithEffects(db, async (tx) => {
         await notificationService.notify(tx, {
           organizationId: org.organizationId,
-          kind: NOTIFICATION_KIND.TEST,
-          data: {},
+          ...REMINDER,
           to: atMain(),
         });
         expect(supabaseFake.requests).toEqual([]);
@@ -436,8 +434,7 @@ describe("notify", () => {
         for (const to of [atMain(), toEmployee, atMain()]) {
           await notificationService.notify(tx, {
             organizationId: org.organizationId,
-            kind: NOTIFICATION_KIND.TEST,
-            data: {},
+            ...REMINDER,
             to,
           });
         }
@@ -462,8 +459,7 @@ describe("notify", () => {
         transactionWithEffects(db, async (tx) => {
           await notificationService.notify(tx, {
             organizationId: org.organizationId,
-            kind: NOTIFICATION_KIND.TEST,
-            data: {},
+            ...REMINDER,
             to: atMain(),
           });
           throw new Error("the feature failed");

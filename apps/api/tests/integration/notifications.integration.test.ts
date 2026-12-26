@@ -1,7 +1,6 @@
 import {
   LIVE_EVENT,
   liveTopic,
-  NOTIFICATION_KIND,
   notificationListResponseSchema,
   notificationResponseSchema,
   type NotificationListResponse,
@@ -18,6 +17,7 @@ import {
 } from "../../src/core/db/schema/index.js";
 import { MEMBERSHIP_STATUS } from "../../src/core/db/schema/organization-memberships.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
+import { REMINDER } from "./harness/notifications.js";
 import {
   apiRequest,
   asAdmin,
@@ -56,8 +56,7 @@ async function seed(member: Member, rows: Row[]): Promise<string[]> {
       rows.map((row) => ({
         organizationId: member.org.organizationId,
         membershipId: member.membershipId,
-        kind: NOTIFICATION_KIND.TEST,
-        data: {},
+        ...REMINDER,
         ...row,
       })),
     )
@@ -131,8 +130,7 @@ describe("notifications API", () => {
     expect(page.nextCursor).toBeNull();
     expect(page.items[0]).toEqual({
       id: newest,
-      kind: NOTIFICATION_KIND.TEST,
-      data: {},
+      ...REMINDER,
       locationId: org.locations.main.id,
       createdAt: "2026-12-03T10:00:00.000Z",
       readAt: null,
@@ -150,8 +148,7 @@ describe("notifications API", () => {
     expect(response.status).toBe(200);
     expect(notificationResponseSchema.parse(await response.json())).toEqual({
       id,
-      kind: NOTIFICATION_KIND.TEST,
-      data: {},
+      ...REMINDER,
       locationId: null,
       createdAt: "2026-12-01T10:00:00.000Z",
       readAt: null,

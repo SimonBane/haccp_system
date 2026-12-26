@@ -27,8 +27,8 @@ const NOW = "2026-01-15T10:00:00.000Z";
 function item(id: string, readAt: string | null = null): NotificationResponse {
   return {
     id,
-    kind: "test",
-    data: {},
+    kind: "check_reminder",
+    data: { scheduledTime: "09:00", checkNames: ["Cleaning"] },
     locationId: null,
     createdAt: EARLIER,
     readAt,

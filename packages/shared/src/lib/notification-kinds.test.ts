@@ -14,7 +14,6 @@ import {
 } from "./notification-kinds.js";
 
 const SAMPLES: { [K in NotificationKind]: NotificationData<K> } = {
-  test: {},
   check_reminder: {
     scheduledTime: "09:00",
     checkNames: ["Cleaning", "Fridge check"],
@@ -69,17 +68,15 @@ describe("notification kinds", () => {
   );
 
   it("returns null when the data doesn't fit the kind", () => {
-    expect(renderNotification("test", "oops", "bg")).toBeNull();
+    expect(
+      renderNotification(NOTIFICATION_KIND.CHECK_REMINDER, "oops", "bg"),
+    ).toBeNull();
   });
 
   it("refuses to parse data that doesn't fit the kind", () => {
-    expect(() => parseNotificationData(NOTIFICATION_KIND.TEST, "oops")).toThrow(
-      ZodError,
-    );
-  });
-
-  it("keeps a test push for an hour", () => {
-    expect(notificationPushLifetimeMinutes(NOTIFICATION_KIND.TEST)).toBe(60);
+    expect(() =>
+      parseNotificationData(NOTIFICATION_KIND.CHECK_REMINDER, "oops"),
+    ).toThrow(ZodError);
   });
 
   it("accepts an unknown kind in a list response", () => {
