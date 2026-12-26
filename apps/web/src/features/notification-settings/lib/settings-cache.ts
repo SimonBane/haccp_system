@@ -7,7 +7,7 @@ import type {
   QueryKey,
   UseMutationOptions,
 } from "@tanstack/react-query";
-import { refreshNotifications as refetchNow } from "@/features/notifications/lib/notification-cache";
+import { refreshQuery } from "@/lib/api/refresh-query";
 
 export function applyUpdate(
   settings: NotificationSettings,
@@ -23,12 +23,16 @@ export function applyUpdate(
 
 const changeKey = (queryKey: QueryKey) => [...queryKey, "change"];
 
+/** What the API last said, kept while changes are under way. */
+const savedKey = (queryKey: QueryKey) => [...queryKey, "saved"];
+
 export function settingsMutationOptions<V>(
   queryClient: QueryClient,
   queryKey: QueryKey,
   {
     send,
     preview,
+    isCurrent,
   }: {
     send: (variables: V) => Promise<NotificationSettings>;
     /** Shown at once; without it the change shows when the API has answered. */
@@ -36,48 +40,64 @@ export function settingsMutationOptions<V>(
       settings: NotificationSettings,
       variables: V,
     ) => NotificationSettings;
+    /** Whether whoever asked for the change is still the one signed in. */
+    isCurrent: () => boolean;
   },
-): UseMutationOptions<
-  NotificationSettings,
-  Error,
-  V,
-  NotificationSettings | undefined
-> {
+): UseMutationOptions<NotificationSettings, Error, V> {
   const mutationKey = changeKey(queryKey);
-  // A change still counts itself while its callbacks run.
-  const isLast = () => queryClient.isMutating({ mutationKey }) === 1;
-  // A fetch in flight could put older settings over what is written next.
-  const cancelFetch = () =>
-    queryClient.cancelQueries({ queryKey, exact: true });
+  const saved = savedKey(queryKey);
+
+  const save = (settings: NotificationSettings) => {
+    // A hung request can outlast the default gc time.
+    queryClient.setQueryDefaults(saved, { gcTime: Infinity });
+    queryClient.setQueryData(saved, settings);
+  };
+
+  const settle = () => {
+    // A change still counts itself while its callbacks run.
+    if (queryClient.isMutating({ mutationKey }) > 1) {
+      return;
+    }
+    queryClient.setQueryData(queryKey, queryClient.getQueryData(saved));
+    queryClient.removeQueries({ queryKey: saved, exact: true });
+    // For what another change or a skipped ping left unknown.
+    void refreshQuery(queryClient, queryKey);
+  };
 
   return {
     mutationKey,
     // One at a time, so the server ends on the last change.
     scope: { id: JSON.stringify(mutationKey) },
+    // Paused while offline, a change would look saved.
+    networkMode: "always",
     meta: { handlesError: true },
-    mutationFn: send,
+    mutationFn: async (variables) => {
+      // The request takes the token of whoever is signed in when it starts.
+      if (!isCurrent()) {
+        throw new Error("The person who asked for the change has signed out");
+      }
+      return send(variables);
+    },
     onMutate: async (variables) => {
-      await cancelFetch();
-      const before = queryClient.getQueryData<NotificationSettings>(queryKey);
-      if (before && preview) {
-        queryClient.setQueryData(queryKey, preview(before, variables));
+      // A fetch in flight could put older settings over the preview.
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      const shown = queryClient.getQueryData<NotificationSettings>(queryKey);
+      if (!shown) {
+        return;
       }
-      return before;
-    },
-    onSuccess: async (settings) => {
-      await cancelFetch();
-      if (isLast()) {
-        queryClient.setQueryData(queryKey, settings);
+      // The first change under way finds no preview on screen yet.
+      if (!queryClient.getQueryData(saved)) {
+        save(shown);
       }
-    },
-    onError: async (_error, _variables, before) => {
-      await cancelFetch();
-      if (isLast()) {
-        queryClient.setQueryData(queryKey, before);
-        // `before` may hold an earlier change that failed too.
-        void refetchNow(queryClient, queryKey);
+      if (preview) {
+        queryClient.setQueryData(queryKey, preview(shown, variables));
       }
     },
+    onSuccess: (settings) => {
+      save(settings);
+      settle();
+    },
+    onError: settle,
   };
 }
 
@@ -85,8 +105,8 @@ export async function refreshSettingsOnPing(
   queryClient: QueryClient,
   queryKey: QueryKey,
 ): Promise<void> {
-  // A change under way ends with its own answer; a fetch now could show the old settings.
+  // The last change under way refreshes when it settles.
   if (queryClient.isMutating({ mutationKey: changeKey(queryKey) }) === 0) {
-    await refetchNow(queryClient, queryKey);
+    await refreshQuery(queryClient, queryKey);
   }
 }

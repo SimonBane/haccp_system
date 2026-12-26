@@ -6,6 +6,7 @@ import {
 } from "@haccp/shared";
 import {
   MutationObserver,
+  onlineManager,
   QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
@@ -65,6 +66,8 @@ async function loaded(initial = settings()) {
   }).subscribe(() => {});
   reads.log[0]?.answer(initial);
   await settled();
+  const person = { signedIn: true };
+  const rejected: unknown[] = [];
 
   async function start<V>(
     variables: V,
@@ -72,9 +75,13 @@ async function loaded(initial = settings()) {
   ) {
     const mutation = new MutationObserver(
       client,
-      settingsMutationOptions<V>(client, KEY, { send: sends.send, preview }),
+      settingsMutationOptions<V>(client, KEY, {
+        send: sends.send,
+        preview,
+        isCurrent: () => person.signedIn,
+      }),
     );
-    void mutation.mutate(variables).catch(() => {});
+    void mutation.mutate(variables).catch((error) => rejected.push(error));
     await settled();
   }
 
@@ -82,6 +89,8 @@ async function loaded(initial = settings()) {
     client,
     reads: reads.log,
     sends: sends.log,
+    person,
+    rejected,
     data: () => client.getQueryData<NotificationSettings>(KEY),
     start,
     change: (variables: UpdateNotificationSettings) =>
@@ -91,6 +100,7 @@ async function loaded(initial = settings()) {
 
 afterEach(() => {
   vi.useRealTimers();
+  onlineManager.setOnline(true);
 });
 
 describe("applyUpdate", () => {
@@ -140,7 +150,7 @@ describe("settingsMutationOptions", () => {
     await settled();
 
     expect(data()).toEqual(answer);
-    expect(reads).toHaveLength(1);
+    expect(reads).toHaveLength(2);
   });
 
   it.each([
@@ -162,6 +172,7 @@ describe("settingsMutationOptions", () => {
       const options = settingsMutationOptions(client, KEY, {
         send,
         preview: applyUpdate,
+        isCurrent: () => true,
       });
 
       for (const from of ["08:00", "09:00"]) {
@@ -186,7 +197,9 @@ describe("settingsMutationOptions", () => {
     expect(data()).toEqual(settings({ workingHours: hours("09:00") }));
     expect(sends).toHaveLength(1);
 
-    sends[0]?.answer(settings({ workingHours: hours("08:00") }));
+    sends[0]?.answer(
+      settings({ workingHours: hours("08:00"), pausedUntil: PAUSED_UNTIL }),
+    );
     await settled();
     expect(data()).toEqual(settings({ workingHours: hours("09:00") }));
 
@@ -210,10 +223,15 @@ describe("settingsMutationOptions", () => {
     expect(data()).toEqual(settings({ workingHours: hours("09:00") }));
     expect(reads).toHaveLength(1);
 
-    sends[1]?.answer(settings({ workingHours: hours("09:00") }));
+    const answer = settings({
+      workingHours: hours("09:00"),
+      pausedUntil: PAUSED_UNTIL,
+    });
+    sends[1]?.answer(answer);
     await settled();
 
-    expect(data()).toEqual(settings({ workingHours: hours("09:00") }));
+    expect(data()).toEqual(answer);
+    expect(reads).toHaveLength(2);
   });
 
   it("goes back to before a later change that fails, and asks again", async () => {
@@ -221,13 +239,93 @@ describe("settingsMutationOptions", () => {
 
     await change({ workingHours: hours("08:00") });
     await change({ enabled: false });
-    sends[0]?.answer(settings({ workingHours: hours("08:00") }));
+    const accepted = settings({
+      workingHours: hours("08:00"),
+      pausedUntil: PAUSED_UNTIL,
+    });
+    sends[0]?.answer(accepted);
     await settled();
     sends[1]?.fail();
     await settled();
 
-    expect(data()).toEqual(settings({ workingHours: hours("08:00") }));
+    expect(data()).toEqual(accepted);
     expect(reads).toHaveLength(2);
+  });
+
+  it("goes back to the original when both changes and the refetch fail", async () => {
+    const { reads, sends, data, change } = await loaded();
+
+    await change({ enabled: false });
+    await change({ workingHours: hours("09:00") });
+    sends[0]?.fail();
+    await settled();
+    sends[1]?.fail();
+    await settled();
+    reads[1]?.fail();
+    await settled();
+
+    expect(data()).toEqual(settings());
+  });
+
+  it("keeps an accepted answer when a later change and the refetch fail", async () => {
+    const { reads, sends, data, start, change } = await loaded();
+    const accepted = settings({ pausedUntil: PAUSED_UNTIL });
+
+    await start({ until: "hour" });
+    await change({ workingHours: hours("09:00") });
+    sends[0]?.answer(accepted);
+    await settled();
+    sends[1]?.fail();
+    await settled();
+    reads[1]?.fail();
+    await settled();
+
+    expect(data()).toEqual(accepted);
+  });
+
+  it("goes back to what was read since the changes before", async () => {
+    const { reads, sends, data, change } = await loaded();
+    await change({ enabled: false });
+    sends[0]?.answer(settings({ enabled: false }));
+    await settled();
+    // Changed on another device meanwhile.
+    const elsewhere = settings({ workingHours: hours("10:00") });
+    reads[1]?.answer(elsewhere);
+    await settled();
+
+    await change({ enabled: false });
+    sends[1]?.fail();
+    await settled();
+    reads[2]?.fail();
+    await settled();
+
+    expect(data()).toEqual(elsewhere);
+  });
+
+  it("does not send a queued change once someone else has signed in", async () => {
+    const { sends, person, rejected, data, change } = await loaded();
+    await change({ workingHours: hours("08:00") });
+    await change({ enabled: false });
+
+    person.signedIn = false;
+    sends[0]?.answer(settings({ workingHours: hours("08:00") }));
+    await settled();
+
+    expect(sends).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(data()).toEqual(settings({ workingHours: hours("08:00") }));
+  });
+
+  it("fails at once when offline, and goes back", async () => {
+    const { sends, data, change } = await loaded();
+    onlineManager.setOnline(false);
+
+    await change({ enabled: false });
+    expect(sends).toHaveLength(1);
+    sends[0]?.fail();
+    await settled();
+
+    expect(data()).toEqual(settings());
   });
 
   it("is not overwritten by a refetch already in flight", async () => {
@@ -250,7 +348,7 @@ describe("settingsMutationOptions", () => {
 });
 
 describe("refreshSettingsOnPing", () => {
-  it("ignores a ping while a change is under way, and refreshes after it", async () => {
+  it("leads to exactly one read after the change, when pinged during it", async () => {
     const { client, reads, sends, data, change } = await loaded();
     await change({ enabled: false });
 
@@ -260,12 +358,13 @@ describe("refreshSettingsOnPing", () => {
 
     sends[0]?.answer(settings({ enabled: false }));
     await settled();
-    void refreshSettingsOnPing(client, KEY);
-    await settled();
-
     expect(reads).toHaveLength(2);
     reads[1]?.answer(settings({ pausedUntil: PAUSED_UNTIL }));
     await settled();
     expect(data()).toEqual(settings({ pausedUntil: PAUSED_UNTIL }));
+
+    void refreshSettingsOnPing(client, KEY);
+    await settled();
+    expect(reads).toHaveLength(3);
   });
 });

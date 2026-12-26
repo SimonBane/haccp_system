@@ -9,13 +9,13 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { refreshQuery } from "@/lib/api/refresh-query";
 import {
   markReadInCache,
   markReadOptions,
   notificationList,
   patchReadInCache,
   refetchInterval,
-  refreshNotifications,
   refreshOnPing,
   type NotificationPages,
 } from "./notification-cache.js";
@@ -122,42 +122,6 @@ describe("patchReadInCache", () => {
   });
 });
 
-describe("refreshNotifications", () => {
-  it.each(["the first load", "a refetch"])(
-    "asks again when %s is still in flight",
-    async (inFlight) => {
-      const { client, requests, data } = watched();
-      if (inFlight === "a refetch") {
-        requests[0]?.(pages(0, []));
-        await settled();
-        void client.refetchQueries({ queryKey: KEY });
-      }
-      const before = requests.length;
-
-      void refreshNotifications(client, KEY);
-      await settled();
-
-      expect(requests).toHaveLength(before + 1);
-      requests.at(-1)?.(pages(1, [item("new")]));
-      await settled();
-      expect(counts(data())).toEqual([1]);
-    },
-  );
-
-  it("sends one request when several listeners ask at once", async () => {
-    const { client, requests } = watched();
-    requests[0]?.(pages(0, []));
-    await settled();
-
-    void refreshNotifications(client, KEY);
-    void refreshNotifications(client, KEY);
-    void refreshNotifications(client, KEY);
-    await settled();
-
-    expect(requests).toHaveLength(2);
-  });
-});
-
 describe("refetchInterval", () => {
   it("makes up for a lost ping also while connected, only less often", () => {
     expect(refetchInterval("disconnected")).toBe(30_000);
@@ -207,7 +171,7 @@ describe("notificationList", () => {
     const { client, requests, list, ids } = watchedList();
     requests[0]?.answer(page([item("a")], "a"));
     await settled();
-    void refreshNotifications(client, KEY);
+    void refreshQuery(client, KEY);
     await settled();
 
     list().showMore();
@@ -243,7 +207,7 @@ describe("notificationList", () => {
     requests[0]?.answer(page([item("a")]));
     await settled();
 
-    void refreshNotifications(client, KEY);
+    void refreshQuery(client, KEY);
     await settled();
     requests[1]?.fail(new Error("down"));
     await settled();
