@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import {
   createContext,
   useContext,
@@ -15,13 +16,21 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 /** Holds the popup, so it outlives the menu or drawer that opened it. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const { userId } = useAuth();
   const [open, setOpen] = useState(false);
+  const [owner, setOwner] = useState(userId);
   const value = useMemo(() => ({ openSettings: () => setOpen(true) }), []);
+
+  // A key on the provider would remount the whole dashboard, so only the popup starts over.
+  if (owner !== userId) {
+    setOwner(userId);
+    setOpen(false);
+  }
 
   return (
     <SettingsContext.Provider value={value}>
       {children}
-      <SettingsDialog open={open} onOpenChange={setOpen} />
+      <SettingsDialog key={userId} open={open} onOpenChange={setOpen} />
     </SettingsContext.Provider>
   );
 }

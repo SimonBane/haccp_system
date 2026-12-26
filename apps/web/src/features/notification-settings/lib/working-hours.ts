@@ -55,6 +55,55 @@ export function hoursMode(hours: WorkingHours | null): HoursMode {
   return sameHours(hours, weekOf(monday, WEEKDAYS)) ? "weekdays" : "custom";
 }
 
+/** Whether the dropdown stays on Custom, and what a failed save brings back. */
+export type CustomChoice = {
+  kept: boolean;
+  earlier: boolean;
+  /** The hours last seen on screen. */
+  hours: WorkingHours | null;
+};
+
+export type CustomChoiceEvent =
+  | { type: "hours"; hours: WorkingHours | null }
+  /** `sends`: there is something to save. `saving`: an earlier save is under way. */
+  | { type: "change"; custom: boolean; sends: boolean; saving: boolean }
+  | { type: "failed" };
+
+export function startChoice(hours: WorkingHours | null): CustomChoice {
+  const kept = hoursMode(hours) === "custom";
+  return { kept, earlier: kept, hours };
+}
+
+export function nextChoice(
+  choice: CustomChoice,
+  event: CustomChoiceEvent,
+): CustomChoice {
+  switch (event.type) {
+    case "hours": {
+      const { hours } = event;
+      // Once shown, Custom stays for as long as there are hours to show.
+      const kept =
+        hours !== null && (choice.kept || hoursMode(hours) === "custom");
+      return { ...choice, hours, kept };
+    }
+    case "change": {
+      const { custom, sends, saving } = event;
+      // Under several saves, a failure goes back to before the first of them.
+      const earlier = !sends ? custom : saving ? choice.earlier : choice.kept;
+      return { ...choice, kept: custom, earlier };
+    }
+    case "failed":
+      return { ...choice, kept: choice.earlier };
+  }
+}
+
+export function shownMode(
+  hours: WorkingHours | null,
+  { kept }: CustomChoice,
+): HoursMode {
+  return kept && hours ? "custom" : hoursMode(hours);
+}
+
 export function changeMode(
   hours: WorkingHours | null,
   mode: HoursMode,

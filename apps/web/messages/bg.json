@@ -1295,26 +1295,27 @@
   "Settings": {
     "title": "Настройки",
     "close": "Затворете",
+    "sectionList": "Раздели",
     "sections": {
       "notifications": "Известия"
     },
     "notifications": {
       "switch": "Известия",
-      "switchDescription": "Напомняния за проверки на всичките ви устройства",
+      "switchDescription": "Напомняния за проверките, на всичките ви устройства",
       "thisDevice": "Това устройство"
     },
     "workingHours": {
       "title": "Работно време",
-      "description": "Извън него напомнянията чакат тихо при камбанката.",
+      "description": "Извън него напомнянията ви чакат в „Известия“, без да ви безпокоят.",
       "any": "По всяко време",
       "every": "Всеки ден",
       "weekdays": "Делнични дни",
       "custom": "По избор",
-      "from": "От",
-      "until": "До",
+      "startLabel": "От",
+      "endLabel": "До",
       "dayFrom": "{day}, от",
       "dayTo": "{day}, до",
-      "to": "до",
+      "rangeSeparator": "до",
       "none": "Няма",
       "midnight": "Полунощ",
       "weekendNote": "Няма да получавате известия в събота и неделя."

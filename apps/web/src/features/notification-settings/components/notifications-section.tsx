@@ -97,7 +97,7 @@ export function NotificationsSection() {
   }
 
   return (
-    <div className="divide-y">
+    <div className="divide-y *:first:pt-2">
       <EnabledRow enabled={settings.enabled} />
       {settings.enabled ? <DeviceRow /> : null}
       {/* Stays mounted, so a picked Custom lasts as long as the popup. */}

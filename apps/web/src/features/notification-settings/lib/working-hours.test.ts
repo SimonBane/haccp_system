@@ -14,8 +14,13 @@ import {
   changeTo,
   endTimes,
   hoursMode,
+  nextChoice,
   sameHours,
+  shownMode,
+  startChoice,
   START_TIMES,
+  type CustomChoice,
+  type CustomChoiceEvent,
 } from "./working-hours.js";
 
 const range = (from: string, to: string): WorkingRange => ({ from, to });
@@ -107,13 +112,16 @@ describe("changeFrom", () => {
   ): WorkingRange | null =>
     changeFrom(week(DAY, { monday: before }), "custom", "monday", from).monday;
 
-  it.each([
-    ["19:00", range("19:00", MIDNIGHT)],
-    ["18:00", range("18:00", MIDNIGHT)],
-    ["17:30", range("17:30", "18:00")],
-  ])("keeps the end when it is still later than %s", (from, expected) => {
-    expect(monday(DAY, from)).toEqual(expected);
+  it("keeps an end that is still later", () => {
+    expect(monday(DAY, "17:30")).toEqual(range("17:30", "18:00"));
   });
+
+  it.each(["19:00", "18:00"])(
+    "ends at Midnight when the end is no longer later than %s",
+    (from) => {
+      expect(monday(DAY, from)).toEqual(range(from, MIDNIGHT));
+    },
+  );
 
   it("keeps Midnight as the end", () => {
     expect(monday(range("22:00", MIDNIGHT), "00:00")).toEqual(
@@ -179,6 +187,109 @@ describe("sameHours", () => {
     expect(sameHours(null, null)).toBe(true);
     expect(sameHours(week(DAY), null)).toBe(false);
     expect(sameHours(week(DAY), week(DAY, { sunday: null }))).toBe(false);
+  });
+});
+
+describe("the Custom choice", () => {
+  const equalDays = week(DAY);
+  const unequalDays = week(DAY, { friday: range("12:00", "22:00") });
+  const freeWeekend = weekdays(DAY);
+
+  const after = (
+    saved: WorkingHours | null,
+    ...events: CustomChoiceEvent[]
+  ): CustomChoice => events.reduce(nextChoice, startChoice(saved));
+  const arrived = (hours: WorkingHours | null): CustomChoiceEvent => ({
+    type: "hours",
+    hours,
+  });
+  const picked = (
+    custom: boolean,
+    { sends = true, saving = false } = {},
+  ): CustomChoiceEvent => ({ type: "change", custom, sends, saving });
+  const failed: CustomChoiceEvent = { type: "failed" };
+
+  it("starts from the saved hours", () => {
+    expect(shownMode(unequalDays, startChoice(unequalDays))).toBe("custom");
+    expect(shownMode(equalDays, startChoice(equalDays))).toBe("every");
+    expect(shownMode(null, startChoice(null))).toBe("any");
+  });
+
+  it("stays while the days become equal", () => {
+    const choice = after(unequalDays, arrived(equalDays));
+
+    expect(shownMode(equalDays, choice)).toBe("custom");
+  });
+
+  it("is kept once hours from elsewhere show it", () => {
+    const choice = after(equalDays, arrived(unequalDays), arrived(equalDays));
+
+    expect(shownMode(equalDays, choice)).toBe("custom");
+  });
+
+  it("is dropped with the hours", () => {
+    const choice = after(unequalDays, arrived(null), arrived(equalDays));
+
+    expect(shownMode(equalDays, choice)).toBe("every");
+  });
+
+  it("gives way to another choice", () => {
+    const choice = after(unequalDays, picked(false), arrived(freeWeekend));
+
+    expect(shownMode(freeWeekend, choice)).toBe("weekdays");
+  });
+
+  it("comes back when the choice that replaced it fails to save", () => {
+    const choice = after(
+      unequalDays,
+      arrived(equalDays),
+      picked(false),
+      arrived(freeWeekend),
+      failed,
+      arrived(equalDays),
+    );
+
+    expect(shownMode(equalDays, choice)).toBe("custom");
+  });
+
+  it("goes back to the choice before several failed saves", () => {
+    const choice = after(
+      unequalDays,
+      picked(false),
+      arrived(freeWeekend),
+      picked(false, { saving: true }),
+      arrived(null),
+      failed,
+      arrived(unequalDays),
+      arrived(equalDays),
+    );
+
+    expect(shownMode(equalDays, choice)).toBe("custom");
+  });
+
+  it("does not appear when picking it fails to save", () => {
+    const choice = after(
+      null,
+      picked(true),
+      arrived(equalDays),
+      failed,
+      arrived(null),
+    );
+
+    expect(shownMode(null, choice)).toBe("any");
+  });
+
+  it("outlives a failed save when picked after it without one", () => {
+    const choice = after(
+      equalDays,
+      picked(false),
+      arrived(freeWeekend),
+      picked(true, { sends: false, saving: true }),
+      failed,
+      arrived(equalDays),
+    );
+
+    expect(shownMode(equalDays, choice)).toBe("custom");
   });
 });
 

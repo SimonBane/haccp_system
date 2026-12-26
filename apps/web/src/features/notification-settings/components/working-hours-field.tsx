@@ -7,7 +7,7 @@ import {
   type WorkingHours,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId, useReducer } from "react";
 import {
   Select,
   SelectContent,
@@ -25,9 +25,11 @@ import {
   changeMode,
   changeTo,
   endTimes,
-  hoursMode,
+  nextChoice,
   sameHours,
+  shownMode,
   START_TIMES,
+  startChoice,
   type HoursMode,
 } from "../lib/working-hours";
 import { SaveError } from "./save-error";
@@ -122,7 +124,7 @@ function RangeFields({
       />
       {range ? (
         <>
-          <span className="text-muted-foreground">{t("to")}</span>
+          <span className="text-muted-foreground">{t("rangeSeparator")}</span>
           <Picker
             aria-label={toLabel}
             options={endTimes(range.from).map((time) =>
@@ -149,20 +151,32 @@ export function WorkingHoursField({
   const t = useTranslations("Settings.workingHours");
   const tDays = useTranslations("ChecksPage.schedule");
   const { update } = useNotificationSettingsMutations();
-  // Custom stays picked while its days are edited, even when they add up to every day.
-  const [customPicked, setCustomPicked] = useState(
-    () => hoursMode(hours) === "custom",
-  );
+  const [choice, dispatch] = useReducer(nextChoice, hours, startChoice);
   const titleId = useId();
   const descriptionId = useId();
-  const mode = hours && customPicked ? "custom" : hoursMode(hours);
+
+  if (!sameHours(choice.hours, hours)) {
+    dispatch({ type: "hours", hours });
+  }
+  const mode = shownMode(hours, choice);
 
   if (hidden) {
     return null;
   }
 
-  const save = (next: WorkingHours | null) => {
-    if (!sameHours(next, hours)) update.mutate({ workingHours: next });
+  const save = (next: WorkingHours | null, custom = mode === "custom") => {
+    const sends = !sameHours(next, hours);
+    dispatch({ type: "change", custom, sends, saving: update.isPending });
+
+    if (sends) {
+      update.mutate(
+        { workingHours: next },
+        { onError: () => dispatch({ type: "failed" }) },
+      );
+    } else if (update.isError) {
+      // Nothing is sent, so the last failure no longer applies.
+      update.reset();
+    }
   };
 
   return (
@@ -185,19 +199,16 @@ export function WorkingHoursField({
           className="md:w-43 md:shrink-0"
           options={MODES.map((value) => ({ value, label: t(value) }))}
           value={mode}
-          onChange={(next) => {
-            setCustomPicked(next === "custom");
-            save(changeMode(hours, next));
-          }}
+          onChange={(next) => save(changeMode(hours, next), next === "custom")}
         />
         {hours && (mode === "every" || mode === "weekdays") ? (
           <RangeFields
             hours={hours}
             mode={mode}
             day="monday"
-            fromLabel={t("from")}
-            toLabel={t("until")}
-            onChange={save}
+            fromLabel={t("startLabel")}
+            toLabel={t("endLabel")}
+            onChange={(next) => save(next)}
             className="md:flex-1"
           />
         ) : null}
@@ -226,7 +237,7 @@ export function WorkingHoursField({
                   day={day}
                   fromLabel={t("dayFrom", { day: name })}
                   toLabel={t("dayTo", { day: name })}
-                  onChange={save}
+                  onChange={(next) => save(next)}
                 />
               </Fragment>
             );

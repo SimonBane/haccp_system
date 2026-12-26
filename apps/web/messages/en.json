@@ -1295,6 +1295,7 @@
   "Settings": {
     "title": "Settings",
     "close": "Close",
+    "sectionList": "Sections",
     "sections": {
       "notifications": "Notifications"
     },
@@ -1310,11 +1311,11 @@
       "every": "Every day",
       "weekdays": "Weekdays",
       "custom": "Custom",
-      "from": "From",
-      "until": "To",
+      "startLabel": "From",
+      "endLabel": "To",
       "dayFrom": "{day} from",
       "dayTo": "{day} to",
-      "to": "to",
+      "rangeSeparator": "to",
       "none": "None",
       "midnight": "Midnight",
       "weekendNote": "You won't receive notifications on Saturday or Sunday."

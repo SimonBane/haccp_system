@@ -2,7 +2,7 @@
 
 import { BellIcon, XIcon, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState, type ComponentType } from "react";
+import { useId, useState, type ComponentType, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,20 +33,37 @@ const SECTIONS: [Section, ...Section[]] = [
 
 function SectionBlock({
   section: { titleKey, Component },
-  headingClassName,
+  close,
 }: {
   section: Section;
-  headingClassName: string;
+  /** On a computer the title shares its line with it, above what scrolls. */
+  close?: ReactNode;
 }) {
   const t = useTranslations("Settings");
   const headingId = useId();
 
   return (
-    <section aria-labelledby={headingId}>
-      <h3 id={headingId} className={headingClassName}>
-        {t(titleKey)}
-      </h3>
-      <Component />
+    <section
+      aria-labelledby={headingId}
+      className={cn(close && "flex min-h-0 min-w-0 flex-1 flex-col")}
+    >
+      <div
+        className={cn(
+          close &&
+            "flex shrink-0 items-center justify-between gap-2 py-2.5 pr-2.5 pl-6",
+        )}
+      >
+        <h3
+          id={headingId}
+          className={cn("font-semibold", close && "text-base")}
+        >
+          {t(titleKey)}
+        </h3>
+        {close}
+      </div>
+      <div className={cn(close && "min-h-0 flex-1 overflow-y-auto px-6 pb-6")}>
+        <Component />
+      </div>
     </section>
   );
 }
@@ -73,11 +90,7 @@ export function SettingsDialog({
       >
         <div className="flex flex-col gap-6 pb-[env(safe-area-inset-bottom)]">
           {SECTIONS.map((section) => (
-            <SectionBlock
-              key={section.id}
-              section={section}
-              headingClassName="font-semibold"
-            />
+            <SectionBlock key={section.id} section={section} />
           ))}
         </div>
       </MobileFormSheet>
@@ -94,13 +107,13 @@ export function SettingsDialog({
           <DialogTitle className="px-2.5 pt-2.5 text-base font-semibold">
             {t("title")}
           </DialogTitle>
-          <nav className="flex flex-col gap-0.5">
+          <nav aria-label={t("sectionList")} className="flex flex-col gap-0.5">
             {SECTIONS.map(({ id, icon: Icon, titleKey }) => (
               <Button
                 key={id}
                 type="button"
                 variant="ghost"
-                aria-current={id === active.id ? "page" : undefined}
+                aria-current={id === active.id ? "true" : undefined}
                 className={cn(
                   "h-(--control-h) justify-start",
                   id === active.id && "bg-sidebar-accent",
@@ -113,28 +126,23 @@ export function SettingsDialog({
             ))}
           </nav>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <DialogClose
-            render={
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                className="m-2.5 self-end"
-                aria-label={t("close")}
-              />
-            }
-          >
-            <XIcon />
-          </DialogClose>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-            {/* The list beside it already shows the name. */}
-            <SectionBlock
-              key={active.id}
-              section={active}
-              headingClassName="sr-only"
-            />
-          </div>
-        </div>
+        <SectionBlock
+          key={active.id}
+          section={active}
+          close={
+            <DialogClose
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label={t("close")}
+                />
+              }
+            >
+              <XIcon />
+            </DialogClose>
+          }
+        />
       </DialogContent>
     </Dialog>
   );
