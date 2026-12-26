@@ -4,13 +4,7 @@ import {
   type WorkingHours,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import {
-  nextFailure,
-  notificationMenuState,
-  pausedUntil,
-  type MenuFailure,
-  type NotificationMenuState,
-} from "./notification-menu.js";
+import { notificationMenuState, pausedUntil } from "./notification-menu.js";
 
 const NOW = new Date("2026-12-26T14:44:00Z");
 const LATER = "2026-12-26T15:44:00.000Z";
@@ -131,54 +125,5 @@ describe("pausedUntil", () => {
       day: "tomorrow",
       time: "0:30",
     });
-  });
-});
-
-describe("nextFailure", () => {
-  type Kind = NotificationMenuState["kind"];
-  const down = new Error("down");
-
-  /** What the menu shows after each pair of latest error and state. */
-  const shown = (...seen: [Error | null, Kind][]) => {
-    let failure: MenuFailure = { error: null, kind: "on", shown: null };
-    return seen.map(([error, kind]) => {
-      failure = nextFailure(failure, error, kind);
-      return failure.shown;
-    });
-  };
-
-  it("shows a failure in the state it happened in", () => {
-    expect(shown([down, "on"], [down, "on"])).toEqual([down, down]);
-  });
-
-  it.each<Kind>(["paused", "off", "blocked"])(
-    "drops it once the state is %s, and does not take it up again",
-    (kind) => {
-      expect(shown([down, "on"], [down, kind], [down, "on"])).toEqual([
-        down,
-        null,
-        null,
-      ]);
-    },
-  );
-
-  it("shows the next failure, in whatever state it comes", () => {
-    const again = new Error("again");
-
-    expect(shown([down, "on"], [down, "paused"], [again, "paused"])).toEqual([
-      down,
-      null,
-      again,
-    ]);
-  });
-
-  it("forgets it once the change is tried again", () => {
-    expect(shown([down, "paused"], [null, "paused"])).toEqual([down, null]);
-  });
-
-  it("keeps the same object while nothing changes", () => {
-    const failure: MenuFailure = { error: down, kind: "on", shown: down };
-
-    expect(nextFailure(failure, down, "on")).toBe(failure);
   });
 });

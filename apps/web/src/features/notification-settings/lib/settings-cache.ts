@@ -1,6 +1,8 @@
-import type {
-  NotificationSettings,
-  UpdateNotificationSettings,
+import {
+  pauseEnd,
+  type NotificationSettings,
+  type PauseNotifications,
+  type UpdateNotificationSettings,
 } from "@haccp/shared";
 import type {
   QueryClient,
@@ -21,6 +23,28 @@ export function applyUpdate(
     ...(enabled !== undefined && { enabled, pausedUntil: null }),
     ...(workingHours !== undefined && { workingHours }),
   };
+}
+
+export function applyPause(timeZone: string) {
+  return (
+    settings: NotificationSettings,
+    choice: PauseNotifications,
+  ): NotificationSettings => {
+    const { workingHours } = settings;
+    const until = pauseEnd(choice, {
+      workingHours,
+      now: new Date(),
+      timeZone,
+    });
+    // Null for a moment the API will refuse.
+    return until ? { ...settings, pausedUntil: until.toISOString() } : settings;
+  };
+}
+
+export function applyResume(
+  settings: NotificationSettings,
+): NotificationSettings {
+  return { ...settings, pausedUntil: null };
 }
 
 const changeKey = (queryKey: QueryKey) => [...queryKey, "change"];

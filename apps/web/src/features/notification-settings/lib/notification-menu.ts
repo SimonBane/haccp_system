@@ -35,24 +35,6 @@ export function notificationMenuState({
   return { kind: "on", hasHours: settings.workingHours !== null };
 }
 
-export type MenuFailure = {
-  /** The latest failure, kept so one that was dropped isn't taken up again. */
-  error: Error | null;
-  kind: NotificationMenuState["kind"];
-  shown: Error | null;
-};
-
-/** A save's failure is told only while the menu stays in the state it happened in. */
-export function nextFailure(
-  previous: MenuFailure,
-  error: Error | null,
-  kind: NotificationMenuState["kind"],
-): MenuFailure {
-  if (error !== previous.error) return { error, kind, shown: error };
-  if (kind !== previous.kind) return { error, kind, shown: null };
-  return previous;
-}
-
 export function pausedUntil(
   until: Date,
   { now, timeZone, locale }: { now: Date; timeZone: string; locale: string },

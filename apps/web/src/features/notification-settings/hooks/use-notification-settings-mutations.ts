@@ -9,10 +9,16 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RefObject } from "react";
 import { isMobileViewport } from "@/hooks/use-mobile";
+import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import { shownBeside, tellElsewhere } from "../lib/save-failure";
-import { applyUpdate, settingsMutationOptions } from "../lib/settings-cache";
+import {
+  applyPause,
+  applyResume,
+  applyUpdate,
+  settingsMutationOptions,
+} from "../lib/settings-cache";
 import { useNotSavedToast } from "./use-not-saved-toast";
 
 const beside = <T extends { error: Error | null }>(mutation: T): T => ({
@@ -29,6 +35,7 @@ export function useNotificationSettingsMutations(
   const { fetchJson } = useAuthenticatedFetch();
   const queryClient = useQueryClient();
   const toast = useNotSavedToast();
+  const timeZone = useOrgTimeZone();
   const queryKey = queryKeys.notificationSettings(userId ?? "");
 
   const request = (path: string, method: string, body?: object) =>
@@ -67,6 +74,7 @@ export function useNotificationSettingsMutations(
   const pause = useMutation(
     settingsMutationOptions<PauseNotifications>(queryClient, queryKey, {
       send: (choice) => request("/pause", "POST", choice),
+      preview: applyPause(timeZone),
       ...asker,
     }),
   );
@@ -74,6 +82,7 @@ export function useNotificationSettingsMutations(
   const resume = useMutation(
     settingsMutationOptions<void>(queryClient, queryKey, {
       send: () => request("/pause", "DELETE"),
+      preview: applyResume,
       ...asker,
     }),
   );

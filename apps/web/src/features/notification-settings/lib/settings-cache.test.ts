@@ -11,8 +11,10 @@ import {
   QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  applyPause,
+  applyResume,
   applyUpdate,
   refreshSettingsOnPing,
   settingsMutationOptions,
@@ -446,6 +448,105 @@ describe("settingsMutationOptions", () => {
     await settled();
 
     expect(data()).toEqual(settings({ enabled: false }));
+  });
+});
+
+describe("pause and resume previews", () => {
+  // Saturday, 16:44 in Sofia.
+  const NOW = new Date("2026-12-26T14:44:00Z");
+  const IN_AN_HOUR = "2026-12-26T15:44:00.000Z";
+  const preview = applyPause("Europe/Sofia");
+  const sunday: WorkingHours = {
+    ...hours("09:00"),
+    sunday: { from: "08:30", to: "17:00" },
+  };
+
+  beforeEach(() => vi.setSystemTime(NOW));
+
+  it.each([
+    ["for an hour", { until: "hour" }, null, IN_AN_HOUR],
+    [
+      "until tomorrow at 6:00 without working hours",
+      { until: "tomorrow" },
+      null,
+      "2026-12-27T04:00:00.000Z",
+    ],
+    [
+      "until tomorrow's first working minute",
+      { until: "tomorrow" },
+      sunday,
+      "2026-12-27T06:30:00.000Z",
+    ],
+    [
+      "until tomorrow at 6:00 when tomorrow is not worked",
+      { until: "tomorrow" },
+      hours("09:00"),
+      "2026-12-27T04:00:00.000Z",
+    ],
+    [
+      "until the chosen moment",
+      { until: "moment", date: "2026-12-28", time: "09:30" },
+      null,
+      "2026-12-28T07:30:00.000Z",
+    ],
+  ] as const)("pauses %s", (_name, choice, workingHours, pausedUntil) => {
+    expect(preview(settings({ workingHours }), choice)).toEqual(
+      settings({ workingHours, pausedUntil }),
+    );
+  });
+
+  it.each([
+    ["has passed", "2026-12-26", "16:30"],
+    ["is over a year ahead", "2027-12-27", "09:00"],
+  ])("changes nothing for a moment that %s", (_name, date, time) => {
+    const before = settings({ pausedUntil: IN_AN_HOUR });
+
+    expect(preview(before, { until: "moment", date, time })).toBe(before);
+  });
+
+  it("ends the pause on resume, and keeps the rest", () => {
+    const paused = settings({
+      workingHours: sunday,
+      pausedUntil: IN_AN_HOUR,
+    });
+
+    expect(applyResume(paused)).toEqual(settings({ workingHours: sunday }));
+  });
+
+  it("shows the pause at once, then the end the API answers with", async () => {
+    const { sends, data, start } = await loaded();
+
+    await start({ until: "hour" }, preview);
+    expect(data()).toEqual(settings({ pausedUntil: IN_AN_HOUR }));
+
+    const answer = settings({ pausedUntil: "2026-12-26T15:44:02.000Z" });
+    sends[0]?.answer(answer);
+    await settled();
+
+    expect(data()).toEqual(answer);
+  });
+
+  it("goes back when the pause fails", async () => {
+    const { sends, data, start } = await loaded();
+
+    await start({ until: "hour" }, preview);
+    sends[0]?.fail();
+    await settled();
+
+    expect(data()).toEqual(settings());
+  });
+
+  it("shows the resume at once, and the pause again when it fails", async () => {
+    const paused = settings({ pausedUntil: IN_AN_HOUR });
+    const { sends, data, start } = await loaded(paused);
+
+    await start(undefined, applyResume);
+    expect(data()).toEqual(settings());
+
+    sends[0]?.fail();
+    await settled();
+
+    expect(data()).toEqual(paused);
   });
 });
 

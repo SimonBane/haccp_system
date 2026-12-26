@@ -38,7 +38,10 @@ async function openUserMenu(page: Page) {
 
 async function openNotificationsMenu(page: Page) {
   await openUserMenu(page);
-  await page.getByRole("menuitem", { name: /^Notifications/ }).click();
+  // Exact: the row says nothing about the state.
+  await page
+    .getByRole("menuitem", { name: "Notifications", exact: true })
+    .click();
 }
 
 async function choose(page: Page, picker: Locator, option: string) {
@@ -98,14 +101,30 @@ test.describe("Notification settings", () => {
     const resume = page.getByRole("menuitem", {
       name: /^Resume notifications/,
     });
+    const menus = page.getByRole("menu");
+    // Within the hour before midnight the pause ends tomorrow.
+    const pausedName = /Paused until (tomorrow at )?(1\d|2[0-3]|\d):[0-5]\d$/;
     await page.goto(DASHBOARD);
     await openNotificationsMenu(page);
 
+    // Held back, so the menu can only be going by the click.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(`**${SETTINGS_PATH}/pause`, async (route) => {
+      await held;
+      await route.continue();
+    });
     const paused = page.waitForResponse((response) =>
       isCall(response, "POST", `${SETTINGS_PATH}/pause`),
     );
     const before = Date.now();
     await hour.click();
+    await expect(menus).toHaveCount(0);
+    await openNotificationsMenu(page);
+    await expect(resume).toHaveAccessibleName(pausedName);
+    await expect(hour).toBeHidden();
+
+    answer();
     const { pausedUntil } = (await (
       await paused
     ).json()) as NotificationSettings;
@@ -115,17 +134,16 @@ test.describe("Notification settings", () => {
 
     await page.reload();
     await openNotificationsMenu(page);
-    // Within the hour before midnight the pause ends tomorrow.
-    await expect(resume).toHaveAccessibleName(
-      /Paused until (tomorrow at )?(1\d|2[0-3]|\d):[0-5]\d$/,
-    );
-    await expect(
-      page.getByRole("menuitem", { name: /^Notifications\s*Paused$/ }),
-    ).toBeVisible();
-    await expect(hour).toBeHidden();
+    await expect(resume).toHaveAccessibleName(pausedName);
 
+    const resumed = page.waitForResponse((response) =>
+      isCall(response, "DELETE", `${SETTINGS_PATH}/pause`),
+    );
     await resume.click();
+    await expect(menus).toHaveCount(0);
+    await openNotificationsMenu(page);
     await expect(hour).toBeVisible();
+    expect((await resumed).ok()).toBe(true);
 
     await page.reload();
     await openNotificationsMenu(page);
@@ -152,12 +170,10 @@ test.describe("Notification settings", () => {
 
     await page.reload();
     await openNotificationsMenu(page);
-    await expect(
-      page.getByRole("menuitem", { name: /^Notifications\s*Off$/ }),
-    ).toBeVisible();
     await page
       .getByRole("menuitem", { name: /^Notifications are off/ })
       .click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(enabled).not.toBeChecked();
   });
 });
