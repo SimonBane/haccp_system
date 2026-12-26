@@ -64,7 +64,7 @@ export function LogEntryPanel({
     return (
       <div className="flex flex-col gap-4" data-testid="log-entry-panel">
         <p className="text-sm text-muted-foreground">{t("description")}</p>
-        <ul className="divide-y overflow-hidden rounded-xl ring-1 ring-foreground/10">
+        <ul className="divide-y overflow-hidden rounded-lg ring-1 ring-foreground/10">
           {forms.map((item) => {
             const itemForm = checkVersions[item.checkVersionId];
             const Icon = itemForm
@@ -109,7 +109,7 @@ export function LogEntryPanel({
             {items.length > 0 ? t("pickItem") : t("noItems")}
           </p>
         </div>
-        <ul className="divide-y overflow-hidden rounded-xl ring-1 ring-foreground/10 empty:hidden">
+        <ul className="divide-y overflow-hidden rounded-lg ring-1 ring-foreground/10 empty:hidden">
           {items.map((item) => (
             <li key={item.targetId}>
               <Button

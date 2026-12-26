@@ -353,7 +353,7 @@ export function InlineCheck({
           {area.heading ? (
             <h3 className="px-1 text-sm font-semibold">{area.heading}</h3>
           ) : null}
-          <ul className="divide-y overflow-hidden rounded-xl ring-1 ring-foreground/10">
+          <ul className="divide-y overflow-hidden rounded-lg ring-1 ring-foreground/10">
             {area.rows.map(({ check, label }) => {
               const row = byKey.get(check.key);
               if (!row) return null;
