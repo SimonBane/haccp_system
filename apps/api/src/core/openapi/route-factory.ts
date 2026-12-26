@@ -8,15 +8,10 @@ import {
   errorResponse,
   jsonBody,
   jsonResponse,
-  defineRouteHandler,
   bearerSecurity,
 } from "./responses.js";
 
-export {
-  errorResponse,
-  jsonResponse,
-  defineRouteHandler,
-} from "./responses.js";
+export { errorResponse, jsonResponse } from "./responses.js";
 
 /** Names the already-validated body/params; do not re-parse (Zod v4 handler cast). */
 function validated<T>(
@@ -127,48 +122,36 @@ export function registerAdminCrudRoutes<
     },
   });
 
-  options.router.openapi(
-    listRoute,
-    defineRouteHandler(listRoute, async (c) => {
-      const { id: locationId } = getCurrentLocation(c);
-      const result = await options.service.list(getDb(c), locationId);
-      return c.json(result, 200);
-    }),
-  );
+  options.router.openapi(listRoute, async (c) => {
+    const { id: locationId } = getCurrentLocation(c);
+    const result = await options.service.list(getDb(c), locationId);
+    return c.json(result, 200);
+  });
 
-  options.router.openapi(
-    createRouteDef,
-    defineRouteHandler(createRouteDef, async (c) => {
-      const { id: locationId } = getCurrentLocation(c);
-      const input = validated<z.output<TCreate>>(c, "json");
-      const created = await options.service.create(getDb(c), locationId, input);
-      return c.json(created, 201);
-    }),
-  );
+  options.router.openapi(createRouteDef, async (c) => {
+    const { id: locationId } = getCurrentLocation(c);
+    const input = validated<z.output<TCreate>>(c, "json");
+    const created = await options.service.create(getDb(c), locationId, input);
+    return c.json(created, 201);
+  });
 
-  options.router.openapi(
-    updateRouteDef,
-    defineRouteHandler(updateRouteDef, async (c) => {
-      const { id: locationId } = getCurrentLocation(c);
-      const { id } = validated<{ id: string }>(c, "param");
-      const input = validated<z.output<TUpdate>>(c, "json");
-      const updated = await options.service.update(
-        getDb(c),
-        locationId,
-        id,
-        input,
-      );
-      return c.json(updated, 200);
-    }),
-  );
+  options.router.openapi(updateRouteDef, async (c) => {
+    const { id: locationId } = getCurrentLocation(c);
+    const { id } = validated<{ id: string }>(c, "param");
+    const input = validated<z.output<TUpdate>>(c, "json");
+    const updated = await options.service.update(
+      getDb(c),
+      locationId,
+      id,
+      input,
+    );
+    return c.json(updated, 200);
+  });
 
-  options.router.openapi(
-    deleteRouteDef,
-    defineRouteHandler(deleteRouteDef, async (c) => {
-      const { id: locationId } = getCurrentLocation(c);
-      const { id } = validated<{ id: string }>(c, "param");
-      await options.service.delete(getDb(c), locationId, id);
-      return c.body(null, 204);
-    }),
-  );
+  options.router.openapi(deleteRouteDef, async (c) => {
+    const { id: locationId } = getCurrentLocation(c);
+    const { id } = validated<{ id: string }>(c, "param");
+    await options.service.delete(getDb(c), locationId, id);
+    return c.body(null, 204);
+  });
 }

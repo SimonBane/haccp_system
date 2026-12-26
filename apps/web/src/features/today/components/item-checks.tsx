@@ -65,7 +65,7 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
           const last = next[next.length - 1];
           setOpenKey(typeof last === "string" ? last : null);
         }}
-        className="overflow-hidden rounded-xl ring-1 ring-foreground/10"
+        className="overflow-hidden rounded-lg ring-1 ring-foreground/10"
       >
         {group.checks.map((check) => {
           const { checkItem } = check;

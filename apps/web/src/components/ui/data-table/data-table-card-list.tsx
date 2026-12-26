@@ -150,7 +150,12 @@ export function DataTableCardList<TData extends RowData>({
 
   if (!rows.length) {
     return (
-      <div className={cn("rounded-xl bg-card ring-1 ring-border", className)}>
+      <div
+        className={cn(
+          "rounded-xl bg-card shadow-xs ring-1 ring-foreground/10",
+          className,
+        )}
+      >
         <Empty className="border-none py-10">
           <EmptyHeader>
             <EmptyTitle className="text-base">{emptyMessage}</EmptyTitle>

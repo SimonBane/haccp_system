@@ -65,7 +65,7 @@ export function RecordsMobileList({
                   : t("day.allWithinLimits")}
               </span>
             </div>
-            <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
+            <ul className="flex flex-col divide-y overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
               {foldRecordsByRoom(day.items).map((row) =>
                 row.kind === "room" ? (
                   <li key={row.room.key}>

@@ -2,7 +2,6 @@ import { bearerSecurity } from "../../core/openapi/responses.js";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { todayDateQuerySchema, todayResponseSchema } from "@haccp/shared";
 import {
-  defineRouteHandler,
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
@@ -33,20 +32,17 @@ const getTodayRoute = createRoute({
   },
 });
 
-todayRoutes.openapi(
-  getTodayRoute,
-  defineRouteHandler(getTodayRoute, async (c) => {
-    const { date } = c.req.valid("query");
-    const { id: locationId } = getCurrentLocation(c);
-    const { user } = requireOrgContext(c);
-    const organization = getCurrentOrganization(c);
-    const result = await todayService.getToday(
-      getDb(c),
-      locationId,
-      date,
-      user.id,
-      organization.timezone,
-    );
-    return c.json(result, 200);
-  }),
-);
+todayRoutes.openapi(getTodayRoute, async (c) => {
+  const { date } = c.req.valid("query");
+  const { id: locationId } = getCurrentLocation(c);
+  const { user } = requireOrgContext(c);
+  const organization = getCurrentOrganization(c);
+  const result = await todayService.getToday(
+    getDb(c),
+    locationId,
+    date,
+    user.id,
+    organization.timezone,
+  );
+  return c.json(result, 200);
+});

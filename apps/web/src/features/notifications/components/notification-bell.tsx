@@ -90,7 +90,7 @@ export function TopBarNotificationBell() {
             type="button"
             variant="ghost"
             size="icon-lg"
-            className="relative size-11 shrink-0 rounded-lg"
+            className="relative size-11 shrink-0"
             aria-label={label}
           />
         }

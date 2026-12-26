@@ -48,7 +48,7 @@ export function TodayPageSkeleton() {
             <Skeleton className="h-6 w-20" />
             <Skeleton className="h-3.5 w-28" />
           </div>
-          <Skeleton className="h-9 w-44 rounded-[10px]" />
+          <Skeleton className="h-9 w-44" />
           <Skeleton className="h-9 w-32 justify-self-end" />
         </div>
       </div>
@@ -60,12 +60,12 @@ export function TodayPageSkeleton() {
         )}
       >
         <div className="flex min-w-0 flex-col gap-5 xl:flex-1">
-          <Skeleton className="h-11 w-full rounded-[10px] md:hidden" />
+          <Skeleton className="h-11 w-full md:hidden" />
           <SectionSkeleton rows={2} />
           <SectionSkeleton rows={3} />
         </div>
         <Skeleton
-          className={cn("hidden h-96 rounded-2xl xl:block", PANEL_COLUMN_CLASS)}
+          className={cn("hidden h-96 rounded-xl xl:block", PANEL_COLUMN_CLASS)}
         />
       </div>
     </div>

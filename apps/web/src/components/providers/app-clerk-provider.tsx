@@ -20,7 +20,10 @@ export function AppClerkProvider({
   return (
     <ClerkProvider
       telemetry={false}
-      appearance={{ theme: shadcn }}
+      appearance={{
+        theme: shadcn,
+        variables: { borderRadius: "var(--radius-md)" },
+      }}
       localization={getClerkLocalization(locale)}
       signInUrl={getClerkLocalePath(locale, "/sign-in")}
       signUpUrl={getClerkLocalePath(locale, "/sign-up")}

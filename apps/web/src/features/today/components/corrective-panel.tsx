@@ -47,7 +47,7 @@ export function CorrectivePanel({
 
   return (
     <div
-      className="flex flex-col gap-4 rounded-xl border border-destructive/40 p-4"
+      className="flex flex-col gap-4 rounded-lg border border-destructive/40 p-4"
       data-testid="corrective-panel"
     >
       <Field data-invalid={Boolean(error)}>
