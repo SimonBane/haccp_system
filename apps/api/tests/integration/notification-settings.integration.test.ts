@@ -336,6 +336,21 @@ describe("notification settings API", () => {
     expect(await answerOf(read(asAdmin(org)))).toEqual(
       DEFAULT_NOTIFICATION_SETTINGS,
     );
+
+    const { pausedUntil } = await answerOf(
+      pause(asEmployee(org), { until: "hour" }),
+    );
+    await answerOf(update(asAdmin(org), { workingHours: EVERY_DAY }));
+    await answerOf(pause(asAdmin(org), { until: "hour" }));
+    await answerOf(update(asAdmin(org), { workingHours: SOME_DAYS }));
+    await answerOf(pause(asAdmin(org), { until: "tomorrow" }));
+    await answerOf(resume(asAdmin(org)));
+
+    expect(await answerOf(read(asEmployee(org)))).toEqual({
+      enabled: false,
+      workingHours: SOME_DAYS,
+      pausedUntil,
+    });
   });
 
   it("reads several people's settings in one query", async () => {

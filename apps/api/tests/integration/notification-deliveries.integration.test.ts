@@ -1,6 +1,10 @@
 import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  getWeekdayFromDate,
   NOTIFICATION_KIND,
+  ORG_ROLE,
   renderNotification,
+  zonedDateString,
   type AppLocale,
   type NotificationKind,
   type PushPayload,
@@ -19,6 +23,8 @@ import {
   locations,
   notificationDeliveries,
   notifications,
+  notificationSettings,
+  notificationWorkingHours,
   organizationMemberLocations,
   organizationMemberships,
   organizations,
@@ -26,6 +32,7 @@ import {
   type NewNotification,
   type NewNotificationDelivery,
 } from "../../src/core/db/schema/index.js";
+import { MEMBERSHIP_STATUS } from "../../src/core/db/schema/organization-memberships.js";
 import { env } from "../../src/env.js";
 import { logger } from "../../src/lib/logger.js";
 import { deliveryRepository } from "../../src/modules/notifications/delivery.repository.js";
@@ -43,7 +50,7 @@ import {
 } from "../../src/modules/notifications/push-decision.js";
 import { someoneWaitsForALock } from "./harness/db.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
-import { apiRequest, asAdmin } from "./harness/request.js";
+import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 
 const sendNotification = vi.hoisted(() => vi.fn());
 
@@ -831,6 +838,162 @@ describe("notification deliveries", () => {
     );
   });
 
+  const saveSettings = (
+    userId: string,
+    settings: { enabled?: boolean; pausedUntil?: Date },
+  ) => db.insert(notificationSettings).values({ userId, ...settings });
+
+  const inAnHour = () => new Date(Date.now() + 60 * MINUTE);
+
+  it("sends nothing to someone who turned notifications off, and still sends to a colleague", async () => {
+    const info = vi.spyOn(logger, "info");
+    await addDevice(org.employee.userId, PHONE);
+    await addDevice(org.admin.userId, TABLET);
+    await saveSettings(org.employee.userId, { enabled: false });
+
+    await notify({ to: { locationId: org.locations.main.id } });
+
+    expect(calledEndpoints()).toEqual([TABLET]);
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 0,
+      sentAt: null,
+      failedAt: expect.any(Date),
+    });
+    expect(await deliveryTo(TABLET)).toMatchObject({
+      sentAt: expect.any(Date),
+      failedAt: null,
+    });
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ reason: "turned off" }),
+      "Delivery given up",
+    );
+    const inTheBell = await apiRequest("/notifications", {
+      actor: asEmployee(org),
+    });
+    await expect(inTheBell.json()).resolves.toMatchObject({
+      unreadCount: 1,
+      items: [{ readAt: null }],
+    });
+  });
+
+  it("respects a pause made after the notification was created", async () => {
+    const info = vi.spyOn(logger, "info");
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    await saveSettings(org.employee.userId, { pausedUntil: inAnHour() });
+
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      failed: 1,
+    });
+
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ reason: "paused" }),
+      "Delivery given up",
+    );
+  });
+
+  it("doesn't retry into a pause", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    refuse(PHONE, refusal(500));
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      retried: 1,
+    });
+
+    await saveSettings(org.employee.userId, { pausedUntil: inAnHour() });
+    await letTimePass(1);
+
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      failed: 1,
+    });
+    expect(calledEndpoints()).toEqual([PHONE]);
+    expect(await deliveryTo(PHONE)).toMatchObject({
+      attempts: 1,
+      sentAt: null,
+      failedAt: expect.any(Date),
+    });
+  });
+
+  it("sends again once a pause has ended", async () => {
+    await waiting([await addDevice(org.employee.userId, PHONE)]);
+    await saveSettings(org.employee.userId, {
+      pausedUntil: new Date(Date.now() - MINUTE),
+    });
+
+    await expect(deliveryService.sendDue(db)).resolves.toEqual({
+      ...NOTHING,
+      sent: 1,
+    });
+
+    expect(calledEndpoints()).toEqual([PHONE]);
+  });
+
+  it("judges each notification in its own organization's time zone", async () => {
+    // 25 hours apart, so it is never the same weekday in both.
+    const ahead = "Pacific/Kiritimati";
+    const behind = "Pacific/Pago_Pago";
+    const here = await seedOrganization(db, {
+      slug: "kiritimati",
+      timeZone: ahead,
+    });
+    const there = await seedOrganization(db, {
+      slug: "pago-pago",
+      timeZone: behind,
+    });
+    const { userId, membershipId } = here.employee;
+    const [alsoThere] = await db
+      .insert(organizationMemberships)
+      .values({
+        organizationId: there.organizationId,
+        userId,
+        role: ORG_ROLE.EMPLOYEE,
+        status: MEMBERSHIP_STATUS.ACTIVE,
+      })
+      .returning({ id: organizationMemberships.id });
+    const phone = await addDevice(userId, PHONE);
+    const fromHere = await waiting([phone], {
+      organizationId: here.organizationId,
+      membershipId,
+    });
+    const fromThere = await waiting([phone], {
+      organizationId: there.organizationId,
+      membershipId: alsoThere.id,
+    });
+    const weekdayAhead = () =>
+      getWeekdayFromDate(zonedDateString(new Date(), ahead));
+    const today = weekdayAhead();
+    await saveSettings(userId, {});
+    await db
+      .insert(notificationWorkingHours)
+      .values({ userId, weekday: today, startsAt: "00:00", endsAt: "00:00" });
+    const info = vi.spyOn(logger, "info");
+
+    await deliveryService.sendDue(db);
+
+    // Unless midnight passed there since `today` was read.
+    if (weekdayAhead() === today) {
+      const pushed = calls().map(
+        ([, payload]) => (JSON.parse(payload) as PushPayload).tag,
+      );
+      expect(pushed).toEqual([fromHere]);
+      expect(info).toHaveBeenCalledExactlyOnceWith(
+        { ...(await idsOf(fromThere)), reason: "outside working hours" },
+        "Delivery given up",
+      );
+    }
+  });
+
+  it("sends to someone without settings", async () => {
+    await addDevice(org.employee.userId, PHONE);
+
+    await notify();
+
+    expect(await db.select().from(notificationSettings)).toEqual([]);
+    expect(calledEndpoints()).toEqual([PHONE]);
+  });
+
   it("doesn't push to a device that is someone else's by then", async () => {
     await waiting([await addDevice(org.admin.userId, PHONE)]);
 
@@ -853,6 +1016,9 @@ describe("notification deliveries", () => {
       kind: NOTIFICATION_KIND.TEST satisfies NotificationKind,
       hasAccess: true,
       isRead: false,
+      settings: DEFAULT_NOTIFICATION_SETTINGS,
+      timeZone: org.timeZone,
+      now: expect.any(Date),
     });
     expect(sendNotification).not.toHaveBeenCalled();
     expect(await deliveryTo(PHONE)).toMatchObject({

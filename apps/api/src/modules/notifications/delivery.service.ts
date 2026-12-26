@@ -13,6 +13,7 @@ import type { Db } from "../../core/db/client.js";
 import { buildPushPayload } from "../../core/push/push-payload.js";
 import { isPushConfigured, sendPush } from "../../core/push/push-sender.js";
 import { logger } from "../../lib/logger.js";
+import { toNotificationSettings } from "../notification-settings/notification-settings.repository.js";
 import { pushSubscriptionRepository } from "../push-subscriptions/push-subscription.repository.js";
 import {
   deliveryRepository,
@@ -43,6 +44,9 @@ const GIVE_UP_LEVELS = {
   "lifetime over": "info",
   "no access": "info",
   "already read": "info",
+  "turned off": "info",
+  paused: "info",
+  "outside working hours": "info",
   "attempts used up": "warn",
   "no time for another attempt": "warn",
 } as const;
@@ -111,6 +115,9 @@ async function deliver(
     kind,
     hasAccess,
     isRead: notification.readAt !== null,
+    settings: toNotificationSettings(delivery),
+    timeZone: delivery.timeZone,
+    now: new Date(),
   });
   if (decision.when === "never") return giveUp(decision.reason);
   if (decision.when === "later") {
