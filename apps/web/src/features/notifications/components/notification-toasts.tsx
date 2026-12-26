@@ -62,6 +62,7 @@ export function NotificationToasts() {
           notification.locationId,
         ),
       ),
+      classNames: { description: "line-clamp-2" },
       action: {
         label: t("open"),
         onClick: () => openNotification(notification),
