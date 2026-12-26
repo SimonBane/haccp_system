@@ -1352,6 +1352,13 @@
     "dateOutOfRange": "Choose a date from {min} to {max}.",
     "laterTime": "Choose a later time."
   },
+  "FirstOpen": {
+    "title": "Get reminders for your checks",
+    "description": "Your phone tells you when a check is due. Change this any time in Settings.",
+    "descriptionComputer": "This device tells you when a check is due. Change this any time in Settings.",
+    "turnOn": "Turn on",
+    "notNow": "Not now"
+  },
   "Notifications": {
     "title": "Notifications",
     "bellLabel": "Notifications, {shown} {count, plural, one {unread} other {unread}}",
