@@ -69,7 +69,7 @@ export function DataTableColumnHeader<
           <PopoverContent
             align="start"
             side="top"
-            className="rounded-md p-2"
+            className="p-2"
             onClick={(event) => event.stopPropagation()}
           >
             <p className="text-xs text-muted-foreground">{description}</p>

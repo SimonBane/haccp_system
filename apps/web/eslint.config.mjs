@@ -42,7 +42,7 @@ const roundingRestriction = {
   selector:
     ":matches(Literal[value=/(^|[\\s:])rounded(-[a-z]+)?-([234]xl|\\[\\d)/], TemplateElement[value.raw=/(^|[\\s:])rounded(-[a-z]+)?-([234]xl|\\[\\d)/])",
   message:
-    "Use the shared steps: rounded-md for controls and menus, rounded-lg for blocks inside a surface, rounded-xl for cards, lists, tables and popovers.",
+    "Use the shared steps: rounded-md for controls, menus, popovers and tables, rounded-lg for blocks inside a surface, rounded-xl for cards, lists and dialogs.",
 };
 
 const eslintConfig = defineConfig([

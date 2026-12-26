@@ -16,7 +16,7 @@ export function DataTableSkeleton({
         <Skeleton className="mt-2 h-4 w-72" />
       </div>
 
-      <div className="space-y-3 rounded-xl bg-sidebar p-4 ring-1 ring-sidebar-border">
+      <div className="space-y-3 rounded-xl bg-sidebar md:rounded-md p-4 ring-1 ring-sidebar-border">
         <div className="flex items-center justify-between">
           <Skeleton className="h-9 w-full max-w-64" />
           <Skeleton className="h-9 w-28" />
