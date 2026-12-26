@@ -198,9 +198,9 @@ export function RecordsView({
         <div className="flex flex-col gap-4">
           {dateControl}
           {list.isPending ? (
-            <div className="flex flex-col gap-2" aria-busy="true">
-              {Array.from({ length: 6 }, (_, index) => (
-                <Skeleton key={index} className="h-16 w-full" />
+            <div className="flex flex-col gap-4" aria-busy="true">
+              {Array.from({ length: 2 }, (_, index) => (
+                <Skeleton key={index} className="h-56 w-full rounded-xl" />
               ))}
             </div>
           ) : list.isError ? (
