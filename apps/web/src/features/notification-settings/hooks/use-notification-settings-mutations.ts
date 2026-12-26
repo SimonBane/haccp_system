@@ -53,7 +53,6 @@ export function useNotificationSettingsMutations() {
   const resume = useMutation(
     settingsMutationOptions<void>(queryClient, queryKey, {
       send: () => request("/pause", "DELETE"),
-      preview: (settings) => ({ ...settings, pausedUntil: null }),
       isCurrent,
     }),
   );

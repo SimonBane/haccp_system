@@ -25,6 +25,8 @@ type DatePickerProps = {
   /** "YYYY-MM-DD" bounds. A phone's own wheel may let other dates through. */
   min?: string;
   max?: string;
+  /** "YYYY-MM-DD" to mark as today, in place of the device's day. */
+  today?: string;
   onChange: (value: string) => void;
   placeholder: string;
   invalid?: boolean;
@@ -38,6 +40,7 @@ export function DatePicker({
   value,
   min,
   max,
+  today,
   onChange,
   placeholder,
   invalid,
@@ -91,6 +94,7 @@ export function DatePicker({
           autoFocus
           defaultMonth={selected}
           selected={selected}
+          today={today ? calendarDateToLocalDate(today) : undefined}
           disabled={[
             ...(min ? [{ before: calendarDateToLocalDate(min) }] : []),
             ...(max ? [{ after: calendarDateToLocalDate(max) }] : []),

@@ -3,7 +3,13 @@
 import type { PauseNotifications } from "@haccp/shared";
 import { BellIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -18,16 +24,19 @@ import { usePushDevice } from "@/features/notifications/components/push-device-p
 import { useSettings } from "@/features/settings/settings-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useNow } from "@/hooks/use-now";
-import { getApiErrorPresentation } from "@/lib/api/error-presentation";
 import { useNotificationSettings } from "../hooks/use-notification-settings";
 import { useNotificationSettingsMutations } from "../hooks/use-notification-settings-mutations";
 import {
+  nextFailure,
   notificationMenuState,
   pausedUntil,
+  type MenuFailure,
   type NotificationMenuState,
 } from "../lib/notification-menu";
 import { useCustomPause } from "./custom-pause-provider";
 import { SaveError } from "./save-error";
+
+const DOUBLE_CLICK_MS = 500;
 
 /** The items are swapped when the state changes, so focus moves to the first new one. */
 function StateContent({
@@ -103,7 +112,24 @@ export function NotificationsSubmenu({
     blocked: rowState === "blocked",
     now,
   });
-  const busy = pause.isPending || resume.isPending;
+  // Other items in their place would catch the second click of a double click.
+  const [held, setHeld] = useState<NotificationMenuState | null>(null);
+  useEffect(() => {
+    if (!held) return;
+    const timer = window.setTimeout(() => setHeld(null), DOUBLE_CLICK_MS);
+    return () => window.clearTimeout(timer);
+  }, [held]);
+  const view = held ?? state;
+  const busy = held !== null || pause.isPending || resume.isPending;
+
+  const latest = resume.error ?? pause.error;
+  const [failure, setFailure] = useState<MenuFailure>({
+    error: null,
+    kind: state.kind,
+    shown: null,
+  });
+  const nowTold = nextFailure(failure, latest, state.kind);
+  if (nowTold !== failure) setFailure(nowTold);
 
   const status =
     state.kind === "paused"
@@ -113,11 +139,13 @@ export function NotificationsSubmenu({
         : null;
 
   function startPause(choice: PauseNotifications) {
+    setHeld(state);
     resume.reset();
     pause.mutate(choice);
   }
 
   function endPause() {
+    setHeld(state);
     pause.reset();
     resume.mutate();
   }
@@ -128,15 +156,21 @@ export function NotificationsSubmenu({
   }
 
   function items() {
-    switch (state.kind) {
+    switch (view.kind) {
       case "loading":
-        return <Skeleton className="m-2 h-4" />;
+        // An enabled item: a menu reads only items, and skips disabled ones on opening.
+        return (
+          <DropdownMenuItem closeOnClick={false}>
+            <Skeleton aria-hidden className="h-4 w-full bg-foreground/10" />
+            <span className="sr-only">{t("loading")}</span>
+          </DropdownMenuItem>
+        );
       case "failed":
         return (
           <>
-            <p role="alert" className="px-2 py-1.5 text-sm text-destructive">
-              {getApiErrorPresentation(error, tErrors).message}
-            </p>
+            <div className="px-2 pb-1.5 text-sm">
+              <SaveError error={error} />
+            </div>
             <DropdownMenuItem closeOnClick={false} onClick={retry}>
               {tErrors("retry")}
             </DropdownMenuItem>
@@ -147,12 +181,12 @@ export function NotificationsSubmenu({
         return (
           <TwoLineItem
             title={t("isOff")}
-            line={t(state.kind === "off" ? "turnOnInSettings" : "blocked")}
+            line={t(view.kind === "off" ? "turnOnInSettings" : "blocked")}
             onClick={() => open(openSettings)}
           />
         );
       case "paused": {
-        const until = pausedUntil(state.until, { now, timeZone, locale });
+        const until = pausedUntil(view.until, { now, timeZone, locale });
         return (
           <TwoLineItem
             title={t("resume")}
@@ -201,18 +235,16 @@ export function NotificationsSubmenu({
               disabled={busy}
               onClick={() => open(openSettings)}
             >
-              {t(state.hasHours ? "editHours" : "setHours")}
+              {t(view.hasHours ? "editHours" : "setHours")}
             </DropdownMenuItem>
           </>
         );
     }
   }
 
-  const failure = resume.error ?? pause.error;
-
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger className="min-h-(--control-h) md:min-h-8">
+      <DropdownMenuSubTrigger>
         <BellIcon />
         <span className="flex-1">{t("title")}</span>
         {status ? (
@@ -220,11 +252,11 @@ export function NotificationsSubmenu({
         ) : null}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-max max-w-72 min-w-56">
-        <StateContent kind={state.kind}>
+        <StateContent kind={view.kind}>
           {items()}
-          {failure ? (
+          {nowTold.shown ? (
             <div className="px-2 pb-1.5 text-sm">
-              <SaveError error={failure} />
+              <SaveError error={nowTold.shown} />
             </div>
           ) : null}
         </StateContent>

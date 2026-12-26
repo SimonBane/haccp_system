@@ -1,5 +1,6 @@
 "use client";
 
+import { zonedDateString } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { DatePicker } from "@/components/date-picker";
@@ -50,7 +51,7 @@ export function CustomPauseDialog({
   const timeZone = useOrgTimeZone();
   const { settings } = useNotificationSettings();
   const { pause } = useNotificationSettingsMutations();
-  const tick = useNow(10_000);
+  const tick = useNow(open ? 10_000 : null);
   const [edited, setEdited] = useState<(Choice & { openedAt: Date }) | null>(
     null,
   );
@@ -122,6 +123,7 @@ export function CustomPauseDialog({
               value={date}
               min={range.min}
               max={range.max}
+              today={zonedDateString(at.now, timeZone)}
               invalid={outOfRange}
               placeholder={t("datePlaceholder")}
               onChange={(next) =>

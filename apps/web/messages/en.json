@@ -1339,7 +1339,8 @@
     },
     "isOff": "Notifications are off",
     "turnOnInSettings": "Turn them on in Settings",
-    "blocked": "Blocked on this device"
+    "blocked": "Blocked on this device",
+    "loading": "Loading"
   },
   "CustomPause": {
     "title": "Pause notifications until",
