@@ -149,7 +149,7 @@ function Prompt({ userId }: { userId: string }) {
         {t("title")}
       </Title>
       <Description className="mt-2 text-balance">
-        {t(isMobile ? "description" : "descriptionDevice")}
+        {t("description")}
       </Description>
       {/* In a row the main action comes last, as in the app's dialogs. */}
       {isMobile ? (

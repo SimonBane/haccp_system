@@ -1300,13 +1300,12 @@
       "notifications": "Notifications"
     },
     "notifications": {
-      "switch": "Notifications",
-      "switchDescription": "Check reminders, on all your devices",
+      "switch": "Receive on all your devices",
       "thisDevice": "This device"
     },
     "workingHours": {
       "title": "Working hours",
-      "description": "Outside them, reminders wait quietly in the bell.",
+      "description": "Outside them, notifications wait quietly in the bell.",
       "any": "Any time",
       "every": "Every day",
       "weekdays": "Weekdays",
@@ -1352,9 +1351,8 @@
     "laterTime": "Choose a later time."
   },
   "FirstOpen": {
-    "title": "Get reminders for your checks",
-    "description": "Your phone tells you when a check is due. Change this any time in Settings.",
-    "descriptionDevice": "This device tells you when a check is due. Change this any time in Settings.",
+    "title": "Turn on notifications?",
+    "description": "You can change this any time in Settings.",
     "turnOn": "Turn on",
     "notNow": "Not now"
   },

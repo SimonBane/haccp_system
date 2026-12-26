@@ -155,7 +155,9 @@ test.describe("Notification settings", () => {
     page,
   }) => {
     const dialog = page.getByRole("dialog", { name: "Settings" });
-    const enabled = dialog.getByRole("switch", { name: "Notifications" });
+    const enabled = dialog.getByRole("switch", {
+      name: "Receive on all your devices",
+    });
     await page.goto(DASHBOARD);
 
     await openUserMenu(page);
