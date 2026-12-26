@@ -16,3 +16,4 @@ export * from "./check-record-deviations.js";
 export * from "./notifications.js";
 export * from "./push-subscriptions.js";
 export * from "./notification-deliveries.js";
+export * from "./notification-settings.js";
