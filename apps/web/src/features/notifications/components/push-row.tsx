@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { useNotificationSettings } from "@/features/notification-settings/hooks/use-notification-settings";
 import { usePushDevice } from "./push-device-provider";
 
 const TEXT = {
@@ -13,8 +14,9 @@ const TEXT = {
 export function PushRow() {
   const t = useTranslations("Notifications.push");
   const { rowState, turnOn } = usePushDevice();
+  const { settings } = useNotificationSettings();
 
-  if (rowState === "hidden") {
+  if (rowState === "hidden" || settings?.enabled === false) {
     return null;
   }
 

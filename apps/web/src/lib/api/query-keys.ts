@@ -23,6 +23,9 @@ export const queryKeys = {
   // Person-scoped too: the cache survives signing out, and a tablet is shared.
   notifications: (organizationId: string, userId: string) =>
     ["notifications", organizationId, userId] as const,
+  // The person's, in every organization.
+  notificationSettings: (userId: string) =>
+    ["notification-settings", userId] as const,
 };
 
 export function isLocationScopedQueryKey(
