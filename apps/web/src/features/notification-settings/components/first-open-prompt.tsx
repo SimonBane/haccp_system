@@ -40,6 +40,10 @@ const DEVICE_STORAGE = {
     window.localStorage.setItem(key, value),
 };
 
+/** Only its two buttons close it: a press outside or Escape decides nothing. */
+const stayOpen = (_open: boolean, details: { cancel: () => void }) =>
+  details.cancel();
+
 /** Calls `run` once the page has loaded and the person is not in the middle of something. */
 function whenPageIsFree(queryClient: QueryClient, run: () => void) {
   return runWhenQuiet({
@@ -105,12 +109,6 @@ function Prompt({ userId }: { userId: string }) {
     setOpen(false);
   }
 
-  // A tap outside or Escape.
-  function dismiss(_open: boolean, details: { cancel: () => void }) {
-    if (guard.accepts()) answered();
-    else details.cancel();
-  }
-
   function decline() {
     if (guard.accepts()) answered();
   }
@@ -128,6 +126,21 @@ function Prompt({ userId }: { userId: string }) {
 
   const Title = isMobile ? SheetTitle : DialogTitle;
   const Description = isMobile ? SheetDescription : DialogDescription;
+  const turnOnButton = (
+    <Button type="button" className="h-11 w-full" onClick={accept}>
+      {t("turnOn")}
+    </Button>
+  );
+  const notNowButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      className="h-11 w-full"
+      onClick={decline}
+    >
+      {t("notNow")}
+    </Button>
+  );
   const body = (
     <>
       <BellIcon aria-hidden className="size-8 text-primary" />
@@ -137,23 +150,24 @@ function Prompt({ userId }: { userId: string }) {
       <Description className="mt-2 text-balance">
         {t(isMobile ? "description" : "descriptionDevice")}
       </Description>
-      <Button type="button" className="mt-5 h-11 w-full" onClick={accept}>
-        {t("turnOn")}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        className="mt-2 h-11 w-full"
-        onClick={decline}
-      >
-        {t("notNow")}
-      </Button>
+      {/* In a row the main action comes last, as in the app's dialogs. */}
+      {isMobile ? (
+        <div className="mt-5 flex w-full flex-col gap-2">
+          {turnOnButton}
+          {notNowButton}
+        </div>
+      ) : (
+        <div className="mt-5 grid w-full grid-cols-2 gap-2">
+          {notNowButton}
+          {turnOnButton}
+        </div>
+      )}
     </>
   );
 
   if (isMobile) {
     return (
-      <Sheet open={open} onOpenChange={dismiss} onOpenChangeComplete={arrive}>
+      <Sheet open={open} onOpenChange={stayOpen} onOpenChangeComplete={arrive}>
         {/* Focus stays off the buttons: nobody asked for this, so a stray Enter must not answer it. */}
         <SheetContent
           ref={popup}
@@ -169,7 +183,7 @@ function Prompt({ userId }: { userId: string }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={dismiss} onOpenChangeComplete={arrive}>
+    <Dialog open={open} onOpenChange={stayOpen} onOpenChangeComplete={arrive}>
       <DialogContent
         ref={popup}
         initialFocus={popup}
