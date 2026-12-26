@@ -54,7 +54,7 @@ export function runInBackground(name: string, task: () => Promise<void>): void {
   waitUntil(tracked);
 }
 
-/** Resolves once everything started so far has finished. For tests. */
+/** Resolves once everything started so far has finished. For scripts and tests. */
 export async function settleBackground(): Promise<void> {
   // A loop, because a task may start another one.
   while (running.size > 0) await Promise.all(running);

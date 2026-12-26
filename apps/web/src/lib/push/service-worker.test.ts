@@ -13,8 +13,8 @@ const ID = "0197a1b2-0000-7000-8000-000000000001";
 const LINK = `${ORIGIN}/en/dashboard?${NOTIFICATION_PARAM}=${ID}`;
 
 const PUSHED = {
-  title: "Cleaning",
-  body: "Scheduled for 09:00",
+  title: "Test notification",
+  body: "Push works",
   url: LINK,
   tag: ID,
   lang: "en",

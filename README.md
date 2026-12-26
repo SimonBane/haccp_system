@@ -87,15 +87,18 @@ points at `localhost`, uses `http://` instead of `https://`, or looks like a pla
 
 A notification is saved with the change that caused it. After the commit it is pushed to the
 person's registered devices, and their open apps are pinged through Supabase Realtime. To check
-push on a real phone, set a reminder on a check that is due in a few minutes. Locally nothing runs
-the every-minute job, so call it yourself:
+push on real phones, send a test notification to one active member of an organization:
 
 ```bash
-curl -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3001/internal/notifications/send
+pnpm --filter @haccp/api notify:test --org <org_…> --email <address>
 ```
 
-A local key pair goes in `apps/api/.env.local` only: from `.env` or `.env.supabase`, an API running on
-the hosted database would take everyone's waiting pushes and have them refused.
+`notify:test:supabase` does the same on the hosted database. Without push keys on the computer it
+only saves the notification, and the hosted job pushes it within a minute. A local key pair goes in
+`apps/api/.env.local` only: from `.env` or `.env.supabase`, `notify:test:supabase` would take
+everyone's waiting pushes on the hosted database and have them refused. Open apps are pinged only
+if the computer has `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; without them they catch up within
+5 minutes.
 
 A Vercel preview saves notifications in the hosted database too, but never pushes them.
 

@@ -6,6 +6,7 @@ import {
 } from "@haccp/shared";
 
 const NOTIFICATION_PAGES: Record<NotificationKind, string> = {
+  [NOTIFICATION_KIND.TEST]: "/dashboard",
   [NOTIFICATION_KIND.CHECK_REMINDER]: "/dashboard",
 };
 

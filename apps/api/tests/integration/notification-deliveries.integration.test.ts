@@ -1,4 +1,5 @@
 import {
+  NOTIFICATION_KIND,
   renderNotification,
   type AppLocale,
   type NotificationKind,
@@ -42,7 +43,6 @@ import {
 } from "../../src/modules/notifications/push-decision.js";
 import { someoneWaitsForALock } from "./harness/db.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
-import { REMINDER } from "./harness/notifications.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
 
 const sendNotification = vi.hoisted(() => vi.fn());
@@ -180,17 +180,18 @@ describe("notification deliveries", () => {
     vi.restoreAllMocks();
   });
 
-  const reminderForEmployee = (): NotifyInput<"check_reminder"> => ({
+  const testForEmployee = (): NotifyInput<"test"> => ({
     organizationId: org.organizationId,
-    ...REMINDER,
+    kind: NOTIFICATION_KIND.TEST,
+    data: {},
     to: { membershipIds: [org.employee.membershipId] },
   });
 
   async function notify(
-    input: Partial<NotifyInput<"check_reminder">> = {},
+    input: Partial<NotifyInput<"test">> = {},
   ): Promise<void> {
     await transactionWithEffects(db, (tx) =>
-      notificationService.notify(tx, { ...reminderForEmployee(), ...input }),
+      notificationService.notify(tx, { ...testForEmployee(), ...input }),
     );
     await settleBackground();
   }
@@ -211,7 +212,8 @@ describe("notification deliveries", () => {
       .values({
         organizationId: org.organizationId,
         membershipId: org.employee.membershipId,
-        ...REMINDER,
+        kind: NOTIFICATION_KIND.TEST,
+        data: {},
         ...notification,
       })
       .returning({ id: notifications.id });
@@ -254,15 +256,18 @@ describe("notification deliveries", () => {
     const idFor = (membershipId: string) =>
       saved.find((row) => row.membershipId === membershipId)?.id;
     const pushes = calls().map(([device, payload, options]) => {
-      const { body, tag } = JSON.parse(payload) as PushPayload;
-      expect(options.TTL).toBeGreaterThan(1790);
-      expect(options.TTL).toBeLessThanOrEqual(1800);
-      return [device.endpoint, body, tag];
+      const { title, tag } = JSON.parse(payload) as {
+        title: string;
+        tag: string;
+      };
+      expect(options.TTL).toBeGreaterThan(3590);
+      expect(options.TTL).toBeLessThanOrEqual(3600);
+      return [device.endpoint, title, tag];
     });
     expect(pushes.sort()).toEqual([
-      [PHONE, "Scheduled for 09:00", idFor(org.employee.membershipId)],
-      [TABLET, "Main site · Насрочена за 09:00", idFor(org.admin.membershipId)],
-      [LAPTOP, "Насрочена за 09:00", idFor(org.employee.membershipId)],
+      [PHONE, "Test notification", idFor(org.employee.membershipId)],
+      [TABLET, "Тестово известие", idFor(org.admin.membershipId)],
+      [LAPTOP, "Тестово известие", idFor(org.employee.membershipId)],
     ]);
     expect(await deliveries()).toEqual(
       [PHONE, TABLET, LAPTOP].map((endpoint): unknown =>
@@ -277,13 +282,11 @@ describe("notification deliveries", () => {
   });
 
   describe("names the location", () => {
-    const text = "Scheduled for 09:00";
+    const text = "Notifications work on this device.";
 
     async function bodyFor(
       person: SeededOrg["admin"],
-      to: NotifyInput<"check_reminder">["to"] = {
-        locationId: org.locations.main.id,
-      },
+      to: NotifyInput<"test">["to"] = { locationId: org.locations.main.id },
     ): Promise<string> {
       await addDevice(person.userId, PHONE, "en");
       await notify({ to });
@@ -345,7 +348,7 @@ describe("notification deliveries", () => {
 
     await expect(
       transactionWithEffects(db, async (tx) => {
-        await notificationService.notify(tx, reminderForEmployee());
+        await notificationService.notify(tx, testForEmployee());
         expect(await tx.select().from(notificationDeliveries)).toHaveLength(1);
         throw new Error("the feature failed");
       }),
@@ -447,7 +450,7 @@ describe("notification deliveries", () => {
         Array.from({ length: transactions }, () =>
           transactionWithEffects(db, async (tx) => {
             for (let call = 0; call < callsInEach; call += 1) {
-              await notificationService.notify(tx, reminderForEmployee());
+              await notificationService.notify(tx, testForEmployee());
             }
           }),
         ),
@@ -651,7 +654,7 @@ describe("notification deliveries", () => {
 
   it("holds the run until Sentry has its reports", async () => {
     await waiting([await addDevice(org.employee.userId, PHONE)], {
-      createdAt: minutesAgo(29.5),
+      createdAt: minutesAgo(59.5),
     });
     refuse(PHONE, refusal(403));
     let flushed!: (sent: boolean) => void;
@@ -674,8 +677,8 @@ describe("notification deliveries", () => {
   });
 
   it.each([
-    ["the usual gap", 29.5, {}],
-    ["the requested wait", 10, { "retry-after": "1800" }],
+    ["the usual gap", 59.5, {}],
+    ["the requested wait", 10, { "retry-after": "3600" }],
     ["an absurd wait", 0, { "retry-after": String(Number.MAX_SAFE_INTEGER) }],
   ])(
     "gives up at once when %s would end after the lifetime",
@@ -710,7 +713,7 @@ describe("notification deliveries", () => {
     const info = vi.spyOn(logger, "info");
     const ids = await idsOf(
       await waiting([await addDevice(org.employee.userId, PHONE)], {
-        createdAt: minutesAgo(30),
+        createdAt: minutesAgo(60),
       }),
     );
 
@@ -736,7 +739,7 @@ describe("notification deliveries", () => {
       throw new Error("broken text");
     });
     const phone = await addDevice(org.employee.userId, PHONE);
-    await waiting([phone], { createdAt: minutesAgo(30) });
+    await waiting([phone], { createdAt: minutesAgo(60) });
 
     await expect(deliveryService.sendDue(db)).resolves.toEqual({
       ...NOTHING,
@@ -748,7 +751,7 @@ describe("notification deliveries", () => {
 
   it("gives the push service what is left of the lifetime", async () => {
     await waiting([await addDevice(org.employee.userId, PHONE)], {
-      createdAt: minutesAgo(20),
+      createdAt: minutesAgo(50),
     });
 
     await deliveryService.sendDue(db);
@@ -847,7 +850,7 @@ describe("notification deliveries", () => {
     expect(summary).toEqual({ ...NOTHING, postponed: 1 });
     expect(decide).toHaveBeenCalledExactlyOnceWith({
       membershipId: org.employee.membershipId,
-      kind: REMINDER.kind satisfies NotificationKind,
+      kind: NOTIFICATION_KIND.TEST satisfies NotificationKind,
       hasAccess: true,
       isRead: false,
     });

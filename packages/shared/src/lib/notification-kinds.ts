@@ -14,6 +14,7 @@ export type PushPayload = {
 };
 
 export const NOTIFICATION_KIND = {
+  TEST: "test",
   CHECK_REMINDER: "check_reminder",
 } as const;
 
@@ -49,6 +50,20 @@ export function defineKind<
 }
 
 const NOTIFICATION_KINDS = {
+  [NOTIFICATION_KIND.TEST]: defineKind({
+    data: z.object({}),
+    pushLifetimeMinutes: 60,
+    texts: {
+      bg: () => ({
+        title: "Тестово известие",
+        body: "Известията работят на това устройство.",
+      }),
+      en: () => ({
+        title: "Test notification",
+        body: "Notifications work on this device.",
+      }),
+    },
+  }),
   [NOTIFICATION_KIND.CHECK_REMINDER]: defineKind({
     data: z.object({
       scheduledTime: z.string(),

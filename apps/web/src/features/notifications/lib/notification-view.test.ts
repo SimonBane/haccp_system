@@ -13,11 +13,11 @@ import {
   withLocation,
 } from "./notification-view.js";
 
-function item(id: string, kind = "check_reminder"): NotificationResponse {
+function item(id: string, kind = "test"): NotificationResponse {
   return {
     id,
     kind,
-    data: { scheduledTime: "09:00", checkNames: ["Cleaning"] },
+    data: {},
     locationId: null,
     createdAt: "2026-01-15T09:00:00.000Z",
     readAt: null,
@@ -64,8 +64,8 @@ describe("visibleNotifications", () => {
     );
 
     expect(rows.map((row) => [row.notification.id, row.title])).toEqual([
-      ["c", "Cleaning"],
-      ["a", "Cleaning"],
+      ["c", "Test notification"],
+      ["a", "Test notification"],
     ]);
   });
 });
