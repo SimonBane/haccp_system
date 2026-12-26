@@ -1,6 +1,7 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import {
+  canBeRead,
   claimFailure,
   failureFor,
   failureKey,
@@ -22,6 +23,23 @@ function keep(client = new QueryClient(), key = KEY, error = ERROR) {
   tellElsewhere(client, key, error, { isPhone: true, toast: () => {} });
   return client;
 }
+
+const popup = ({ connected = true, closing = false } = {}) => ({
+  isConnected: connected,
+  closest: (selector: string) =>
+    closing && selector === "[data-closed]" ? {} : null,
+});
+
+describe("canBeRead", () => {
+  it.each([
+    ["in an open popup", popup(), true],
+    ["in a popup that is closing", popup({ closing: true }), false],
+    ["gone from the document", popup({ connected: false }), false],
+    ["not there at all", null, false],
+  ])("is right about an element %s", (_what, element, expected) => {
+    expect(canBeRead(element)).toBe(expected);
+  });
+});
 
 describe("tellElsewhere", () => {
   it("shows a toast on a computer, and keeps nothing for later", () => {
@@ -64,13 +82,23 @@ describe("a kept failure", () => {
 
   it("is shown by the first popup to open, and by no later one", () => {
     const client = keep();
-    expect(failureFor(kept(client), first)).toBe(ERROR);
+    expect(failureFor(kept(client), first)).toBeNull();
 
-    claimFailure(client, KEY, first);
-    claimFailure(client, KEY, second);
+    claimFailure(client, KEY, first, popup());
+    claimFailure(client, KEY, second, popup());
 
     expect(failureFor(kept(client), first)).toBe(ERROR);
     expect(failureFor(kept(client), second)).toBeNull();
+  });
+
+  it("is left for the next popup by one that is closing", () => {
+    const client = keep();
+
+    claimFailure(client, KEY, first, popup({ closing: true }));
+    expect(failureFor(kept(client), first)).toBeNull();
+
+    claimFailure(client, KEY, second, popup());
+    expect(failureFor(kept(client), second)).toBe(ERROR);
   });
 
   it("waits for a popup however long, also after one has watched", () => {
@@ -96,6 +124,7 @@ describe("a kept failure", () => {
 
   it("goes once forgotten", () => {
     const client = keep();
+    claimFailure(client, KEY, first, popup());
 
     forgetFailure(client, KEY);
 

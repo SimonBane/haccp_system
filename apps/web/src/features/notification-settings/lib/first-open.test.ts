@@ -3,6 +3,7 @@ import {
   createAnswerGuard,
   firstOpenAnswer,
   isPageBusy,
+  isStrayClose,
   runWhenQuiet,
   shouldAskOnFirstOpen,
 } from "./first-open";
@@ -285,5 +286,35 @@ describe("createAnswerGuard", () => {
     vi.advanceTimersByTime(400);
 
     expect(guard.accepts()).toBe(true);
+  });
+});
+
+describe("isStrayClose", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const justOpened = () => {
+    const guard = createAnswerGuard(500);
+    guard.arrived();
+    return guard;
+  };
+
+  it("takes a press outside a popup that has just opened as stray", () => {
+    expect(isStrayClose("outside-press", justOpened())).toBe(true);
+  });
+
+  it.each(["close-press", "escape-key", undefined])(
+    "lets the person close it at once by %s",
+    (reason) => {
+      expect(isStrayClose(reason, justOpened())).toBe(false);
+    },
+  );
+
+  it("lets a later press outside close it", () => {
+    const guard = justOpened();
+
+    vi.advanceTimersByTime(500);
+
+    expect(isStrayClose("outside-press", guard)).toBe(false);
   });
 });

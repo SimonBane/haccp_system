@@ -12,7 +12,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 /** Holds the popup, so it outlives the menu or drawer that opened it. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
-  const { open, show, close } = usePersonalPopup();
+  const { open, show, dismiss } = usePersonalPopup();
   const value = useMemo(() => ({ openSettings: show }), [show]);
 
   return (
@@ -22,7 +22,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       <SettingsDialog
         key={userId}
         open={open}
-        onOpenChange={(next) => (next ? show() : close())}
+        // Nothing inside opens it: every change asked for is a close.
+        onOpenChange={dismiss}
       />
     </SettingsContext.Provider>
   );

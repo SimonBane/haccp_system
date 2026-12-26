@@ -18,6 +18,18 @@ export function failureQueryOptions(queryKey: QueryKey) {
   } as const;
 }
 
+/** An element a failure is read in or beside. */
+export type Readable = {
+  isConnected: boolean;
+  closest: (selector: string) => unknown;
+} | null;
+
+/** In the document, and not in a popup on its way out. */
+export function canBeRead(element: Readable): boolean {
+  // Base UI marks a closing popup so, and keeps it for the animation.
+  return Boolean(element?.isConnected) && !element?.closest("[data-closed]");
+}
+
 const toldElsewhere = new WeakSet<Error>();
 
 /** A control that stays mounted keeps its error, which must not be told twice. */
@@ -43,22 +55,25 @@ export function tellElsewhere(
   queryClient.setQueryData<KeptFailure>(key, { error });
 }
 
-/** What the popup known as `viewer` shows of it: nothing once another has. */
+/** What the popup known as `viewer` shows of it: nothing unless it claimed it. */
 export function failureFor(
   kept: KeptFailure | null | undefined,
   viewer: symbol,
 ): Error | null {
-  return kept && (kept.viewer ?? viewer) === viewer ? kept.error : null;
+  return kept?.viewer === viewer ? kept.error : null;
 }
 
 export function claimFailure(
   queryClient: QueryClient,
   queryKey: QueryKey,
   viewer: symbol,
+  element: Readable,
 ): void {
-  queryClient.setQueryData<KeptFailure | null>(failureKey(queryKey), (kept) =>
-    kept && !kept.viewer ? { ...kept, viewer } : kept,
-  );
+  const key = failureKey(queryKey);
+  const kept = queryClient.getQueryData<KeptFailure | null>(key);
+  if (kept && !kept.viewer && canBeRead(element)) {
+    queryClient.setQueryData<KeptFailure>(key, { ...kept, viewer });
+  }
 }
 
 export function forgetFailure(

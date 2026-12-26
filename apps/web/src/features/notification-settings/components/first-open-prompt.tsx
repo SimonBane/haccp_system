@@ -134,7 +134,8 @@ function Prompt({ userId }: { userId: string }) {
   const notNowButton = (
     <Button
       type="button"
-      variant="ghost"
+      // Outlined in the row, as the app's cancel buttons.
+      variant={isMobile ? "ghost" : "outline"}
       className="h-11 w-full"
       onClick={decline}
     >

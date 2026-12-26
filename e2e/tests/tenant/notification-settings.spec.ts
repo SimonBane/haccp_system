@@ -73,8 +73,10 @@ test.describe("Notification settings", () => {
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await expect(dialog).toBeHidden();
 
+    // Left first, so a late refresh after the save can't pass for the reload's read.
+    await page.goto("about:blank");
     const loaded = page.waitForResponse((response) => isCall(response, "GET"));
-    await page.reload();
+    await page.goto(DASHBOARD);
     const { workingHours } = (await (
       await loaded
     ).json()) as NotificationSettings;

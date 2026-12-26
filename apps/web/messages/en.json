@@ -1340,6 +1340,7 @@
     "isOff": "Notifications are off",
     "turnOnInSettings": "Turn them on in Settings",
     "blocked": "Blocked on this device",
+    "notSaved": "Your change to notifications wasn't saved.",
     "loading": "Loading"
   },
   "CustomPause": {

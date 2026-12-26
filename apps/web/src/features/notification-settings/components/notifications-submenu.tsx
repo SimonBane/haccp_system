@@ -268,7 +268,7 @@ export function NotificationsSubmenu({
               <SaveError error={nowTold.shown} />
             </div>
           ) : null}
-          <MissedSaveError className="px-2 pb-1.5 text-sm" />
+          <MissedSaveError popup={content} className="px-2 pb-1.5 text-sm" />
         </StateContent>
       </DropdownMenuSubContent>
     </DropdownMenuSub>

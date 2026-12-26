@@ -46,7 +46,7 @@ export function CustomPauseDialog({
 }: {
   open: boolean;
   openedAt: Date;
-  onDismiss: () => void;
+  onDismiss: (open: boolean, details?: { reason: string }) => void;
   onSaved: () => void;
 }) {
   const t = useTranslations("CustomPause");

@@ -84,6 +84,7 @@ function DeviceRow() {
 }
 
 export function NotificationsSection() {
+  const section = useRef<HTMLDivElement>(null);
   const { settings, isError, error, retry } = useNotificationSettings();
 
   if (!settings) {
@@ -100,8 +101,8 @@ export function NotificationsSection() {
   }
 
   return (
-    <div className="divide-y *:first:pt-2">
-      <MissedSaveError className="pb-4" />
+    <div ref={section} className="divide-y *:first:pt-2">
+      <MissedSaveError popup={section} className="pb-4" />
       <EnabledRow enabled={settings.enabled} />
       {settings.enabled ? <DeviceRow /> : null}
       {/* Stays mounted, so a picked Custom lasts as long as the popup. */}

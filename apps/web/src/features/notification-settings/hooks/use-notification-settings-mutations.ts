@@ -11,9 +11,9 @@ import type { RefObject } from "react";
 import { isMobileViewport } from "@/hooks/use-mobile";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
-import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { shownBeside, tellElsewhere } from "../lib/save-failure";
 import { applyUpdate, settingsMutationOptions } from "../lib/settings-cache";
+import { useNotSavedToast } from "./use-not-saved-toast";
 
 const beside = <T extends { error: Error | null }>(mutation: T): T => ({
   ...mutation,
@@ -28,7 +28,7 @@ export function useNotificationSettingsMutations(
   const clerk = useClerk();
   const { fetchJson } = useAuthenticatedFetch();
   const queryClient = useQueryClient();
-  const showError = useApiErrorToast();
+  const toast = useNotSavedToast();
   const queryKey = queryKeys.notificationSettings(userId ?? "");
 
   const request = (path: string, method: string, body?: object) =>
@@ -52,7 +52,7 @@ export function useNotificationSettingsMutations(
     whenGone: (error: Error) =>
       tellElsewhere(queryClient, queryKey, error, {
         isPhone: isMobileViewport(),
-        toast: showError,
+        toast,
       }),
   };
 

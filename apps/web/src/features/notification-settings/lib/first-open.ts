@@ -94,6 +94,15 @@ export function createAnswerGuard(marginMs: number) {
   };
 }
 
+/** The second click of a double click presses outside the popup the first one opened. */
+export function isStrayClose(
+  reason: string | undefined,
+  guard: { accepts: () => boolean },
+): boolean {
+  // Its close button and Escape are meant, however soon.
+  return reason === "outside-press" && !guard.accepts();
+}
+
 /** Calls `run` once, after `isBusy` has stayed false for `delayMs`; returns how to give up. */
 export function runWhenQuiet({
   isBusy,

@@ -42,6 +42,17 @@ const settled = () =>
     ? vi.advanceTimersByTimeAsync(1)
     : new Promise((resolve) => setTimeout(resolve, 0));
 
+/** A control's element: in the document, in a popup that may be closing. */
+function element() {
+  return {
+    isConnected: true,
+    closing: false,
+    closest() {
+      return this.closing ? this : null;
+    },
+  };
+}
+
 type Request<T> = {
   answer: (value: T) => void;
   fail: () => void;
@@ -76,7 +87,7 @@ async function loaded(initial = settings()) {
   const person = { signedIn: true };
   const rejected: unknown[] = [];
   /** The element of whichever control is on screen. */
-  const control = { current: { isConnected: true } };
+  const control = { current: element() };
   const gone: unknown[] = [];
 
   async function start<V>(
@@ -369,12 +380,24 @@ describe("settingsMutationOptions", () => {
     expect(gone).toHaveLength(1);
   });
 
+  it("tells a failure elsewhere while its popup is closing", async () => {
+    const { sends, control, gone, change } = await loaded();
+
+    await change({ enabled: false });
+    // Still in the document, for the closing animation.
+    control.current.closing = true;
+    sends[0]?.fail();
+    await settled();
+
+    expect(gone).toHaveLength(1);
+  });
+
   it("is not taken in by the same control opened again", async () => {
     const { sends, control, gone, change } = await loaded();
 
     await change({ enabled: false });
     control.current.isConnected = false;
-    control.current = { isConnected: true };
+    control.current = element();
     sends[0]?.fail();
     await settled();
 

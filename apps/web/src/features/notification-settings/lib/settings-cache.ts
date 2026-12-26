@@ -9,10 +9,7 @@ import type {
 } from "@tanstack/react-query";
 import { networkRequestError } from "@/lib/api/api-utils";
 import { refreshQuery } from "@/lib/api/refresh-query";
-import { forgetFailure } from "./save-failure";
-
-/** The control that asked for a change: it shows the failure while it is there. */
-type Control = { isConnected: boolean } | null;
+import { canBeRead, forgetFailure, type Readable } from "./save-failure";
 
 export function applyUpdate(
   settings: NotificationSettings,
@@ -49,11 +46,12 @@ export function settingsMutationOptions<V>(
     ) => NotificationSettings;
     /** Whether whoever asked for the change is still the one signed in. */
     isCurrent: () => boolean;
-    control: () => Control;
+    /** The element of the control that asks, beside which a failure is read. */
+    control: () => Readable;
     /** Tells a failure whose control has gone. */
     whenGone: (error: Error) => void;
   },
-): UseMutationOptions<NotificationSettings, Error, V, { from: Control }> {
+): UseMutationOptions<NotificationSettings, Error, V, { from: Readable }> {
   const mutationKey = changeKey(queryKey);
   const saved = savedKey(queryKey);
 
@@ -116,7 +114,7 @@ export function settingsMutationOptions<V>(
     },
     onError: (error, _variables, context) => {
       settle();
-      if (isCurrent() && !context?.from?.isConnected) {
+      if (isCurrent() && !canBeRead(context?.from ?? null)) {
         whenGone(error);
       }
     },
