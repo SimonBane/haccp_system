@@ -1,4 +1,11 @@
-import { addCalendarDays, ORG_ROLE, wallClockToInstant } from "@haccp/shared";
+import {
+  addCalendarDays,
+  ORG_ROLE,
+  wallClockToInstant,
+  zonedDateString,
+  zonedTimeString,
+  type PushPayload,
+} from "@haccp/shared";
 import { asc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,16 +16,19 @@ import {
   checkRecords,
   checks,
   checkSchedules,
+  notificationDeliveries,
   notifications,
   organizationMemberLocations,
   organizationMemberships,
   organizations,
+  pushSubscriptions,
   reminders,
   targets,
   users,
 } from "../../src/core/db/schema/index.js";
 import { MEMBERSHIP_STATUS } from "../../src/core/db/schema/organization-memberships.js";
 import { notificationService } from "../../src/modules/notifications/notification.service.js";
+import { dueReminderRepository } from "../../src/modules/reminders/due-reminder.repository.js";
 import { dueReminderService } from "../../src/modules/reminders/due-reminder.service.js";
 import {
   recordContextFor,
@@ -26,6 +36,14 @@ import {
   seedOrganization,
   type SeededOrg,
 } from "./harness/fixtures.js";
+import { apiRequest } from "./harness/request.js";
+
+const sendNotification = vi.hoisted(() => vi.fn());
+
+vi.mock("web-push", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("web-push")>()),
+  sendNotification,
+}));
 
 const sentry = vi.hoisted(() => ({
   captureException: vi.fn(),
@@ -38,6 +56,7 @@ vi.mock("@sentry/hono/node", async (importOriginal) => ({
   ...sentry,
 }));
 
+const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
 const TZ = "Europe/Sofia";
 /** A Thursday. */
 const DAY = "2026-01-15";
@@ -51,6 +70,7 @@ describe("due reminders", () => {
   let org: SeededOrg;
 
   beforeEach(async () => {
+    sendNotification.mockReset().mockResolvedValue({ statusCode: 201 });
     sentry.captureException.mockReset();
     sentry.flush.mockReset().mockResolvedValue(true);
     org = await seedOrganization(db, { slug: "due" });
@@ -574,6 +594,73 @@ describe("due reminders", () => {
       // The next run catches up with the one that failed.
       await run(at("08:51"));
       expect(await db.select().from(notifications)).toHaveLength(4);
+    });
+  });
+
+  describe("in the every-minute job", () => {
+    const runJob = async (secret?: string) => {
+      const response = await apiRequest("/internal/notifications/send", {
+        headers: secret ? { Authorization: `Bearer ${secret}` } : {},
+      });
+      await settleBackground();
+      return response;
+    };
+
+    const titlesPushed = () =>
+      sendNotification.mock.calls.map(
+        ([, payload]) => (JSON.parse(payload as string) as PushPayload).title,
+      );
+
+    beforeEach(async () => {
+      const now = new Date();
+      const time = zonedTimeString(now, TZ);
+      await db
+        .update(checkSchedules)
+        .set({ scheduledTimes: [time] })
+        .where(eq(checkSchedules.id, org.schedules.cleaning.id));
+      await remind(org.checks.cleaning.id, 0);
+      await cleaningAt(time, { occurrenceDate: zonedDateString(now, TZ) });
+      await db.insert(pushSubscriptions).values({
+        userId: org.employee.userId,
+        endpoint: "https://fcm.googleapis.com/fcm/send/phone",
+        p256dh: "p256dh",
+        auth: "auth",
+        locale: "en",
+      });
+    });
+
+    it("reminds and pushes in one run, and only once", async () => {
+      expect((await runJob(CRON_SECRET)).status).toBe(200);
+      expect(titlesPushed()).toEqual(["Cleaning"]);
+
+      expect((await runJob(CRON_SECRET)).status).toBe(200);
+      expect(titlesPushed()).toEqual(["Cleaning"]);
+    });
+
+    it("still sends what is waiting when reminders fail", async () => {
+      await dueReminderService.notifyDue(db);
+      await settleBackground();
+      sendNotification.mockClear();
+      await db
+        .update(notificationDeliveries)
+        .set({ sentAt: null, nextAttemptAt: LONG_AGO });
+      vi.spyOn(dueReminderRepository, "findTimeZones").mockRejectedValue(
+        new Error("reminders failed"),
+      );
+
+      const response = await runJob(CRON_SECRET);
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({ sent: 1 });
+      expect(titlesPushed()).toEqual(["Cleaning"]);
+      expect(sentry.captureException).toHaveBeenCalledOnce();
+    });
+
+    it("does nothing without the cron secret", async () => {
+      expect((await runJob()).status).toBe(401);
+
+      expect(await saved()).toEqual([]);
+      expect(sendNotification).not.toHaveBeenCalled();
     });
   });
 });
