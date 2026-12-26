@@ -9,6 +9,7 @@ import {
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
+  SettingsIcon,
   SunIcon,
   UserIcon,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useSettings } from "@/features/settings/settings-provider";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { setLocaleCookie } from "@/i18n/locale-cookie";
 import { routing, type Locale } from "@/i18n/routing";
@@ -35,6 +37,8 @@ type UserMenuItemsProps = {
 export function UserMenuDropdownItems({ onNavigate }: UserMenuItemsProps) {
   const { openUserProfile } = useClerk();
   const signOut = useSignOut();
+  const { openSettings } = useSettings();
+  const tSettings = useTranslations("Settings");
   const t = useTranslations("Sidebar.userMenu");
   const tLocale = useTranslations("LocaleSwitcher");
   const locale = useLocale();
@@ -54,6 +58,15 @@ export function UserMenuDropdownItems({ onNavigate }: UserMenuItemsProps) {
         >
           <UserIcon />
           {t("myProfile")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => {
+            onNavigate?.();
+            openSettings();
+          }}
+        >
+          <SettingsIcon />
+          {tSettings("title")}
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />

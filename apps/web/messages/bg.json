@@ -1292,6 +1292,34 @@
       "logOut": "Изход"
     }
   },
+  "Settings": {
+    "title": "Настройки",
+    "close": "Затворете",
+    "sections": {
+      "notifications": "Известия"
+    },
+    "notifications": {
+      "switch": "Известия",
+      "switchDescription": "Напомняния за проверки на всичките ви устройства",
+      "thisDevice": "Това устройство"
+    },
+    "workingHours": {
+      "title": "Работно време",
+      "description": "Извън него напомнянията чакат тихо при камбанката.",
+      "any": "По всяко време",
+      "every": "Всеки ден",
+      "weekdays": "Делнични дни",
+      "custom": "По избор",
+      "from": "От",
+      "until": "До",
+      "dayFrom": "{day}, от",
+      "dayTo": "{day}, до",
+      "to": "до",
+      "none": "Няма",
+      "midnight": "Полунощ",
+      "weekendNote": "Няма да получавате известия в събота и неделя."
+    }
+  },
   "Notifications": {
     "title": "Известия",
     "bellLabel": "Известия, {shown} {count, plural, one {непрочетено} other {непрочетени}}",

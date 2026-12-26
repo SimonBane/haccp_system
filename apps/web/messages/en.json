@@ -1292,6 +1292,34 @@
       "logOut": "Log out"
     }
   },
+  "Settings": {
+    "title": "Settings",
+    "close": "Close",
+    "sections": {
+      "notifications": "Notifications"
+    },
+    "notifications": {
+      "switch": "Notifications",
+      "switchDescription": "Check reminders, on all your devices",
+      "thisDevice": "This device"
+    },
+    "workingHours": {
+      "title": "Working hours",
+      "description": "Outside them, reminders wait quietly in the bell.",
+      "any": "Any time",
+      "every": "Every day",
+      "weekdays": "Weekdays",
+      "custom": "Custom",
+      "from": "From",
+      "until": "To",
+      "dayFrom": "{day} from",
+      "dayTo": "{day} to",
+      "to": "to",
+      "none": "None",
+      "midnight": "Midnight",
+      "weekendNote": "You won't receive notifications on Saturday or Sunday."
+    }
+  },
   "Notifications": {
     "title": "Notifications",
     "bellLabel": "Notifications, {shown} {count, plural, one {unread} other {unread}}",

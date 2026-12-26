@@ -35,6 +35,7 @@ export function useNotificationSettings() {
     settings: query.data,
     // A failed refresh leaves the loaded settings in use.
     isError: query.isError && !query.data,
+    error: query.error,
     retry: () => void query.refetch(),
   };
 }

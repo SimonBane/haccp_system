@@ -11,6 +11,7 @@ import { NotificationOpener } from "@/features/notifications/components/notifica
 import { NotificationPanelProvider } from "@/features/notifications/components/notification-panel-provider";
 import { NotificationToasts } from "@/features/notifications/components/notification-toasts";
 import { PushDeviceProvider } from "@/features/notifications/components/push-device-provider";
+import { SettingsProvider } from "@/features/settings/settings-provider";
 import { LocationQuerySync } from "@/features/tenant/location-query-sync";
 import { LiveProvider } from "@/lib/live/live-provider";
 
@@ -46,7 +47,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <SidebarProvider>
         <NotificationPanelProvider>
           <PushDeviceProvider>
-            <DashboardLayout>{children}</DashboardLayout>
+            <SettingsProvider>
+              <DashboardLayout>{children}</DashboardLayout>
+            </SettingsProvider>
           </PushDeviceProvider>
         </NotificationPanelProvider>
       </SidebarProvider>

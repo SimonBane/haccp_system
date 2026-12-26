@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useNotificationSettings } from "@/features/notification-settings/hooks/use-notification-settings";
 import { usePushDevice } from "./push-device-provider";
 
-const TEXT = {
+export const PUSH_ROW_TEXT = {
   turn_on: "prompt",
   install_first: "installFirst",
   blocked: "blocked",
@@ -23,7 +23,7 @@ export function PushRow() {
   return (
     <div className="flex flex-none items-center gap-3 border-t px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
       <p className="min-w-0 flex-1 py-1 text-sm text-muted-foreground">
-        {t(TEXT[rowState])}
+        {t(PUSH_ROW_TEXT[rowState])}
       </p>
       {rowState === "turn_on" ? (
         <Button
