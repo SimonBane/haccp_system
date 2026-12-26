@@ -111,6 +111,15 @@ describe("schema", () => {
     );
   });
 
+  it("keeps a person's working hours under their notification settings", () => {
+    expect(keyNames("notification_settings")).toContain(
+      "notification_settings_user_id_users_id_fk",
+    );
+    expect(keyNames("notification_working_hours")).toContain(
+      "notification_working_hours_settings_fk",
+    );
+  });
+
   it("keeps one delivery per notification and device, found when it is due", () => {
     expect(keyNames("notification_deliveries")).toEqual(
       expect.arrayContaining([

@@ -5,6 +5,8 @@ import {
   checkVersions,
   checks,
   locations,
+  notificationSettings,
+  notificationWorkingHours,
   organizationMemberLocations,
   organizationMemberships,
   targets,
@@ -798,6 +800,97 @@ describe("database constraints", () => {
       );
       expect(await insertReminder({ offsetMinutes: -1440 })).toBeNull();
       expect(await insertReminder({ offsetMinutes: 1440 })).toBeNull();
+    });
+  });
+
+  describe("notification settings", () => {
+    const settings = (userId = world.alpha.employee.userId) =>
+      db.insert(notificationSettings).values({ userId });
+    const hours = (
+      values: Partial<typeof notificationWorkingHours.$inferInsert> = {},
+    ) =>
+      db.insert(notificationWorkingHours).values({
+        userId: world.alpha.employee.userId,
+        weekday: "monday",
+        startsAt: "08:00",
+        endsAt: "18:00",
+        ...values,
+      });
+
+    it("defaults to on and not paused", async () => {
+      const [row] = await settings().returning();
+
+      expect(row.enabled).toBe(true);
+      expect(row.pausedUntil).toBeNull();
+    });
+
+    it("takes one range per weekday", async () => {
+      await settings();
+
+      for (const weekday of [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+      ]) {
+        expect(await codeFor(hours({ weekday }))).toBeNull();
+      }
+      expect(await codeFor(hours({ startsAt: "19:00", endsAt: "20:00" }))).toBe(
+        PG_ERROR.UNIQUE_VIOLATION,
+      );
+    });
+
+    it.each([
+      ["00:00", "00:00"],
+      ["22:00", "00:00"],
+      ["08:00", "08:30"],
+    ])("accepts %s to %s", async (startsAt, endsAt) => {
+      await settings();
+
+      expect(await codeFor(hours({ startsAt, endsAt }))).toBeNull();
+    });
+
+    it.each([
+      ["18:00", "08:00"],
+      ["08:00", "08:00"],
+      ["8:00", "18:00"],
+      ["0:00", "18:00"],
+      ["08:00", "24:00"],
+    ])("refuses %s to %s", async (startsAt, endsAt) => {
+      await settings();
+
+      expect(await codeFor(hours({ startsAt, endsAt }))).toBe(
+        PG_ERROR.CHECK_VIOLATION,
+      );
+    });
+
+    it("refuses an unknown weekday", async () => {
+      await settings();
+
+      expect(await codeFor(hours({ weekday: "someday" }))).toBe(
+        PG_ERROR.CHECK_VIOLATION,
+      );
+    });
+
+    it("needs a settings row", async () => {
+      expect(await codeFor(hours())).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    });
+
+    it("goes with the user", async () => {
+      const [user] = await db
+        .insert(users)
+        .values({ firstName: "Gone", lastName: "Soon" })
+        .returning();
+      await settings(user.id);
+      await hours({ userId: user.id });
+
+      await db.delete(users).where(eq(users.id, user.id));
+
+      expect(await db.select().from(notificationSettings)).toEqual([]);
+      expect(await db.select().from(notificationWorkingHours)).toEqual([]);
     });
   });
 
