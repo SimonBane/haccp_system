@@ -283,7 +283,7 @@ function ReadingCard({
   return (
     <section
       aria-label={reading.label}
-      className="flex flex-col gap-3.5 rounded-2xl border p-5"
+      className="flex flex-col gap-3.5 rounded-xl border p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
