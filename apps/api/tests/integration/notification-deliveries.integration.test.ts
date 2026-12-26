@@ -3,6 +3,7 @@ import {
   renderNotification,
   type AppLocale,
   type NotificationKind,
+  type PushPayload,
 } from "@haccp/shared";
 import { setTimeout } from "node:timers/promises";
 import { asc, eq, sql, type SQL } from "drizzle-orm";
@@ -16,6 +17,7 @@ import {
   notifications,
   organizationMemberLocations,
   organizationMemberships,
+  organizations,
   pushSubscriptions,
   type NewNotification,
   type NewNotificationDelivery,
@@ -273,6 +275,24 @@ describe("notification deliveries", () => {
         }),
       ),
     );
+  });
+
+  it("names the location only in an organization with several", async () => {
+    await addDevice(org.employee.userId, PHONE, "en");
+    const atMain = { to: { locationId: org.locations.main.id } };
+    const bodies = () =>
+      calls().map(([, payload]) => (JSON.parse(payload) as PushPayload).body);
+    const text = "Notifications work on this device.";
+
+    await notify(atMain);
+    await notify();
+    await db
+      .update(organizations)
+      .set({ multipleLocationsEnabled: false })
+      .where(eq(organizations.id, org.organizationId));
+    await notify(atMain);
+
+    expect(bodies()).toEqual([`Main site · ${text}`, text, text]);
   });
 
   it("doesn't push when the transaction rolls back", async () => {

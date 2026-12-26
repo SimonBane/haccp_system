@@ -4,11 +4,16 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { NotificationResponse } from "@haccp/shared";
 import { toast } from "sonner";
+import { useTenant } from "@/features/tenant/tenant-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useNotifications } from "../hooks/use-notifications";
 import { useOpenNotification } from "../hooks/use-open-notification";
 import { announcement, newArrivals } from "../lib/announcement";
-import { visibleNotifications } from "../lib/notification-view";
+import {
+  notificationLocationName,
+  visibleNotifications,
+  withLocation,
+} from "../lib/notification-view";
 import { useNotificationPanel } from "./notification-panel-provider";
 import { usePushDevice } from "./push-device-provider";
 
@@ -16,6 +21,7 @@ export function NotificationToasts() {
   const t = useTranslations("Notifications");
   const locale = useLocale();
   const isMobile = useIsMobile();
+  const { organization, locations } = useTenant();
   const { items, isPending, isError } = useNotifications();
   const { open: isListOpen } = useNotificationPanel();
   const openNotification = useOpenNotification();
@@ -48,7 +54,14 @@ export function NotificationToasts() {
     shownId.current = notification.id;
     toast(title, {
       id: notification.id,
-      description: body,
+      description: withLocation(
+        body,
+        notificationLocationName(
+          organization,
+          locations,
+          notification.locationId,
+        ),
+      ),
       action: {
         label: t("open"),
         onClick: () => openNotification(notification),

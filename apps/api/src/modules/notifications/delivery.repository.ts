@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
 import {
+  locations,
   notificationDeliveries,
   notifications,
   organizationMemberships,
@@ -95,6 +96,9 @@ export const deliveryRepository = {
           data: notifications.data,
           createdAt: notifications.createdAt,
           readAt: notifications.readAt,
+          locationName: sql<
+            string | null
+          >`case when ${organizations.multipleLocationsEnabled} then ${locations.name} end`,
         },
         device: {
           id: pushSubscriptions.id,
@@ -130,6 +134,7 @@ export const deliveryRepository = {
         organizations,
         eq(organizationMemberships.organizationId, organizations.id),
       )
+      .leftJoin(locations, eq(notifications.locationId, locations.id))
       .where(inArray(notificationDeliveries.id, ids));
   },
 

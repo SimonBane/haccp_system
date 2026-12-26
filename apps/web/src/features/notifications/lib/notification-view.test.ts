@@ -10,6 +10,7 @@ import {
   relativeTimeNow,
   unreadBadge,
   visibleNotifications,
+  withLocation,
 } from "./notification-view.js";
 
 function item(id: string, kind = "test"): NotificationResponse {
@@ -116,6 +117,13 @@ describe("notificationLocationName", () => {
         locationId,
       ),
     ).toBeNull();
+  });
+});
+
+describe("withLocation", () => {
+  it("starts the text with the location when there is one", () => {
+    expect(withLocation("Body", "Annex")).toBe("Annex · Body");
+    expect(withLocation("Body", null)).toBe("Body");
   });
 });
 
