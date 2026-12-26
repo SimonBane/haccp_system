@@ -7,7 +7,7 @@ import {
   type WorkingHours,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { Fragment, useId, useReducer } from "react";
+import { Fragment, useId, useReducer, useRef } from "react";
 import {
   Select,
   SelectContent,
@@ -150,7 +150,8 @@ export function WorkingHoursField({
 }) {
   const t = useTranslations("Settings.workingHours");
   const tDays = useTranslations("ChecksPage.schedule");
-  const { update } = useNotificationSettingsMutations();
+  const field = useRef<HTMLDivElement>(null);
+  const { update } = useNotificationSettingsMutations(field);
   const [choice, dispatch] = useReducer(nextChoice, hours, startChoice);
   const titleId = useId();
   const descriptionId = useId();
@@ -181,6 +182,7 @@ export function WorkingHoursField({
 
   return (
     <div
+      ref={field}
       role="group"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}

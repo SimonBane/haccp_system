@@ -34,7 +34,7 @@ import {
   type NotificationMenuState,
 } from "../lib/notification-menu";
 import { useCustomPause } from "./custom-pause-provider";
-import { SaveError } from "./save-error";
+import { MissedSaveError, SaveError } from "./save-error";
 
 const DOUBLE_CLICK_MS = 500;
 
@@ -102,7 +102,8 @@ export function NotificationsSubmenu({
   const { settings, isError, error, retry } = useNotificationSettings();
   const { rowState } = usePushDevice();
   // Held here, not in the items: a failure must outlast the items it swapped out.
-  const { pause, resume } = useNotificationSettingsMutations();
+  const content = useRef<HTMLDivElement>(null);
+  const { pause, resume } = useNotificationSettingsMutations(content);
   const { openSettings } = useSettings();
   const { openCustomPause } = useCustomPause();
   const now = useNow(10_000);
@@ -243,7 +244,15 @@ export function NotificationsSubmenu({
   }
 
   return (
-    <DropdownMenuSub>
+    <DropdownMenuSub
+      onOpenChange={(open) => {
+        // Closing the submenu dismisses what it showed.
+        if (!open && latest) {
+          pause.reset();
+          resume.reset();
+        }
+      }}
+    >
       <DropdownMenuSubTrigger>
         <BellIcon />
         <span className="flex-1">{t("title")}</span>
@@ -251,7 +260,7 @@ export function NotificationsSubmenu({
           <span className="text-muted-foreground">{status}</span>
         ) : null}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-max max-w-72 min-w-56">
+      <DropdownMenuSubContent ref={content} className="w-max max-w-72 min-w-56">
         <StateContent kind={view.kind}>
           {items()}
           {nowTold.shown ? (
@@ -259,6 +268,7 @@ export function NotificationsSubmenu({
               <SaveError error={nowTold.shown} />
             </div>
           ) : null}
+          <MissedSaveError className="px-2 pb-1.5 text-sm" />
         </StateContent>
       </DropdownMenuSubContent>
     </DropdownMenuSub>

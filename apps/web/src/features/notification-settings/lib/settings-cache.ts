@@ -7,7 +7,12 @@ import type {
   QueryKey,
   UseMutationOptions,
 } from "@tanstack/react-query";
+import { networkRequestError } from "@/lib/api/api-utils";
 import { refreshQuery } from "@/lib/api/refresh-query";
+import { forgetFailure } from "./save-failure";
+
+/** The control that asked for a change: it shows the failure while it is there. */
+type Control = { isConnected: boolean } | null;
 
 export function applyUpdate(
   settings: NotificationSettings,
@@ -33,6 +38,8 @@ export function settingsMutationOptions<V>(
     send,
     preview,
     isCurrent,
+    control,
+    whenGone,
   }: {
     send: (variables: V) => Promise<NotificationSettings>;
     /** Shown at once; without it the change shows when the API has answered. */
@@ -42,8 +49,11 @@ export function settingsMutationOptions<V>(
     ) => NotificationSettings;
     /** Whether whoever asked for the change is still the one signed in. */
     isCurrent: () => boolean;
+    control: () => Control;
+    /** Tells a failure whose control has gone. */
+    whenGone: (error: Error) => void;
   },
-): UseMutationOptions<NotificationSettings, Error, V> {
+): UseMutationOptions<NotificationSettings, Error, V, { from: Control }> {
   const mutationKey = changeKey(queryKey);
   const saved = savedKey(queryKey);
 
@@ -76,14 +86,19 @@ export function settingsMutationOptions<V>(
       if (!isCurrent()) {
         throw new Error("The person who asked for the change has signed out");
       }
+      // Offline, Clerk retries a token for about 15 s, and the change looks saved meanwhile.
+      if (navigator.onLine === false) {
+        throw networkRequestError(new Error("The device is offline"));
+      }
       return send(variables);
     },
     onMutate: async (variables) => {
+      const from = control();
       // A fetch in flight could put older settings over the preview.
       await queryClient.cancelQueries({ queryKey, exact: true });
       const shown = queryClient.getQueryData<NotificationSettings>(queryKey);
       if (!shown) {
-        return;
+        return { from };
       }
       // The first change under way finds no preview on screen yet.
       if (!queryClient.getQueryData(saved)) {
@@ -92,12 +107,39 @@ export function settingsMutationOptions<V>(
       if (preview) {
         queryClient.setQueryData(queryKey, preview(shown, variables));
       }
+      return { from };
     },
     onSuccess: (settings) => {
+      forgetFailure(queryClient, queryKey);
       save(settings);
       settle();
     },
-    onError: settle,
+    onError: (error, _variables, context) => {
+      settle();
+      if (isCurrent() && !context?.from?.isConnected) {
+        whenGone(error);
+      }
+    },
+  };
+}
+
+/** A read now would put the old settings over a change on its way. */
+export function settingsRefetchOptions(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+) {
+  const unlessChanging =
+    <T extends true | "always">(otherwise: T) =>
+    () =>
+      queryClient.isMutating({ mutationKey: changeKey(queryKey) }) > 0
+        ? false
+        : otherwise;
+
+  return {
+    // Plain `true` would skip a tab shown again within the staleTime.
+    refetchOnWindowFocus: unlessChanging("always"),
+    refetchOnReconnect: unlessChanging(true),
+    refetchOnMount: unlessChanging(true),
   };
 }
 

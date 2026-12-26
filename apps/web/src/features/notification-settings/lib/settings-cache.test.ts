@@ -5,6 +5,7 @@ import {
   type WorkingHours,
 } from "@haccp/shared";
 import {
+  focusManager,
   MutationObserver,
   onlineManager,
   QueryClient,
@@ -15,7 +16,9 @@ import {
   applyUpdate,
   refreshSettingsOnPing,
   settingsMutationOptions,
+  settingsRefetchOptions,
 } from "./settings-cache.js";
+import { failureKey, tellElsewhere } from "./save-failure.js";
 
 const KEY = ["notification-settings", "ada"];
 const PAUSED_UNTIL = "2026-01-15T10:00:00.000Z";
@@ -59,15 +62,22 @@ async function loaded(initial = settings()) {
   const client = new QueryClient();
   const reads = requestLog<NotificationSettings>();
   const sends = requestLog<NotificationSettings>();
-  new QueryObserver<NotificationSettings>(client, {
-    queryKey: KEY,
-    queryFn: reads.send,
-    retry: false,
-  }).subscribe(() => {});
+  const observe = () =>
+    new QueryObserver<NotificationSettings>(client, {
+      queryKey: KEY,
+      queryFn: reads.send,
+      retry: false,
+      // Stale at once, so every trigger would read again.
+      ...settingsRefetchOptions(client, KEY),
+    }).subscribe(() => {});
+  observe();
   reads.log[0]?.answer(initial);
   await settled();
   const person = { signedIn: true };
   const rejected: unknown[] = [];
+  /** The element of whichever control is on screen. */
+  const control = { current: { isConnected: true } };
+  const gone: unknown[] = [];
 
   async function start<V>(
     variables: V,
@@ -79,6 +89,8 @@ async function loaded(initial = settings()) {
         send: sends.send,
         preview,
         isCurrent: () => person.signedIn,
+        control: () => control.current,
+        whenGone: (error) => gone.push(error),
       }),
     );
     void mutation.mutate(variables).catch((error) => rejected.push(error));
@@ -91,6 +103,9 @@ async function loaded(initial = settings()) {
     sends: sends.log,
     person,
     rejected,
+    control,
+    gone,
+    observe,
     data: () => client.getQueryData<NotificationSettings>(KEY),
     start,
     change: (variables: UpdateNotificationSettings) =>
@@ -100,7 +115,9 @@ async function loaded(initial = settings()) {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   onlineManager.setOnline(true);
+  focusManager.setFocused(undefined);
 });
 
 describe("applyUpdate", () => {
@@ -173,6 +190,8 @@ describe("settingsMutationOptions", () => {
         send,
         preview: applyUpdate,
         isCurrent: () => true,
+        control: () => null,
+        whenGone: () => {},
       });
 
       for (const from of ["08:00", "09:00"]) {
@@ -316,16 +335,76 @@ describe("settingsMutationOptions", () => {
     expect(data()).toEqual(settings({ workingHours: hours("08:00") }));
   });
 
-  it("fails at once when offline, and goes back", async () => {
-    const { sends, data, change } = await loaded();
+  it("fails at once without a connection, before anything is sent", async () => {
+    // The request would wait about 15 s for a token: here it is never answered.
+    const { sends, rejected, data, change } = await loaded();
+    vi.stubGlobal("navigator", { onLine: false });
     onlineManager.setOnline(false);
 
     await change({ enabled: false });
-    expect(sends).toHaveLength(1);
+
+    expect(sends).toHaveLength(0);
+    expect(rejected).toEqual([expect.objectContaining({ kind: "network" })]);
+    expect(data()).toEqual(settings());
+  });
+
+  it("leaves a failure to the control that asked while it is there", async () => {
+    const { sends, gone, change } = await loaded();
+
+    await change({ enabled: false });
     sends[0]?.fail();
     await settled();
 
-    expect(data()).toEqual(settings());
+    expect(gone).toEqual([]);
+  });
+
+  it("tells a failure elsewhere once its control has gone", async () => {
+    const { sends, control, gone, change } = await loaded();
+
+    await change({ enabled: false });
+    control.current.isConnected = false;
+    sends[0]?.fail();
+    await settled();
+
+    expect(gone).toHaveLength(1);
+  });
+
+  it("is not taken in by the same control opened again", async () => {
+    const { sends, control, gone, change } = await loaded();
+
+    await change({ enabled: false });
+    control.current.isConnected = false;
+    control.current = { isConnected: true };
+    sends[0]?.fail();
+    await settled();
+
+    expect(gone).toHaveLength(1);
+  });
+
+  it("says nothing of a failure to whoever signed in since", async () => {
+    const { sends, person, control, gone, change } = await loaded();
+
+    await change({ enabled: false });
+    control.current.isConnected = false;
+    person.signedIn = false;
+    sends[0]?.fail();
+    await settled();
+
+    expect(gone).toEqual([]);
+  });
+
+  it("forgets a kept failure when a later change succeeds", async () => {
+    const { client, sends, change } = await loaded();
+    tellElsewhere(client, KEY, new Error("down"), {
+      isPhone: true,
+      toast: () => {},
+    });
+
+    await change({ enabled: false });
+    sends[0]?.answer(settings({ enabled: false }));
+    await settled();
+
+    expect(client.getQueryData(failureKey(KEY))).toBeNull();
   });
 
   it("is not overwritten by a refetch already in flight", async () => {
@@ -344,6 +423,60 @@ describe("settingsMutationOptions", () => {
     await settled();
 
     expect(data()).toEqual(settings({ enabled: false }));
+  });
+});
+
+describe("settingsRefetchOptions", () => {
+  const comeBack = () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  };
+  const reconnect = () => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+  };
+
+  it.each([
+    ["the tab is shown again", comeBack],
+    ["the connection returns", reconnect],
+  ])("reads again when %s", async (_when, trigger) => {
+    const { client, reads } = await loaded();
+    client.mount();
+
+    trigger();
+    await settled();
+    client.unmount();
+
+    expect(reads).toHaveLength(2);
+  });
+
+  it.each([
+    ["the tab is shown again", comeBack],
+    ["the connection returns", reconnect],
+  ])(
+    "does not read over a change under way when %s",
+    async (_when, trigger) => {
+      const { client, reads, data, change } = await loaded();
+      client.mount();
+      await change({ enabled: false });
+
+      trigger();
+      await settled();
+      client.unmount();
+
+      expect(reads).toHaveLength(1);
+      expect(data()).toEqual(settings({ enabled: false }));
+    },
+  );
+
+  it("does not read over a change under way when a popup opens", async () => {
+    const { reads, observe, start } = await loaded();
+    await start({ until: "hour" });
+
+    observe();
+    await settled();
+
+    expect(reads).toHaveLength(1);
   });
 });
 

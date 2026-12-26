@@ -7,16 +7,28 @@ import {
   type UpdateNotificationSettings,
 } from "@haccp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { RefObject } from "react";
+import { isMobileViewport } from "@/hooks/use-mobile";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
+import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { shownBeside, tellElsewhere } from "../lib/save-failure";
 import { applyUpdate, settingsMutationOptions } from "../lib/settings-cache";
 
-/** Each control calls this itself, so its error follows its own latest change. */
-export function useNotificationSettingsMutations() {
+const beside = <T extends { error: Error | null }>(mutation: T): T => ({
+  ...mutation,
+  error: shownBeside(mutation.error),
+});
+
+/** Each control calls this with its own element, beside which its latest error is read. */
+export function useNotificationSettingsMutations(
+  control: RefObject<Element | null>,
+) {
   const { userId } = useAuth();
   const clerk = useClerk();
   const { fetchJson } = useAuthenticatedFetch();
   const queryClient = useQueryClient();
+  const showError = useApiErrorToast();
   const queryKey = queryKeys.notificationSettings(userId ?? "");
 
   const request = (path: string, method: string, body?: object) =>
@@ -34,28 +46,41 @@ export function useNotificationSettingsMutations() {
 
   // Asked of Clerk when sending: the component may be gone by then, its userId stale.
   const isCurrent = () => clerk.user?.id === userId;
+  const asker = {
+    isCurrent,
+    control: () => control.current,
+    whenGone: (error: Error) =>
+      tellElsewhere(queryClient, queryKey, error, {
+        isPhone: isMobileViewport(),
+        toast: showError,
+      }),
+  };
 
   const update = useMutation(
     settingsMutationOptions<UpdateNotificationSettings>(queryClient, queryKey, {
       send: (change) => request("", "PATCH", change),
       preview: applyUpdate,
-      isCurrent,
+      ...asker,
     }),
   );
 
   const pause = useMutation(
     settingsMutationOptions<PauseNotifications>(queryClient, queryKey, {
       send: (choice) => request("/pause", "POST", choice),
-      isCurrent,
+      ...asker,
     }),
   );
 
   const resume = useMutation(
     settingsMutationOptions<void>(queryClient, queryKey, {
       send: () => request("/pause", "DELETE"),
-      isCurrent,
+      ...asker,
     }),
   );
 
-  return { update, pause, resume };
+  return {
+    update: beside(update),
+    pause: beside(pause),
+    resume: beside(resume),
+  };
 }

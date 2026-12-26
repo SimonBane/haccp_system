@@ -2,7 +2,7 @@
 
 import { zonedDateString } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -50,7 +50,9 @@ export function CustomPauseDialog({
   const t = useTranslations("CustomPause");
   const timeZone = useOrgTimeZone();
   const { settings } = useNotificationSettings();
-  const { pause } = useNotificationSettingsMutations();
+  // A new element each opening, so a failure of the last one is told elsewhere.
+  const form = useRef<HTMLFormElement>(null);
+  const { pause } = useNotificationSettingsMutations(form);
   const tick = useNow(open ? 10_000 : null);
   const [edited, setEdited] = useState<(Choice & { openedAt: Date }) | null>(
     null,
@@ -114,7 +116,7 @@ export function CustomPauseDialog({
       }
     >
       {/* noValidate: a date outside the range gets the message below, not the browser's. */}
-      <form id={formId} noValidate onSubmit={submit}>
+      <form ref={form} id={formId} noValidate onSubmit={submit}>
         <FieldGroup className="gap-4">
           <Field data-invalid={outOfRange}>
             <FieldLabel htmlFor={dateId}>{t("date")}</FieldLabel>

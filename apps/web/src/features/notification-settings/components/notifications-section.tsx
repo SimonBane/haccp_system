@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { ApiQueryError } from "@/components/api-query-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,17 +11,18 @@ import { PUSH_ROW_TEXT } from "@/features/notifications/components/push-row";
 import { cn } from "@/lib/utils";
 import { useNotificationSettings } from "../hooks/use-notification-settings";
 import { useNotificationSettingsMutations } from "../hooks/use-notification-settings-mutations";
-import { SaveError } from "./save-error";
+import { MissedSaveError, SaveError } from "./save-error";
 import { WorkingHoursField } from "./working-hours-field";
 
 function EnabledRow({ enabled }: { enabled: boolean }) {
   const t = useTranslations("Settings.notifications");
-  const { update } = useNotificationSettingsMutations();
+  const row = useRef<HTMLDivElement>(null);
+  const { update } = useNotificationSettingsMutations(row);
   const titleId = useId();
   const descriptionId = useId();
 
   return (
-    <div className="py-4">
+    <div ref={row} className="py-4">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p id={titleId} className="font-medium">
@@ -98,6 +99,7 @@ export function NotificationsSection() {
 
   return (
     <div className="divide-y *:first:pt-2">
+      <MissedSaveError className="pb-4" />
       <EnabledRow enabled={settings.enabled} />
       {settings.enabled ? <DeviceRow /> : null}
       {/* Stays mounted, so a picked Custom lasts as long as the popup. */}
