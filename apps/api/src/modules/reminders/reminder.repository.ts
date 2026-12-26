@@ -27,7 +27,7 @@ export const reminderRepository = {
       .orderBy(asc(reminders.offsetMinutes));
   },
 
-  /** Kept rows are not rewritten: a sent log will refer to them by id. */
+  /** Kept rows are not rewritten: a reminder newer than its moment is never sent. */
   async syncForCheck(
     db: DbClient,
     check: ReminderCheck,
