@@ -1,4 +1,4 @@
-import { zonedMinutesOfDay } from "@haccp/shared";
+import { zonedMinutesOfDay, currentInstant } from "@haccp/shared";
 import { expect, test } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
 import { ensureE2eChecks } from "../../support/checks.js";
@@ -20,7 +20,8 @@ function formatClock(minutes: number): string {
 /** A single HH:mm slot far enough ahead that a 0-minute opening window is still closed. */
 function nearFutureTime(timeZone: string, aheadMinutes: number): string {
   const target =
-    (zonedMinutesOfDay(new Date(), timeZone) + aheadMinutes) % MINUTES_PER_DAY;
+    (zonedMinutesOfDay(currentInstant(), timeZone) + aheadMinutes) %
+    MINUTES_PER_DAY;
   return formatClock(target);
 }
 

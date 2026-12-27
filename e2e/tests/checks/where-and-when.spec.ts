@@ -13,6 +13,7 @@ import {
   ensureE2eChecks,
 } from "../../support/checks.js";
 import { createSchedule } from "../../support/schedules.js";
+import { currentInstant } from "@haccp/shared";
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
 type Named = { id: string; name?: string; checkName?: string; kind?: string };
@@ -186,7 +187,7 @@ test.describe("Check builder where and when", () => {
 
   test("items, eight times and a window survive a reload", async ({ page }) => {
     const { reading } = await scratchCheckIds(page);
-    const stamp = Date.now();
+    const stamp = currentInstant().epochMilliseconds;
     const equipment = `${INLINE_ITEM_PREFIX} ${stamp}`;
     const room = `${INLINE_ITEM_PREFIX} Room ${stamp}`;
     const walls = `${INLINE_ITEM_PREFIX} Walls ${stamp}`;

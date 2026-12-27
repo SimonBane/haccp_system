@@ -26,7 +26,7 @@ import { calendarDateToLocalDate, localTodayDateFromDate } from "@/lib/date";
 import type { RecordsDateRange } from "@/features/records/lib/records-grid-config";
 
 /** The picker opens on the month the range ends in, so the selection is always in view. */
-function monthOf(dateTo: string): Date {
+function monthOf(dateTo: string) {
   return calendarDateToLocalDate(startOfCalendarMonth(dateTo));
 }
 

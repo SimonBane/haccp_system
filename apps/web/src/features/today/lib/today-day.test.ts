@@ -10,6 +10,7 @@ import {
   findGroup,
   groupChecksByArea,
 } from "./today-day";
+import { instantToIso, wallClockToInstant } from "@haccp/shared";
 
 /** Europe/Sofia on a fixed winter date so the offset is a flat UTC+2. */
 const SOFIA = "Europe/Sofia";
@@ -18,14 +19,12 @@ const CHECK_VERSION = "00000000-0000-4000-8000-0000000000c1";
 const TEMPLATE = "00000000-0000-4000-8000-0000000000a1";
 const OTHER_TEMPLATE = "00000000-0000-4000-8000-0000000000a2";
 
-function instant(date: string, localTime: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  const [h, m] = localTime.split(":").map(Number);
-  return new Date(Date.UTC(year, month - 1, day, h - 2, m)).toISOString();
+function at(localTime: string, date = DATE): Temporal.Instant {
+  return wallClockToInstant(date, localTime, SOFIA);
 }
 
-function at(localTime: string, date = DATE): Date {
-  return new Date(instant(date, localTime));
+function instant(date: string, localTime: string): string {
+  return instantToIso(at(localTime, date));
 }
 
 let seq = 0;

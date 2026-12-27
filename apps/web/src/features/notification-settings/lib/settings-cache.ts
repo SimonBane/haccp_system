@@ -3,6 +3,8 @@ import {
   type NotificationSettings,
   type PauseNotifications,
   type UpdateNotificationSettings,
+  currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import type {
   QueryClient,
@@ -33,11 +35,11 @@ export function applyPause(timeZone: string) {
     const { workingHours } = settings;
     const until = pauseEnd(choice, {
       workingHours,
-      now: new Date(),
+      now: currentInstant(),
       timeZone,
     });
     // Null for a moment the API will refuse.
-    return until ? { ...settings, pausedUntil: until.toISOString() } : settings;
+    return until ? { ...settings, pausedUntil: instantToIso(until) } : settings;
   };
 }
 

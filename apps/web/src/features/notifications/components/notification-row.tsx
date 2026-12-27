@@ -16,12 +16,12 @@ export function NotificationRow({
 }: {
   item: VisibleNotification;
   locationName: string | null;
-  now: Date;
+  now: Temporal.Instant;
   onOpen: () => void;
 }) {
   const t = useTranslations("Notifications");
   const format = useFormatter();
-  const createdAt = new Date(notification.createdAt);
+  const createdAt = Temporal.Instant.from(notification.createdAt);
   const isUnread = notification.readAt === null;
 
   return (
@@ -56,7 +56,10 @@ export function NotificationRow({
             </>
           ) : null}
           <span className="flex-none">
-            {format.relativeTime(createdAt, relativeTimeNow(createdAt, now))}
+            {format.relativeTime(
+              createdAt.epochMilliseconds,
+              relativeTimeNow(createdAt, now).epochMilliseconds,
+            )}
           </span>
         </span>
       </span>

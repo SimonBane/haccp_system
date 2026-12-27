@@ -36,7 +36,7 @@ export function useLongPress(
       start = null;
       if (fired) {
         fired = false;
-        suppressClicksUntil = Date.now() + CLICK_SUPPRESS_MS;
+        suppressClicksUntil = performance.now() + CLICK_SUPPRESS_MS;
       }
     };
 
@@ -65,7 +65,7 @@ export function useLongPress(
 
     // Capture-phase click window after a fired press so the release does not also activate the row.
     const onClickCapture = (event: MouseEvent) => {
-      if (Date.now() > suppressClicksUntil) return;
+      if (performance.now() > suppressClicksUntil) return;
       suppressClicksUntil = 0;
       event.preventDefault();
       event.stopPropagation();

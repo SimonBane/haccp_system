@@ -10,6 +10,9 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
+/** Safari below 27.3 has no Temporal. A written script blocks the document until it has run, which `next/script` can't. */
+const LOAD_TEMPORAL_IF_MISSING = `if(!globalThis.Temporal)document.write('<script src="/temporal-polyfill.js"><\\/script>')`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
@@ -18,6 +21,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body className="flex flex-col font-sans">
+        {/* First in the body: the page's data comes later in the document, so nothing renders before this is done. */}
+        <script
+          dangerouslySetInnerHTML={{ __html: LOAD_TEMPORAL_IF_MISSING }}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

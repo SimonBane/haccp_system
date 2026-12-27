@@ -1,4 +1,9 @@
-import { ORG_ROLE, type EmployeeResponse } from "@haccp/shared";
+import {
+  ORG_ROLE,
+  type EmployeeResponse,
+  currentInstant,
+  instantToIso,
+} from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   buildEmployeeFormSchema,
@@ -37,8 +42,8 @@ function employee(overrides: Partial<EmployeeResponse> = {}): EmployeeResponse {
       imageUrl: "",
       hasImage: false,
     },
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: instantToIso(currentInstant()),
+    updatedAt: instantToIso(currentInstant()),
     ...overrides,
   };
 }

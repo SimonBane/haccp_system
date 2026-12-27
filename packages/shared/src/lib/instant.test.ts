@@ -29,7 +29,9 @@ it("cuts the database's microseconds, never rounding up", () => {
 
 it("reads the clock, fake or real, to the millisecond", () => {
   expect(currentInstant().epochNanoseconds % 1_000_000n).toBe(0n);
-  vi.useFakeTimers({ now: Date.parse("2026-12-26T06:00:00.123Z") });
+  vi.useFakeTimers({
+    now: Temporal.Instant.from("2026-12-26T06:00:00.123Z").epochMilliseconds,
+  });
   expect(instantToIso(currentInstant())).toBe("2026-12-26T06:00:00.123Z");
 });
 

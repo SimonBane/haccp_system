@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { withColumnFilter } from "./client-filters";
 import { dataTableFeatures, type DataTableColumnDef } from "./table-features";
 
-type Item = { name: string; openedAt: Date };
+type Item = { name: string; openedAt: string };
 
 const columns: DataTableColumnDef<Item>[] = [
   { accessorKey: "name", filterFn: "includesString" },
@@ -19,7 +19,7 @@ function namesOf(
 ) {
   const data = names.map((name, index) => ({
     name,
-    openedAt: new Date(2026, 0, names.length - index),
+    openedAt: `2026-01-0${names.length - index}T08:00:00.000Z`,
   }));
   let shown: string[] = [];
 
@@ -58,7 +58,7 @@ describe("dataTableFeatures", () => {
     ).toEqual(["Фризер 1", "Фризер 2", "Фризер 10"]);
   });
 
-  it("sorts dates", () => {
+  it("sorts moments, which arrive as ISO text", () => {
     expect(
       namesOf(["last", "middle", "first"], {
         sorting: [{ id: "openedAt", desc: false }],

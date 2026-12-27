@@ -52,6 +52,7 @@ function parseRetryAfter(value: string | undefined): number | null {
     return Number.isSafeInteger(seconds) ? seconds : null;
   }
 
+  // oxlint-disable-next-line no-restricted-globals -- Temporal reads no HTTP dates
   const at = value.endsWith(" GMT") ? Date.parse(value) : Number.NaN;
   return Number.isNaN(at)
     ? null

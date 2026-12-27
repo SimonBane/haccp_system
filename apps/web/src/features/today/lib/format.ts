@@ -1,4 +1,5 @@
 import { addCalendarDays } from "@haccp/shared";
+import { calendarDateToUtcMilliseconds } from "@/lib/date";
 
 /** `completedAt` is a UTC instant — render it in the site's zone, not the browser's. */
 export function formatTimeOfDay(
@@ -12,20 +13,15 @@ export function formatTimeOfDay(
       minute: "2-digit",
       hourCycle: "h23",
       timeZone,
-    }).format(new Date(timestamp));
+    }).format(Temporal.Instant.from(timestamp).epochMilliseconds);
   } catch {
     // oxlint-disable-next-line eslint-js/no-restricted-syntax -- an unknown zone still shows a time
     return new Intl.DateTimeFormat(locale, {
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-    }).format(new Date(timestamp));
+    }).format(Temporal.Instant.from(timestamp).epochMilliseconds);
   }
-}
-
-/** A calendar date has no zone, so it is built and formatted in UTC. */
-function calendarDate(isoDate: string): Date {
-  return new Date(`${isoDate}T00:00:00Z`);
 }
 
 export type RelativeDay = "today" | "yesterday" | "tomorrow";
@@ -52,7 +48,7 @@ export function formatDayMonth(isoDate: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     ...dayMonthOptions(locale),
     timeZone: "UTC",
-  }).format(calendarDate(isoDate));
+  }).format(calendarDateToUtcMilliseconds(isoDate));
 }
 
 export function formatWeekdayDayMonth(isoDate: string, locale: string): string {
@@ -60,7 +56,7 @@ export function formatWeekdayDayMonth(isoDate: string, locale: string): string {
     ...dayMonthOptions(locale),
     weekday: "short",
     timeZone: "UTC",
-  }).format(calendarDate(isoDate));
+  }).format(calendarDateToUtcMilliseconds(isoDate));
 }
 
 export function formatShortDate(isoDate: string, locale: string): string {
@@ -69,7 +65,7 @@ export function formatShortDate(isoDate: string, locale: string): string {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
-  }).format(calendarDate(isoDate));
+  }).format(calendarDateToUtcMilliseconds(isoDate));
 }
 
 export function formatLongDate(isoDate: string, locale: string): string {
@@ -78,5 +74,5 @@ export function formatLongDate(isoDate: string, locale: string): string {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(calendarDate(isoDate));
+  }).format(calendarDateToUtcMilliseconds(isoDate));
 }

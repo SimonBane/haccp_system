@@ -1,5 +1,9 @@
 import { currentUser } from "@clerk/nextjs/server";
-import { zonedDateString, type RecordsReportResponse } from "@haccp/shared";
+import {
+  zonedDateString,
+  type RecordsReportResponse,
+  currentInstant,
+} from "@haccp/shared";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getRecordsReport, getTenantContext } from "@/lib/api-client";
 import { requireOrgAdmin } from "@/lib/auth/require-org-admin";
@@ -46,7 +50,7 @@ export default async function RecordsPrintReportPage({
   const parsed = parseReportSearchParams({
     searchParams: query,
     locationIds: tenant.locations.map((location) => location.id),
-    today: zonedDateString(new Date(), tenant.organization.timezone),
+    today: zonedDateString(currentInstant(), tenant.organization.timezone),
   });
 
   if (!parsed.ok) {

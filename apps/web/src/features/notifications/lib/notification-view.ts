@@ -79,6 +79,11 @@ export function withLocation(
 }
 
 /** The clock ticks once a minute, so anything younger reads "now" instead of a frozen "in 20 seconds". */
-export function relativeTimeNow(createdAt: Date, now: Date): Date {
-  return now.getTime() - createdAt.getTime() < MINUTE_MS ? createdAt : now;
+export function relativeTimeNow(
+  createdAt: Temporal.Instant,
+  now: Temporal.Instant,
+): Temporal.Instant {
+  return now.epochMilliseconds - createdAt.epochMilliseconds < MINUTE_MS
+    ? createdAt
+    : now;
 }

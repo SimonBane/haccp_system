@@ -8,6 +8,7 @@ import {
   type CheckAppliesTo,
   type CheckScheduleResponse,
   type CheckScheduleWeekday,
+  currentInstant,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -36,7 +37,7 @@ export function DayPlan({ items, appliesToOf, onEdit }: DayPlanProps) {
   const labels = useScheduleLabels();
   const timeZone = useOrgTimeZone();
   const [day, setDay] = useState<CheckScheduleWeekday>(() =>
-    getWeekdayFromDate(zonedDateString(new Date(), timeZone)),
+    getWeekdayFromDate(zonedDateString(currentInstant(), timeZone)),
   );
 
   const daySchedules = items.filter((schedule) =>

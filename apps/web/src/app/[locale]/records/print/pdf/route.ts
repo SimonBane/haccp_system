@@ -4,6 +4,7 @@ import {
   zonedDateString,
   type MeasurementLimits,
   type MeasurementUnit,
+  currentInstant,
 } from "@haccp/shared";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -64,7 +65,7 @@ export async function GET(
     searchParams: searchParamsRecord(new URL(request.url).searchParams),
     locationIds: tenant.locations.map((location) => location.id),
     // Server renders run in UTC on Vercel, so "today" must come from the org zone.
-    today: zonedDateString(new Date(), timeZone),
+    today: zonedDateString(currentInstant(), timeZone),
   });
   if (!parsed.ok || parsed.params.layout !== RECORDS_REPORT_LAYOUT.JOURNALS) {
     return plain(400, t("invalid.description"));

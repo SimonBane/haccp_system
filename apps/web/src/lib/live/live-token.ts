@@ -1,3 +1,5 @@
+import { currentInstant } from "@haccp/shared";
+
 // The next heartbeat is 25 seconds away, and the server closes the channel when its token expires.
 const MIN_TIME_LEFT_MS = 40_000;
 
@@ -15,7 +17,7 @@ function expiresAt(token: string): number {
 
 export async function getLiveToken(
   getToken: GetToken,
-  now: () => number = Date.now,
+  now: () => number = () => currentInstant().epochMilliseconds,
 ): Promise<string | null> {
   const token = await getToken();
   if (!token || expiresAt(token) - now() >= MIN_TIME_LEFT_MS) {

@@ -1,4 +1,4 @@
-import { zonedDateString } from "@haccp/shared";
+import { zonedDateString, currentInstant, instantToIso } from "@haccp/shared";
 import { type Locale } from "@/i18n/routing";
 import {
   getTenantContext,
@@ -18,7 +18,7 @@ export default async function DashboardPage({
 
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
-  const now = new Date();
+  const now = currentInstant();
   const today = await getToday(
     locationId,
     zonedDateString(now, tenant.organization.timezone),
@@ -30,7 +30,7 @@ export default async function DashboardPage({
         initialData={today}
         initialDate={today.date}
         initialLocationId={locationId}
-        initialNow={now}
+        initialNow={instantToIso(now)}
       />
     </div>
   );

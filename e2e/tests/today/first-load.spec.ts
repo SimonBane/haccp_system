@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { clerkFrontendApiHost, LOCALE_PREFIX } from "../../support/env.js";
+import { currentInstant } from "@haccp/shared";
 
 const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
 
@@ -45,7 +46,9 @@ test.describe("Today's first load", () => {
     page.on("console", (message) => {
       if (message.type() === "error") problems.push(message.text());
     });
-    await page.clock.install({ time: new Date(Date.now() + 3 * 60_000) });
+    await page.clock.install({
+      time: currentInstant().add({ minutes: 3 }).epochMilliseconds,
+    });
 
     await page.goto(DASHBOARD);
     await expect(page.getByTestId("today-check-row").first()).toBeVisible();

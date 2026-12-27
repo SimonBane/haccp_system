@@ -1,4 +1,8 @@
-import { zonedDateString } from "@haccp/shared";
+import {
+  zonedDateString,
+  currentInstant,
+  addCalendarDays,
+} from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
 import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
@@ -13,12 +17,9 @@ async function pickPreviousDay(page: Page) {
   const shown = await page
     .locator('td[data-selected="true"]')
     .getAttribute("data-day");
-  const previous = new Date(`${shown}T00:00:00Z`);
-  previous.setUTCDate(previous.getUTCDate() - 1);
+  const previous = addCalendarDays(shown!, -1);
   // Outside days are shown, so the 1st's previous day is still in this grid.
-  await page
-    .locator(`td[data-day="${previous.toISOString().slice(0, 10)}"] button`)
-    .click();
+  await page.locator(`td[data-day="${previous}"] button`).click();
 }
 
 test("date navigation settles on the requested day when the fetch is slow", async ({
@@ -62,7 +63,7 @@ test("a tap during a delayed date switch never reaches the previous date's check
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
   const item = await ensurePending(page, CLEANING_CHECK_NAME);
 
-  const today = zonedDateString(new Date(), ORGANIZATION_TIME_ZONE);
+  const today = zonedDateString(currentInstant(), ORGANIZATION_TIME_ZONE);
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
   let heldReads = 0;

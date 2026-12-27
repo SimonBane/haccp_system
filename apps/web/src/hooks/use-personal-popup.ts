@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
 import { createAnswerGuard, isStrayClose } from "@/lib/popup-guard";
+import { currentInstant } from "@haccp/shared";
 
 const DOUBLE_CLICK_MS = 500;
 
@@ -9,14 +10,14 @@ export function usePersonalPopup() {
   const { userId } = useAuth();
   const [popup, setPopup] = useState(() => ({
     owner: null as string | null | undefined,
-    openedAt: new Date(),
+    openedAt: currentInstant(),
   }));
 
   const [guard] = useState(() => createAnswerGuard(DOUBLE_CLICK_MS));
 
   const show = () => {
     guard.arrived();
-    setPopup({ owner: userId, openedAt: new Date() });
+    setPopup({ owner: userId, openedAt: currentInstant() });
   };
   const close = () => setPopup((current) => ({ ...current, owner: null }));
 

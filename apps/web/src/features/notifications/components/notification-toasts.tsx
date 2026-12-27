@@ -2,7 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { quietReason, type NotificationResponse } from "@haccp/shared";
+import {
+  quietReason,
+  type NotificationResponse,
+  currentInstant,
+} from "@haccp/shared";
 import { toast } from "sonner";
 import { useNotificationSettings } from "@/features/notification-settings/hooks/use-notification-settings";
 import { useTenant } from "@/features/tenant/tenant-provider";
@@ -51,7 +55,7 @@ export function NotificationToasts() {
       // Settings that never loaded silence nothing.
       quiet:
         settings !== undefined &&
-        quietReason(settings, { now: new Date(), timeZone }) !== null,
+        quietReason(settings, { now: currentInstant(), timeZone }) !== null,
     });
     if (!newest || isListOpen || how === "none") {
       return;
