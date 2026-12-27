@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { BellIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +19,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { usePushDevice } from "@/features/notifications/components/push-device-provider";
+import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { isIosDevice } from "@/lib/push/push-row-state";
 import { useNotificationSettings } from "../hooks/use-notification-settings";
 import {
   createAnswerGuard,
@@ -89,8 +91,20 @@ function Prompt({ userId }: { userId: string }) {
   const popup = useRef<HTMLDivElement>(null);
   const [guard] = useState(() => createAnswerGuard(ANSWER_MARGIN_MS));
   const isMobile = useIsMobile();
+  const isTouch = useCoarsePointer();
   const { installed, permission } = canAsk;
   const enabled = settings?.enabled;
+
+  const ask = useEffectEvent(() => {
+    // An iPad with a trackpad can count as a computer, but still asks only after a tap.
+    if (isTouch || isIosDevice(navigator)) {
+      setOpen(true);
+      return;
+    }
+    firstOpenAnswer(DEVICE_STORAGE, userId).remember();
+    // Safari and Firefox may refuse without a click; the bell and Settings remain.
+    turnOn().catch(() => undefined);
+  });
 
   useEffect(() => {
     const due = shouldAskOnFirstOpen({
@@ -101,7 +115,7 @@ function Prompt({ userId }: { userId: string }) {
     });
     if (open || !due) return;
 
-    return whenPageIsFree(queryClient, () => setOpen(true));
+    return whenPageIsFree(queryClient, () => ask());
   }, [open, installed, permission, enabled, userId, queryClient]);
 
   function answered() {
