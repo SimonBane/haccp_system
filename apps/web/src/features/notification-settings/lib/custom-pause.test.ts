@@ -117,9 +117,9 @@ describe("timeForDate", () => {
     expect(timeForDate("2026-12-26", "18:00", sofia("14:10"))).toBe("18:00");
   });
 
-  it("is null when the date offers nothing", () => {
-    expect(timeForDate("2026-12-26", "06:00", sofia("23:30"))).toBeNull();
-    expect(timeForDate("", "06:00", sofia("14:10"))).toBeNull();
+  it("keeps the time when the date offers nothing", () => {
+    expect(timeForDate("2026-12-26", "06:00", sofia("23:30"))).toBe("06:00");
+    expect(timeForDate("", "06:00", sofia("14:10"))).toBe("06:00");
   });
 });
 

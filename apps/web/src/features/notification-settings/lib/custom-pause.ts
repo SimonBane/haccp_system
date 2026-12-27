@@ -1,13 +1,13 @@
 import {
   addCalendarDays,
-  addCalendarMonths,
+  HALF_HOURS,
   isCalendarDate,
+  lastPauseDate,
   pauseStartTime,
   wallClockToInstant,
   zonedDateString,
   type WorkingHours,
 } from "@haccp/shared";
-import { START_TIMES } from "./working-hours";
 
 /** The organization's clock. */
 type Zoned = { now: Date; timeZone: string };
@@ -19,7 +19,7 @@ export function customPauseTimes(
   // A phone's date field can be cleared.
   if (!isCalendarDate(date)) return [];
   // Instants, not strings: the autumn change repeats an hour.
-  return START_TIMES.filter(
+  return HALF_HOURS.filter(
     (time) => wallClockToInstant(date, time, timeZone) > now,
   );
 }
@@ -29,8 +29,7 @@ export function customPauseRange(at: Zoned): { min: string; max: string } {
 
   return {
     min: customPauseTimes(today, at).length ? today : addCalendarDays(today, 1),
-    // The API's limit.
-    max: addCalendarMonths(today, 12),
+    max: lastPauseDate(today),
   };
 }
 
@@ -42,12 +41,8 @@ export function initialCustomPause(
   return { date, time: pauseStartTime(workingHours, date) };
 }
 
-/** Keeps the time if the date still offers it, else the first one left. */
-export function timeForDate(
-  date: string,
-  time: string,
-  at: Zoned,
-): string | null {
+/** Keeps the time if the date still offers it, else takes the first one left, if any. */
+export function timeForDate(date: string, time: string, at: Zoned): string {
   const times = customPauseTimes(date, at);
-  return times.includes(time) ? time : (times[0] ?? null);
+  return times.includes(time) ? time : (times[0] ?? time);
 }

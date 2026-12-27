@@ -63,8 +63,8 @@ export function settingsMutationOptions<V>(
     whenGone,
   }: {
     send: (variables: V) => Promise<NotificationSettings>;
-    /** Shown at once; without it the change shows when the API has answered. */
-    preview?: (
+    /** Shown until the API has answered. */
+    preview: (
       settings: NotificationSettings,
       variables: V,
     ) => NotificationSettings;
@@ -126,9 +126,7 @@ export function settingsMutationOptions<V>(
       if (!queryClient.getQueryData(saved)) {
         save(shown);
       }
-      if (preview) {
-        queryClient.setQueryData(queryKey, preview(shown, variables));
-      }
+      queryClient.setQueryData(queryKey, preview(shown, variables));
       return { from };
     },
     onSuccess: (settings) => {

@@ -59,9 +59,8 @@ export function NotificationsSubmenu({
   const { settings, isError, error, retry } = useNotificationSettings();
   const { rowState } = usePushDevice();
   const content = useRef<HTMLDivElement>(null);
-  // Never attached: a click closes the menu, so a failed change must always be told elsewhere.
-  const gone = useRef<HTMLDivElement>(null);
-  const { pause, resume } = useNotificationSettingsMutations(gone);
+  // No element: a click closes the menu, so a failed change must always be told elsewhere.
+  const { pause, resume } = useNotificationSettingsMutations();
   const { openSettings } = useSettings();
   const { openCustomPause } = useCustomPause();
   const now = useNow(10_000);

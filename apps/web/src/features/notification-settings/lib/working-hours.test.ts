@@ -18,7 +18,6 @@ import {
   sameHours,
   shownMode,
   startChoice,
-  START_TIMES,
   type CustomChoice,
   type CustomChoiceEvent,
 } from "./working-hours.js";
@@ -294,13 +293,6 @@ describe("the Custom choice", () => {
 });
 
 describe("times", () => {
-  it("starts on every half hour", () => {
-    expect(START_TIMES).toHaveLength(48);
-    expect(START_TIMES.at(0)).toBe("00:00");
-    expect(START_TIMES.at(1)).toBe("00:30");
-    expect(START_TIMES.at(-1)).toBe("23:30");
-  });
-
   it("ends from half an hour later up to Midnight", () => {
     const times = endTimes("08:00");
 

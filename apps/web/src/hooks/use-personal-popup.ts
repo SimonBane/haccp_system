@@ -1,9 +1,6 @@
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useState } from "react";
-import {
-  createAnswerGuard,
-  isStrayClose,
-} from "@/features/notification-settings/lib/first-open";
+import { createAnswerGuard, isStrayClose } from "@/lib/popup-guard";
 
 const DOUBLE_CLICK_MS = 500;
 

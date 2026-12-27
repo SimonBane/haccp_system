@@ -2,6 +2,7 @@
 
 import {
   CHECK_SCHEDULE_ALL_WEEKDAYS,
+  HALF_HOURS,
   MIDNIGHT,
   type CheckScheduleWeekday,
   type WorkingHours,
@@ -28,7 +29,6 @@ import {
   nextChoice,
   sameHours,
   shownMode,
-  START_TIMES,
   startChoice,
   type HoursMode,
 } from "../lib/working-hours";
@@ -104,7 +104,7 @@ function RangeFields({
     ...(mode === "custom" && canBeNone(hours, day)
       ? [{ value: NONE, label: t("none") }]
       : []),
-    ...START_TIMES.map(option),
+    ...HALF_HOURS.map(option),
   ];
 
   return (

@@ -21,10 +21,10 @@ import {
 import { usePushDevice } from "@/features/notifications/components/push-device-provider";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { createAnswerGuard } from "@/lib/popup-guard";
 import { isIosDevice } from "@/lib/push/push-row-state";
 import { useNotificationSettings } from "../hooks/use-notification-settings";
 import {
-  createAnswerGuard,
   firstOpenAnswer,
   isPageBusy,
   runWhenQuiet,

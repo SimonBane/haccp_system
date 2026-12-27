@@ -1,5 +1,6 @@
 import {
   CHECK_SCHEDULE_ALL_WEEKDAYS,
+  HALF_HOURS,
   MIDNIGHT,
   type CheckScheduleWeekday,
   type WorkingHours,
@@ -11,13 +12,8 @@ export type HoursMode = "any" | "every" | "weekdays" | "custom";
 const WEEKDAYS = CHECK_SCHEDULE_ALL_WEEKDAYS.slice(0, 5);
 const DEFAULT_RANGE: WorkingRange = { from: "08:00", to: "18:00" };
 
-export const START_TIMES = Array.from({ length: 48 }, (_, step) => {
-  const hour = String(Math.floor(step / 2)).padStart(2, "0");
-  return `${hour}:${step % 2 ? "30" : "00"}`;
-});
-
 export function endTimes(from: string): string[] {
-  return [...START_TIMES.filter((time) => time > from), MIDNIGHT];
+  return [...HALF_HOURS.filter((time) => time > from), MIDNIGHT];
 }
 
 function sameRange(a: WorkingRange | null, b: WorkingRange | null): boolean {

@@ -26,9 +26,9 @@ const beside = <T extends { error: Error | null }>(mutation: T): T => ({
   error: shownBeside(mutation.error),
 });
 
-/** Each control calls this with its own element, beside which its latest error is read. */
+/** Takes the element beside which the control's latest error is read; without it, failures are told elsewhere. */
 export function useNotificationSettingsMutations(
-  control: RefObject<Element | null>,
+  control?: RefObject<Element | null>,
 ) {
   const { userId } = useAuth();
   const clerk = useClerk();
@@ -55,7 +55,7 @@ export function useNotificationSettingsMutations(
   const isCurrent = () => clerk.user?.id === userId;
   const asker = {
     isCurrent,
-    control: () => control.current,
+    control: () => control?.current ?? null,
     whenGone: (error: Error) =>
       tellElsewhere(queryClient, queryKey, error, {
         isPhone: isMobileViewport(),

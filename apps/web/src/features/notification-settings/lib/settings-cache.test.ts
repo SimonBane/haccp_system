@@ -94,7 +94,7 @@ async function loaded(initial = settings()) {
 
   async function start<V>(
     variables: V,
-    preview?: (current: NotificationSettings, v: V) => NotificationSettings,
+    preview: (current: NotificationSettings, v: V) => NotificationSettings,
   ) {
     const mutation = new MutationObserver(
       client,
@@ -166,20 +166,6 @@ describe("settingsMutationOptions", () => {
     await settled();
 
     expect(data()).toEqual(settings());
-    expect(reads).toHaveLength(2);
-  });
-
-  it("shows a change without a preview only once it is answered", async () => {
-    const { reads, sends, data, start } = await loaded();
-    const answer = settings({ pausedUntil: PAUSED_UNTIL });
-
-    await start({ until: "hour" });
-    expect(data()).toEqual(settings());
-
-    sends[0]?.answer(answer);
-    await settled();
-
-    expect(data()).toEqual(answer);
     expect(reads).toHaveLength(2);
   });
 
@@ -303,7 +289,7 @@ describe("settingsMutationOptions", () => {
     const { reads, sends, data, start, change } = await loaded();
     const accepted = settings({ pausedUntil: PAUSED_UNTIL });
 
-    await start({ until: "hour" });
+    await start({ until: "hour" }, applyPause("Europe/Sofia"));
     await change({ workingHours: hours("09:00") });
     sends[0]?.answer(accepted);
     await settled();
@@ -595,7 +581,7 @@ describe("settingsRefetchOptions", () => {
 
   it("does not read over a change under way when a popup opens", async () => {
     const { reads, observe, start } = await loaded();
-    await start({ until: "hour" });
+    await start({ until: "hour" }, applyPause("Europe/Sofia"));
 
     observe();
     await settled();

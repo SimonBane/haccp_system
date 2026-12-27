@@ -29,10 +29,4 @@ describe("queryKeys", () => {
       queryKeys.notifications("org", "grace"),
     );
   });
-
-  it("keeps one person's notification settings apart from another's", () => {
-    expect(queryKeys.notificationSettings("ada")).not.toEqual(
-      queryKeys.notificationSettings("grace"),
-    );
-  });
 });

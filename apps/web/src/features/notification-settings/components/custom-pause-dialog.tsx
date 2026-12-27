@@ -136,7 +136,7 @@ export function CustomPauseDialog({
               onChange={(next) =>
                 change({
                   date: next,
-                  time: timeForDate(next, time, at) ?? time,
+                  time: timeForDate(next, time, at),
                 })
               }
             />
