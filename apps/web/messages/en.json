@@ -1323,6 +1323,7 @@
   "NotificationMenu": {
     "title": "Notifications",
     "paused": "Paused",
+    "on": "On",
     "off": "Off",
     "pauseLabel": "Pause notifications",
     "hour": "For 1 hour",

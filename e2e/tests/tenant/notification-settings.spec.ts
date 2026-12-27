@@ -39,7 +39,7 @@ async function openUserMenu(page: Page) {
 async function openNotificationsMenu(page: Page) {
   await openUserMenu(page);
   await page
-    .getByRole("menuitem", { name: /^Notifications\s*(Paused|Off)?$/ })
+    .getByRole("menuitem", { name: /^Notifications\s*(On|Paused|Off)?$/ })
     .click();
 }
 
