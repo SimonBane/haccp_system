@@ -35,6 +35,22 @@ export function notificationMenuState({
   return { kind: "on", hasHours: settings.workingHours !== null };
 }
 
+/** What the menu's row says; null while nothing true can be said in a word. */
+export function menuStatus(
+  { kind }: NotificationMenuState,
+  { deviceSetUp }: { deviceSetUp: boolean },
+): "on" | "paused" | "off" | "blocked" | null {
+  switch (kind) {
+    case "loading":
+    case "failed":
+      return null;
+    case "on":
+      return deviceSetUp ? "on" : null;
+    default:
+      return kind;
+  }
+}
+
 export function pausedUntil(
   until: Date,
   { now, timeZone, locale }: { now: Date; timeZone: string; locale: string },

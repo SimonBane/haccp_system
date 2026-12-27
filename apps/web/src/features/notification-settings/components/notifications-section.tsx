@@ -19,18 +19,25 @@ function EnabledRow({ enabled }: { enabled: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   const { update } = useNotificationSettingsMutations(row);
   const titleId = useId();
+  const scopeId = useId();
 
   return (
     <div ref={row} className="py-4">
       <div className="flex items-center justify-between gap-4">
-        <p id={titleId} className="min-w-0 font-medium">
-          {t("switch")}
-        </p>
+        <div className="min-w-0">
+          <p id={titleId} className="font-medium">
+            {t("switch")}
+          </p>
+          <p id={scopeId} className="text-muted-foreground">
+            {t("allDevices")}
+          </p>
+        </div>
         <Switch
           size="lg"
           // 44 px to touch, as the rest of the popup.
           className="after:-inset-y-[11px]"
           aria-labelledby={titleId}
+          aria-describedby={scopeId}
           checked={enabled}
           onCheckedChange={(checked) => update.mutate({ enabled: checked })}
         />

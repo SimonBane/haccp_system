@@ -158,7 +158,7 @@ function Prompt({ userId }: { userId: string }) {
   );
   const body = (
     <>
-      <BellIcon aria-hidden className="size-8 text-primary" />
+      <BellIcon aria-hidden className="size-8 text-primary dark:text-chart-2" />
       <Title className="mt-3 text-lg leading-snug font-semibold text-balance">
         {t("title")}
       </Title>

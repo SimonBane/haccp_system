@@ -1301,6 +1301,7 @@
     },
     "notifications": {
       "switch": "Enable notifications",
+      "allDevices": "On all your devices",
       "thisDevice": "This device"
     },
     "workingHours": {
@@ -1327,7 +1328,7 @@
     "off": "Off",
     "pauseLabel": "Pause notifications",
     "hour": "For 1 hour",
-    "tomorrow": "Until tomorrow",
+    "tomorrow": "Until tomorrow at {time}",
     "custom": "Custom…",
     "setHours": "Set your working hours",
     "editHours": "Edit your working hours",
@@ -1339,7 +1340,9 @@
     },
     "isOff": "Notifications are off",
     "turnOnInSettings": "Turn them on in Settings",
-    "blocked": "Blocked on this device",
+    "blocked": "Blocked",
+    "isBlocked": "Notifications are blocked",
+    "onThisDevice": "On this device",
     "notSaved": "Your change to notifications wasn't saved.",
     "loading": "Loading"
   },
@@ -1355,7 +1358,7 @@
   },
   "FirstOpen": {
     "title": "Turn on notifications?",
-    "description": "You can change this any time in Settings.",
+    "description": "We'll remind you about your checks. You can change this any time in Settings.",
     "turnOn": "Turn on",
     "notNow": "Not now"
   },

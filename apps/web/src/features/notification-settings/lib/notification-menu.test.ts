@@ -4,7 +4,11 @@ import {
   type WorkingHours,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { notificationMenuState, pausedUntil } from "./notification-menu.js";
+import {
+  menuStatus,
+  notificationMenuState,
+  pausedUntil,
+} from "./notification-menu.js";
 
 const NOW = new Date("2026-12-26T14:44:00Z");
 const LATER = "2026-12-26T15:44:00.000Z";
@@ -87,6 +91,30 @@ describe("notificationMenuState", () => {
     expect(state({ settings: undefined, isError: true })).toEqual({
       kind: "failed",
     });
+  });
+});
+
+describe("menuStatus", () => {
+  const ready = { deviceSetUp: true };
+  const notReady = { deviceSetUp: false };
+
+  it("tells blocked from off", () => {
+    expect(menuStatus({ kind: "blocked" }, notReady)).toBe("blocked");
+    expect(menuStatus({ kind: "off" }, ready)).toBe("off");
+  });
+
+  it("doesn't claim to be on where the device isn't set up", () => {
+    expect(menuStatus({ kind: "on", hasHours: false }, ready)).toBe("on");
+    expect(menuStatus({ kind: "on", hasHours: false }, notReady)).toBeNull();
+  });
+
+  it("is paused on every device", () => {
+    expect(menuStatus({ kind: "paused", until: NOW }, notReady)).toBe("paused");
+  });
+
+  it("says nothing before settings are known", () => {
+    expect(menuStatus({ kind: "loading" }, ready)).toBeNull();
+    expect(menuStatus({ kind: "failed" }, ready)).toBeNull();
   });
 });
 

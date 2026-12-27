@@ -1,7 +1,7 @@
 "use client";
 
 import { BellIcon } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import {
   DropdownMenuGroup,
@@ -19,9 +19,12 @@ import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useNow } from "@/hooks/use-now";
 import { useNotificationSettings } from "../hooks/use-notification-settings";
 import { useNotificationSettingsMutations } from "../hooks/use-notification-settings-mutations";
+import { usePausedUntilText } from "../hooks/use-pause";
+import { clockLabel } from "../lib/clock-label";
+import { initialCustomPause } from "../lib/custom-pause";
 import {
+  menuStatus,
   notificationMenuState,
-  pausedUntil,
   type NotificationMenuState,
 } from "../lib/notification-menu";
 import { useCustomPause } from "./custom-pause-provider";
@@ -54,7 +57,7 @@ export function NotificationsSubmenu({
 }) {
   const t = useTranslations("NotificationMenu");
   const tErrors = useTranslations("ApiErrors");
-  const locale = useLocale();
+  const pausedUntilText = usePausedUntilText();
   const timeZone = useOrgTimeZone();
   const { settings, isError, error, retry } = useNotificationSettings();
   const { rowState } = usePushDevice();
@@ -74,14 +77,9 @@ export function NotificationsSubmenu({
   const [clicked, setClicked] = useState<NotificationMenuState | null>(null);
   const view = clicked ?? state;
 
-  const status =
-    view.kind === "paused"
-      ? t("paused")
-      : view.kind === "off" || view.kind === "blocked"
-        ? t("off")
-        : view.kind === "on"
-          ? t("on")
-          : null;
+  const status = menuStatus(view, {
+    deviceSetUp: rowState !== "turn_on" && rowState !== "install_first",
+  });
 
   const act = (action: () => void) => () => {
     setClicked(state);
@@ -115,31 +113,29 @@ export function NotificationsSubmenu({
           </>
         );
       case "off":
-      case "blocked":
         return (
           <TwoLineItem
             title={t("isOff")}
-            line={t(view.kind === "off" ? "turnOnInSettings" : "blocked")}
+            line={t("turnOnInSettings")}
             onClick={open(openSettings)}
           />
         );
-      case "paused": {
-        const until = pausedUntil(view.until, { now, timeZone, locale });
+      case "blocked":
+        return (
+          <TwoLineItem
+            title={t("isBlocked")}
+            line={t("onThisDevice")}
+            onClick={open(openSettings)}
+          />
+        );
+      case "paused":
         return (
           <TwoLineItem
             title={t("resume")}
-            line={
-              until.day === "later"
-                ? t("pausedUntil.later", {
-                    date: until.date,
-                    time: until.time,
-                  })
-                : t(`pausedUntil.${until.day}`, { time: until.time })
-            }
+            line={pausedUntilText(view.until, now)}
             onClick={act(() => resume.mutate())}
           />
         );
-      }
       case "on":
         return (
           <>
@@ -153,7 +149,14 @@ export function NotificationsSubmenu({
               <DropdownMenuItem
                 onClick={act(() => pause.mutate({ until: "tomorrow" }))}
               >
-                {t("tomorrow")}
+                {t("tomorrow", {
+                  time: clockLabel(
+                    initialCustomPause(settings?.workingHours ?? null, {
+                      now,
+                      timeZone,
+                    }).time,
+                  ),
+                })}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={open(openCustomPause)}>
                 {t("custom")}
@@ -174,7 +177,7 @@ export function NotificationsSubmenu({
         <BellIcon />
         <span className="flex-1">{t("title")}</span>
         {status ? (
-          <span className="text-xs text-muted-foreground">{status}</span>
+          <span className="text-xs text-muted-foreground">{t(status)}</span>
         ) : null}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent ref={content} className="w-max max-w-72 min-w-56">

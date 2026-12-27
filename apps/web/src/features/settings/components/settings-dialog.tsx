@@ -55,7 +55,12 @@ function SectionBlock({
       >
         <h3
           id={headingId}
-          className={cn("font-semibold", close && "text-base")}
+          className={cn(
+            "font-semibold",
+            close && "text-base",
+            // Alone under "Settings" on a phone, it only repeats the switch below.
+            !close && SECTIONS.length === 1 && "sr-only",
+          )}
         >
           {t(titleKey)}
         </h3>

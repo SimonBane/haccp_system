@@ -122,20 +122,21 @@ function RangeFields({
           onChange(changeFrom(hours, mode, day, from === NONE ? null : from))
         }
       />
+      {/* Kept while hidden, so "None" is as wide as the times above it. */}
+      <span className={cn("text-muted-foreground", !range && "invisible")}>
+        {t("rangeSeparator")}
+      </span>
       {range ? (
-        <>
-          <span className="text-muted-foreground">{t("rangeSeparator")}</span>
-          <Picker
-            aria-label={toLabel}
-            options={endTimes(range.from).map((time) =>
-              time === MIDNIGHT
-                ? { value: time, label: t("midnight") }
-                : option(time),
-            )}
-            value={range.to}
-            onChange={(to) => onChange(changeTo(hours, mode, day, to))}
-          />
-        </>
+        <Picker
+          aria-label={toLabel}
+          options={endTimes(range.from).map((time) =>
+            time === MIDNIGHT
+              ? { value: time, label: t("midnight") }
+              : option(time),
+          )}
+          value={range.to}
+          onChange={(to) => onChange(changeTo(hours, mode, day, to))}
+        />
       ) : null}
     </div>
   );
