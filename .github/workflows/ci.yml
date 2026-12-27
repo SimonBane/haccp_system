@@ -136,7 +136,7 @@ jobs:
     # Same images as docker-compose.yml.
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine
         env:
           POSTGRES_USER: haccp
           POSTGRES_PASSWORD: haccp
@@ -226,7 +226,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine
         env:
           POSTGRES_USER: haccp
           POSTGRES_PASSWORD: haccp
@@ -319,7 +319,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine
         env:
           POSTGRES_USER: haccp
           POSTGRES_PASSWORD: haccp
