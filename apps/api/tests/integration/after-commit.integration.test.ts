@@ -10,10 +10,9 @@ import {
 import { db, type DbTransaction } from "../../src/core/db/client.js";
 import { users } from "../../src/core/db/schema/index.js";
 import { InternalError } from "../../src/core/errors/app-errors.js";
-import { TEST_DATABASE_URL } from "./harness/test-env.js";
 
 // Its own client, so it can't share the transaction's connection.
-const otherClient = postgres(TEST_DATABASE_URL, { max: 1 });
+const otherClient = postgres(process.env.DATABASE_URL!, { max: 1 });
 const otherDb = drizzle(otherClient);
 
 /** For work with nothing to await. */
