@@ -5,6 +5,10 @@ import { pageWidthVariants } from "@/components/layout/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { PANEL_COLUMN_CLASS } from "./check-panel";
+import {
+  TODAY_HEADER_GRID_CLASS,
+  TODAY_HEADER_PROGRESS_CLASS,
+} from "./today-header";
 
 function SectionSkeleton({ rows }: { rows: number }) {
   return (
@@ -36,19 +40,14 @@ export function TodayPageSkeleton() {
     <div className="flex flex-1 flex-col" aria-busy="true">
       <span className="sr-only">{t("loading")}</span>
 
-      <div className="hidden border-b py-4 md:block">
-        <div
-          className={cn(
-            pageWidthVariants({ width: "wide" }),
-            "grid grid-cols-[1fr_auto_1fr] items-center gap-6",
-          )}
-        >
+      <div className="@container/today-header hidden border-b py-4 md:block">
+        <div className={TODAY_HEADER_GRID_CLASS}>
           <div className="flex items-center gap-3">
             <Skeleton className="size-9 rounded-full" />
             <Skeleton className="h-6 w-20" />
             <Skeleton className="h-3.5 w-28" />
           </div>
-          <Skeleton className="h-9 w-44" />
+          <Skeleton className={cn("h-9 w-44", TODAY_HEADER_PROGRESS_CLASS)} />
           <Skeleton className="h-9 w-32 justify-self-end" />
         </div>
       </div>
