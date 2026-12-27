@@ -507,7 +507,6 @@ function selectRecords(db: DbClient, where: SQL) {
       voidedByFirstName: voidedByUser.firstName,
       voidedByLastName: voidedByUser.lastName,
       recordResult: sql<string | null>`${checkRecords.result}`,
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- adds the left join's null; the rule can't see SQL<T>'s phantom type
       values: sql`${checkRecords.values}`.mapWith(
         checkRecords.values,
       ) as SQL<RecordValues | null>,

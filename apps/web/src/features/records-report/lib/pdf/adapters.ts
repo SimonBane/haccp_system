@@ -71,7 +71,7 @@ function rowNotes(row: EntryLogRow, labels: JournalPdfLabels): PdfNote[] {
 
 const statusTag = (row: EntryLogRow, labels: JournalPdfLabels): PdfCell => ({
   text: labels.status[row.status],
-  tone: row.status as CellTone,
+  tone: row.status,
 });
 
 function gridValue(cell: GridCell | null, labels: JournalPdfLabels): PdfCell {

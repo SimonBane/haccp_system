@@ -13,7 +13,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",
-    "lint": "eslint src/",
+    "lint": "oxlint --type-aware --report-unused-disable-directives-severity=error src/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
@@ -22,12 +22,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@haccp/eslint-config": "workspace:*",
+    "@haccp/oxlint-config": "workspace:*",
     "@haccp/typescript-config": "workspace:*",
     "@haccp/vitest-config": "workspace:*",
     "@types/node": "^26",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.17.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^6.0.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

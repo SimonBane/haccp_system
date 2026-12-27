@@ -26,7 +26,7 @@ function mountButton(): () => Promise<void> {
 }
 
 const unsubscribe = vi.fn();
-const fetchApi = vi.fn<typeof fetch>();
+const fetchApi = vi.fn<typeof globalThis.fetch>();
 
 beforeEach(() => {
   vi.useFakeTimers();

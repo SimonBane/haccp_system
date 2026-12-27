@@ -131,7 +131,7 @@ apps/
 packages/
   shared/              Shared Zod schemas and inferred types
   typescript-config/   Shared TypeScript configs
-  eslint-config/       Shared ESLint configs
+  oxlint-config/       Shared Oxlint configs
 supabase/              Config and SQL run by hand — hosted Postgres (local dev uses docker-compose)
 e2e/                   Playwright smoke suite
 ```
