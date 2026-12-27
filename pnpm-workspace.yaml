@@ -3,6 +3,20 @@ packages:
   - packages/*
   - e2e
 
+strictPeerDependencies: false
+
+# None of these needs its build script here; a new package that has one stops the install until it is listed.
+allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false
+  core-js: false
+  esbuild: false
+
+# Packages can ship instructions for coding agents; we take none from dependencies.
+permissions:
+  "@tanstack/react-table":
+    skills: false
+
 overrides:
   zod: ^4.6.7
   # @solana/web3.js (via Clerk UI) pins jayson ^4, whose uuid/stream-json carry advisories; v5 keeps the same browser client API.
