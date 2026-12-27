@@ -7,11 +7,12 @@ import {
   zonedDateString,
   zonedMinutesOfDay,
   zonedTimeString,
-  zoneOffsetMinutes,
 } from "./timezone.js";
 
 /** Europe/Sofia: EET UTC+2 / EEST UTC+3; probes the date boundary and DST transitions. */
 const SOFIA = "Europe/Sofia";
+
+const iso = (instant: Date) => instant.toISOString();
 
 describe("zonedDateString", () => {
   it("reads the local calendar date, not the UTC one", () => {
@@ -77,44 +78,26 @@ describe("zonedMinutesOfDay", () => {
   });
 });
 
-describe("zoneOffsetMinutes", () => {
-  it("reports +120 in winter and +180 in summer for Sofia", () => {
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-01-15T12:00:00Z"))).toBe(
-      120,
-    );
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-07-15T12:00:00Z"))).toBe(
-      180,
-    );
-  });
-
-  it("flips exactly at the spring-forward instant", () => {
-    // Sofia springs forward at 01:00 UTC on 2026-03-29.
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T00:59:00Z"))).toBe(
-      120,
-    );
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T01:00:00Z"))).toBe(
-      180,
-    );
-  });
-
-  it("flips exactly at the autumn fall-back instant", () => {
-    // Sofia falls back at 01:00 UTC on 2026-10-25.
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T00:59:00Z"))).toBe(
-      180,
-    );
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T01:00:00Z"))).toBe(
-      120,
-    );
-  });
-
-  it("handles a three-quarter-hour zone", () => {
-    expect(
-      zoneOffsetMinutes("Asia/Kathmandu", new Date("2026-01-15T12:00:00Z")),
-    ).toBe(345);
-  });
-});
-
 describe("wallClockToInstant", () => {
+  it.each([
+    // Sofia: 03:00 jumps to 04:00 on 29 March, and 04:00 falls back to 03:00 on 25 October.
+    ["Europe/Sofia", "2026-03-29", "02:59", "2026-03-29T00:59:00.000Z"],
+    ["Europe/Sofia", "2026-03-29", "03:00", "2026-03-29T01:00:00.000Z"],
+    ["Europe/Sofia", "2026-03-29", "03:30", "2026-03-29T01:30:00.000Z"],
+    ["Europe/Sofia", "2026-03-29", "04:00", "2026-03-29T01:00:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "02:59", "2026-10-24T23:59:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "03:00", "2026-10-25T01:00:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "03:30", "2026-10-25T01:30:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "04:00", "2026-10-25T02:00:00.000Z"],
+    ["Asia/Kathmandu", "2026-01-15", "12:00", "2026-01-15T06:15:00.000Z"],
+    ["Europe/Sofia", "2028-02-29", "23:59", "2028-02-29T21:59:00.000Z"],
+    // New York: 02:00 jumps to 03:00 on 8 March, and 02:00 falls back to 01:00 on 1 November.
+    ["America/New_York", "2026-03-08", "02:30", "2026-03-08T07:30:00.000Z"],
+    ["America/New_York", "2026-11-01", "01:30", "2026-11-01T06:30:00.000Z"],
+  ])("in %s, %s %s is %s", (timeZone, date, time, expected) => {
+    expect(iso(wallClockToInstant(date, time, timeZone))).toBe(expected);
+  });
+
   it("resolves a winter wall clock at UTC+2", () => {
     expect(wallClockToInstant("2026-01-15", "07:00", SOFIA).toISOString()).toBe(
       "2026-01-15T05:00:00.000Z",
