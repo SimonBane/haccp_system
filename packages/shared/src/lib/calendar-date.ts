@@ -4,6 +4,15 @@ export function isCalendarDate(date: string): boolean {
   return isoDatePattern.test(date);
 }
 
+/** False for a day that doesn't exist, and for a half-typed year such as 0026. */
+export function isRealCalendarDate(date: string): boolean {
+  return (
+    isCalendarDate(date) &&
+    date >= "0100" &&
+    calendarDay(date).toString() === date
+  );
+}
+
 function assertCalendarDate(date: string): void {
   if (!isoDatePattern.test(date)) {
     throw new Error(`Invalid calendar date: ${date}`);
@@ -24,19 +33,16 @@ function calendarParts(date: string): {
   return { year: Number(year), month: Number(month), day: Number(day) };
 }
 
-function formatCalendarDate(year: number, month: number, day: number): string {
-  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+/** Rolls a day that doesn't exist forward (30 February is 2 March), where `PlainDate.from` would throw. */
+export function calendarDay(date: string): Temporal.PlainDate {
+  const { year, month, day } = calendarParts(date);
+  return new Temporal.PlainDate(year, 1, 1)
+    .add({ months: month - 1 })
+    .add({ days: day - 1 });
 }
 
 export function addCalendarDays(date: string, days: number): string {
-  const { year, month, day } = calendarParts(date);
-  const shifted = new Date(Date.UTC(year, month - 1, day + days));
-
-  return formatCalendarDate(
-    shifted.getUTCFullYear(),
-    shifted.getUTCMonth() + 1,
-    shifted.getUTCDate(),
-  );
+  return calendarDay(date).add({ days }).toString();
 }
 
 export function calendarDateRange(
@@ -56,24 +62,15 @@ export function compareCalendarDates(a: string, b: string): number {
 }
 
 export function startOfCalendarMonth(date: string): string {
-  const { year, month } = calendarParts(date);
-  return formatCalendarDate(year, month, 1);
+  return calendarDay(date).with({ day: 1 }).toString();
 }
 
 export function endOfCalendarMonth(date: string): string {
-  const { year, month } = calendarParts(date);
-  // Day 0 of the next month is the last day of this one.
-  const last = new Date(Date.UTC(year, month, 0));
-  return formatCalendarDate(year, month, last.getUTCDate());
+  const day = calendarDay(date);
+  return day.with({ day: day.daysInMonth }).toString();
 }
 
 /** Clamps to the last valid day, so 2026-03-31 minus one month is 2026-02-28. */
 export function addCalendarMonths(date: string, months: number): string {
-  const { year, month, day } = calendarParts(date);
-  const shifted = new Date(Date.UTC(year, month - 1 + months, 1));
-  const shiftedYear = shifted.getUTCFullYear();
-  const shiftedMonth = shifted.getUTCMonth() + 1;
-  const lastDay = new Date(Date.UTC(shiftedYear, shiftedMonth, 0)).getUTCDate();
-
-  return formatCalendarDate(shiftedYear, shiftedMonth, Math.min(day, lastDay));
+  return calendarDay(date).add({ months }).toString();
 }

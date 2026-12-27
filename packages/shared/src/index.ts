@@ -17,24 +17,30 @@ export {
   wallClockToInstant,
   zonedDateString,
   zonedMinutesOfDay,
-  zonedParts,
   zonedTimeString,
-  zoneOffsetMinutes,
-  type ZonedParts,
 } from "./lib/timezone.js";
 export {
   APP_DEFAULT_LOCALE,
   getLocalizedPath,
   type AppLocale,
 } from "./lib/locale-path.js";
+export {
+  currentInstant,
+  instantToIso,
+  isAfter,
+  isBefore,
+  toMilliseconds,
+} from "./lib/instant.js";
 export { LIVE_EVENT, liveTopic, type LiveEvent } from "./lib/live.js";
 export {
   addCalendarDays,
   addCalendarMonths,
+  calendarDay,
   calendarDateRange,
   compareCalendarDates,
   endOfCalendarMonth,
   isCalendarDate,
+  isRealCalendarDate,
   startOfCalendarMonth,
 } from "./lib/calendar-date.js";
 export {
@@ -187,7 +193,6 @@ export {
   formDefinitionSchema,
   formElementIdSchema,
   formFieldSchema,
-  isCalendarDateString,
   isValidMeasurementValue,
   itemLimitsSchema,
   limitsIssueMessage,
@@ -412,7 +417,6 @@ export {
   deriveRecordEntryState,
   deriveRecordResult,
   deriveRecordTiming,
-  isRealCalendarDate,
   isRecordEligible,
   recordCorrectiveSchema,
   recordDetailSchema,

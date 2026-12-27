@@ -3,6 +3,7 @@ import {
   addCalendarDays,
   compareCalendarDates,
   isCalendarDate,
+  isRealCalendarDate,
 } from "../lib/calendar-date.js";
 import {
   createGridFilterSchema,
@@ -27,6 +28,7 @@ import {
 import { targetAreaSchema, targetKindSchema } from "./target.js";
 import { scheduledTimeSchema } from "./check-schedule.js";
 import { userSummarySchema } from "./user.js";
+import { isAfter } from "../lib/instant.js";
 
 export const RECORD_KIND = {
   SCHEDULED: "scheduled",
@@ -85,10 +87,6 @@ export const recordTimingSchema = z.enum([
 ]);
 
 export type RecordTiming = z.infer<typeof recordTimingSchema>;
-
-export function isRealCalendarDate(value: string): boolean {
-  return isCalendarDate(value) && addCalendarDays(value, 0) === value;
-}
 
 export const recordsCalendarDateSchema = z
   .string()
@@ -443,9 +441,9 @@ export type RecordsReportTooLarge = Extract<
 
 export type RecordEligibilityInput = {
   hasRecord: boolean;
-  availableAt: Date;
-  dueAt: Date | null;
-  now: Date;
+  availableAt: Temporal.Instant;
+  dueAt: Temporal.Instant | null;
+  now: Temporal.Instant;
 };
 
 /**
@@ -457,12 +455,12 @@ export function isRecordEligible(input: RecordEligibilityInput): boolean {
   if (input.hasRecord) return true;
 
   return input.dueAt !== null
-    ? input.dueAt.getTime() <= input.now.getTime()
-    : input.availableAt.getTime() <= input.now.getTime();
+    ? !isAfter(input.dueAt, input.now)
+    : !isAfter(input.availableAt, input.now);
 }
 
 export function deriveRecordEntryState(
-  record: { voidedAt: Date | null } | null,
+  record: { voidedAt: Temporal.Instant | null } | null,
 ): RecordEntryState {
   if (!record) return RECORD_ENTRY_STATE.NONE;
   return record.voidedAt === null
@@ -472,8 +470,8 @@ export function deriveRecordEntryState(
 
 /** No record and a null dueAt is Open, not Missed — it only appears here once opened (see isRecordEligible). */
 export function deriveRecordDisplayState(input: {
-  record: { voidedAt: Date | null } | null;
-  dueAt: Date | null;
+  record: { voidedAt: Temporal.Instant | null } | null;
+  dueAt: Temporal.Instant | null;
 }): RecordDisplayState {
   const { record, dueAt } = input;
 
@@ -490,8 +488,11 @@ export function deriveRecordDisplayState(input: {
 
 /** A voided record has no active submission, so it carries no timing claim; a submitted no-deadline record is No deadline, not Late. */
 export function deriveRecordTiming(input: {
-  record: { recordedAt: Date; voidedAt: Date | null } | null;
-  dueAt: Date | null;
+  record: {
+    recordedAt: Temporal.Instant;
+    voidedAt: Temporal.Instant | null;
+  } | null;
+  dueAt: Temporal.Instant | null;
 }): RecordTiming {
   const { record, dueAt } = input;
 
@@ -503,7 +504,7 @@ export function deriveRecordTiming(input: {
     return RECORD_TIMING.NO_DEADLINE;
   }
 
-  return record.recordedAt.getTime() <= dueAt.getTime()
+  return !isAfter(record.recordedAt, dueAt)
     ? RECORD_TIMING.ON_TIME
     : RECORD_TIMING.LATE;
 }

@@ -1,5 +1,5 @@
 import { defaultExclude, defineConfig, mergeConfig } from "vitest/config";
-import { sourceConditions } from "./source.js";
+import { sourceConditions, temporalEquality } from "./source.js";
 
 /**
  * Suites that use real Postgres and Redis.
@@ -21,6 +21,7 @@ export function defineIntegrationConfig(overrides = {}) {
       ...sourceConditions,
       test: {
         include: INTEGRATION_INCLUDE,
+        setupFiles: [temporalEquality],
         exclude: [...defaultExclude, "**/dist/**"],
         pool: "forks",
         maxWorkers: 1,

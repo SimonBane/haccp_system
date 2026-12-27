@@ -1,7 +1,7 @@
 import {
   evaluateAnswers,
   FIELD_TYPE,
-  isCalendarDateString,
+  isRealCalendarDate,
   isValidMeasurementValue,
   TEXT_ANSWER_MAX_LENGTH,
   type AnswersInput,
@@ -197,7 +197,7 @@ export function validateAnswerDraft(
         const value = entry?.type === field.type ? entry.value : "";
         if (value === "") {
           if (field.required) issue = "required";
-        } else if (!isCalendarDateString(value)) {
+        } else if (!isRealCalendarDate(value)) {
           issue = "invalid";
         }
         break;

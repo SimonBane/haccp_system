@@ -6,14 +6,15 @@ import {
   deriveOccurrenceState,
   isActiveRecord,
 } from "./check-occurrence.js";
+import { instantToIso } from "../lib/instant.js";
 
-const DUE = new Date("2026-08-19T08:00:00Z");
+const DUE = Temporal.Instant.from("2026-08-19T08:00:00Z");
 
 describe("deriveOccurrenceState", () => {
   it("is pending when there is no record and the deadline has not passed", () => {
     const result = deriveOccurrenceState({
       dueAt: DUE,
-      now: new Date("2026-08-19T07:00:00Z"),
+      now: Temporal.Instant.from("2026-08-19T07:00:00Z"),
       record: null,
     });
 
@@ -23,7 +24,7 @@ describe("deriveOccurrenceState", () => {
   it("is missed once the deadline passes with no record", () => {
     const result = deriveOccurrenceState({
       dueAt: DUE,
-      now: new Date("2026-08-19T08:00:00Z"),
+      now: Temporal.Instant.from("2026-08-19T08:00:00Z"),
       record: null,
     });
 
@@ -33,7 +34,7 @@ describe("deriveOccurrenceState", () => {
   it("is completed and on time when recorded at or before the deadline", () => {
     const result = deriveOccurrenceState({
       dueAt: DUE,
-      now: new Date("2026-08-19T09:00:00Z"),
+      now: Temporal.Instant.from("2026-08-19T09:00:00Z"),
       record: { recordedAt: DUE, voidedAt: null },
     });
 
@@ -43,9 +44,9 @@ describe("deriveOccurrenceState", () => {
   it("is completed and late when recorded after the deadline", () => {
     const result = deriveOccurrenceState({
       dueAt: DUE,
-      now: new Date("2026-08-19T09:00:00Z"),
+      now: Temporal.Instant.from("2026-08-19T09:00:00Z"),
       record: {
-        recordedAt: new Date("2026-08-19T08:00:01Z"),
+        recordedAt: Temporal.Instant.from("2026-08-19T08:00:01Z"),
         voidedAt: null,
       },
     });
@@ -56,15 +57,21 @@ describe("deriveOccurrenceState", () => {
   it("falls back to pending/missed for a voided record, as if none existed", () => {
     const pending = deriveOccurrenceState({
       dueAt: DUE,
-      now: new Date("2026-08-19T07:00:00Z"),
-      record: { recordedAt: DUE, voidedAt: new Date("2026-08-19T07:30:00Z") },
+      now: Temporal.Instant.from("2026-08-19T07:00:00Z"),
+      record: {
+        recordedAt: DUE,
+        voidedAt: Temporal.Instant.from("2026-08-19T07:30:00Z"),
+      },
     });
     expect(pending).toEqual({ status: "pending", timeliness: null });
 
     const missed = deriveOccurrenceState({
       dueAt: DUE,
-      now: new Date("2026-08-19T09:00:00Z"),
-      record: { recordedAt: DUE, voidedAt: new Date("2026-08-19T08:30:00Z") },
+      now: Temporal.Instant.from("2026-08-19T09:00:00Z"),
+      record: {
+        recordedAt: DUE,
+        voidedAt: Temporal.Instant.from("2026-08-19T08:30:00Z"),
+      },
     });
     expect(missed).toEqual({ status: "missed", timeliness: null });
   });
@@ -95,8 +102,8 @@ describe("computeAvailableAt", () => {
       completionOpensBeforeMinutes: 30,
     });
 
-    expect(availableAt.toISOString()).toBe(
-      new Date(scheduledInstant.getTime() - 30 * 60_000).toISOString(),
+    expect(instantToIso(availableAt)).toBe(
+      instantToIso(scheduledInstant.subtract({ milliseconds: 30 * 60_000 })),
     );
   });
 
@@ -110,7 +117,7 @@ describe("computeAvailableAt", () => {
       completionOpensBeforeMinutes: 1440,
     });
 
-    expect(availableAt.getTime()).toBe(startOfDay.getTime());
+    expect(availableAt.epochMilliseconds).toBe(startOfDay.epochMilliseconds);
   });
 
   it("is available from the start of the local day for the default 1440-minute offset", () => {
@@ -123,7 +130,7 @@ describe("computeAvailableAt", () => {
       completionOpensBeforeMinutes: 1440,
     });
 
-    expect(availableAt.getTime()).toBe(startOfDay.getTime());
+    expect(availableAt.epochMilliseconds).toBe(startOfDay.epochMilliseconds);
   });
 
   it("equals the scheduled instant for a zero-minute offset", () => {
@@ -136,7 +143,9 @@ describe("computeAvailableAt", () => {
       completionOpensBeforeMinutes: 0,
     });
 
-    expect(availableAt.getTime()).toBe(scheduledInstant.getTime());
+    expect(availableAt.epochMilliseconds).toBe(
+      scheduledInstant.epochMilliseconds,
+    );
   });
 
   it("resolves correctly across a Sofia DST spring-forward local day", () => {
@@ -150,10 +159,12 @@ describe("computeAvailableAt", () => {
       completionOpensBeforeMinutes: 60,
     });
 
-    expect(availableAt.toISOString()).toBe(
-      new Date(scheduledInstant.getTime() - 60 * 60_000).toISOString(),
+    expect(instantToIso(availableAt)).toBe(
+      instantToIso(scheduledInstant.subtract({ milliseconds: 60 * 60_000 })),
     );
-    expect(availableAt.getTime()).toBeGreaterThan(startOfDay.getTime());
+    expect(availableAt.epochMilliseconds).toBeGreaterThan(
+      startOfDay.epochMilliseconds,
+    );
   });
 });
 
@@ -167,8 +178,8 @@ describe("computeDueAt", () => {
       completionDueAfterMinutes: 90,
     });
 
-    expect(dueAt?.toISOString()).toBe(
-      new Date(scheduledInstant.getTime() + 90 * 60_000).toISOString(),
+    expect(dueAt && instantToIso(dueAt)).toBe(
+      instantToIso(scheduledInstant.add({ milliseconds: 90 * 60_000 })),
     );
   });
 
@@ -178,7 +189,7 @@ describe("computeDueAt", () => {
       completionDueAfterMinutes: 0,
     });
 
-    expect(dueAt?.getTime()).toBe(scheduledInstant.getTime());
+    expect(dueAt?.epochMilliseconds).toBe(scheduledInstant.epochMilliseconds);
   });
 
   it("is null — Never overdue — for a null completionDueAfterMinutes", () => {

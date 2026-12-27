@@ -6,6 +6,7 @@ import {
   compareCalendarDates,
   endOfCalendarMonth,
   isCalendarDate,
+  isRealCalendarDate,
   startOfCalendarMonth,
 } from "./calendar-date.js";
 
@@ -132,5 +133,18 @@ describe("addCalendarMonths", () => {
     expect(addCalendarMonths("2026-03-31", -1)).toBe("2026-02-28");
     expect(addCalendarMonths("2028-03-31", -1)).toBe("2028-02-29");
     expect(addCalendarMonths("2026-01-31", 1)).toBe("2026-02-28");
+  });
+});
+
+describe("isRealCalendarDate", () => {
+  it.each([
+    ["2028-02-29", true],
+    ["2026-02-29", false],
+    ["2026-13-01", false],
+    ["2026-00-10", false],
+    ["0026-12-27", false],
+    ["2026-8-19", false],
+  ])("%s: %s", (date, expected) => {
+    expect(isRealCalendarDate(date)).toBe(expected);
   });
 });

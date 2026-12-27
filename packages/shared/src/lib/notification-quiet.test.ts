@@ -6,6 +6,7 @@ import {
   type WorkingHours,
 } from "../schemas/notification-settings.js";
 import { pauseEnd, pauseStartTime, quietReason } from "./notification-quiet.js";
+import { instantToIso } from "./instant.js";
 
 const SOFIA = "Europe/Sofia";
 
@@ -37,7 +38,7 @@ const reason = (
 ) =>
   quietReason(
     { ...DEFAULT_NOTIFICATION_SETTINGS, ...settings },
-    { now: new Date(instant), timeZone },
+    { now: Temporal.Instant.from(instant), timeZone },
   );
 
 describe("quietReason", () => {
@@ -156,12 +157,14 @@ describe("pauseEnd", () => {
     pause: PauseNotifications,
     workingHours: WorkingHours | null = null,
     now = saturday,
-  ) =>
-    pauseEnd(pause, {
+  ) => {
+    const until = pauseEnd(pause, {
       workingHours,
-      now: new Date(now),
+      now: Temporal.Instant.from(now),
       timeZone: SOFIA,
-    })?.toISOString() ?? null;
+    });
+    return until && instantToIso(until);
+  };
 
   const moment = (date: string, time: string) =>
     end({ until: "moment", date, time });
