@@ -3,7 +3,12 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
-import { TEST_DATABASE_URL } from "../harness/test-env.js";
+import { TEST_DATABASE_URL, TEST_REDIS_URL } from "../harness/test-env.js";
+import {
+  INTEGRATION_WORKERS,
+  workerDatabaseUrl,
+  workerRedisUrl,
+} from "../harness/worker.js";
 
 const migrationsFolder = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -31,6 +36,9 @@ export default async function setup(): Promise<void> {
     );
   }
 
+  // Throws before anything is dropped if the last worker would reach index 0.
+  workerRedisUrl(TEST_REDIS_URL, INTEGRATION_WORKERS);
+
   const adminUrl = new URL(url);
   adminUrl.pathname = "/postgres";
 
@@ -53,5 +61,22 @@ export default async function setup(): Promise<void> {
     await migrate(drizzle(client), { migrationsFolder });
   } finally {
     await client.end({ timeout: 5 });
+  }
+
+  const copier = postgres(adminUrl.toString(), { max: 1, onnotice: () => {} });
+
+  try {
+    for (let worker = 1; worker <= INTEGRATION_WORKERS; worker++) {
+      const { pathname } = new URL(
+        workerDatabaseUrl(TEST_DATABASE_URL, worker),
+      );
+      const copy = decodeURIComponent(pathname.slice(1));
+      await copier.unsafe(`drop database if exists "${copy}" with (force)`);
+      await copier.unsafe(
+        `create database "${copy}" template "${databaseName}"`,
+      );
+    }
+  } finally {
+    await copier.end({ timeout: 5 });
   }
 }

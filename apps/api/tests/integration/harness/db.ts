@@ -25,13 +25,15 @@ export async function truncateAll(db: Db): Promise<void> {
     return;
   }
 
-  const targets = cachedTableNames
-    .map((name) => `"public"."${name}"`)
-    .join(", ");
+  const deletes = cachedTableNames
+    .map((name) => `delete from "public"."${name}";`)
+    .join(" ");
 
-  // CASCADE: the schema mixes restrict and cascade FKs, so hand-ordered deletes would rot.
+  // `replica` skips foreign keys, so order doesn't matter; it needs a superuser.
   await db.execute(
-    sql.raw(`truncate table ${targets} restart identity cascade`),
+    sql.raw(
+      `do $$ begin set local session_replication_role = replica; ${deletes} end $$`,
+    ),
   );
 }
 

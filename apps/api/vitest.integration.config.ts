@@ -6,6 +6,7 @@ import {
   TEST_SUPABASE_SECRET_KEY,
   TEST_SUPABASE_URL,
 } from "./tests/integration/harness/test-env.js";
+import { INTEGRATION_WORKERS } from "./tests/integration/harness/worker.js";
 
 // A fresh pair each run, so no key is committed.
 const vapidKeys = generateVAPIDKeys();
@@ -13,7 +14,11 @@ const vapidKeys = generateVAPIDKeys();
 export default defineIntegrationConfig({
   test: {
     globalSetup: ["./tests/integration/setup/global-setup.ts"],
-    setupFiles: ["./tests/integration/setup/setup-file.ts"],
+    maxWorkers: INTEGRATION_WORKERS,
+    setupFiles: [
+      "./tests/integration/setup/worker-env.ts",
+      "./tests/integration/setup/setup-file.ts",
+    ],
     // src/env.ts parses at import and the app reaches it through the db and Clerk
     // clients, so these must be set before the first import, not in a beforeAll.
     // Clerk values are placeholders — the network boundary is mocked.

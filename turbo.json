@@ -45,21 +45,23 @@
       "cache": false,
       "persistent": true
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "lint": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["transit"]
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["transit"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["transit"]
     },
     "test:coverage": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["transit"],
       "outputs": ["coverage/**"]
     },
     "test:integration": {
-      "dependsOn": ["^build"],
       "cache": false
     },
     "db:generate": {

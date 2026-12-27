@@ -124,10 +124,18 @@ describe("changeActiveEmployeeRole", () => {
       new Promise(() => {}),
     );
 
-    const pending = changeActiveEmployeeRole(db, params);
-    await expect(pending).rejects.toBeInstanceOf(ServiceUnavailableError);
+    vi.useFakeTimers();
+    try {
+      const pending = expect(
+        changeActiveEmployeeRole(db, params),
+      ).rejects.toBeInstanceOf(ServiceUnavailableError);
+      await vi.advanceTimersByTimeAsync(5_000);
+      await pending;
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(employeeRepository.updateByIdAndOrganization).not.toHaveBeenCalled();
     expect(membershipCache.invalidate).not.toHaveBeenCalled();
-  }, 7000);
+  });
 });
