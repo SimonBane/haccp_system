@@ -2,9 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef } from "react";
-import type { NotificationResponse } from "@haccp/shared";
+import { quietReason, type NotificationResponse } from "@haccp/shared";
 import { toast } from "sonner";
+import { useNotificationSettings } from "@/features/notification-settings/hooks/use-notification-settings";
 import { useTenant } from "@/features/tenant/tenant-provider";
+import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useNotifications } from "../hooks/use-notifications";
 import { useOpenNotification } from "../hooks/use-open-notification";
@@ -26,6 +28,8 @@ export function NotificationToasts() {
   const { open: isListOpen } = useNotificationPanel();
   const openNotification = useOpenNotification();
   const { pushOn } = usePushDevice();
+  const { settings } = useNotificationSettings();
+  const timeZone = useOrgTimeZone();
   const previousNewestId = useRef<string | null>(undefined);
   const shownId = useRef<string>(undefined);
   const isLoaded = !isPending && !isError;
@@ -44,6 +48,10 @@ export function NotificationToasts() {
       isMobile,
       pushOn,
       pageVisible: document.visibilityState === "visible",
+      // Settings that never loaded silence nothing.
+      quiet:
+        settings !== undefined &&
+        quietReason(settings, { now: new Date(), timeZone }) !== null,
     });
     if (!newest || isListOpen || how === "none") {
       return;

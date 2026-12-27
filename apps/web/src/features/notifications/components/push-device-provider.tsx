@@ -30,6 +30,8 @@ type PushDeviceContextValue = {
   /** The API knows this device, so the system shows what arrives. */
   pushOn: boolean;
   turnOn: () => Promise<void>;
+  /** What decides whether the device can be asked for permission at all. */
+  canAsk: { installed: boolean; permission: NotificationPermission | null };
 };
 
 const PushDeviceContext = createContext<PushDeviceContextValue | null>(null);
@@ -45,6 +47,13 @@ function readPermission(): NotificationPermission | null {
   return supported ? Notification.permission : null;
 }
 
+function isInstalled(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(display-mode: standalone)").matches
+  );
+}
+
 function readRowState(
   permission: NotificationPermission | null,
   registrationFailed: boolean,
@@ -56,7 +65,7 @@ function readRowState(
     configured: Boolean(VAPID_PUBLIC_KEY),
     supported: permission !== null,
     isIos: isIosDevice(navigator),
-    isStandalone: window.matchMedia("(display-mode: standalone)").matches,
+    isStandalone: isInstalled(),
     permission,
     registrationFailed,
   });
@@ -145,9 +154,16 @@ export function PushDeviceProvider({ children }: { children: ReactNode }) {
 
   const rowState = readRowState(permission, registrationFailed);
   const pushOn = permission === "granted" && attempt?.failed === false;
+  const installed = isInstalled();
+  const askable = VAPID_PUBLIC_KEY ? permission : null;
   const value = useMemo(
-    () => ({ rowState, pushOn, turnOn }),
-    [rowState, pushOn, turnOn],
+    () => ({
+      rowState,
+      pushOn,
+      turnOn,
+      canAsk: { installed, permission: askable },
+    }),
+    [rowState, pushOn, turnOn, installed, askable],
   );
 
   return (

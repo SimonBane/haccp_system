@@ -1292,6 +1292,76 @@
       "logOut": "Изход"
     }
   },
+  "Settings": {
+    "title": "Настройки",
+    "close": "Затворете",
+    "sectionList": "Раздели",
+    "sections": {
+      "notifications": "Известия"
+    },
+    "notifications": {
+      "switch": "Получавайте известия",
+      "allDevices": "На всички ваши устройства",
+      "thisDevice": "Това устройство"
+    },
+    "workingHours": {
+      "title": "Работно време",
+      "description": "Извън него известията ви чакат в „Известия“, без да ви безпокоят.",
+      "any": "По всяко време",
+      "every": "Всеки ден",
+      "weekdays": "Делнични дни",
+      "custom": "По избор",
+      "startLabel": "От",
+      "endLabel": "До",
+      "dayFrom": "{day}, от",
+      "dayTo": "{day}, до",
+      "rangeSeparator": "до",
+      "none": "Няма",
+      "midnight": "Полунощ",
+      "weekendNote": "Няма да получавате известия в събота и неделя."
+    }
+  },
+  "NotificationMenu": {
+    "title": "Известия",
+    "paused": "На пауза",
+    "on": "Включени",
+    "off": "Изключени",
+    "pauseLabel": "Пауза на известията",
+    "hour": "За 1 час",
+    "tomorrow": "До утре в {time}",
+    "custom": "По избор…",
+    "setHours": "Задайте работното си време",
+    "editHours": "Променете работното си време",
+    "resume": "Възобновете известията",
+    "pausedUntil": {
+      "today": "На пауза до {time}",
+      "tomorrow": "На пауза до утре в {time}",
+      "later": "На пауза до {date} в {time}"
+    },
+    "isOff": "Известията са изключени",
+    "turnOnInSettings": "Включете ги от настройките",
+    "blocked": "Блокирани",
+    "isBlocked": "Известията са блокирани",
+    "onThisDevice": "На това устройство",
+    "notSaved": "Промяната на известията ви не е запазена.",
+    "loading": "Зареждане"
+  },
+  "CustomPause": {
+    "title": "Пауза на известията до",
+    "date": "Дата",
+    "time": "Час",
+    "submit": "Пауза",
+    "close": "Затворете",
+    "datePlaceholder": "Изберете дата",
+    "dateOutOfRange": "Изберете дата от {min} до {max}.",
+    "laterTime": "Изберете по-късен час."
+  },
+  "FirstOpen": {
+    "title": "Да включим ли известията?",
+    "description": "Ще ви напомняме за проверките. Можете да промените това от настройките.",
+    "turnOn": "Включете",
+    "notNow": "Не сега"
+  },
   "Notifications": {
     "title": "Известия",
     "bellLabel": "Известия, {shown} {count, plural, one {непрочетено} other {непрочетени}}",

@@ -8,7 +8,7 @@ function subscribeToMobileQuery(onStoreChange: () => void) {
   return () => mql.removeEventListener("change", onStoreChange);
 }
 
-function getIsMobileSnapshot() {
+export function isMobileViewport() {
   return window.innerWidth < MOBILE_BREAKPOINT;
 }
 
@@ -19,7 +19,7 @@ function getIsMobileServerSnapshot() {
 export function useIsMobile() {
   return React.useSyncExternalStore(
     subscribeToMobileQuery,
-    getIsMobileSnapshot,
+    isMobileViewport,
     getIsMobileServerSnapshot,
   );
 }

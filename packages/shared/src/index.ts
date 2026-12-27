@@ -490,6 +490,7 @@ export {
 } from "./schemas/push-subscription.js";
 export {
   DEFAULT_NOTIFICATION_SETTINGS,
+  HALF_HOURS,
   MIDNIGHT,
   PAUSE_FALLBACK_TIME,
   notificationSettingsResponseSchema,
@@ -502,6 +503,7 @@ export {
   type WorkingRange,
 } from "./schemas/notification-settings.js";
 export {
+  lastPauseDate,
   pauseEnd,
   pauseStartTime,
   quietReason,

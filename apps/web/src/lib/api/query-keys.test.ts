@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { isLocationScopedQueryKey, queryKeys } from "./query-keys";
 
-const ORGANIZATION_KEYS = ["locations", "employees", "notifications"];
+const KEYS_OUTSIDE_LOCATIONS = [
+  "locations",
+  "employees",
+  "notifications",
+  "notificationSettings",
+];
 
 describe("queryKeys", () => {
   // A key without its scope serves the previous tenant's rows after a switch.
@@ -14,7 +19,7 @@ describe("queryKeys", () => {
 
     expect(key[1]).toBe("scope-id");
     expect(isLocationScopedQueryKey(key)).toBe(
-      !ORGANIZATION_KEYS.includes(name),
+      !KEYS_OUTSIDE_LOCATIONS.includes(name),
     );
   });
 

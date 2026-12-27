@@ -22,11 +22,14 @@ export function announcement({
   isMobile,
   pushOn,
   pageVisible,
+  quiet,
 }: {
   isMobile: boolean;
   pushOn: boolean;
   pageVisible: boolean;
+  /** By the person's notification settings. */
+  quiet: boolean;
 }): "toast" | "none" {
   // Phones hide toasts, and with push on the system notification already shows.
-  return isMobile || pushOn || !pageVisible ? "none" : "toast";
+  return quiet || isMobile || pushOn || !pageVisible ? "none" : "toast";
 }

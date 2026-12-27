@@ -6,6 +6,7 @@ import type {
   QueryKey,
   UseMutationOptions,
 } from "@tanstack/react-query";
+import { refreshQuery } from "@/lib/api/refresh-query";
 import type { LiveStatus } from "@/lib/live/live-connection";
 
 /** How long our own mark-read's ping may take to come back. */
@@ -126,19 +127,6 @@ export async function patchReadInCache(
   };
 }
 
-export async function refreshNotifications(
-  queryClient: QueryClient,
-  queryKey: QueryKey,
-): Promise<void> {
-  // A fetch in flight may predate the change, and invalidating alone keeps a first load running.
-  await queryClient.cancelQueries({ queryKey, exact: true });
-  // Several components ask at once: the first starts the fetch and the others join it.
-  await queryClient.invalidateQueries(
-    { queryKey, exact: true },
-    { cancelRefetch: false },
-  );
-}
-
 const markReadKey = (queryKey: QueryKey) => [...queryKey, "mark-read"];
 
 export async function refreshOnPing(
@@ -147,7 +135,7 @@ export async function refreshOnPing(
 ): Promise<void> {
   // A mark-read under way refreshes when it settles; now, its rows could come back as unread.
   if (queryClient.isMutating({ mutationKey: markReadKey(queryKey) }) === 0) {
-    await refreshNotifications(queryClient, queryKey);
+    await refreshQuery(queryClient, queryKey);
   }
 }
 
@@ -182,7 +170,7 @@ export function markReadOptions<TVariables>(
       await new Promise((resolve) => setTimeout(resolve, OWN_PING_MS));
       // An earlier refetch would show the ones still on their way as unread.
       if (queryClient.isMutating({ mutationKey }) === 1) {
-        void refreshNotifications(queryClient, queryKey);
+        void refreshQuery(queryClient, queryKey);
       }
     },
   };

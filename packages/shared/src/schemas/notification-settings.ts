@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { checkScheduleWeekdaySchema } from "./check-schedule.js";
+import {
+  CHECK_SCHEDULE_HOURS,
+  checkScheduleWeekdaySchema,
+} from "./check-schedule.js";
 import { recordsCalendarDateSchema } from "./records.js";
 
 /** As the end of a range, the end of that day. */
@@ -7,6 +10,12 @@ export const MIDNIGHT = "00:00";
 
 /** When a pause until tomorrow ends on a day without working hours. */
 export const PAUSE_FALLBACK_TIME = "06:00";
+
+/** Every time `halfHourSchema` accepts, in order. */
+export const HALF_HOURS = CHECK_SCHEDULE_HOURS.flatMap((hour) => [
+  `${hour}:00`,
+  `${hour}:30`,
+]);
 
 const halfHourSchema = z.string().regex(/^([01]\d|2[0-3]):(00|30)$/, {
   error: "Time must be on the hour or half hour",

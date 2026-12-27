@@ -53,6 +53,10 @@ export function pauseStartTime(
   return workingHours?.[getWeekdayFromDate(date)]?.from ?? PAUSE_FALLBACK_TIME;
 }
 
+export function lastPauseDate(today: string): string {
+  return addCalendarMonths(today, 12);
+}
+
 /** Null for a moment that is past or more than a year ahead. */
 export function pauseEnd(
   pause: PauseNotifications,
@@ -76,6 +80,6 @@ export function pauseEnd(
 
   const moment = wallClockToInstant(pause.date, pause.time, timeZone);
   const isPast = moment <= now;
-  const isTooFar = pause.date > addCalendarMonths(today, 12);
+  const isTooFar = pause.date > lastPauseDate(today);
   return isPast || isTooFar ? null : moment;
 }

@@ -53,6 +53,14 @@ const BAR_TOOLTIP_POSITION = { x: 0, y: 28 };
 const RING_SIZE = { width: 28, height: 28 };
 const RING_TOOLTIP_POSITION = { x: 0, y: 36 };
 
+/** Too narrow for one row, e.g. a tablet with the sidebar open: progress drops below. */
+export const TODAY_HEADER_GRID_CLASS = cn(
+  pageWidthVariants({ width: "wide" }),
+  "grid grid-cols-[1fr_auto_1fr] items-center gap-6 @max-[60rem]/today-header:grid-cols-[1fr_auto] @max-[60rem]/today-header:gap-y-2",
+);
+export const TODAY_HEADER_PROGRESS_CLASS =
+  "@max-[60rem]/today-header:order-last @max-[60rem]/today-header:col-span-2 @max-[60rem]/today-header:justify-self-start";
+
 /** What both progress charts share: their colours and the breakdown popup. */
 function useProgressBreakdown(progress: Progress) {
   const t = useTranslations("TodayPage.progress");
@@ -236,7 +244,9 @@ function ProgressSummary({ progress }: { progress: Progress }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   // An empty element still holds the header's middle column.
-  if (progress.total === 0) return <div />;
+  if (progress.total === 0) {
+    return <div className="@max-[60rem]/today-header:hidden" />;
+  }
 
   const summary = t("short", {
     completed: progress.done,
@@ -256,7 +266,10 @@ function ProgressSummary({ progress }: { progress: Progress }) {
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      className="flex cursor-default items-center gap-2.5 rounded-md px-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className={cn(
+        "flex cursor-default items-center gap-2.5 rounded-md px-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 @max-[60rem]/today-header:-ml-1.5",
+        TODAY_HEADER_PROGRESS_CLASS,
+      )}
     >
       <ProgressBar progress={progress} open={hovered || focused} />
       <span
@@ -338,14 +351,9 @@ export function TodayHeader({
   }
 
   return (
-    <header className="border-b py-3">
+    <header className="@container/today-header border-b py-3">
       {heading}
-      <div
-        className={cn(
-          pageWidthVariants({ width: "wide" }),
-          "grid grid-cols-[1fr_auto_1fr] items-center gap-6",
-        )}
-      >
+      <div className={TODAY_HEADER_GRID_CLASS}>
         <div
           role="group"
           aria-label={tNav("ariaLabel")}
@@ -361,7 +369,7 @@ export function TodayHeader({
             date={date}
             todayDate={todayDate}
             onChange={onDateChange}
-            className="h-8 px-1 text-lg font-semibold tracking-tight"
+            className="h-8 shrink px-1 text-lg font-semibold tracking-tight"
             suffix={timeLabel}
           />
           <DayStepButton

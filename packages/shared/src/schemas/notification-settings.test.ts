@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
+  HALF_HOURS,
   pauseNotificationsSchema,
   updateNotificationSettingsSchema,
 } from "./notification-settings.js";
@@ -97,5 +98,26 @@ describe("default notification settings", () => {
       workingHours: null,
       pausedUntil: null,
     });
+  });
+});
+
+describe("HALF_HOURS", () => {
+  it("lists every half hour of the day", () => {
+    expect(HALF_HOURS).toHaveLength(48);
+    expect(HALF_HOURS.slice(0, 2)).toEqual(["00:00", "00:30"]);
+    expect(HALF_HOURS.at(-1)).toBe("23:30");
+  });
+
+  it("offers only times a pause accepts", () => {
+    const refused = HALF_HOURS.filter(
+      (time) =>
+        !pauseNotificationsSchema.safeParse({
+          until: "moment",
+          date: "2026-12-27",
+          time,
+        }).success,
+    );
+
+    expect(refused).toEqual([]);
   });
 });

@@ -45,15 +45,20 @@ describe("newArrivals", () => {
 });
 
 describe("announcement", () => {
+  const atTheDesk = {
+    isMobile: false,
+    pushOn: false,
+    pageVisible: true,
+    quiet: false,
+  };
+
   it.each([
-    { isMobile: true, pushOn: false, pageVisible: true, expected: "none" },
-    { isMobile: false, pushOn: true, pageVisible: true, expected: "none" },
-    { isMobile: false, pushOn: false, pageVisible: false, expected: "none" },
-    { isMobile: false, pushOn: false, pageVisible: true, expected: "toast" },
-  ])(
-    "is $expected with isMobile $isMobile, pushOn $pushOn, pageVisible $pageVisible",
-    ({ expected, ...input }) => {
-      expect(announcement(input)).toBe(expected);
-    },
-  );
+    { change: { isMobile: true }, expected: "none" },
+    { change: { pushOn: true }, expected: "none" },
+    { change: { pageVisible: false }, expected: "none" },
+    { change: { quiet: true }, expected: "none" },
+    { change: {}, expected: "toast" },
+  ])("is $expected with $change", ({ change, expected }) => {
+    expect(announcement({ ...atTheDesk, ...change })).toBe(expected);
+  });
 });

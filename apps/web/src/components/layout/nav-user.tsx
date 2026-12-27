@@ -11,7 +11,7 @@ import { UserMenuDropdownItems } from "@/components/layout/user-menu-items";
 import { MoreVerticalIcon } from "lucide-react";
 
 export function NavUser() {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   return (
     <DropdownMenu>
@@ -32,7 +32,7 @@ export function NavUser() {
         align="end"
         sideOffset={4}
       >
-        <UserMenuDropdownItems />
+        <UserMenuDropdownItems onNavigate={() => setOpenMobile(false)} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
