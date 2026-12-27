@@ -6,9 +6,11 @@ import { expect, it } from "vitest";
 const EXAMPLES: [path: string, source: string, message: string | null][] = [
   [
     "src/a.ts",
-    "export const y = new Date().getMonth();",
+    "export const y = Temporal.Now.plainDateISO();",
     "Reads the machine's time zone",
   ],
+  ["src/a2.ts", "export const y = new Date();", "Use Temporal"],
+  ["src/a.test.ts", "export type T = { at: Date | null };", "Use Temporal"],
 ];
 
 const findings = lintExamples(

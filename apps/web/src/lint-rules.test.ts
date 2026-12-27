@@ -51,8 +51,15 @@ const EXAMPLES: [path: string, source: string, message: string | null][] = [
   ],
   [
     "src/features/a/a3.ts",
-    "export const y = new Date().getMonth();",
+    "export const y = Temporal.Now.plainDateISO();",
     "Reads the machine's time zone",
+  ],
+  ["src/features/a/a5.ts", "export const y = new Date();", "Use Temporal"],
+  ["src/lib/api/a2.ts", "export const y = Date.now();", "Use Temporal"],
+  [
+    "src/features/a/a6.test.ts",
+    "export type T = { at: Date | null };",
+    "Use Temporal",
   ],
   ["src/features/a/index.ts", "export const a = 1;", "No feature barrels"],
   [
