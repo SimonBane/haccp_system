@@ -2,7 +2,7 @@
 
 import { FilterIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,18 +44,15 @@ function DataTableFilterMenuItem({
 }: DataTableFilterMenuItemProps) {
   const t = useTranslations("DataTable.filters");
   const [optionSearch, setOptionSearch] = useState("");
-  const selected = useMemo(() => new Set(values), [values]);
+  const selected = new Set(values);
 
-  const visibleOptions = useMemo(() => {
-    const term = optionSearch.trim().toLowerCase();
-    if (!definition.searchable || term === "") {
-      return definition.options;
-    }
-
-    return definition.options.filter((option) =>
-      option.label.toLowerCase().includes(term),
-    );
-  }, [definition.options, definition.searchable, optionSearch]);
+  const term = optionSearch.trim().toLowerCase();
+  const visibleOptions =
+    !definition.searchable || term === ""
+      ? definition.options
+      : definition.options.filter((option) =>
+          option.label.toLowerCase().includes(term),
+        );
 
   const toggle = (value: string) => {
     const next = new Set(selected);

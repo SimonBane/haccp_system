@@ -3,7 +3,7 @@
 import type { LocationResponse } from "@haccp/shared";
 import { Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import {
@@ -18,6 +18,7 @@ import { useLocationsQuery } from "@/features/locations/hooks/use-locations-quer
 import { LocationForm } from "@/features/locations/location-form";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { whilePending } from "@/lib/while-pending";
 
 type LocationsManagerProps = {
   initialItems: LocationResponse[];
@@ -47,31 +48,32 @@ export function LocationsManager({ initialItems }: LocationsManagerProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [settingDefaultId, setSettingDefaultId] = useState<string | null>(null);
 
-  const openCreateForm = useCallback(() => {
+  const openCreateForm = () => {
     setEditingLocation(null);
     setFormOpen(true);
     setDeleteTarget(null);
-  }, []);
+  };
 
-  const openRenameForm = useCallback((location: LocationResponse) => {
+  const openRenameForm = (location: LocationResponse) => {
     setEditingLocation(location);
     setFormOpen(true);
     setDeleteTarget(null);
-  }, []);
+  };
 
-  const handleDelete = useCallback((location: LocationResponse) => {
+  const handleDelete = (location: LocationResponse) => {
     setIsDeleting(false);
     setDeleteTarget(location);
-  }, []);
+  };
 
-  const handleSetDefault = useCallback(
-    async (location: LocationResponse) => {
-      if (location.isDefault || settingDefaultId) {
-        return;
-      }
+  const handleSetDefault = async (location: LocationResponse) => {
+    if (location.isDefault || settingDefaultId) {
+      return;
+    }
 
-      setSettingDefaultId(location.id);
+    const setPending = (pending: boolean) =>
+      setSettingDefaultId(pending ? location.id : null);
 
+    await whilePending(setPending, async () => {
       try {
         await update.mutateAsync({
           id: location.id,
@@ -82,14 +84,11 @@ export function LocationsManager({ initialItems }: LocationsManagerProps) {
         toast.success(t("toast.setDefaultSuccess", { name: location.name }));
       } catch (error) {
         showApiError(error);
-      } finally {
-        setSettingDefaultId(null);
       }
-    },
-    [reloadTenant, refetch, settingDefaultId, showApiError, t, update],
-  );
+    });
+  };
 
-  const confirmDelete = useCallback(async () => {
+  const confirmDelete = async () => {
     if (!deleteTarget || isDeleting) return;
     const target = deleteTarget;
     setIsDeleting(true);
@@ -104,41 +103,30 @@ export function LocationsManager({ initialItems }: LocationsManagerProps) {
       setIsDeleting(false);
       showApiError(error);
     }
-  }, [
-    deleteTarget,
-    isDeleting,
-    reloadTenant,
-    refetch,
-    remove,
-    showApiError,
-    t,
-  ]);
+  };
 
   // Only clear `open` — clearing the record remounts the form via `key` and kills the slide-out.
-  const handleFormOpenChange = useCallback((open: boolean) => {
+  const handleFormOpenChange = (open: boolean) => {
     if (!open) setFormOpen(false);
-  }, []);
+  };
 
-  const handleSubmit = useCallback(
-    async (values: { name: string }) => {
-      if (editingLocation) {
-        await update.mutateAsync({
-          id: editingLocation.id,
-          input: { name: values.name },
-        });
-        await refetch();
-        await reloadTenant();
-        toast.success(t("toast.renameSuccess"));
-        return;
-      }
-
-      await create.mutateAsync({ name: values.name });
+  const handleSubmit = async (values: { name: string }) => {
+    if (editingLocation) {
+      await update.mutateAsync({
+        id: editingLocation.id,
+        input: { name: values.name },
+      });
       await refetch();
       await reloadTenant();
-      toast.success(t("toast.createSuccess"));
-    },
-    [create, editingLocation, reloadTenant, refetch, t, update],
-  );
+      toast.success(t("toast.renameSuccess"));
+      return;
+    }
+
+    await create.mutateAsync({ name: values.name });
+    await refetch();
+    await reloadTenant();
+    toast.success(t("toast.createSuccess"));
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">

@@ -11,7 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 import { SaveIcon, SendIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Controller, useForm, useFormState, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
@@ -49,6 +49,7 @@ import {
   type EmployeeFormValues,
 } from "@/features/employees/utils";
 import { useTenant } from "@/features/tenant/tenant-provider";
+import { whilePending } from "@/lib/while-pending";
 
 type EmployeeFormProps = {
   open: boolean;
@@ -73,12 +74,10 @@ export function EmployeeForm({
   const { userId: clerkUserId } = useAuth();
   const { organization, locations: tenantLocations, locationId } = useTenant();
   const multipleLocationsEnabled = organization.multipleLocationsEnabled;
-  const defaultLocationId = useMemo(() => {
-    const defaultLocation = tenantLocations.find(
-      (location) => location.isDefault,
-    );
-    return defaultLocation?.id ?? locationId;
-  }, [tenantLocations, locationId]);
+  const defaultLocation = tenantLocations.find(
+    (location) => location.isDefault,
+  );
+  const defaultLocationId = defaultLocation?.id ?? locationId;
   const isEditing = Boolean(employee);
   const isActive = employee?.status === "active";
   // Only new and draft staff choose; invited and active ones already have access.
@@ -97,19 +96,17 @@ export function EmployeeForm({
   );
   const [isResending, setIsResending] = useState(false);
 
-  const roleItems = useMemo(
-    () => [
-      { label: t("roles.member"), value: ORG_ROLE.EMPLOYEE },
-      { label: t("roles.admin"), value: ORG_ROLE.ADMIN },
-    ],
-    [t],
+  const roleItems = [
+    { label: t("roles.member"), value: ORG_ROLE.EMPLOYEE },
+    { label: t("roles.admin"), value: ORG_ROLE.ADMIN },
+  ];
+
+  const employeeFormSchema = buildEmployeeFormSchema(
+    t,
+    multipleLocationsEnabled,
   );
 
-  const employeeFormSchema = useMemo(
-    () => buildEmployeeFormSchema(t, multipleLocationsEnabled),
-    [multipleLocationsEnabled, t],
-  );
-
+  // This and `initialValues` are kept: the effect below resets the form whenever they change.
   const resolveLocationIds = useCallback(
     (role: string, locationIds: string[] | undefined) =>
       resolveEmployeeLocationIds(locationIds ?? [], {
@@ -170,11 +167,10 @@ export function EmployeeForm({
   const showAccessFields = !hasAccessSwitch || giveAccess;
   const invitesOnSave = hasAccessSwitch && giveAccess;
 
-  const submit = async () => {
-    setIsSaving(true);
-
-    try {
-      await form.handleSubmit(async (values) => {
+  const submit = () =>
+    whilePending(
+      setIsSaving,
+      form.handleSubmit(async (values) => {
         const resolved = {
           ...values,
           locationIds: resolveLocationIds(values.role, values.locationIds),
@@ -193,31 +189,26 @@ export function EmployeeForm({
         if (completed) {
           onOpenChange(false);
         }
-      })();
-    } finally {
-      setIsSaving(false);
-    }
-  };
+      }),
+    );
 
   const confirmResend = async () => {
     if (!pendingValues) {
       return;
     }
 
-    setIsResending(true);
-
-    try {
-      const completed = await onSave(pendingValues);
-      if (completed) {
-        setResendConfirmOpen(false);
-        setPendingValues(null);
-        onOpenChange(false);
+    await whilePending(setIsResending, async () => {
+      try {
+        const completed = await onSave(pendingValues);
+        if (completed) {
+          setResendConfirmOpen(false);
+          setPendingValues(null);
+          onOpenChange(false);
+        }
+      } catch {
+        // The mutation cache owns the user-facing error.
       }
-    } catch {
-      // The mutation cache owns the user-facing error.
-    } finally {
-      setIsResending(false);
-    }
+    });
   };
 
   const handleResendConfirmOpenChange = (nextOpen: boolean) => {

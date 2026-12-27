@@ -19,7 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslations } from "next-intl";
-import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import type { BuilderField } from "../../lib/check-builder";
 
 type Props = {
@@ -39,7 +39,7 @@ export function BuilderDnd({ fields, onMove, children }: Props) {
     }),
   );
 
-  const ids = useMemo(() => fields.map((field) => field.id), [fields]);
+  const ids = fields.map((field) => field.id);
 
   function labelOf(fieldId: UniqueIdentifier) {
     const field = fields.find((f) => f.id === fieldId);

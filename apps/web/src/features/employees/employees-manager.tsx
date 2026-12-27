@@ -3,7 +3,7 @@
 import type { EmployeeResponse } from "@haccp/shared";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import {
@@ -29,6 +29,7 @@ import {
 } from "@/features/employees/utils";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { whilePending } from "@/lib/while-pending";
 
 type EmployeesManagerProps = {
   initialItems: EmployeeResponse[];
@@ -69,177 +70,156 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
   );
   const [isDeleting, setIsDeleting] = useState(false);
   const [query, setQuery] = useState("");
-  const visibleItems = useMemo(
-    () => filterEmployees(items, query),
-    [items, query],
-  );
+  const visibleItems = filterEmployees(items, query);
 
-  const openCreateForm = useCallback(() => {
+  const openCreateForm = () => {
     setEditingEmployee(null);
     setInitialGiveAccess(false);
     setFormOpen(true);
     setDeleteTarget(null);
-  }, []);
+  };
 
-  const openEditForm = useCallback((employee: EmployeeResponse) => {
+  const openEditForm = (employee: EmployeeResponse) => {
     setEditingEmployee(employee);
     setInitialGiveAccess(false);
     setFormOpen(true);
     setDeleteTarget(null);
-  }, []);
+  };
 
-  const handleDelete = useCallback((employee: EmployeeResponse) => {
+  const handleDelete = (employee: EmployeeResponse) => {
     setIsDeleting(false);
     setDeleteTarget(employee);
-  }, []);
+  };
 
-  const handleInvite = useCallback(
-    async (employee: EmployeeResponse) => {
-      if (!employee.email) {
-        setEditingEmployee(employee);
-        setInitialGiveAccess(true);
-        setFormOpen(true);
-        setDeleteTarget(null);
-        return;
-      }
+  const handleInvite = async (employee: EmployeeResponse) => {
+    if (!employee.email) {
+      setEditingEmployee(employee);
+      setInitialGiveAccess(true);
+      setFormOpen(true);
+      setDeleteTarget(null);
+      return;
+    }
 
-      try {
-        await invite.mutateAsync({ id: employee.id });
-        toast.success(t("toast.inviteSuccess"));
-      } catch {
-        // The mutation cache owns the user-facing error.
-      }
-    },
-    [invite, t],
-  );
+    try {
+      await invite.mutateAsync({ id: employee.id });
+      toast.success(t("toast.inviteSuccess"));
+    } catch {
+      // The mutation cache owns the user-facing error.
+    }
+  };
 
-  const handleRevokeInvitation = useCallback(
-    async (employee: EmployeeResponse) => {
-      try {
-        await revokeInvitation.mutateAsync(employee.id);
-        toast.success(t("toast.revokeSuccess"));
-      } catch {
-        // The mutation cache owns the user-facing error.
-      }
-    },
-    [revokeInvitation, t],
-  );
+  const handleRevokeInvitation = async (employee: EmployeeResponse) => {
+    try {
+      await revokeInvitation.mutateAsync(employee.id);
+      toast.success(t("toast.revokeSuccess"));
+    } catch {
+      // The mutation cache owns the user-facing error.
+    }
+  };
 
-  const handleSave = useCallback(
-    async (values: EmployeeFormValues): Promise<boolean> => {
-      const locationIds = resolveEmployeeLocationIds(values.locationIds, {
-        role: values.role,
-        multipleLocationsEnabled,
-        defaultLocationId,
-      });
+  const handleSave = async (values: EmployeeFormValues): Promise<boolean> => {
+    const locationIds = resolveEmployeeLocationIds(values.locationIds, {
+      role: values.role,
+      multipleLocationsEnabled,
+      defaultLocationId,
+    });
 
-      try {
-        if (editingEmployee) {
-          const plan = resolveEmployeeSavePlan(editingEmployee, values);
-          const locationsChanged = !sameLocationIds(
-            locationIds,
-            editingEmployee.locationIds,
-          );
+    const save = async () => {
+      if (editingEmployee) {
+        const plan = resolveEmployeeSavePlan(editingEmployee, values);
+        const locationsChanged = !sameLocationIds(
+          locationIds,
+          editingEmployee.locationIds,
+        );
 
-          const steps = resolveEmployeeSaveSteps(plan, locationsChanged);
+        const steps = resolveEmployeeSaveSteps(plan, locationsChanged);
 
-          if (steps.length === 0) {
-            return true;
-          }
-
-          for (const step of steps) {
-            if (step === "profile" && plan.profile) {
-              await updateProfile.mutateAsync({
-                id: editingEmployee.id,
-                input: plan.profile,
-              });
-            } else if (step === "role" && plan.role) {
-              await updateRole.mutateAsync({
-                id: editingEmployee.id,
-                input: { role: plan.role },
-              });
-            } else if (step === "invite" && plan.invite) {
-              await invite.mutateAsync({
-                id: editingEmployee.id,
-                input: plan.invite,
-              });
-            } else if (step === "locations") {
-              await updateLocations.mutateAsync({
-                id: editingEmployee.id,
-                input: { locationIds },
-              });
-            }
-          }
-
-          // The API reissues an invitation only when these change.
-          const invitedReissue =
-            editingEmployee.status === "invited" &&
-            plan.profile !== null &&
-            ("email" in plan.profile ||
-              "firstName" in plan.profile ||
-              "lastName" in plan.profile ||
-              "role" in plan.profile);
-
-          toast.success(
-            plan.invite
-              ? t("toast.inviteSuccess")
-              : invitedReissue
-                ? t("toast.updateResendSuccess")
-                : t("toast.updateSuccess"),
-          );
-        } else {
-          await create.mutateAsync({
-            firstName: values.firstName,
-            lastName: values.lastName,
-            position: values.position.trim() || undefined,
-            role: values.role,
-            locationIds,
-            ...(values.giveAccess
-              ? { email: values.email, inviteNow: true }
-              : {}),
-          });
-          toast.success(
-            values.giveAccess
-              ? t("toast.createInviteSuccess")
-              : t("toast.createSuccess"),
-          );
+        if (steps.length === 0) {
+          return;
         }
 
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [
-      create,
-      defaultLocationId,
-      editingEmployee,
-      invite,
-      multipleLocationsEnabled,
-      t,
-      updateLocations,
-      updateProfile,
-      updateRole,
-    ],
-  );
+        for (const step of steps) {
+          if (step === "profile" && plan.profile) {
+            await updateProfile.mutateAsync({
+              id: editingEmployee.id,
+              input: plan.profile,
+            });
+          } else if (step === "role" && plan.role) {
+            await updateRole.mutateAsync({
+              id: editingEmployee.id,
+              input: { role: plan.role },
+            });
+          } else if (step === "invite" && plan.invite) {
+            await invite.mutateAsync({
+              id: editingEmployee.id,
+              input: plan.invite,
+            });
+          } else if (step === "locations") {
+            await updateLocations.mutateAsync({
+              id: editingEmployee.id,
+              input: { locationIds },
+            });
+          }
+        }
 
-  const confirmDelete = useCallback(async () => {
+        // The API reissues an invitation only when these change.
+        const invitedReissue =
+          editingEmployee.status === "invited" &&
+          plan.profile !== null &&
+          ("email" in plan.profile ||
+            "firstName" in plan.profile ||
+            "lastName" in plan.profile ||
+            "role" in plan.profile);
+
+        toast.success(
+          plan.invite
+            ? t("toast.inviteSuccess")
+            : invitedReissue
+              ? t("toast.updateResendSuccess")
+              : t("toast.updateSuccess"),
+        );
+      } else {
+        await create.mutateAsync({
+          firstName: values.firstName,
+          lastName: values.lastName,
+          position: values.position.trim() || undefined,
+          role: values.role,
+          locationIds,
+          ...(values.giveAccess
+            ? { email: values.email, inviteNow: true }
+            : {}),
+        });
+        toast.success(
+          values.giveAccess
+            ? t("toast.createInviteSuccess")
+            : t("toast.createSuccess"),
+        );
+      }
+    };
+
+    try {
+      await save();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const confirmDelete = async () => {
     if (!deleteTarget) {
       return;
     }
 
-    setIsDeleting(true);
-
-    try {
-      await remove.mutateAsync(deleteTarget.id);
-      toast.success(t("toast.deleteSuccess"));
-      setDeleteTarget(null);
-    } catch {
-      // The mutation cache owns the user-facing error.
-    } finally {
-      setIsDeleting(false);
-    }
-  }, [deleteTarget, remove, t]);
+    await whilePending(setIsDeleting, async () => {
+      try {
+        await remove.mutateAsync(deleteTarget.id);
+        toast.success(t("toast.deleteSuccess"));
+        setDeleteTarget(null);
+      } catch {
+        // The mutation cache owns the user-facing error.
+      }
+    });
+  };
 
   const hasEmployees = !isLoading && !isError && items.length > 0;
   const search = (

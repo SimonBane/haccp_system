@@ -24,7 +24,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Button } from "@/components/ui/button";
@@ -65,6 +65,7 @@ import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import { applyTargetSelection } from "@/features/checks/lib/schedule-fields";
 import type { ScheduleDraft } from "@/features/checks/lib/schedule-draft";
 import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
+import { whilePending } from "@/lib/while-pending";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
 import {
   BUILDER_LIMITS,
@@ -179,7 +180,7 @@ export function CheckBuilder({
     initialData: initialTargets,
     initialLocationId,
   });
-  const separator = useMemo(() => decimalSeparator(locale), [locale]);
+  const separator = decimalSeparator(locale);
 
   const [saved, setSaved] = useState(() => initialState(mode, separator));
   const [builder, setBuilder] = useState(saved);
@@ -230,11 +231,8 @@ export function CheckBuilder({
 
   const [leaving, setLeaving] = useState(false);
   const locationName = shownLocationName(locations.length, location.name);
-  const liveTargets = useMemo(() => targets ?? [], [targets]);
-  const liveTargetIds = useMemo(
-    () => new Set(liveTargets.map((target) => target.id)),
-    [liveTargets],
-  );
+  const liveTargets = targets ?? [];
+  const liveTargetIds = new Set(liveTargets.map((target) => target.id));
   const chosenCount = plan.draft.draft.targets.filter(({ targetId }) =>
     liveTargetIds.has(targetId),
   ).length;
@@ -268,15 +266,12 @@ export function CheckBuilder({
     dirty: isDirty,
   });
   const switchedAway = switchOutcome !== "stay";
-  const definition = useMemo(() => toDefinition(builder), [builder]);
-  const savedDefinition = useMemo(() => toDefinition(saved), [saved]);
-  const measurementFields = useMemo(
-    () => getMeasurementFields(definition),
-    [definition],
-  );
+  const definition = toDefinition(builder);
+  const savedDefinition = toDefinition(saved);
+  const measurementFields = getMeasurementFields(definition);
   const definitionChanged =
     publishedVersion === null || !sameDefinition(definition, savedDefinition);
-  const rules = useMemo(() => failRules(builder.fields), [builder.fields]);
+  const rules = failRules(builder.fields);
   const hasCorrective = correctiveOn(builder);
   const stoppingCount = stoppingScheduleCount(plan);
 
@@ -285,14 +280,10 @@ export function CheckBuilder({
       ? builder.fields.findIndex((f) => f.id === selection.id)
       : -1;
   const selected = selectedIndex === -1 ? null : builder.fields[selectedIndex];
-  const publishedMeasurementIds = useMemo(
-    () =>
-      new Set(
-        publishedVersion === null
-          ? []
-          : getMeasurementFields(savedDefinition).map((field) => field.id),
-      ),
-    [publishedVersion, savedDefinition],
+  const publishedMeasurementIds = new Set(
+    publishedVersion === null
+      ? []
+      : getMeasurementFields(savedDefinition).map((field) => field.id),
   );
   const selectedParameterLocked = selected
     ? publishedMeasurementIds.has(selected.id)
@@ -533,60 +524,69 @@ export function CheckBuilder({
       reminders: planReminders(plan),
     };
 
-    setIsSaving(true);
-    try {
-      const response =
-        checkId === null || checkUpdatedAt === null
-          ? await checkSave.mutateAsync({
-              locationId: openedAt,
-              checkId: null,
-              input,
-            })
-          : await checkSave.mutateAsync({
-              locationId: openedAt,
-              checkId,
-              input: {
-                ...input,
-                base: { updatedAt: checkUpdatedAt, schedules: plan.base },
-              },
-            });
+    const request =
+      checkId === null || checkUpdatedAt === null
+        ? { locationId: openedAt, checkId: null, input }
+        : {
+            locationId: openedAt,
+            checkId,
+            input: {
+              ...input,
+              base: { updatedAt: checkUpdatedAt, schedules: plan.base },
+            },
+          };
 
-      setCheckId(response.check.id);
-      setCheckUpdatedAt(response.check.updatedAt);
-      setPublishedVersion(response.check.latestVersion.version);
-      setSaved(builder);
-      setPlan(
-        loadPlan(
-          response.check.onDemand,
-          response.schedules,
-          response.reminders,
-        ),
-      );
-      setConfirmStop(false);
-      setConfirmFields(false);
-      toast.success(t("toast.updated"));
-      // A new check's page has no id to reload into, so it goes back to the list.
-      if (checkId === null) router.push(CHECKS_PATH);
-    } catch (error) {
-      setConfirmStop(false);
-      setConfirmFields(false);
-      if (error instanceof ApiRequestError) {
-        if (error.code === API_ERROR_CODE.CHECK_NAME_EXISTS) {
-          setNameTaken(true);
-          setView("build");
-          open({ kind: "form" });
-          return;
+    await whilePending(setIsSaving, async () => {
+      try {
+        const response = await checkSave.mutateAsync(request);
+
+        setCheckId(response.check.id);
+        setCheckUpdatedAt(response.check.updatedAt);
+        setPublishedVersion(response.check.latestVersion.version);
+        setSaved(builder);
+        setPlan(
+          loadPlan(
+            response.check.onDemand,
+            response.schedules,
+            response.reminders,
+          ),
+        );
+        setConfirmStop(false);
+        setConfirmFields(false);
+        toast.success(t("toast.updated"));
+        // A new check's page has no id to reload into, so it goes back to the list.
+        if (checkId === null) router.push(CHECKS_PATH);
+      } catch (error) {
+        setConfirmStop(false);
+        setConfirmFields(false);
+        if (error instanceof ApiRequestError) {
+          if (error.code === API_ERROR_CODE.CHECK_NAME_EXISTS) {
+            setNameTaken(true);
+            setView("build");
+            open({ kind: "form" });
+            return;
+          }
+          if (scheduleIndexOf(error.details) !== null) {
+            setShowIssues(true);
+            setView("build");
+            open({ kind: "when" });
+          }
         }
-        if (scheduleIndexOf(error.details) !== null) {
-          setShowIssues(true);
-          setView("build");
-          open({ kind: "when" });
-        }
+        showApiError(error);
       }
-      showApiError(error);
-    } finally {
-      setIsSaving(false);
-    }
+    });
+  }
+
+  function publish() {
+    const ask = saveConfirmation({
+      published: publishedVersion !== null,
+      fieldsChanged: definitionChanged,
+      stoppingCount,
+    });
+    setStopCount(stoppingCount);
+    if (ask === "fields") setConfirmFields(true);
+    else if (ask === "stops") setConfirmStop(true);
+    else void save();
   }
 
   function handlePublish() {
@@ -600,18 +600,6 @@ export function CheckBuilder({
       return;
     }
     publish();
-  }
-
-  function publish() {
-    const ask = saveConfirmation({
-      published: publishedVersion !== null,
-      fieldsChanged: definitionChanged,
-      stoppingCount,
-    });
-    setStopCount(stoppingCount);
-    if (ask === "fields") setConfirmFields(true);
-    else if (ask === "stops") setConfirmStop(true);
-    else void save();
   }
 
   const count = builder.fields.length;

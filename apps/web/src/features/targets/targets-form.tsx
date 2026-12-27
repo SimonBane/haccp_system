@@ -115,7 +115,7 @@ export function TargetsForm({
 }: TargetsFormProps) {
   const t = useTranslations("TargetsPage");
   const locale = useLocale();
-  const separator = useMemo(() => decimalSeparator(locale), [locale]);
+  const separator = decimalSeparator(locale);
   const showApiError = useApiErrorToast();
   // Tied to the values a session opened with, so reopening never shows stale issues.
   const [rangeCheck, setRangeCheck] = useState<{
@@ -128,35 +128,30 @@ export function TargetsForm({
   const isEditing = Boolean(target);
   const isDuplicating = Boolean(duplicateSource) && !isEditing;
 
-  const schema = useMemo(
-    () =>
+  const schema = z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t("validation.nameRequired"))
+      .max(
+        TARGET_NAME_MAX_LENGTH,
+        t("validation.nameMaxLength", { max: TARGET_NAME_MAX_LENGTH }),
+      ),
+    kind: z.enum(TARGET_KIND_VALUES),
+    parentId: z.string(),
+    rangesOn: z.boolean(),
+    copyContents: z.boolean(),
+    ranges: z.array(
       z.object({
-        name: z
-          .string()
-          .trim()
-          .min(1, t("validation.nameRequired"))
-          .max(
-            TARGET_NAME_MAX_LENGTH,
-            t("validation.nameMaxLength", { max: TARGET_NAME_MAX_LENGTH }),
-          ),
-        kind: z.enum(TARGET_KIND_VALUES),
-        parentId: z.string(),
-        rangesOn: z.boolean(),
-        copyContents: z.boolean(),
-        ranges: z.array(
-          z.object({
-            parameter: z.custom<RangeDraft["parameter"]>(),
-            min: z.string(),
-            max: z.string(),
-          }),
-        ),
-        parts: z.array(
-          z.object({ id: z.string().nullable(), name: z.string() }),
-        ),
+        parameter: z.custom<RangeDraft["parameter"]>(),
+        min: z.string(),
+        max: z.string(),
       }),
-    [t],
-  );
+    ),
+    parts: z.array(z.object({ id: z.string().nullable(), name: z.string() })),
+  });
 
+  // Kept: the effect below resets the form, and typed answers, whenever this changes.
   const defaultValues = useMemo<TargetsFormValues>(() => {
     const source = target ?? duplicateSource;
     if (source) {
@@ -210,39 +205,33 @@ export function TargetsForm({
   const rangesOn = useWatch({ control: form.control, name: "rangesOn" });
   const parentId = useWatch({ control: form.control, name: "parentId" });
   const showParts = kind === TARGET_KIND.AREA && !isDuplicating;
-  const contentsCount = useMemo(
-    () =>
-      isDuplicating && duplicateSource
-        ? areaWithDescendants(items, duplicateSource.id).size - 1
-        : 0,
-    [isDuplicating, duplicateSource, items],
-  );
+  const contentsCount =
+    isDuplicating && duplicateSource
+      ? areaWithDescendants(items, duplicateSource.id).size - 1
+      : 0;
   const { isSubmitting, isDirty } = useFormState({ control: form.control });
 
-  const areaItems = useMemo(() => {
-    // An area cannot move into itself or anything nested inside it.
-    const blocked =
-      target?.kind === TARGET_KIND.AREA
-        ? areaWithDescendants(items, target.id)
-        : new Set<string>();
-    const areas = flattenAreas(buildTargetTree(items)).filter(
-      ({ area }) => !blocked.has(area.id),
-    );
-    return [
-      {
-        value: NO_AREA,
-        label: t(
-          kind === TARGET_KIND.AREA ? "form.parentNoneArea" : "form.parentNone",
-        ),
-        depth: 0,
-      },
-      ...areas.map(({ area, depth }) => ({
-        value: area.id,
-        label: area.name,
-        depth,
-      })),
-    ];
-  }, [items, target, kind, t]);
+  const blocked =
+    target?.kind === TARGET_KIND.AREA
+      ? areaWithDescendants(items, target.id)
+      : new Set<string>();
+  const areas = flattenAreas(buildTargetTree(items)).filter(
+    ({ area }) => !blocked.has(area.id),
+  );
+  const areaItems = [
+    {
+      value: NO_AREA,
+      label: t(
+        kind === TARGET_KIND.AREA ? "form.parentNoneArea" : "form.parentNone",
+      ),
+      depth: 0,
+    },
+    ...areas.map(({ area, depth }) => ({
+      value: area.id,
+      label: area.name,
+      depth,
+    })),
+  ];
 
   async function handleValidSubmit(values: TargetsFormValues) {
     if (isEditing && !isDirty) {
@@ -268,14 +257,14 @@ export function TargetsForm({
       return;
     }
 
+    const copyContents =
+      contentsCount > 0 &&
+      values.kind === TARGET_KIND.AREA &&
+      values.copyContents;
+    const parts = showParts ? values.parts : null;
+
     try {
-      await onSubmit(
-        input,
-        contentsCount > 0 &&
-          values.kind === TARGET_KIND.AREA &&
-          values.copyContents,
-        showParts ? values.parts : null,
-      );
+      await onSubmit(input, copyContents, parts);
       onOpenChange(false);
     } catch (error) {
       if (

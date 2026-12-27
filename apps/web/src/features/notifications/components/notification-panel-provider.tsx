@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 type NotificationPanelContextValue = {
   open: boolean;
@@ -23,7 +17,7 @@ export function NotificationPanelProvider({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const value = useMemo(() => ({ open, setOpen }), [open]);
+  const value = { open, setOpen };
 
   return (
     <NotificationPanelContext.Provider value={value}>

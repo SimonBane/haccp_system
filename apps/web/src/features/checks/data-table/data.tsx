@@ -2,7 +2,6 @@
 
 import type { CheckCategory } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo } from "react";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableAddButton } from "@/components/ui/data-table/data-table-add-button";
 import { useScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
@@ -35,25 +34,23 @@ export function ChecksData({
   const tTable = useTranslations("DataTable");
   const labels = useScheduleLabels();
 
-  const getRowActions = useMemo(
-    () => getCheckRowActions({ t, onEdit, onDuplicate, onDelete }),
-    [t, onEdit, onDuplicate, onDelete],
-  );
+  const getRowActions = getCheckRowActions({
+    t,
+    onEdit,
+    onDuplicate,
+    onDelete,
+  });
 
-  const columns = useMemo(
-    () => getColumns({ t, labels, categoryLabels, getRowActions }),
-    [t, labels, categoryLabels, getRowActions],
-  );
+  const columns = getColumns({ t, labels, categoryLabels, getRowActions });
 
-  const renderMobileRow = useCallback(
-    (row: Parameters<typeof ChecksMobileCard>[0]["row"]) => (
-      <ChecksMobileCard
-        row={row}
-        labels={labels}
-        categoryLabels={categoryLabels}
-      />
-    ),
-    [labels, categoryLabels],
+  const renderMobileRow = (
+    row: Parameters<typeof ChecksMobileCard>[0]["row"],
+  ) => (
+    <ChecksMobileCard
+      row={row}
+      labels={labels}
+      categoryLabels={categoryLabels}
+    />
   );
 
   return (

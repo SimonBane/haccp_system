@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
 import type { $ZodErrorMap } from "zod/v4/core";
 
 /**
@@ -20,28 +19,25 @@ function asCustomRule(value: unknown): CustomRuleKey | null {
 export function useZodErrorMap(): $ZodErrorMap {
   const t = useTranslations("Validation");
 
-  return useMemo<$ZodErrorMap>(
-    () => (issue) => {
-      if (issue.code === "custom") {
-        const rule = asCustomRule(
-          (issue as { params?: { rule?: unknown } }).params?.rule,
-        );
-        return rule ? t(rule) : undefined;
-      }
+  return (issue) => {
+    if (issue.code === "custom") {
+      const rule = asCustomRule(
+        (issue as { params?: { rule?: unknown } }).params?.rule,
+      );
+      return rule ? t(rule) : undefined;
+    }
 
-      switch (issue.code) {
-        case "too_small":
-          return Number(issue.minimum) <= 1
-            ? t("required")
-            : t("tooShort", { min: Number(issue.minimum) });
-        case "too_big":
-          return t("tooLong", { max: Number(issue.maximum) });
-        case "invalid_format":
-          return issue.format === "email" ? t("emailInvalid") : undefined;
-        default:
-          return undefined;
-      }
-    },
-    [t],
-  );
+    switch (issue.code) {
+      case "too_small":
+        return Number(issue.minimum) <= 1
+          ? t("required")
+          : t("tooShort", { min: Number(issue.minimum) });
+      case "too_big":
+        return t("tooLong", { max: Number(issue.maximum) });
+      case "invalid_format":
+        return issue.format === "email" ? t("emailInvalid") : undefined;
+      default:
+        return undefined;
+    }
+  };
 }

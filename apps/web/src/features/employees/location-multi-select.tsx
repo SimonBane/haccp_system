@@ -1,7 +1,6 @@
 "use client";
 
 import type { LocationResponse } from "@haccp/shared";
-import { useMemo } from "react";
 import {
   Combobox,
   ComboboxChips,
@@ -50,20 +49,13 @@ export function LocationMultiSelect({
 }: LocationMultiSelectProps) {
   const anchor = useComboboxAnchor();
 
-  const locationById = useMemo(
-    () => new Map(locations.map((location) => [location.id, location])),
-    [locations],
+  const locationById = new Map(
+    locations.map((location) => [location.id, location]),
   );
 
-  const selectedLocations = useMemo(
-    () =>
-      value
-        .map((locationId) => locationById.get(locationId))
-        .filter(
-          (location): location is LocationResponse => location !== undefined,
-        ),
-    [locationById, value],
-  );
+  const selectedLocations = value
+    .map((locationId) => locationById.get(locationId))
+    .filter((location): location is LocationResponse => location !== undefined);
 
   const handleValueChange = (nextLocations: LocationResponse[]) => {
     onValueChange(nextLocations.map((location) => location.id));

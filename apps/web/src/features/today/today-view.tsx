@@ -19,7 +19,7 @@ import {
   ClipboardPlusIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -102,10 +102,7 @@ export function TodayView({
   const { locationId } = useLocation();
 
   // Recalculate from the ticking clock so an overnight tablet does not keep yesterday's date.
-  const todayDate = useMemo(
-    () => zonedDateString(now, timeZone),
-    [now, timeZone],
-  );
+  const todayDate = zonedDateString(now, timeZone);
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lastSelection, setLastSelection] = useState<Selection | null>(null);
@@ -149,149 +146,120 @@ export function TodayView({
   const runCreateEntry = createEntry.mutateAsync;
 
   // A response for another day is only the placeholder while the right one loads.
-  const day = useMemo(
-    () =>
-      response && response.date === selectedDate
-        ? buildTodayDay(response, now, timeZone)
-        : null,
-    [response, selectedDate, now, timeZone],
-  );
+  const day =
+    response && response.date === selectedDate
+      ? buildTodayDay(response, now, timeZone)
+      : null;
 
-  const yesterdayOpen = useMemo(() => {
-    if (!yesterday || yesterday.date !== yesterdayDate) return 0;
+  let yesterdayOpen = 0;
+  if (yesterday && yesterday.date === yesterdayDate) {
     const built = buildTodayDay(yesterday, now, timeZone);
-    return built.total - built.doneCount;
-  }, [yesterday, yesterdayDate, now, timeZone]);
+    yesterdayOpen = built.total - built.doneCount;
+  }
 
   /** A voided check reactivates its existing record; only an unrecorded one is created. */
-  const saveCheck = useCallback(
-    async (
-      check: TodayCheck,
-      values: AnswersInput,
-      corrective?: CorrectiveInput,
-    ) => {
-      const { checkItem } = check;
-      if (checkItem.recordId) {
-        await runUpdate({
-          key: check.key,
-          recordId: checkItem.recordId,
-          date: checkItem.date,
-          values,
-          ...correctiveFields(corrective),
-        });
-        return;
-      }
-      await runCreate({
+  const saveCheck = async (
+    check: TodayCheck,
+    values: AnswersInput,
+    corrective?: CorrectiveInput,
+  ) => {
+    const { checkItem } = check;
+    if (checkItem.recordId) {
+      await runUpdate({
         key: check.key,
-        occurrenceId: check.key,
+        recordId: checkItem.recordId,
         date: checkItem.date,
         values,
         ...correctiveFields(corrective),
       });
-    },
-    [runCreate, runUpdate],
-  );
+      return;
+    }
+    await runCreate({
+      key: check.key,
+      occurrenceId: check.key,
+      date: checkItem.date,
+      values,
+      ...correctiveFields(corrective),
+    });
+  };
 
-  const saveOne = useCallback(
-    async (
-      check: TodayCheck,
-      values: AnswersInput,
-      corrective?: CorrectiveInput,
-    ): Promise<boolean> => {
-      tapFeedback();
-      try {
-        await saveCheck(check, values, corrective);
-        return true;
-      } catch (saveError) {
-        showApiError(saveError);
-        return false;
-      }
-    },
-    [saveCheck, showApiError],
-  );
+  const saveOne = async (
+    check: TodayCheck,
+    values: AnswersInput,
+    corrective?: CorrectiveInput,
+  ): Promise<boolean> => {
+    tapFeedback();
+    try {
+      await saveCheck(check, values, corrective);
+      return true;
+    } catch (saveError) {
+      showApiError(saveError);
+      return false;
+    }
+  };
 
   /** One toast for the whole batch: twelve failed rows should not stack twelve errors. */
-  const saveAll = useCallback(
-    async (saves: CheckSave[]): Promise<string[]> => {
-      tapFeedback();
-      const results = await Promise.allSettled(
-        saves.map((save) =>
-          saveCheck(save.check, save.values, save.corrective),
-        ),
-      );
-      const failed = results.find((result) => result.status === "rejected");
-      if (failed?.status === "rejected") showApiError(failed.reason);
+  const saveAll = async (saves: CheckSave[]): Promise<string[]> => {
+    tapFeedback();
+    const results = await Promise.allSettled(
+      saves.map((save) => saveCheck(save.check, save.values, save.corrective)),
+    );
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed?.status === "rejected") showApiError(failed.reason);
 
-      return saves
-        .filter((_save, index) => results[index]?.status === "fulfilled")
-        .map((save) => save.check.key);
-    },
-    [saveCheck, showApiError],
-  );
+    return saves
+      .filter((_save, index) => results[index]?.status === "fulfilled")
+      .map((save) => save.check.key);
+  };
 
-  const announceRecorded = useCallback(
-    (title: string) => {
-      setAnnouncement(t("a11y.recorded", { title }));
-      toast.success(t("toasts.recorded", { title }));
-    },
-    [t],
-  );
+  const announceRecorded = (title: string) => {
+    setAnnouncement(t("a11y.recorded", { title }));
+    toast.success(t("toasts.recorded", { title }));
+  };
 
-  const closePanel = useCallback(() => setSelection(null), []);
+  const closePanel = () => setSelection(null);
 
   /** On a phone the check closes once it is done; beside the list it stays to show the result. */
-  const finish = useCallback(
-    (title: string) => {
-      announceRecorded(title);
-      if (isMobile) setSelection(null);
-    },
-    [announceRecorded, isMobile],
-  );
+  const finish = (title: string) => {
+    announceRecorded(title);
+    if (isMobile) setSelection(null);
+  };
 
-  const handleCreateEntry = useCallback(
-    async (
-      form: TodayOnDemandCheck,
-      item: TodayOnDemandItem | null,
-      values: AnswersInput,
-      corrective?: CorrectiveInput,
-    ): Promise<boolean> => {
-      tapFeedback();
-      try {
-        await runCreateEntry({
-          checkId: form.checkId,
-          checkVersionId: form.checkVersionId,
-          targetId: item?.targetId ?? null,
-          values,
-          ...correctiveFields(corrective),
-          // Filed under the day being viewed; the record itself keeps when it was really entered.
-          entryDate: selectedDate,
-          entryTime: zonedTimeString(new Date(), timeZone),
-        });
-        announceRecorded(form.name);
+  const handleCreateEntry = async (
+    form: TodayOnDemandCheck,
+    item: TodayOnDemandItem | null,
+    values: AnswersInput,
+    corrective?: CorrectiveInput,
+  ): Promise<boolean> => {
+    tapFeedback();
+    const targetId = item?.targetId ?? null;
+    try {
+      await runCreateEntry({
+        checkId: form.checkId,
+        checkVersionId: form.checkVersionId,
+        targetId,
+        values,
+        ...correctiveFields(corrective),
+        // Filed under the day being viewed; the record itself keeps when it was really entered.
+        entryDate: selectedDate,
+        entryTime: zonedTimeString(new Date(), timeZone),
+      });
+      announceRecorded(form.name);
+      setSelection(null);
+      return true;
+    } catch (createError) {
+      showApiError(createError);
+      if (
+        createError instanceof ApiRequestError &&
+        createError.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
+      ) {
+        // The answers no longer fit the form; start again from the fresh one.
         setSelection(null);
-        return true;
-      } catch (createError) {
-        showApiError(createError);
-        if (
-          createError instanceof ApiRequestError &&
-          createError.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
-        ) {
-          // The answers no longer fit the form; start again from the fresh one.
-          setSelection(null);
-          void refetch();
-        }
-        return false;
+        void refetch();
       }
-    },
-    [
-      announceRecorded,
-      refetch,
-      runCreateEntry,
-      selectedDate,
-      showApiError,
-      timeZone,
-    ],
-  );
+      return false;
+    }
+  };
 
   const onDemandChecks = response?.onDemand.checks ?? [];
   const canLog = day !== null && !day.isFuture && onDemandChecks.length > 0;

@@ -7,6 +7,7 @@ export function useSearchCommitter(
   onCommit: (value: string) => void,
   delayMs: number = GRID_SEARCH_DEBOUNCE_MS,
 ): (value: string) => void {
+  // Kept: a new committer would drop the search still waiting to be sent.
   const committer = useMemo(
     () => createSearchCommitter({ onCommit, delayMs }),
     [onCommit, delayMs],

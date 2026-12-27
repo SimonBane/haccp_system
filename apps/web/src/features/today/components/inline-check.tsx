@@ -16,7 +16,6 @@ import {
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
-  useMemo,
   useState,
   type Dispatch,
   type KeyboardEvent,
@@ -47,6 +46,7 @@ import {
   measurementVerdict,
 } from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
+import { whilePending } from "@/lib/while-pending";
 import { useInlineDraft } from "../hooks/use-inline-draft";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
 import {
@@ -102,10 +102,7 @@ export function InlineCheck({
   const t = useTranslations("TodayPage");
   const tChecks = useTranslations("Checks");
   const format = useAnswerFormat();
-  const separator = useMemo(
-    () => decimalSeparator(format.locale),
-    [format.locale],
-  );
+  const separator = decimalSeparator(format.locale);
   const [isSaving, setIsSaving] = useState(false);
   const [showIssues, setShowIssues] = useState(false);
   const draft = useInlineDraft({
@@ -166,8 +163,7 @@ export function InlineCheck({
       document.getElementById(controlId(firstInvalid.check.key))?.focus();
       return;
     }
-    setIsSaving(true);
-    try {
+    await whilePending(setIsSaving, async () => {
       const saved = await onSaveAll(
         ready.map((row) => ({
           check: row.check,
@@ -179,9 +175,7 @@ export function InlineCheck({
       draft.forget(saved);
       setShowIssues(false);
       if (saved.length === ready.length) onComplete();
-    } finally {
-      setIsSaving(false);
-    }
+    });
   }
 
   function handleReset() {

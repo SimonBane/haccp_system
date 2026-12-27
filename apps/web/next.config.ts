@@ -9,6 +9,7 @@ import "./src/env.ts";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  reactCompiler: true,
   transpilePackages: ["@haccp/shared"],
   // Off, or `next dev` writes its own instructions to apps/web/AGENTS.md.
   agentRules: false,

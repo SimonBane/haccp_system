@@ -30,6 +30,9 @@ export function DataTableColumnHeader<
   TData extends RowData,
   TValue extends CellData,
 >({ column, title, className }: DataTableColumnHeaderProps<TData, TValue>) {
+  // The table keeps one `column` object while its sorting changes, so compiled code would freeze the arrow.
+  "use no memo";
+
   const description = column.columnDef.meta?.description;
   const [showDescription, setShowDescription] = React.useState(false);
 

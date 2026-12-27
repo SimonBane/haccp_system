@@ -44,20 +44,17 @@ function SidebarProvider({
   const [openMobileState, setOpenMobile] = React.useState(false);
   const openMobile = isMobile && openMobileState;
 
-  const toggleSidebar = React.useCallback(() => {
+  const toggleSidebar = () => {
     if (!isMobile) return;
     setOpenMobile((open) => !open);
-  }, [isMobile, setOpenMobile]);
+  };
 
-  const contextValue = React.useMemo<SidebarContextProps>(
-    () => ({
-      isMobile,
-      openMobile,
-      setOpenMobile,
-      toggleSidebar,
-    }),
-    [isMobile, openMobile, setOpenMobile, toggleSidebar],
-  );
+  const contextValue: SidebarContextProps = {
+    isMobile,
+    openMobile,
+    setOpenMobile,
+    toggleSidebar,
+  };
 
   return (
     <SidebarContext.Provider value={contextValue}>

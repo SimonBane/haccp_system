@@ -4,7 +4,7 @@ import type { CheckResponse, CheckCategory } from "@haccp/shared";
 import { CHECK_CATEGORY_VALUES } from "@haccp/shared";
 import { ChartGanttIcon, ListIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import {
@@ -20,6 +20,7 @@ import { DayPlan } from "@/features/checks/components/day-plan";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { whilePending } from "@/lib/while-pending";
 import { ChecksData } from "./data-table/data";
 import { useCheckDelete } from "./hooks/use-check-delete";
 import { useChecksQuery } from "./hooks/use-checks-query";
@@ -53,53 +54,42 @@ export function ChecksManager({
   const [deleteTarget, setDeleteTarget] = useState<CheckRow | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const allRows = useMemo(() => toCheckRows(checks.data ?? []), [checks.data]);
-  const rows = useMemo(() => filterCheckRows(allRows, query), [allRows, query]);
-  const schedules = useMemo(() => rows.flatMap((row) => row.schedules), [rows]);
+  const allRows = toCheckRows(checks.data ?? []);
+  const rows = filterCheckRows(allRows, query);
+  const schedules = rows.flatMap((row) => row.schedules);
 
-  const categoryLabels = useMemo(
-    () =>
-      Object.fromEntries(
-        CHECK_CATEGORY_VALUES.map((category) => [
-          category,
-          tChecks(`categories.${category}`),
-        ]),
-      ) as Record<CheckCategory, string>,
-    [tChecks],
-  );
+  const categoryLabels = Object.fromEntries(
+    CHECK_CATEGORY_VALUES.map((category) => [
+      category,
+      tChecks(`categories.${category}`),
+    ]),
+  ) as Record<CheckCategory, string>;
 
-  const appliesToById = useMemo(
-    () => new Map(rows.map(({ check }) => [check.id, check.appliesTo])),
-    [rows],
+  const appliesToById = new Map(
+    rows.map(({ check }) => [check.id, check.appliesTo]),
   );
 
-  const handleAdd = useCallback(() => router.push(newCheckPath()), [router]);
-  const handleEdit = useCallback(
-    (row: CheckRow) => router.push(checkPath(row.check.id)),
-    [router],
-  );
-  const handleDuplicate = useCallback(
-    (row: CheckRow) => router.push(newCheckPath(row.check.id)),
-    [router],
-  );
-  const handleDelete = useCallback((row: CheckRow) => {
+  const handleAdd = () => router.push(newCheckPath());
+  const handleEdit = (row: CheckRow) => router.push(checkPath(row.check.id));
+  const handleDuplicate = (row: CheckRow) =>
+    router.push(newCheckPath(row.check.id));
+  const handleDelete = (row: CheckRow) => {
     setIsDeleting(false);
     setDeleteTarget(row);
-  }, []);
+  };
 
-  const confirmDelete = useCallback(async () => {
+  const confirmDelete = async () => {
     if (!deleteTarget || isDeleting) return;
-    setIsDeleting(true);
-    try {
-      await remove.mutateAsync(deleteTarget.check.id);
-      toast.success(t("toast.deleteSuccess"));
-      setDeleteTarget(null);
-    } catch (error) {
-      showApiError(error);
-    } finally {
-      setIsDeleting(false);
-    }
-  }, [deleteTarget, isDeleting, remove, showApiError, t]);
+    await whilePending(setIsDeleting, async () => {
+      try {
+        await remove.mutateAsync(deleteTarget.check.id);
+        toast.success(t("toast.deleteSuccess"));
+        setDeleteTarget(null);
+      } catch (error) {
+        showApiError(error);
+      }
+    });
+  };
 
   const scheduleCount = deleteTarget?.schedules.length ?? 0;
 
