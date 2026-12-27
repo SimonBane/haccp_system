@@ -140,7 +140,6 @@ export function TodayView({
     useTodayMutations(currentUserId);
   const labels = useTodayLabels(currentUserId, timeZone);
 
-  // Depend on the stable mutate functions, not the result object (fresh every render).
   const runCreate = createRecord.mutateAsync;
   const runUpdate = updateRecord.mutateAsync;
   const runCreateEntry = createEntry.mutateAsync;

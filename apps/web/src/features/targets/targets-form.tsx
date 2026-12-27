@@ -211,6 +211,7 @@ export function TargetsForm({
       : 0;
   const { isSubmitting, isDirty } = useFormState({ control: form.control });
 
+  // An area cannot move into itself or anything nested inside it.
   const blocked =
     target?.kind === TARGET_KIND.AREA
       ? areaWithDescendants(items, target.id)

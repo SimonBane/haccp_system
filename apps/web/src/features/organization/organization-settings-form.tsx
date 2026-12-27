@@ -73,6 +73,9 @@ const settingsCardHeaderClassName =
 export function OrganizationSettingsForm({
   initialOrganization,
 }: OrganizationSettingsFormProps) {
+  // react-hook-form changes `dirtyFields` in place, so compiled code would keep Save disabled.
+  "use no memo";
+
   const t = useTranslations("SettingsPage");
   const showApiError = useApiErrorToast();
   const { updateName, updateSettings } = useOrganizationMutations();
