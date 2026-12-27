@@ -74,6 +74,13 @@ export function NotificationsSubmenu({
   const [clicked, setClicked] = useState<NotificationMenuState | null>(null);
   const view = clicked ?? state;
 
+  const status =
+    view.kind === "paused"
+      ? t("paused")
+      : view.kind === "off" || view.kind === "blocked"
+        ? t("off")
+        : null;
+
   const act = (action: () => void) => () => {
     setClicked(state);
     action();
@@ -163,7 +170,10 @@ export function NotificationsSubmenu({
     <DropdownMenuSub onOpenChange={(next) => next && setClicked(null)}>
       <DropdownMenuSubTrigger>
         <BellIcon />
-        {t("title")}
+        <span className="flex-1">{t("title")}</span>
+        {status ? (
+          <span className="text-muted-foreground">{status}</span>
+        ) : null}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent ref={content} className="w-max max-w-72 min-w-56">
         {items()}

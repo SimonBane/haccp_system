@@ -1322,6 +1322,8 @@
   },
   "NotificationMenu": {
     "title": "Известия",
+    "paused": "На пауза",
+    "off": "Изключени",
     "pauseLabel": "Пауза на известията",
     "hour": "За 1 час",
     "tomorrow": "До утре",
