@@ -13,7 +13,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import {
@@ -122,34 +122,19 @@ export function TargetsManager({
   const [deleteTarget, setDeleteTarget] = useState<TargetResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const summaries = useMemo(() => summarizeAreas(items), [items]);
-  const isOpen = useCallback((areaId: string) => opened.has(areaId), [opened]);
-  const rows = useMemo(
-    () => buildTargetRows(items, { query, isOpen, filter }),
-    [items, query, isOpen, filter],
-  );
-  const expandable = useMemo(
-    () => expandableAreaIds(items, filter),
-    [items, filter],
-  );
+  const summaries = summarizeAreas(items);
+  const isOpen = (areaId: string) => opened.has(areaId);
+  const rows = buildTargetRows(items, { query, isOpen, filter });
+  const expandable = expandableAreaIds(items, filter);
   const someAreaOpen = anyAreaOpen(rows, expandable, isOpen);
   const showExpandToggle = !isMobile && expandable.size > 0;
   const toggleAllAreas = () =>
     setOpened(someAreaOpen ? new Set() : new Set(expandable));
 
-  const selectedIds = useMemo(
-    () => visibleSelection(selected, rows),
-    [selected, rows],
-  );
+  const selectedIds = visibleSelection(selected, rows);
   const selectedItems = items.filter((item) => selectedIds.has(item.id));
-  const destinations = useMemo(
-    () => moveDestinations(items, selectedIds),
-    [items, selectedIds],
-  );
-  const deletion = useMemo(
-    () => planDeletion(items, withParts(items, selectedIds)),
-    [items, selectedIds],
-  );
+  const destinations = moveDestinations(items, selectedIds);
+  const deletion = planDeletion(items, withParts(items, selectedIds));
   // Parts go with their room unseen, so only the rows the admin picked are counted.
   const deletableCount = deletion.waves
     .flat()
@@ -157,29 +142,27 @@ export function TargetsManager({
   // Without checkboxes a row tap toggles it, as on a phone.
   const tapSelecting = (isMobile || compact) && selectedIds.size > 0;
 
-  const setAreaOpen = useCallback((areaId: string, open: boolean) => {
+  const setAreaOpen = (areaId: string, open: boolean) => {
     setOpened((current) => {
       const next = new Set(current);
       if (open) next.add(areaId);
       else next.delete(areaId);
       return next;
     });
-  }, []);
+  };
 
-  const visibleIds = useMemo(() => rows.map((row) => row.target.id), [rows]);
+  const visibleIds = rows.map((row) => row.target.id);
   const allSelected = visibleIds.every((id) => selectedIds.has(id));
-  const toggleSelected = useCallback(
-    (id: string, extend: boolean) => toggleRow(id, visibleIds, extend),
-    [toggleRow, visibleIds],
-  );
+  const toggleSelected = (id: string, extend: boolean) =>
+    toggleRow(id, visibleIds, extend);
 
-  const openCreateForm = useCallback((defaults: TargetsFormDefaults) => {
+  const openCreateForm = (defaults: TargetsFormDefaults) => {
     setEditingTarget(null);
     setEditingParts([]);
     setDuplicateSource(null);
     setFormDefaults(defaults);
     setFormOpen(true);
-  }, []);
+  };
 
   const openAdd = () =>
     openCreateForm({
@@ -188,44 +171,38 @@ export function TargetsManager({
       inArea: false,
     });
 
-  const actions = useMemo<TargetActions>(
-    () => ({
-      onEdit: (target) => {
-        setEditingTarget(target);
-        setEditingParts(summaries.get(target.id)?.parts ?? []);
-        setDuplicateSource(null);
-        setFormOpen(true);
-      },
-      onDuplicate: (target) => {
-        setEditingTarget(null);
-        setEditingParts([]);
-        setDuplicateSource(target);
-        setFormOpen(true);
-      },
-      onDelete: (target) => {
-        // Parts go along with a room; what stands in it has to be moved or deleted first.
-        if ((summaries.get(target.id)?.inside ?? 0) > 0) {
-          toast.error(t("deleteDialog.areaNotEmpty", { name: target.name }));
-          return;
-        }
-        setIsDeleting(false);
-        setDeleteTarget(target);
-      },
-    }),
-    [summaries, t],
-  );
-
-  const addToArea = useCallback(
-    (area: TargetResponse) => {
-      setAreaOpen(area.id, true);
-      openCreateForm({
-        kind: TARGET_KIND.EQUIPMENT,
-        parentId: area.id,
-        inArea: true,
-      });
+  const actions: TargetActions = {
+    onEdit: (target) => {
+      setEditingTarget(target);
+      setEditingParts(summaries.get(target.id)?.parts ?? []);
+      setDuplicateSource(null);
+      setFormOpen(true);
     },
-    [openCreateForm, setAreaOpen],
-  );
+    onDuplicate: (target) => {
+      setEditingTarget(null);
+      setEditingParts([]);
+      setDuplicateSource(target);
+      setFormOpen(true);
+    },
+    onDelete: (target) => {
+      // Parts go along with a room; what stands in it has to be moved or deleted first.
+      if ((summaries.get(target.id)?.inside ?? 0) > 0) {
+        toast.error(t("deleteDialog.areaNotEmpty", { name: target.name }));
+        return;
+      }
+      setIsDeleting(false);
+      setDeleteTarget(target);
+    },
+  };
+
+  const addToArea = (area: TargetResponse) => {
+    setAreaOpen(area.id, true);
+    openCreateForm({
+      kind: TARGET_KIND.EQUIPMENT,
+      parentId: area.id,
+      inArea: true,
+    });
+  };
 
   const reparentSelected = async (parentId: string | null) => {
     const changes = selectedItems.filter(
@@ -262,23 +239,20 @@ export function TargetsManager({
   };
 
   /** Deepest first, since the API refuses to delete an area that still holds items; a failed wave stops the rest. */
-  const runDeletion = useCallback(
-    async (waves: TargetResponse[][]) => {
-      const deleted: TargetResponse[] = [];
-      for (const wave of waves) {
-        const results = await Promise.allSettled(
-          wave.map((item) => remove.mutateAsync(item.id)),
-        );
-        const failure = results.find((result) => result.status === "rejected");
-        deleted.push(
-          ...wave.filter((_, index) => results[index].status === "fulfilled"),
-        );
-        if (failure) return { deleted, failure: failure.reason as unknown };
-      }
-      return { deleted, failure: null };
-    },
-    [remove],
-  );
+  const runDeletion = async (waves: TargetResponse[][]) => {
+    const deleted: TargetResponse[] = [];
+    for (const wave of waves) {
+      const results = await Promise.allSettled(
+        wave.map((item) => remove.mutateAsync(item.id)),
+      );
+      const failure = results.find((result) => result.status === "rejected");
+      deleted.push(
+        ...wave.filter((_, index) => results[index].status === "fulfilled"),
+      );
+      if (failure) return { deleted, failure: failure.reason as unknown };
+    }
+    return { deleted, failure: null };
+  };
 
   const deleteSelected = async () => {
     if (isBulkPending) return;
@@ -296,7 +270,7 @@ export function TargetsManager({
     clearSelection();
   };
 
-  const confirmDelete = useCallback(async () => {
+  const confirmDelete = async () => {
     if (!deleteTarget || isDeleting) return;
     setIsDeleting(true);
     const { waves } = planDeletion(
@@ -312,91 +286,76 @@ export function TargetsManager({
     }
     toast.success(t("toast.deleteSuccess"));
     setDeleteTarget(null);
-  }, [deleteTarget, isDeleting, items, refetch, runDeletion, showApiError, t]);
+  };
 
   // Only clear `open` — clearing the record mid-exit would swap the dialog's content.
-  const handleFormOpenChange = useCallback((open: boolean) => {
+  const handleFormOpenChange = (open: boolean) => {
     if (!open) setFormOpen(false);
-  }, []);
+  };
 
   // The room is saved first; a part that then fails is reported, and the list shows what did save.
-  const saveParts = useCallback(
-    async (roomId: string, parts: PartDraft[]) => {
-      const { add, remove: removed } = planPartChanges(
-        summaries.get(roomId)?.parts ?? [],
-        parts,
+  const saveParts = async (roomId: string, parts: PartDraft[]) => {
+    const { add, remove: removed } = planPartChanges(
+      summaries.get(roomId)?.parts ?? [],
+      parts,
+    );
+    const results = await Promise.allSettled([
+      ...add.map((name) =>
+        create.mutateAsync({
+          name,
+          kind: TARGET_KIND.COMPONENT,
+          parentId: roomId,
+          limits: {},
+        }),
+      ),
+      ...removed.map((part) => remove.mutateAsync(part.id)),
+    ]);
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) showApiError(failure.reason);
+  };
+
+  const handleSubmit = async (
+    values: TargetInput,
+    copyContents: boolean,
+    parts: PartDraft[] | null,
+  ) => {
+    if (editingTarget) {
+      await update.mutateAsync({ id: editingTarget.id, input: values });
+      if (parts) await saveParts(editingTarget.id, parts);
+      toast.success(t("toast.updateSuccess"));
+      return;
+    }
+
+    if (!duplicateSource && parts) {
+      const room = await create.mutateAsync(values);
+      await saveParts(room.id, parts);
+      toast.success(t("toast.createSuccess", { name: values.name }));
+      return;
+    }
+
+    if (duplicateSource && copyContents) {
+      const contents = planContentsCopy(
+        items,
+        duplicateSource.id,
+        values,
+        (name, attempt) =>
+          attempt === 1
+            ? t("duplicateSuggestedName", { name })
+            : t("duplicateSuggestedNameNumbered", { name, number: attempt }),
       );
-      const results = await Promise.allSettled([
-        ...add.map((name) =>
-          create.mutateAsync({
-            name,
-            kind: TARGET_KIND.COMPONENT,
-            parentId: roomId,
-            limits: {},
-          }),
-        ),
-        ...removed.map((part) => remove.mutateAsync(part.id)),
-      ]);
-      const failure = results.find((result) => result.status === "rejected");
-      if (failure) showApiError(failure.reason);
-    },
-    [create, remove, showApiError, summaries],
-  );
-
-  const handleSubmit = useCallback(
-    async (
-      values: TargetInput,
-      copyContents: boolean,
-      parts: PartDraft[] | null,
-    ) => {
-      if (editingTarget) {
-        await update.mutateAsync({ id: editingTarget.id, input: values });
-        if (parts) await saveParts(editingTarget.id, parts);
-        toast.success(t("toast.updateSuccess"));
-        return;
-      }
-
-      if (!duplicateSource && parts) {
-        const room = await create.mutateAsync(values);
-        await saveParts(room.id, parts);
-        toast.success(t("toast.createSuccess", { name: values.name }));
-        return;
-      }
-
-      if (duplicateSource && copyContents) {
-        const contents = planContentsCopy(
-          items,
-          duplicateSource.id,
-          values,
-          (name, attempt) =>
-            attempt === 1
-              ? t("duplicateSuggestedName", { name })
-              : t("duplicateSuggestedNameNumbered", { name, number: attempt }),
-        );
-        await duplicate.mutateAsync({
-          sourceId: duplicateSource.id,
-          input: { target: values, contents },
-        });
-      } else {
-        await create.mutateAsync(values);
-      }
-      toast.success(
-        duplicateSource
-          ? t("toast.duplicateSuccess")
-          : t("toast.createSuccess", { name: values.name }),
-      );
-    },
-    [
-      create,
-      duplicate,
-      duplicateSource,
-      editingTarget,
-      items,
-      saveParts,
-      t,
-      update,
-    ],
-  );
+      await duplicate.mutateAsync({
+        sourceId: duplicateSource.id,
+        input: { target: values, contents },
+      });
+    } else {
+      await create.mutateAsync(values);
+    }
+    toast.success(
+      duplicateSource
+        ? t("toast.duplicateSuccess")
+        : t("toast.createSuccess", { name: values.name }),
+    );
+  };
 
   const selectionActionsProps = {
     count: selectedIds.size,

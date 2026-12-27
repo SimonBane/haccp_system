@@ -5,11 +5,9 @@ import type { PushSubscriptionInput } from "@haccp/shared";
 import { useLocale } from "next-intl";
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
-  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -144,27 +142,24 @@ export function PushDeviceProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
 
-  const turnOn = useCallback(async () => {
+  const turnOn = async () => {
     await Notification.requestPermission();
     setPermission(readPermission());
     if (registrationFailed) {
       setRetries((count) => count + 1);
     }
-  }, [registrationFailed]);
+  };
 
   const rowState = readRowState(permission, registrationFailed);
   const pushOn = permission === "granted" && attempt?.failed === false;
   const installed = isInstalled();
   const askable = VAPID_PUBLIC_KEY ? permission : null;
-  const value = useMemo(
-    () => ({
-      rowState,
-      pushOn,
-      turnOn,
-      canAsk: { installed, permission: askable },
-    }),
-    [rowState, pushOn, turnOn, installed, askable],
-  );
+  const value = {
+    rowState,
+    pushOn,
+    turnOn,
+    canAsk: { installed, permission: askable },
+  };
 
   return (
     <PushDeviceContext.Provider value={value}>

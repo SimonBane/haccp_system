@@ -3,7 +3,6 @@
 import { getStarterChecks, type StarterCheck } from "@haccp/shared";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -20,7 +19,7 @@ const CARD_CLASS =
 export function TemplateStep({ onPick }: Props) {
   const t = useTranslations("ChecksPage.create");
   const locale = useLocale();
-  const starters = useMemo(() => getStarterChecks(locale), [locale]);
+  const starters = getStarterChecks(locale);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">

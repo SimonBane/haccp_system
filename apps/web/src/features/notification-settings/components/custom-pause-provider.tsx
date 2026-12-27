@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { usePersonalPopup } from "@/hooks/use-personal-popup";
 import { CustomPauseDialog } from "./custom-pause-dialog";
 
@@ -13,7 +13,7 @@ const CustomPauseContext = createContext<CustomPauseContextValue | null>(null);
 export function CustomPauseProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
   const { open, openedAt, show, close, dismiss } = usePersonalPopup();
-  const value = useMemo(() => ({ openCustomPause: show }), [show]);
+  const value = { openCustomPause: show };
 
   return (
     <CustomPauseContext.Provider value={value}>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
 import {
   Combobox,
   ComboboxContent,
@@ -31,7 +30,7 @@ export function TimezonePicker({
 }: TimezonePickerProps) {
   const locale = useLocale();
   const t = useTranslations("SettingsPage");
-  const options = useMemo(() => getTimezoneOptions(locale), [locale]);
+  const options = getTimezoneOptions(locale);
 
   if (options.length === 0) {
     return (

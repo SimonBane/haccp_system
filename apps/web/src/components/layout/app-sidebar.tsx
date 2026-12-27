@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { useMemo } from "react";
 import { NavMain } from "@/components/layout/nav-main";
 import { NavUser } from "@/components/layout/nav-user";
 import {
@@ -48,34 +47,26 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const isAdmin = orgRole === ORG_ROLE.ADMIN;
 
-  const navLabels = useMemo(
-    () => ({
-      today: t("nav.today"),
-      organization: t("nav.organization"),
-      checks: t("nav.checks"),
-      targets: t("nav.targets"),
-      locations: t("nav.locations"),
-      employees: t("nav.employees"),
-      records: t("nav.records"),
-    }),
-    [t],
+  const navLabels = {
+    today: t("nav.today"),
+    organization: t("nav.organization"),
+    checks: t("nav.checks"),
+    targets: t("nav.targets"),
+    locations: t("nav.locations"),
+    employees: t("nav.employees"),
+    records: t("nav.records"),
+  };
+
+  const platformNav = toNavMainItems(
+    getPlatformNavItems(pathname, navLabels, isAdmin),
   );
 
-  const platformNav = useMemo(
-    () => toNavMainItems(getPlatformNavItems(pathname, navLabels, isAdmin)),
-    [isAdmin, navLabels, pathname],
-  );
-
-  const adminNav = useMemo(
-    () =>
-      toNavMainItems(
-        getAdminNavItems(
-          pathname,
-          navLabels,
-          organization.multipleLocationsEnabled,
-        ),
-      ),
-    [navLabels, organization.multipleLocationsEnabled, pathname],
+  const adminNav = toNavMainItems(
+    getAdminNavItems(
+      pathname,
+      navLabels,
+      organization.multipleLocationsEnabled,
+    ),
   );
 
   return (

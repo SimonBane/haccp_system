@@ -2,7 +2,7 @@
 
 import { CalendarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -47,14 +47,10 @@ export function RecordsDateRangeControl({
   const [draft, setDraft] = useState<DateRange | undefined>(undefined);
   const [month, setMonth] = useState(() => monthOf(range.dateTo));
 
-  const selected = useMemo<DateRange>(
-    () =>
-      draft ?? {
-        from: calendarDateToLocalDate(range.dateFrom),
-        to: calendarDateToLocalDate(range.dateTo),
-      },
-    [draft, range.dateFrom, range.dateTo],
-  );
+  const selected: DateRange = draft ?? {
+    from: calendarDateToLocalDate(range.dateFrom),
+    to: calendarDateToLocalDate(range.dateTo),
+  };
 
   const activePreset =
     selected.from && selected.to
@@ -67,9 +63,8 @@ export function RecordsDateRangeControl({
         )
       : "custom";
 
-  const selectedError = useMemo(() => {
-    if (!selected.from || !selected.to) return draft ? t("incomplete") : null;
-
+  let selectedError: string | null = null;
+  if (selected.from && selected.to) {
     const error = recordsRangeError(
       {
         dateFrom: localTodayDateFromDate(selected.from),
@@ -77,44 +72,39 @@ export function RecordsDateRangeControl({
       },
       today,
     );
-
-    return error ? t(`error.${error}`) : null;
-  }, [draft, selected, t, today]);
+    if (error) selectedError = t(`error.${error}`);
+  } else if (draft) {
+    selectedError = t("incomplete");
+  }
 
   const canApply = Boolean(selected.from && selected.to) && !selectedError;
 
-  const commit = useCallback(
-    (next: RecordsDateRange) => {
-      setDraft(undefined);
-      setOpen(false);
-      onChange(next);
-    },
-    [onChange],
-  );
-
-  const handleSelect = useCallback((next: DateRange | undefined) => {
-    setDraft(next);
-  }, []);
-
-  // A preset only fills the calendar; Apply is what changes the page.
-  const handlePreset = useCallback(
-    (preset: RecordsRangePreset) => {
-      const next = resolveRecordsPreset(preset, today);
-      setDraft({
-        from: calendarDateToLocalDate(next.dateFrom),
-        to: calendarDateToLocalDate(next.dateTo),
-      });
-      setMonth(monthOf(next.dateTo));
-    },
-    [today],
-  );
-
-  const handleCancel = useCallback(() => {
+  const commit = (next: RecordsDateRange) => {
     setDraft(undefined);
     setOpen(false);
-  }, []);
+    onChange(next);
+  };
 
-  const handleApply = useCallback(() => {
+  const handleSelect = (next: DateRange | undefined) => {
+    setDraft(next);
+  };
+
+  // A preset only fills the calendar; Apply is what changes the page.
+  const handlePreset = (preset: RecordsRangePreset) => {
+    const next = resolveRecordsPreset(preset, today);
+    setDraft({
+      from: calendarDateToLocalDate(next.dateFrom),
+      to: calendarDateToLocalDate(next.dateTo),
+    });
+    setMonth(monthOf(next.dateTo));
+  };
+
+  const handleCancel = () => {
+    setDraft(undefined);
+    setOpen(false);
+  };
+
+  const handleApply = () => {
     if (!selected.from || !selected.to) return;
 
     const candidate = {
@@ -125,7 +115,7 @@ export function RecordsDateRangeControl({
     if (recordsRangeError(candidate, today)) return;
 
     commit(candidate);
-  }, [commit, selected, today]);
+  };
 
   const label = `${formatOccurrenceDate(range.dateFrom)} - ${formatOccurrenceDate(range.dateTo)}`;
 

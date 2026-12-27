@@ -7,7 +7,6 @@ import {
   type RecordsListResponse,
 } from "@haccp/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { locationScopedPath } from "@/lib/api/paths";
@@ -34,14 +33,11 @@ export function useRecordsList(options: UseRecordsListOptions) {
   const { fetchJson } = useAuthenticatedFetch();
   const { range } = options;
 
-  const baseQuery = useMemo(
-    () => recordsListBaseQuery({ range, filters: {} }),
-    [range],
-  );
-  const initialBaseQuery = useMemo(
-    () => recordsListBaseQuery({ range: options.initialRange, filters: {} }),
-    [options.initialRange],
-  );
+  const baseQuery = recordsListBaseQuery({ range, filters: {} });
+  const initialBaseQuery = recordsListBaseQuery({
+    range: options.initialRange,
+    filters: {},
+  });
   const seeded = shouldSeedRecordsPage({
     locationId,
     initialLocationId: options.initialLocationId,
@@ -71,18 +67,11 @@ export function useRecordsList(options: UseRecordsListOptions) {
     enabled: options.enabled,
   });
 
-  const pages = useMemo(() => query.data?.pages ?? [], [query.data]);
-  const checkVersions = useMemo<CheckVersionSummaryMap>(
-    () =>
-      Object.fromEntries(
-        pages.flatMap((page) => Object.entries(page.checkVersions)),
-      ),
-    [pages],
+  const pages = query.data?.pages ?? [];
+  const checkVersions: CheckVersionSummaryMap = Object.fromEntries(
+    pages.flatMap((page) => Object.entries(page.checkVersions)),
   );
-  const items = useMemo<RecordItem[]>(
-    () => pages.flatMap((page) => page.items),
-    [pages],
-  );
+  const items: RecordItem[] = pages.flatMap((page) => page.items);
 
   return {
     items,

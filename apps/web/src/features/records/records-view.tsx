@@ -3,7 +3,7 @@
 import type { RecordItem, RecordsListResponse } from "@haccp/shared";
 import { PrinterIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { ApiQueryError } from "@/components/api-query-error";
 import { MobileHeaderActions } from "@/components/layout/shell-slots";
 import { PageHeader } from "@/components/layout/page-header";
@@ -59,15 +59,12 @@ export function RecordsView({
   const filterOptions = useRecordsFilterOptions();
 
   const [range, setRangeState] = useState(initialRange);
-  const setRange = useCallback(
-    (next: RecordsDateRange) => {
-      if (recordsRangeError(next, today)) return;
-      setRangeState((current) =>
-        isSameRecordsRange(current, next) ? current : next,
-      );
-    },
-    [today],
-  );
+  const setRange = (next: RecordsDateRange) => {
+    if (recordsRangeError(next, today)) return;
+    setRangeState((current) =>
+      isSameRecordsRange(current, next) ? current : next,
+    );
+  };
 
   // One layout is on screen at a time, so only its query runs.
   const grid = useRecordsGrid({
@@ -101,7 +98,7 @@ export function RecordsView({
   });
 
   const [printOpen, setPrintOpen] = useState(false);
-  const openPrint = useCallback(() => setPrintOpen(true), []);
+  const openPrint = () => setPrintOpen(true);
 
   const [detail, setDetail] = useState<{
     item: RecordItem;
@@ -111,52 +108,40 @@ export function RecordsView({
   // Derived, not an effect: a new range, filter, sort, page or location replaces the rows behind an open record.
   const detailOpen =
     detail !== null && detail.open && detail.datasetKey === active.datasetKey;
-  const openDetail = useCallback(
-    (item: RecordItem) =>
-      setDetail({ item, datasetKey: active.datasetKey, open: true }),
-    [active.datasetKey],
-  );
+  const openDetail = (item: RecordItem) =>
+    setDetail({ item, datasetKey: active.datasetKey, open: true });
   // Only `open` is cleared — dropping the item would cut the exit transition short.
-  const closeDetail = useCallback(
-    () =>
-      setDetail((current) => (current ? { ...current, open: false } : current)),
-    [],
-  );
+  const closeDetail = () =>
+    setDetail((current) => (current ? { ...current, open: false } : current));
 
-  const filterDefinitions = useMemo(
-    () =>
-      buildRecordsFilterDefinitions({
-        options: filterOptions.data,
-        labels: {
-          check: t("filters.check"),
-          target: t("filters.target"),
-          recordedBy: t("filters.recordedBy"),
-          status: t("filters.status"),
-          statusOptions: {
-            passed: t("outcome.passed"),
-            attention: t("outcome.attention"),
-            recorded: t("outcome.recorded"),
-            missed: t("outcome.missed"),
-            voided: t("outcome.voided"),
-            open: t("outcome.open"),
-          },
-          archived: (name) => t("filters.archived", { name }),
-          unknownUser: tReport("unknownUser"),
-        },
-      }),
-    [filterOptions.data, t, tReport],
-  );
+  const filterDefinitions = buildRecordsFilterDefinitions({
+    options: filterOptions.data,
+    labels: {
+      check: t("filters.check"),
+      target: t("filters.target"),
+      recordedBy: t("filters.recordedBy"),
+      status: t("filters.status"),
+      statusOptions: {
+        passed: t("outcome.passed"),
+        attention: t("outcome.attention"),
+        recorded: t("outcome.recorded"),
+        missed: t("outcome.missed"),
+        voided: t("outcome.voided"),
+        open: t("outcome.open"),
+      },
+      archived: (name) => t("filters.archived", { name }),
+      unknownUser: tReport("unknownUser"),
+    },
+  });
 
   // The print dialog follows the item facets only; status and search never narrow a journal.
   const gridFilters = grid.server.filters;
-  const printFilters = useMemo(() => {
-    if (isMobile) return {};
-    const facets: GridFilterState = {};
+  const printFilters: GridFilterState = {};
+  if (!isMobile) {
     for (const key of RECORDS_FACET_KEYS) {
-      if (gridFilters[key]) facets[key] = gridFilters[key];
+      if (gridFilters[key]) printFilters[key] = gridFilters[key];
     }
-    return facets;
-  }, [gridFilters, isMobile]);
+  }
 
   const multipleLocations =
     organization.multipleLocationsEnabled && locations.length > 1;

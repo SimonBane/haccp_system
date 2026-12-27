@@ -13,7 +13,7 @@ import {
   type ResolvedLimits,
 } from "@haccp/shared";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   createAnswerDraft,
   draftToAnswers,
@@ -25,6 +25,7 @@ import {
 import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
 import { correctiveNoteShown } from "@/features/checks/lib/check-builder";
 import { decimalSeparator } from "@/features/checks/lib/measurement";
+import { whilePending } from "@/lib/while-pending";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
 
 const EMPTY_DEFINITION: FormDefinition = {
@@ -57,7 +58,7 @@ export function useRecordEntry({
 }: Params) {
   const t = useTranslations("TodayPage.recordDialog");
   const locale = useLocale();
-  const separator = useMemo(() => decimalSeparator(locale), [locale]);
+  const separator = decimalSeparator(locale);
   const definition = maybeDefinition ?? EMPTY_DEFINITION;
 
   const freshDraft = () =>
@@ -117,12 +118,9 @@ export function useRecordEntry({
   }
 
   async function submit(sent?: CorrectiveInput) {
-    setIsSubmitting(true);
-    try {
-      await onSubmit(draftToAnswers(definition, draft), sent);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await whilePending(setIsSubmitting, () =>
+      onSubmit(draftToAnswers(definition, draft), sent),
+    );
   }
 
   async function pressPrimary() {

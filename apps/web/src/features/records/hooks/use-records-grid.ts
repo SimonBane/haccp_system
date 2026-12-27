@@ -6,7 +6,6 @@ import {
   type RecordItem,
   type RecordsListResponse,
 } from "@haccp/shared";
-import { useCallback, useMemo } from "react";
 import { useServerDataGrid } from "@/components/ui/data-table/server-grid/use-server-data-grid";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
@@ -39,20 +38,24 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
   const { range } = options;
 
   // The range belongs to the scope, so a new range starts on page one with no stale rows.
-  const queryKeyRoot = useMemo(
-    () => queryKeys.recordsGrid(locationId, range.dateFrom, range.dateTo),
-    [locationId, range.dateFrom, range.dateTo],
+  const queryKeyRoot = queryKeys.recordsGrid(
+    locationId,
+    range.dateFrom,
+    range.dateTo,
   );
 
-  const fetcher = useCallback(
-    ({ queryString, signal }: { queryString: string; signal: AbortSignal }) =>
-      fetchJson(
-        `${locationScopedPath(locationId, "records")}?${recordsGridQueryString(range, queryString)}`,
-        recordsListResponseSchema,
-        { signal },
-      ),
-    [fetchJson, locationId, range],
-  );
+  const fetcher = ({
+    queryString,
+    signal,
+  }: {
+    queryString: string;
+    signal: AbortSignal;
+  }) =>
+    fetchJson(
+      `${locationScopedPath(locationId, "records")}?${recordsGridQueryString(range, queryString)}`,
+      recordsListResponseSchema,
+      { signal },
+    );
 
   const grid = useServerDataGrid<RecordItem, RecordsListResponse>({
     scopeKey: `${locationId}|${range.dateFrom}|${range.dateTo}`,

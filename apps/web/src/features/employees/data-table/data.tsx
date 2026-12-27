@@ -2,7 +2,6 @@
 
 import type { EmployeeResponse } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo } from "react";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableAddButton } from "@/components/ui/data-table/data-table-add-button";
 import { getColumns } from "@/features/employees/data-table/columns";
@@ -36,29 +35,19 @@ export function EmployeesData({
   const { organization } = useTenant();
   const showLocationsColumn = organization.multipleLocationsEnabled;
 
-  const getRowActions = useMemo(
-    () =>
-      getEmployeeRowActions({
-        t,
-        onEdit,
-        onInvite,
-        onRevokeInvitation,
-        onDelete,
-      }),
-    [t, onEdit, onInvite, onRevokeInvitation, onDelete],
-  );
+  const getRowActions = getEmployeeRowActions({
+    t,
+    onEdit,
+    onInvite,
+    onRevokeInvitation,
+    onDelete,
+  });
 
-  const columns = useMemo(
-    () => getColumns({ t, showLocationsColumn, getRowActions }),
-    [t, showLocationsColumn, getRowActions],
-  );
+  const columns = getColumns({ t, showLocationsColumn, getRowActions });
 
-  const renderMobileRow = useCallback(
-    (row: Parameters<typeof EmployeesMobileCard>[0]["row"]) => (
-      <EmployeesMobileCard row={row} t={t} />
-    ),
-    [t],
-  );
+  const renderMobileRow = (
+    row: Parameters<typeof EmployeesMobileCard>[0]["row"],
+  ) => <EmployeesMobileCard row={row} t={t} />;
 
   return (
     <DataTable

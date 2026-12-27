@@ -30,6 +30,7 @@ export function AcceptInvitationContent() {
     Boolean(orgId) &&
     (accountStatus === "complete" || !token);
 
+  // Kept for the effect below.
   const completeAcceptance = useCallback(async () => {
     try {
       await getToken({ skipCache: true });

@@ -27,6 +27,7 @@ import { FieldLabel } from "@/components/ui/field";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { whilePending } from "@/lib/while-pending";
 
 type OrganizationLogoUploadProps = {
   organization: OrganizationResponse;
@@ -42,6 +43,13 @@ function waitForImageLoad(src: string): Promise<void> {
       resolve();
     }
   });
+}
+
+function updatedImageUrl(updated: {
+  hasImage: boolean;
+  imageUrl: string;
+}): string | null {
+  return updated.hasImage ? updated.imageUrl : null;
 }
 
 function getOrganizationInitials(name: string): string {
@@ -142,43 +150,42 @@ export function OrganizationLogoUpload({
           body: formData,
         },
       );
-      if (updated.hasImage) {
-        await waitForImageLoad(updated.imageUrl);
+      const nextImageUrl = updatedImageUrl(updated);
+      if (nextImageUrl) {
+        await waitForImageLoad(nextImageUrl);
       }
       await refreshOrganizationContext();
       awaitingDisplayedLogoRef.current = true;
-      setPreviewUrl(updated.hasImage ? updated.imageUrl : null);
+      setPreviewUrl(nextImageUrl);
       toast.success(t("toast.logoSaved"));
     } catch (err) {
       awaitingDisplayedLogoRef.current = false;
       setPreviewUrl(null);
       showApiError(err);
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-      if (!awaitingDisplayedLogoRef.current) {
-        setIsUploading(false);
-      }
+    }
+    // Nothing above can throw past the catch, so this always runs.
+    URL.revokeObjectURL(objectUrl);
+    if (!awaitingDisplayedLogoRef.current) {
+      setIsUploading(false);
     }
   }
 
   async function handleRemove() {
-    setIsRemoving(true);
-
-    try {
-      await fetchJson(
-        "/organizations/current/logo",
-        organizationResponseSchema,
-        { method: "DELETE" },
-      );
-      await refreshOrganizationContext();
-      setPreviewUrl(null);
-      setRemoveDialogOpen(false);
-      toast.success(t("toast.logoRemoved"));
-    } catch (err) {
-      showApiError(err);
-    } finally {
-      setIsRemoving(false);
-    }
+    await whilePending(setIsRemoving, async () => {
+      try {
+        await fetchJson(
+          "/organizations/current/logo",
+          organizationResponseSchema,
+          { method: "DELETE" },
+        );
+        await refreshOrganizationContext();
+        setPreviewUrl(null);
+        setRemoveDialogOpen(false);
+        toast.success(t("toast.logoRemoved"));
+      } catch (err) {
+        showApiError(err);
+      }
+    });
   }
 
   return (

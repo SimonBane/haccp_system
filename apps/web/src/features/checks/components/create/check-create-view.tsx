@@ -2,7 +2,7 @@
 
 import type { StarterCheck, TargetResponse } from "@haccp/shared";
 import { useLocale } from "next-intl";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
 import {
   emptyBuilderState,
@@ -29,7 +29,7 @@ export function CheckCreateView({
   initialLocationId,
 }: Props) {
   const locale = useLocale();
-  const separator = useMemo(() => decimalSeparator(locale), [locale]);
+  const separator = decimalSeparator(locale);
   const seed = useCorrectiveSeed();
   // A copy keeps its source's answers, even none; a starter gets its category's usual ones.
   const [initial, setInitial] = useState<BuilderState | null>(() =>

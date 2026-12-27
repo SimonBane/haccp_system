@@ -174,24 +174,22 @@ export function DataTable<TData extends RowData>({
     onRowSelectionChange ??
     setInternalRowSelection;
 
-  // Ref so extending a shift-click range never rebuilds the memoised column list.
-  const rangeAnchorRef = React.useRef<string | null>(null);
+  // Changed in place, so extending a shift-click range never rebuilds the columns.
+  const [rangeAnchor] = React.useState<{ current: string | null }>(() => ({
+    current: null,
+  }));
 
   const hasSelectColumn = columns.some((column) => column.id === "select");
-  const tableColumns = React.useMemo(() => {
-    if (!enableRowSelection || hasSelectColumn) {
-      return columns;
-    }
-
-    return [
-      // oxlint-disable-next-line react/refs -- only read when a checkbox is clicked
-      createSelectColumn<TData>({
-        labels: { selectAll: t("selectAll"), selectRow: t("selectRow") },
-        anchorRef: rangeAnchorRef,
-      }),
-      ...columns,
-    ];
-  }, [columns, enableRowSelection, hasSelectColumn, t]);
+  const tableColumns =
+    !enableRowSelection || hasSelectColumn
+      ? columns
+      : [
+          createSelectColumn<TData>({
+            labels: { selectAll: t("selectAll"), selectRow: t("selectRow") },
+            anchorRef: rangeAnchor,
+          }),
+          ...columns,
+        ];
 
   const table = useTable({
     features: dataTableFeatures,
@@ -233,7 +231,7 @@ export function DataTable<TData extends RowData>({
 
   const [clientSearch, setClientSearch] = React.useState("");
   const pushClientSearch = useSearchCommitter(
-    // Must not depend on `table`: it changes every render, which would cancel the pending search.
+    // Kept stable for the committer's effect: a new function would cancel the pending search.
     React.useCallback(
       (value: string) => {
         if (searchColumn) {
@@ -246,45 +244,35 @@ export function DataTable<TData extends RowData>({
     ),
   );
 
-  const handleClientSearch = React.useCallback(
-    (value: string) => {
-      setClientSearch(value);
-      pushClientSearch(value);
-    },
-    [pushClientSearch],
-  );
+  const handleClientSearch = (value: string) => {
+    setClientSearch(value);
+    pushClientSearch(value);
+  };
 
   const searchValue = server ? server.search : clientSearch;
   const onSearchChange = server ? server.onSearchChange : handleClientSearch;
 
-  const filterDefinitions = React.useMemo(() => filters ?? [], [filters]);
-  const clientFilterValues = React.useMemo(() => {
+  const filterDefinitions = filters ?? [];
+  const clientFilterValues = server
+    ? server.filters
+    : Object.fromEntries(
+        filterDefinitions.map((definition) => [
+          definition.key,
+          (columnFilters.find((filter) => filter.id === definition.key)
+            ?.value as string[] | undefined) ?? [],
+        ]),
+      );
+
+  const handleFilterChange = (key: string, values: string[]) => {
     if (server) {
-      return server.filters;
+      server.onFilterChange(key, values);
+      return;
     }
 
-    return Object.fromEntries(
-      filterDefinitions.map((definition) => [
-        definition.key,
-        (columnFilters.find((filter) => filter.id === definition.key)?.value as
-          string[] | undefined) ?? [],
-      ]),
-    );
-  }, [server, filterDefinitions, columnFilters]);
+    setColumnFilters((current) => withColumnFilter(current, key, values));
+  };
 
-  const handleFilterChange = React.useCallback(
-    (key: string, values: string[]) => {
-      if (server) {
-        server.onFilterChange(key, values);
-        return;
-      }
-
-      setColumnFilters((current) => withColumnFilter(current, key, values));
-    },
-    [server],
-  );
-
-  const handleClearFilters = React.useCallback(() => {
+  const handleClearFilters = () => {
     if (server) {
       server.onClearFilters();
       return;
@@ -297,7 +285,7 @@ export function DataTable<TData extends RowData>({
         current,
       ),
     );
-  }, [server, filterDefinitions]);
+  };
 
   const visibleRows = table.getRowModel().rows;
   const isFiltered = server ? server.hasActiveQuery : columnFilters.length > 0;

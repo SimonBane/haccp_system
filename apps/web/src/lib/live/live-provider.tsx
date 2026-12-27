@@ -6,7 +6,6 @@ import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -58,7 +57,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, listeners]);
 
-  const value = useMemo(() => ({ status, listeners }), [status, listeners]);
+  const value = { status, listeners };
 
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }

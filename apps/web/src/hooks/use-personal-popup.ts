@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/nextjs";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { createAnswerGuard, isStrayClose } from "@/lib/popup-guard";
 
 const DOUBLE_CLICK_MS = 500;
@@ -14,22 +14,16 @@ export function usePersonalPopup() {
 
   const [guard] = useState(() => createAnswerGuard(DOUBLE_CLICK_MS));
 
-  const show = useCallback(() => {
+  const show = () => {
     guard.arrived();
     setPopup({ owner: userId, openedAt: new Date() });
-  }, [guard, userId]);
-  const close = useCallback(
-    () => setPopup((current) => ({ ...current, owner: null })),
-    [],
-  );
+  };
+  const close = () => setPopup((current) => ({ ...current, owner: null }));
 
   /** A close the person asks for: Base UI says how, a plain button doesn't. */
-  const dismiss = useCallback(
-    (_open?: boolean, details?: { reason: string }) => {
-      if (!isStrayClose(details?.reason, guard)) close();
-    },
-    [guard, close],
-  );
+  const dismiss = (_open?: boolean, details?: { reason: string }) => {
+    if (!isStrayClose(details?.reason, guard)) close();
+  };
 
   return {
     open: Boolean(userId) && popup.owner === userId,

@@ -8,7 +8,7 @@ import {
   ChevronsUpDownIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchInput } from "@/components/ui/search-input";
@@ -54,11 +54,8 @@ export function ItemChecklist({
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const isMobile = layout === "mobile";
 
-  const checklist = useMemo(() => buildChecklist(targets), [targets]);
-  const matches = useMemo(
-    () => searchChecklist(checklist, query),
-    [checklist, query],
-  );
+  const checklist = buildChecklist(targets);
+  const matches = searchChecklist(checklist, query);
   const selected = new Set(selectedIds);
   const searching = query.trim().length > 0;
   const foldable = checklist.rooms.filter(({ items }) => items.length > 0);

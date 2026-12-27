@@ -2,7 +2,7 @@
 
 import { GRID_PAGE_SIZE_OPTIONS, type RecordItem } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   DataTable,
   type DataTableRowGroup,
@@ -43,71 +43,57 @@ export function RecordsData({
   const t = useTranslations("RecordsPage");
   const [openRooms, setOpenRooms] = useState<ReadonlySet<string>>(new Set());
 
-  const rows = useMemo(
-    () => expandRooms(foldRecordsByRoom(items), openRooms),
-    [items, openRooms],
-  );
+  const rows = expandRooms(foldRecordsByRoom(items), openRooms);
 
-  const onToggleRoom = useCallback(
-    (room: RecordsRoom) => setOpenRooms((open) => toggleRoom(open, room.key)),
-    [],
-  );
+  const onToggleRoom = (room: RecordsRoom) =>
+    setOpenRooms((open) => toggleRoom(open, room.key));
 
-  const columns = useMemo(
-    () =>
-      getRecordsColumns({
-        format,
-        onOpen,
-        onToggleRoom,
-        copy: {
-          time: t("columns.time"),
-          check: t("columns.check"),
-          answers: t("columns.answers"),
-          recordedBy: t("columns.recordedBy"),
-          result: t("columns.result"),
-          details: t("columns.details"),
-          noReading: t("noReading"),
-          notRecorded: t("notRecorded"),
-          wholeRoom: t("room.wholeRoom"),
-          viewRecord: (name, time) => t("viewRecord", { name, time }),
-          checks: (count) => t("day.checks", { count }),
-          done: (done, total) => t("checklist", { done, total }),
-          people: (count) => t("room.people", { count }),
-          more: (count) => t("room.more", { count }),
-          outcome: (outcome) => t(`outcome.${outcome}`),
-          showRoom: (name, time) => t("room.show", { name, time }),
-          hideRoom: (name, time) => t("room.hide", { name, time }),
-        },
-      }),
-    [format, onOpen, onToggleRoom, t],
-  );
+  const columns = getRecordsColumns({
+    format,
+    onOpen,
+    onToggleRoom,
+    copy: {
+      time: t("columns.time"),
+      check: t("columns.check"),
+      answers: t("columns.answers"),
+      recordedBy: t("columns.recordedBy"),
+      result: t("columns.result"),
+      details: t("columns.details"),
+      noReading: t("noReading"),
+      notRecorded: t("notRecorded"),
+      wholeRoom: t("room.wholeRoom"),
+      viewRecord: (name, time) => t("viewRecord", { name, time }),
+      checks: (count) => t("day.checks", { count }),
+      done: (done, total) => t("checklist", { done, total }),
+      people: (count) => t("room.people", { count }),
+      more: (count) => t("room.more", { count }),
+      outcome: (outcome) => t(`outcome.${outcome}`),
+      showRoom: (name, time) => t("room.show", { name, time }),
+      hideRoom: (name, time) => t("room.hide", { name, time }),
+    },
+  });
 
-  const groups = useMemo(() => {
-    const summaries = new Map<string, DataTableRowGroup>();
-    for (const day of groupRecordsByDay(items)) {
-      summaries.set(day.date, {
-        key: day.date,
-        label: format.longDay(day.date),
-        meta: [
-          t("day.checks", { count: day.items.length }),
-          ...(day.attention > 0
-            ? [t("day.attention", { count: day.attention })]
-            : []),
-        ].join(" · "),
-      });
-    }
-    return summaries;
-  }, [format, items, t]);
+  const summaries = new Map<string, DataTableRowGroup>();
+  for (const day of groupRecordsByDay(items)) {
+    summaries.set(day.date, {
+      key: day.date,
+      label: format.longDay(day.date),
+      meta: [
+        t("day.checks", { count: day.items.length }),
+        ...(day.attention > 0
+          ? [t("day.attention", { count: day.attention })]
+          : []),
+      ].join(" · "),
+    });
+  }
+  const groups = summaries;
 
-  const getRowGroup = useCallback(
-    (row: DataTableRow<RecordsListRow>) =>
-      groups.get(
-        row.original.kind === "room"
-          ? row.original.room.entryDate
-          : row.original.item.entryDate,
-      ) ?? null,
-    [groups],
-  );
+  const getRowGroup = (row: DataTableRow<RecordsListRow>) =>
+    groups.get(
+      row.original.kind === "room"
+        ? row.original.room.entryDate
+        : row.original.item.entryDate,
+    ) ?? null;
 
   return (
     <DataTable

@@ -2,7 +2,6 @@
 
 import type { LocationResponse } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo } from "react";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableAddButton } from "@/components/ui/data-table/data-table-add-button";
 import { getColumns } from "@/features/locations/data-table/columns";
@@ -29,30 +28,20 @@ export function LocationsData({
   const t = useTranslations("LocationsPage");
   const tTable = useTranslations("DataTable");
 
-  const getRowActions = useMemo(
-    () =>
-      getLocationRowActions({
-        t,
-        totalCount: items.length,
-        settingDefaultId,
-        onRename,
-        onSetDefault,
-        onDelete,
-      }),
-    [t, items.length, settingDefaultId, onRename, onSetDefault, onDelete],
-  );
+  const getRowActions = getLocationRowActions({
+    t,
+    totalCount: items.length,
+    settingDefaultId,
+    onRename,
+    onSetDefault,
+    onDelete,
+  });
 
-  const columns = useMemo(
-    () => getColumns({ t, getRowActions }),
-    [t, getRowActions],
-  );
+  const columns = getColumns({ t, getRowActions });
 
-  const renderMobileRow = useCallback(
-    (row: Parameters<typeof LocationsMobileCard>[0]["row"]) => (
-      <LocationsMobileCard row={row} t={t} />
-    ),
-    [t],
-  );
+  const renderMobileRow = (
+    row: Parameters<typeof LocationsMobileCard>[0]["row"],
+  ) => <LocationsMobileCard row={row} t={t} />;
 
   return (
     <DataTable

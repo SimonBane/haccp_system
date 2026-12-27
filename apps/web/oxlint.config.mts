@@ -103,7 +103,8 @@ const frameworkRules = {
   "react/error-boundaries": "error",
   "react/purity": "error",
   "react/set-state-in-render": "error",
-  "react/unsupported-syntax": "warn",
+  "react/todo": "error",
+  "react/unsupported-syntax": "error",
 };
 
 export default {

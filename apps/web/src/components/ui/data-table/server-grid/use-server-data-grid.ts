@@ -86,11 +86,9 @@ export function useServerDataGrid<
 >(
   options: UseServerDataGridOptions<TItem, TPage>,
 ): ServerDataGrid<TItem, TPage> {
-  const capabilities = useMemo(
-    () => resolveGridCapabilities(options.capabilities),
-    [options.capabilities],
-  );
+  const capabilities = resolveGridCapabilities(options.capabilities);
 
+  // Kept for the scope effect below.
   const init: ServerGridInit = useMemo(
     () => ({
       scopeKey: options.scopeKey,
@@ -117,61 +115,40 @@ export function useServerDataGrid<
     }
   }, [isStale, init]);
 
+  // Kept: a new function would cancel the pending search.
   const commitSearch = useCallback(
     (search: string) => dispatch({ type: "commitSearch", search }),
-    [],
+    [dispatch],
   );
 
   const pushSearch = useSearchCommitter(commitSearch);
 
-  const onSearchChange = useCallback(
-    (value: string) => {
-      dispatch({ type: "setSearchDraft", search: value });
-      pushSearch(value);
-    },
-    [pushSearch],
-  );
+  const onSearchChange = (value: string) => {
+    dispatch({ type: "setSearchDraft", search: value });
+    pushSearch(value);
+  };
 
-  const request = useMemo(
-    () =>
-      buildGridRequest({
-        pageIndex: state.pageIndex,
-        pageSize: state.pageSize,
-        search: state.search,
-        sorting: state.sorting,
-        filters: state.filters,
-        capabilities,
-        defaultSort: options.defaultSort,
-      }),
-    [
-      state.pageIndex,
-      state.pageSize,
-      state.search,
-      state.sorting,
-      state.filters,
-      capabilities,
-      options.defaultSort,
-    ],
-  );
+  const request = buildGridRequest({
+    pageIndex: state.pageIndex,
+    pageSize: state.pageSize,
+    search: state.search,
+    sorting: state.sorting,
+    filters: state.filters,
+    capabilities,
+    defaultSort: options.defaultSort,
+  });
 
-  const queryKey = useMemo(
-    () => [...options.queryKeyRoot, "list", request] as const,
-    [options.queryKeyRoot, request],
-  );
+  const queryKey = [...options.queryKeyRoot, "list", request] as const;
 
-  const defaultRequest = useMemo(
-    () =>
-      buildGridRequest({
-        pageIndex: 0,
-        pageSize: init.pageSize,
-        search: "",
-        sorting: null,
-        filters: {},
-        capabilities,
-        defaultSort: options.defaultSort,
-      }),
-    [init.pageSize, capabilities, options.defaultSort],
-  );
+  const defaultRequest = buildGridRequest({
+    pageIndex: 0,
+    pageSize: init.pageSize,
+    search: "",
+    sorting: null,
+    filters: {},
+    capabilities,
+    defaultSort: options.defaultSort,
+  });
 
   const initialData = shouldSeedInitialData({
     scopeKey: options.scopeKey,
@@ -201,7 +178,7 @@ export function useServerDataGrid<
   });
 
   const total = query.data?.total ?? 0;
-  const items = useMemo(() => query.data?.items ?? [], [query.data]);
+  const items = query.data?.items ?? [];
 
   // A delete that empties the last page must not strand the view on it.
   useEffect(() => {
@@ -222,106 +199,67 @@ export function useServerDataGrid<
     total,
   ]);
 
-  const onPaginationChange: OnChangeFn<PaginationState> = useCallback(
-    (updater) => {
-      const current = { pageIndex: state.pageIndex, pageSize: state.pageSize };
-      const next = typeof updater === "function" ? updater(current) : updater;
+  const onPaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    const current = { pageIndex: state.pageIndex, pageSize: state.pageSize };
+    const next = typeof updater === "function" ? updater(current) : updater;
 
-      if (next.pageSize !== current.pageSize) {
-        dispatch({ type: "setPageSize", pageSize: next.pageSize });
-        return;
-      }
+    if (next.pageSize !== current.pageSize) {
+      dispatch({ type: "setPageSize", pageSize: next.pageSize });
+      return;
+    }
 
-      dispatch({ type: "setPageIndex", pageIndex: next.pageIndex });
-    },
-    [state.pageIndex, state.pageSize],
-  );
+    dispatch({ type: "setPageIndex", pageIndex: next.pageIndex });
+  };
 
-  const sortingState = useMemo<SortingState>(
-    () => (state.sorting ? [state.sorting] : []),
-    [state.sorting],
-  );
+  const sortingState: SortingState = state.sorting ? [state.sorting] : [];
 
-  const onSortingChange: OnChangeFn<SortingState> = useCallback(
-    (updater) => {
-      const next =
-        typeof updater === "function" ? updater(sortingState) : updater;
-      const first = next[0];
+  const onSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const next =
+      typeof updater === "function" ? updater(sortingState) : updater;
+    const first = next[0];
 
-      dispatch({
-        type: "setSorting",
-        sorting: first ? { id: first.id, desc: first.desc } : null,
-      });
-    },
-    [sortingState],
-  );
+    dispatch({
+      type: "setSorting",
+      sorting: first ? { id: first.id, desc: first.desc } : null,
+    });
+  };
 
-  const onRowSelectionChange: OnChangeFn<RowSelectionState> = useCallback(
-    (updater) => {
-      const next =
-        typeof updater === "function" ? updater(state.rowSelection) : updater;
-      dispatch({ type: "setRowSelection", rowSelection: next });
-    },
-    [state.rowSelection],
-  );
+  const onRowSelectionChange: OnChangeFn<RowSelectionState> = (updater) => {
+    const next =
+      typeof updater === "function" ? updater(state.rowSelection) : updater;
+    dispatch({ type: "setRowSelection", rowSelection: next });
+  };
 
-  const onFilterChange = useCallback(
-    (key: string, values: string[]) =>
-      dispatch({ type: "setFilter", key, values }),
-    [],
-  );
+  const onFilterChange = (key: string, values: string[]) =>
+    dispatch({ type: "setFilter", key, values });
 
-  const onClearFilters = useCallback(
-    () => dispatch({ type: "clearFilters" }),
-    [],
-  );
+  const onClearFilters = () => dispatch({ type: "clearFilters" });
 
-  const clearSelection = useCallback(
-    () => dispatch({ type: "clearSelection" }),
-    [],
-  );
+  const clearSelection = () => dispatch({ type: "clearSelection" });
 
   const { getRowId } = options;
-  const pageRowIds = useMemo(() => items.map(getRowId), [items, getRowId]);
+  const pageRowIds = items.map(getRowId);
 
   // A refetch that drops a selected row must drop the selection with it.
-  const selectedIds = useMemo(
-    () => selectedRowIds(state.rowSelection, pageRowIds),
-    [state.rowSelection, pageRowIds],
-  );
+  const selectedIds = selectedRowIds(state.rowSelection, pageRowIds);
 
-  const server = useMemo<DataTableServerConfig>(
-    () => ({
-      pagination: { pageIndex: state.pageIndex, pageSize: state.pageSize },
-      onPaginationChange,
-      sorting: sortingState,
-      onSortingChange,
-      rowCount: total,
-      search: state.searchDraft,
-      onSearchChange,
-      filters: state.filters,
-      onFilterChange,
-      onClearFilters,
-      rowSelection: state.rowSelection,
-      onRowSelectionChange,
-      isFetching: query.isFetching,
-      isPlaceholderData: query.isPlaceholderData,
-      hasActiveQuery: hasActiveGridQuery(state),
-    }),
-    [
-      state,
-      onPaginationChange,
-      sortingState,
-      onSortingChange,
-      total,
-      onSearchChange,
-      onFilterChange,
-      onClearFilters,
-      onRowSelectionChange,
-      query.isFetching,
-      query.isPlaceholderData,
-    ],
-  );
+  const server: DataTableServerConfig = {
+    pagination: { pageIndex: state.pageIndex, pageSize: state.pageSize },
+    onPaginationChange,
+    sorting: sortingState,
+    onSortingChange,
+    rowCount: total,
+    search: state.searchDraft,
+    onSearchChange,
+    filters: state.filters,
+    onFilterChange,
+    onClearFilters,
+    rowSelection: state.rowSelection,
+    onRowSelectionChange,
+    isFetching: query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
+    hasActiveQuery: hasActiveGridQuery(state),
+  };
 
   return {
     items,

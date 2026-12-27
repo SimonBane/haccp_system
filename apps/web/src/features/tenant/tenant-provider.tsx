@@ -7,13 +7,7 @@ import {
   type LocationResponse,
   type TenantContextResponse,
 } from "@haccp/shared";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useContext, useState } from "react";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import {
   buildLocationCookie,
@@ -51,30 +45,24 @@ export function TenantProvider({
   const [tenant, setTenant] = useState(initialTenant);
   const [locationId, setLocationIdState] = useState(initialLocationId);
 
-  const selectedLocation = useMemo(() => {
-    return (
-      tenant.locations.find((location) => location.id === locationId) ??
-      pickDefaultLocation(tenant.locations)
+  const selectedLocation =
+    tenant.locations.find((location) => location.id === locationId) ??
+    pickDefaultLocation(tenant.locations);
+
+  const setLocationId = (nextLocationId: string) => {
+    const nextLocation = tenant.locations.find(
+      (location) => location.id === nextLocationId,
     );
-  }, [tenant.locations, locationId]);
 
-  const setLocationId = useCallback(
-    (nextLocationId: string) => {
-      const nextLocation = tenant.locations.find(
-        (location) => location.id === nextLocationId,
-      );
+    if (!nextLocation) {
+      return;
+    }
 
-      if (!nextLocation) {
-        return;
-      }
+    setLocationCookie(nextLocationId);
+    setLocationIdState(nextLocationId);
+  };
 
-      setLocationCookie(nextLocationId);
-      setLocationIdState(nextLocationId);
-    },
-    [tenant.locations],
-  );
-
-  const refreshTenant = useCallback((nextTenant: TenantContextResponse) => {
+  const refreshTenant = (nextTenant: TenantContextResponse) => {
     setTenant(nextTenant);
     setLocationIdState((currentLocationId) => {
       const nextLocationId = resolveLocationId(
@@ -88,28 +76,25 @@ export function TenantProvider({
 
       return nextLocationId;
     });
-  }, []);
+  };
 
-  const reloadTenant = useCallback(async () => {
+  const reloadTenant = async () => {
     const nextTenant = await fetchJson(
       "/tenant/current",
       tenantContextResponseSchema,
     );
     refreshTenant(nextTenant);
-  }, [fetchJson, refreshTenant]);
+  };
 
-  const value = useMemo(
-    () => ({
-      ...tenant,
-      locationId: selectedLocation.id,
-      selectedLocation,
-      organizationId: tenant.organization.id,
-      setLocationId,
-      refreshTenant,
-      reloadTenant,
-    }),
-    [tenant, selectedLocation, setLocationId, refreshTenant, reloadTenant],
-  );
+  const value = {
+    ...tenant,
+    locationId: selectedLocation.id,
+    selectedLocation,
+    organizationId: tenant.organization.id,
+    setLocationId,
+    refreshTenant,
+    reloadTenant,
+  };
 
   return (
     <TenantContext.Provider value={value}>{children}</TenantContext.Provider>

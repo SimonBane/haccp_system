@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 import { PlusIcon, SaveIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useForm, useFormState } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -36,17 +36,13 @@ export function LocationForm({
   const isEditing = Boolean(location);
   const nameRef = useRef<HTMLInputElement | null>(null);
 
-  const locationFormSchema = useMemo(
-    () =>
-      z.object({
-        name: z
-          .string()
-          .trim()
-          .min(1, t("validation.nameRequired"))
-          .max(100, t("validation.nameMaxLength")),
-      }),
-    [t],
-  );
+  const locationFormSchema = z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t("validation.nameRequired"))
+      .max(100, t("validation.nameMaxLength")),
+  });
 
   const zodErrorMap = useZodErrorMap();
 

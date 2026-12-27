@@ -4,7 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -24,13 +23,13 @@ const ShellSlotContext = createContext<ShellSlotContextValue | null>(null);
 export function ShellSlotProvider({ children }: { children: ReactNode }) {
   const [targets, setTargets] = useState<SlotTargets>({});
 
-  const setTarget = useCallback((name: SlotName, node: HTMLElement | null) => {
+  const setTarget = (name: SlotName, node: HTMLElement | null) => {
     setTargets((previous) =>
       previous[name] === node ? previous : { ...previous, [name]: node },
     );
-  }, []);
+  };
 
-  const value = useMemo(() => ({ targets, setTarget }), [targets, setTarget]);
+  const value = { targets, setTarget };
 
   return (
     <ShellSlotContext.Provider value={value}>
@@ -43,6 +42,7 @@ export function useShellSlotRef(name: SlotName) {
   const context = useContext(ShellSlotContext);
   const setTarget = context?.setTarget;
 
+  // Kept: React detaches and attaches again when a ref function changes.
   return useCallback(
     (node: HTMLElement | null) => {
       setTarget?.(name, node);

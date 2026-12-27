@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { usePersonalPopup } from "@/hooks/use-personal-popup";
 import { SettingsDialog } from "./components/settings-dialog";
 
@@ -13,7 +13,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
   const { open, show, dismiss } = usePersonalPopup();
-  const value = useMemo(() => ({ openSettings: show }), [show]);
+  const value = { openSettings: show };
 
   return (
     <SettingsContext.Provider value={value}>

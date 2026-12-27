@@ -166,7 +166,8 @@ export function WorkingHoursField({
     return null;
   }
 
-  const save = (next: WorkingHours | null, custom = mode === "custom") => {
+  const isCustom = mode === "custom";
+  const save = (next: WorkingHours | null, custom = isCustom) => {
     const sends = !sameHours(next, hours);
     dispatch({ type: "change", custom, sends, saving: update.isPending });
 

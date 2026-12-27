@@ -6,7 +6,6 @@ import {
   type CheckScheduleWeekday,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
 import {
   formatDuration,
   formatWindowRange,
@@ -21,63 +20,60 @@ import {
 export function useScheduleLabels() {
   const t = useTranslations("ChecksPage.schedule");
 
-  return useMemo(() => {
-    const windowLabels: WindowLabels = {
-      duration: {
-        minutes: (count) => t("duration.minutes", { count }),
-        hours: (count) => t("duration.hours", { count }),
-        hoursMinutes: (hours, minutes) =>
-          t("duration.hoursMinutes", { hours, minutes }),
-      },
-      anyTime: t("window.anyTime"),
-      startAtTime: t("window.startAtTime"),
-      startAtStartOfDay: t("window.startAtStartOfDay"),
-      startBefore: (duration) => t("window.startBefore", { duration }),
-      endAtTime: t("window.endAtTime"),
-      endAfter: (duration) => t("window.endAfter", { duration }),
-      range: (start, end) => t("window.range", { start, end }),
-      rangeNoDeadline: (start) => t("window.rangeNoDeadline", { start }),
-    };
+  const windowLabels: WindowLabels = {
+    duration: {
+      minutes: (count) => t("duration.minutes", { count }),
+      hours: (count) => t("duration.hours", { count }),
+      hoursMinutes: (hours, minutes) =>
+        t("duration.hoursMinutes", { hours, minutes }),
+    },
+    anyTime: t("window.anyTime"),
+    startAtTime: t("window.startAtTime"),
+    startAtStartOfDay: t("window.startAtStartOfDay"),
+    startBefore: (duration) => t("window.startBefore", { duration }),
+    endAtTime: t("window.endAtTime"),
+    endAfter: (duration) => t("window.endAfter", { duration }),
+    range: (start, end) => t("window.range", { start, end }),
+    rangeNoDeadline: (start) => t("window.rangeNoDeadline", { start }),
+  };
 
-    const duration = (minutes: number) =>
-      formatDuration(minutes, windowLabels.duration);
+  const duration = (minutes: number) =>
+    formatDuration(minutes, windowLabels.duration);
 
-    const days = (weekdays: readonly CheckScheduleWeekday[]) => {
-      if (daysModeOf(weekdays) === "every") return t("presets.everyDay");
-      return sortWeekdays([...weekdays])
-        .map((day) => t(`weekdaysShort.${day}`))
-        .join(", ");
-    };
+  const days = (weekdays: readonly CheckScheduleWeekday[]) => {
+    if (daysModeOf(weekdays) === "every") return t("presets.everyDay");
+    return sortWeekdays([...weekdays])
+      .map((day) => t(`weekdaysShort.${day}`))
+      .join(", ");
+  };
 
-    /** Up to `inline` times are listed; longer evenly spaced runs read as "8× · every 2 h, 08:00–22:00". */
-    const times = (scheduledTimes: readonly string[], inline = 4) => {
-      const sorted = sortScheduledTimes([...scheduledTimes]);
-      if (sorted.length <= inline) return sorted.join(", ");
-      const every = detectRepeatInterval(sorted);
-      if (every) {
-        return t("timesEvery", {
-          count: sorted.length,
-          interval: duration(every),
-          from: sorted[0],
-          until: sorted.at(-1)!,
-        });
-      }
-      return t("timesMore", {
-        times: sorted.slice(0, inline - 1).join(", "),
-        count: sorted.length - (inline - 1),
+  /** Up to `inline` times are listed; longer evenly spaced runs read as "8× · every 2 h, 08:00–22:00". */
+  const times = (scheduledTimes: readonly string[], inline = 4) => {
+    const sorted = sortScheduledTimes([...scheduledTimes]);
+    if (sorted.length <= inline) return sorted.join(", ");
+    const every = detectRepeatInterval(sorted);
+    if (every) {
+      return t("timesEvery", {
+        count: sorted.length,
+        interval: duration(every),
+        from: sorted[0],
+        until: sorted.at(-1)!,
       });
-    };
+    }
+    return t("timesMore", {
+      times: sorted.slice(0, inline - 1).join(", "),
+      count: sorted.length - (inline - 1),
+    });
+  };
 
-    return {
-      windowLabels,
-      duration,
-      days,
-      times,
-      window: (
-        window: { opensBefore: number; dueAfter: number | null } | null,
-      ) => formatWindowRange(window, windowLabels),
-    };
-  }, [t]);
+  return {
+    windowLabels,
+    duration,
+    days,
+    times,
+    window: (window: { opensBefore: number; dueAfter: number | null } | null) =>
+      formatWindowRange(window, windowLabels),
+  };
 }
 
 export type ScheduleLabels = ReturnType<typeof useScheduleLabels>;

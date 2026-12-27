@@ -3,7 +3,7 @@
 import type { FieldType } from "@haccp/shared";
 import { CircleAlertIcon, PlusIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useMemo, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -139,10 +139,7 @@ export function FailRulesSummary({ rules }: { rules: FailRule[] }) {
   const tChecks = useTranslations("Checks");
   const locale = useLocale();
   const headingId = useId();
-  const orList = useMemo(
-    () => new Intl.ListFormat(locale, { type: "disjunction" }),
-    [locale],
-  );
+  const orList = new Intl.ListFormat(locale, { type: "disjunction" });
 
   function limitsRuleText(rule: Extract<FailRule, { kind: "limits" }>) {
     const value = (n: number) =>

@@ -16,7 +16,7 @@ import {
   RotateCcwIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,8 +77,8 @@ export function FormPreview({ definition, checkName }: Props) {
   const t = useTranslations("ChecksPage.preview");
   const locale = useLocale();
   const isMobile = useIsMobile();
-  const separator = useMemo(() => decimalSeparator(locale), [locale]);
-  const limits = useMemo(() => resolveLimits(definition, null), [definition]);
+  const separator = decimalSeparator(locale);
+  const limits = resolveLimits(definition, null);
   const shape = shapeKey(definition);
 
   const fresh = (): PreviewState => ({

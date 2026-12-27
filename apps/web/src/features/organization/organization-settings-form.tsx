@@ -4,7 +4,7 @@ import type { OrganizationResponse } from "@haccp/shared";
 import { timezoneSchema } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { TriangleAlertIcon } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm, useFormState } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -42,6 +42,7 @@ import { Switch } from "@/components/ui/switch";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { useZodErrorMap } from "@/lib/forms/zod-error-map";
+import { whilePending } from "@/lib/while-pending";
 
 type SettingsSection = "general" | "regional" | "locations";
 
@@ -72,17 +73,17 @@ const settingsCardHeaderClassName =
 export function OrganizationSettingsForm({
   initialOrganization,
 }: OrganizationSettingsFormProps) {
+  // react-hook-form changes `dirtyFields` in place, so compiled code would keep Save disabled.
+  "use no memo";
+
   const t = useTranslations("SettingsPage");
   const showApiError = useApiErrorToast();
   const { updateName, updateSettings } = useOrganizationMutations();
   const { organization, reloadTenant, locations } = useTenant();
-  const localeLabels = useMemo(
-    () => ({
-      bg: t("localeBg"),
-      en: t("localeEn"),
-    }),
-    [t],
-  );
+  const localeLabels = {
+    bg: t("localeBg"),
+    en: t("localeEn"),
+  };
 
   const [
     showMultipleLocationsDisableWarning,
@@ -98,16 +99,12 @@ export function OrganizationSettingsForm({
   });
 
   const zodErrorMap = useZodErrorMap();
-  const settingsSchema = useMemo(
-    () =>
-      z.object({
-        name: z.string().trim().min(1).max(256),
-        timezone: timezoneSchema,
-        locale: z.enum(["bg", "en"]),
-        multipleLocationsEnabled: z.boolean(),
-      }),
-    [],
-  );
+  const settingsSchema = z.object({
+    name: z.string().trim().min(1).max(256),
+    timezone: timezoneSchema,
+    locale: z.enum(["bg", "en"]),
+    multipleLocationsEnabled: z.boolean(),
+  });
 
   const form = useForm<SettingsValues>({
     resolver: zodResolver(settingsSchema, { error: zodErrorMap }),
@@ -120,11 +117,8 @@ export function OrganizationSettingsForm({
   });
 
   const { dirtyFields } = useFormState({ control: form.control });
-  const isSectionDirty = useCallback(
-    (section: SettingsSection) =>
-      SECTION_FIELDS[section].some((field) => dirtyFields[field]),
-    [dirtyFields],
-  );
+  const isSectionDirty = (section: SettingsSection) =>
+    SECTION_FIELDS[section].some((field) => dirtyFields[field]);
 
   const cannotDisableMultipleLocations =
     showMultipleLocationsDisableWarning && locations.length > 1;
@@ -139,9 +133,10 @@ export function OrganizationSettingsForm({
     }
 
     const values = form.getValues();
-    setSubmittingSections((current) => ({ ...current, [section]: true }));
+    const setPending = (pending: boolean) =>
+      setSubmittingSections((current) => ({ ...current, [section]: pending }));
 
-    try {
+    const save = async () => {
       if (section === "general") {
         await updateName.mutateAsync({ name: values.name });
       } else if (section === "regional") {
@@ -164,11 +159,15 @@ export function OrganizationSettingsForm({
         setShowMultipleLocationsDisableWarning(false);
       }
       toast.success(t("toast.saved"));
-    } catch (error) {
-      showApiError(error);
-    } finally {
-      setSubmittingSections((current) => ({ ...current, [section]: false }));
-    }
+    };
+
+    await whilePending(setPending, async () => {
+      try {
+        await save();
+      } catch (error) {
+        showApiError(error);
+      }
+    });
   }
 
   return (

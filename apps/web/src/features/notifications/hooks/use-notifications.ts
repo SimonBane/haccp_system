@@ -45,6 +45,7 @@ export function useNotifications() {
     void refreshOnPing(queryClient, queryKey);
   });
 
+  // Kept: the toasts' effect runs whenever this list changes.
   const items = useMemo<NotificationResponse[]>(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],

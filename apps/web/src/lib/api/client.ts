@@ -1,7 +1,6 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useCallback } from "react";
 import {
   API_BASE_URL,
   ApiRequestError,
@@ -64,20 +63,14 @@ export function useAuthenticatedFetch(): {
 } {
   const { getToken } = useAuth();
 
-  const fetchJson = useCallback(
-    async <T>(
-      path: string,
-      schema: { parse: (data: unknown) => T },
-      init?: RequestInit,
-    ) => fetchJsonWithToken(getToken, path, schema, init),
-    [getToken],
-  );
+  const fetchJson = async <T>(
+    path: string,
+    schema: { parse: (data: unknown) => T },
+    init?: RequestInit,
+  ) => fetchJsonWithToken(getToken, path, schema, init);
 
-  const fetchVoid = useCallback(
-    async (path: string, init?: RequestInit) =>
-      fetchVoidWithToken(getToken, path, init),
-    [getToken],
-  );
+  const fetchVoid = async (path: string, init?: RequestInit) =>
+    fetchVoidWithToken(getToken, path, init);
 
   return { fetchJson, fetchVoid };
 }
