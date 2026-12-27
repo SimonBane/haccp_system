@@ -38,7 +38,6 @@ async function openUserMenu(page: Page) {
 
 async function openNotificationsMenu(page: Page) {
   await openUserMenu(page);
-  // Exact: the row says nothing about the state.
   await page
     .getByRole("menuitem", { name: /^Notifications\s*(Paused|Off)?$/ })
     .click();
