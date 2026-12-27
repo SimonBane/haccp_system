@@ -85,15 +85,17 @@ export function TodayView({
   initialData,
   initialDate,
   initialLocationId,
+  initialNow,
 }: {
   initialData: TodayResponse;
   initialDate: string;
   initialLocationId: string;
+  initialNow: Date;
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
   const showApiError = useApiErrorToast();
-  const now = useNow();
+  const now = useNow(60_000, initialNow);
   const timeZone = useOrgTimeZone();
   // A sheet over the list until both fit side by side.
   const isMobile = !useSideBySide();
@@ -564,7 +566,7 @@ export function TodayView({
             {body}
           </CheckPanel>
         ) : isEmpty && !hasPanel ? null : (
-          <div className={cn("min-w-0", PANEL_COLUMN_CLASS)}>
+          <div className={cn("min-w-0 max-xl:hidden", PANEL_COLUMN_CLASS)}>
             <CheckPanel
               mode="card"
               open

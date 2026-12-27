@@ -37,6 +37,8 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
   await api.dispose();
 
   await page.goto(RECORDS_PATH);
+  // The server's table lingers, hidden, until the cards take its place.
+  await expect(page.locator("table")).toHaveCount(0);
   const card = rowByKey(page, occurrenceId);
   await expect(card).toBeVisible();
   await expect(card.getByText("Open", { exact: true })).toBeVisible();

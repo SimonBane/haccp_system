@@ -3,7 +3,6 @@
 import { useAuth } from "@clerk/nextjs";
 import type { ReactNode } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
-import { FullPageLoader } from "@/components/layout/full-page-loader";
 import { MobileTopBar } from "@/components/layout/mobile-top-bar";
 import { ShellSlotProvider } from "@/components/layout/shell-slots";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -15,10 +14,12 @@ import { NotificationToasts } from "@/features/notifications/components/notifica
 import { PushDeviceProvider } from "@/features/notifications/components/push-device-provider";
 import { SettingsProvider } from "@/features/settings/settings-provider";
 import { LocationQuerySync } from "@/features/tenant/location-query-sync";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { LiveProvider } from "@/lib/live/live-provider";
 
 function DashboardLayout({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
+  const hydrated = useHydrated();
 
   return (
     <ShellSlotProvider>
@@ -31,7 +32,10 @@ function DashboardLayout({ children }: { children: ReactNode }) {
       <SidebarInset>
         <MobileTopBar />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {children}
+          {/* A press or a typed reading would be lost before the page listens. */}
+          <div className="contents" inert={!hydrated}>
+            {children}
+          </div>
         </div>
       </SidebarInset>
     </ShellSlotProvider>
@@ -39,12 +43,6 @@ function DashboardLayout({ children }: { children: ReactNode }) {
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
-  const { isLoaded } = useAuth();
-
-  if (!isLoaded) {
-    return <FullPageLoader />;
-  }
-
   return (
     <LiveProvider>
       <SidebarProvider>

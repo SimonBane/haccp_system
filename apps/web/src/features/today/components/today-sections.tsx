@@ -68,7 +68,8 @@ function Row({
         className={cn(
           ROW_BUTTON_CLASS,
           "min-h-15 disabled:opacity-100",
-          selected && "bg-primary/10 hover:bg-primary/10 dark:bg-primary/20",
+          selected &&
+            "xl:bg-primary/10 xl:hover:bg-primary/10 xl:dark:bg-primary/20",
         )}
         onClick={onOpen}
         data-testid="today-check-row"

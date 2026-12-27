@@ -38,7 +38,8 @@ test("Records renders as a day list on a phone, with no horizontal scroll", asyn
 
   await page.goto(RECORDS_PATH);
 
-  await expect(page.getByRole("table")).toHaveCount(0);
+  // Not by role: the server's table lingers, hidden, until the cards take its place.
+  await expect(page.locator("table")).toHaveCount(0);
   await expect(rowByKey(page, recordId)).toBeVisible();
   await expect(dateRangeTrigger(page)).toBeVisible();
 
