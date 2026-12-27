@@ -24,6 +24,7 @@ import {
   CHECK_NAME_MAX_LENGTH,
   ORG_ROLE,
   TARGET_NAME_MAX_LENGTH,
+  currentInstant,
 } from "@haccp/shared";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import {
@@ -66,7 +67,7 @@ describe("database constraints", () => {
         values: {},
         result: "pass",
         createdByUserId: world.alpha.admin.userId,
-        recordedAt: new Date(),
+        recordedAt: currentInstant(),
         recordedByUserId: world.alpha.admin.userId,
       })
       .returning({ id: checkRecords.id });
@@ -205,7 +206,7 @@ describe("database constraints", () => {
   it("frees an archived target's name for a new one", async () => {
     await db
       .update(targets)
-      .set({ archivedAt: new Date() })
+      .set({ archivedAt: currentInstant() })
       .where(sql`${targets.id} = ${world.alpha.targets.fridge.id}`);
 
     const code = await codeFor(
@@ -315,7 +316,7 @@ describe("database constraints", () => {
         checkScheduleId: world.alpha.schedules.temperature.id,
         occurrenceDate: "2026-03-02",
         scheduledTime: "08:00",
-        availableAt: new Date("2026-03-02T00:00:00Z"),
+        availableAt: Temporal.Instant.from("2026-03-02T00:00:00Z"),
         title: world.alpha.schedules.temperature.title,
         checkVersionId: world.alpha.checks.fridgeCheck.versionId,
         targetId: second.id,
@@ -352,7 +353,7 @@ describe("database constraints", () => {
         values: {},
         result: "pass",
         createdByUserId: world.alpha.admin.userId,
-        recordedAt: new Date(),
+        recordedAt: currentInstant(),
         recordedByUserId: world.alpha.admin.userId,
       });
 
@@ -379,7 +380,7 @@ describe("database constraints", () => {
         checkScheduleId: annexSchedule.id,
         occurrenceDate: "2026-03-02",
         scheduledTime: "10:00",
-        availableAt: new Date("2026-03-02T00:00:00Z"),
+        availableAt: Temporal.Instant.from("2026-03-02T00:00:00Z"),
         title: "Cleaning",
         checkVersionId: world.alpha.checks.cleaning.versionId,
       }),
@@ -427,7 +428,7 @@ describe("database constraints", () => {
         values: {},
         result: "ok",
         createdByUserId: world.alpha.admin.userId,
-        recordedAt: new Date(),
+        recordedAt: currentInstant(),
         recordedByUserId: world.alpha.admin.userId,
       }),
     );
@@ -437,20 +438,23 @@ describe("database constraints", () => {
 
   it("refuses a void without who voided it, or the other way round", async () => {
     const record = await seedRecord();
-    const setVoid = (voidedAt: Date | null, voidedByUserId: string | null) =>
+    const setVoid = (
+      voidedAt: Temporal.Instant | null,
+      voidedByUserId: string | null,
+    ) =>
       db
         .update(checkRecords)
         .set({ voidedAt, voidedByUserId })
         .where(eq(checkRecords.id, record.id));
 
-    expect(await codeFor(setVoid(new Date(), null))).toBe(
+    expect(await codeFor(setVoid(currentInstant(), null))).toBe(
       PG_ERROR.CHECK_VIOLATION,
     );
     expect(await codeFor(setVoid(null, world.alpha.admin.userId))).toBe(
       PG_ERROR.CHECK_VIOLATION,
     );
     expect(
-      await codeFor(setVoid(new Date(), world.alpha.admin.userId)),
+      await codeFor(setVoid(currentInstant(), world.alpha.admin.userId)),
     ).toBeNull();
   });
 
@@ -573,7 +577,7 @@ describe("database constraints", () => {
         parameter: "temperature",
         value: "3",
         fails: false,
-        recordedAt: new Date(),
+        recordedAt: currentInstant(),
       });
 
     expect(await codeFor(insertReading(world.alpha.locations.annex.id))).toBe(
@@ -726,7 +730,7 @@ describe("database constraints", () => {
     // lower(email) with no organization column: one person cannot be two user rows.
     const code = await codeFor(
       db.insert(users).values({
-        clerkUserId: `user_conflict_${Date.now()}`,
+        clerkUserId: `user_conflict_${currentInstant().epochMilliseconds}`,
         firstName: "Same",
         lastName: "Address",
         email: world.alpha.employee.email.toUpperCase(),

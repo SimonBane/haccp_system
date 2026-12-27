@@ -4,6 +4,7 @@ import {
   locationResponseSchema,
   zonedDateString,
   zonedTimeString,
+  currentInstant,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -130,7 +131,7 @@ describe("Locations", () => {
       body: JSON.stringify({ name: "Kiosk fridge", kind: "equipment" }),
     });
     const item = (await itemResponse.json()) as { id: string };
-    const today = zonedDateString(new Date(), org.timeZone);
+    const today = zonedDateString(currentInstant(), org.timeZone);
     const check = await createCheck(asAdmin(org), kiosk.id, {
       schedules: [
         {
@@ -147,7 +148,7 @@ describe("Locations", () => {
       checkScheduleId: check.schedules[0].id,
       occurrenceDate: today,
       scheduledTime: "00:01",
-      availableAt: new Date(Date.now() - 60_000),
+      availableAt: currentInstant().subtract({ milliseconds: 60_000 }),
       dueAt: null,
       title: check.check.name,
       checkVersionId: check.check.latestVersion.id,
@@ -199,7 +200,7 @@ describe("Locations", () => {
       onDemand: true,
       definition: CLEANING_DEFINITION,
     });
-    const instant = new Date(Date.now() - 60 * 60_000);
+    const instant = currentInstant().subtract({ milliseconds: 60 * 60_000 });
     const logged = await apiRequest(
       `/locations/${kiosk.id}/today/checks/${check.check.id}/records`,
       {

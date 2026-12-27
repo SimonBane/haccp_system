@@ -10,6 +10,7 @@ import {
   withTargetLabel,
   type TargetLabelColumns,
 } from "./target-label.js";
+import { currentInstant } from "@haccp/shared";
 
 type TargetRow = typeof targets.$inferSelect;
 
@@ -219,7 +220,7 @@ export const targetRepository = {
   async archive(db: DbClient, locationId: string, targetId: string) {
     const [archived] = await db
       .update(targets)
-      .set({ archivedAt: new Date() })
+      .set({ archivedAt: currentInstant() })
       .where(
         and(
           eq(targets.id, targetId),

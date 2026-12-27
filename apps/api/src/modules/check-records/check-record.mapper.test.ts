@@ -29,9 +29,9 @@ function makeRecord(overrides: Partial<CheckRecord> = {}): CheckRecord {
     entryTime: "08:00",
     values: { cleaned: { type: "checkbox", value: true } },
     result: "not_evaluated",
-    createdAt: new Date("2026-08-19T08:00:00Z"),
+    createdAt: Temporal.Instant.from("2026-08-19T08:00:00Z"),
     createdByUserId: USER_ID,
-    recordedAt: new Date("2026-08-19T08:00:00Z"),
+    recordedAt: Temporal.Instant.from("2026-08-19T08:00:00Z"),
     recordedByUserId: USER_ID,
     voidedAt: null,
     voidedByUserId: null,
@@ -71,7 +71,7 @@ describe("toCheckRecordResponse", () => {
   it("marks a voided record inactive and reports void attribution", () => {
     const response = toCheckRecordResponse(
       makeRecord({
-        voidedAt: new Date("2026-08-19T09:00:00Z"),
+        voidedAt: Temporal.Instant.from("2026-08-19T09:00:00Z"),
         voidedByUserId: OTHER_USER_ID,
       }),
     );
@@ -84,7 +84,7 @@ describe("toCheckRecordResponse", () => {
   it("does not expose a separate last-edited attribution — current recordedAt/recordedByUserId is the only value shown", () => {
     const response = toCheckRecordResponse(
       makeRecord({
-        recordedAt: new Date("2026-08-19T10:00:00Z"),
+        recordedAt: Temporal.Instant.from("2026-08-19T10:00:00Z"),
         recordedByUserId: OTHER_USER_ID,
       }),
     );
@@ -100,7 +100,7 @@ describe("toCheckRecordResponse", () => {
 });
 
 describe("toReadingRows", () => {
-  const recordedAt = new Date("2026-08-19T08:00:00Z");
+  const recordedAt = Temporal.Instant.from("2026-08-19T08:00:00Z");
   const measurement = (id: string, parameter: "temperature" | "ph") => ({
     id,
     label: id,

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ORG_ROLE } from "@haccp/shared";
+import { ORG_ROLE, currentInstant } from "@haccp/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
@@ -73,7 +73,7 @@ describe("Employee profile changes", () => {
         role: ORG_ROLE.EMPLOYEE,
         status: MEMBERSHIP_STATUS.INVITED,
         clerkInvitationId: "inv_seed",
-        invitedAt: new Date(),
+        invitedAt: currentInstant(),
       })
       .returning();
 

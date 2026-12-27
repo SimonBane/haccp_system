@@ -7,7 +7,7 @@ import {
 
 export type PushDecision =
   | { when: "now" }
-  | { when: "later"; at: Date }
+  | { when: "later"; at: Temporal.Instant }
   | { when: "never"; reason: "no access" | "already read" | QuietReason };
 
 export type PushContext = {
@@ -18,7 +18,7 @@ export type PushContext = {
   settings: NotificationSettings;
   /** Of the notification's organization. */
   timeZone: string;
-  now: Date;
+  now: Temporal.Instant;
 };
 
 /** Asked right before each push. A quiet one is dropped, not postponed: the bell still has it. */

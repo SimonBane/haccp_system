@@ -16,6 +16,8 @@ import {
   isEntryInFuture,
   resolveCorrective,
   resolveLimits,
+  currentInstant,
+  isBefore,
 } from "@haccp/shared";
 import type { Db } from "../../core/db/client.js";
 import type { NewCheckRecord } from "../../core/db/schema/check-records.js";
@@ -57,15 +59,18 @@ const CORRECTIVE_ISSUE_MESSAGE: Record<CorrectiveIssue, string> = {
   required: "A corrective action is required when a check fails",
 };
 
-function assertOpened(availableAt: Date | null, now: Date): void {
-  if (availableAt !== null && now.getTime() < availableAt.getTime()) {
+function assertOpened(
+  availableAt: Temporal.Instant | null,
+  now: Temporal.Instant,
+): void {
+  if (availableAt !== null && isBefore(now, availableAt)) {
     throw new ValidationError("This check is not open for completion yet");
   }
 }
 
 function assertNotInFuture(
   entry: { entryDate: string; entryTime: string },
-  now: Date,
+  now: Temporal.Instant,
   timeZone: string,
 ): void {
   if (isEntryInFuture(entry.entryDate, entry.entryTime, now, timeZone)) {
@@ -110,7 +115,7 @@ function judgeAnswers(
 async function insertWithReadings(
   db: Db,
   values: NewCheckRecord,
-  recordedAt: Date,
+  recordedAt: Temporal.Instant,
   definition: FormDefinition,
   deviation: RecordCorrective | null,
 ): Promise<CheckRecordResponse> {
@@ -150,7 +155,7 @@ export const checkRecordService = {
     scope: ActorScope & { occurrenceId: string },
     input: CheckRecordInput,
   ): Promise<CheckRecordResponse> {
-    const now = new Date();
+    const now = currentInstant();
 
     const occurrence = await checkRecordRepository.findOccurrenceForRecording(
       db,
@@ -213,7 +218,7 @@ export const checkRecordService = {
     },
     input: OnDemandRecordInput,
   ): Promise<CheckRecordResponse> {
-    const now = new Date();
+    const now = currentInstant();
 
     const found = await checkRepository.findActiveWithLatestVersion(
       db,
@@ -302,7 +307,7 @@ export const checkRecordService = {
     scope: ActorScope & { recordId: string },
     input: CheckRecordInput,
   ): Promise<CheckRecordResponse> {
-    const now = new Date();
+    const now = currentInstant();
 
     const found = await checkRecordRepository.findRecordForWrite(db, scope);
 
@@ -370,7 +375,7 @@ export const checkRecordService = {
     const voided = await checkRecordRepository.voidActiveRecord(
       db,
       found.record.id,
-      { voidedAt: new Date(), voidedByUserId: scope.actorUserId },
+      { voidedAt: currentInstant(), voidedByUserId: scope.actorUserId },
     );
 
     if (!voided) {

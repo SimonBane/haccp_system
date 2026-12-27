@@ -1,5 +1,5 @@
 import type { TodayResponse } from "@haccp/shared";
-import { isValidTimeZone } from "@haccp/shared";
+import { isValidTimeZone, currentInstant } from "@haccp/shared";
 import type { Db } from "../../core/db/client.js";
 import { InternalError } from "../../core/errors/app-errors.js";
 import { toCheckVersionSummaryMap } from "../checks/check.mapper.js";
@@ -25,7 +25,7 @@ export const todayService = {
       throw new InternalError("Organization timezone configuration is invalid");
     }
 
-    const now = new Date();
+    const now = currentInstant();
 
     const [rows, entryRows, onDemandRows, items] = await Promise.all([
       todayRepository.findOccurrencesWithRecords(db, locationId, date),

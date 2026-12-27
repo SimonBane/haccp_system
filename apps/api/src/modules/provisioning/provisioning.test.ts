@@ -1,4 +1,4 @@
-import { ORG_ROLE } from "@haccp/shared";
+import { ORG_ROLE, currentInstant } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import type { MembershipContextRow } from "../employees/employee.repository.js";
@@ -25,8 +25,8 @@ function row(overrides: {
       invitedAt: null,
       position: null,
       deletedAt: null,
-      createdAt: new Date("2026-01-01T00:00:00Z"),
-      updatedAt: new Date("2026-01-01T00:00:00Z"),
+      createdAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
+      updatedAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
       ...overrides.membership,
     },
     user: {
@@ -38,8 +38,8 @@ function row(overrides: {
       imageUrl: "",
       hasImage: false,
       deletedAt: null,
-      createdAt: new Date("2026-01-01T00:00:00Z"),
-      updatedAt: new Date("2026-01-01T00:00:00Z"),
+      createdAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
+      updatedAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
       ...overrides.user,
     },
     locationIds: overrides.locationIds ?? [LOCATION],
@@ -62,13 +62,15 @@ describe("isHealthy", () => {
   });
 
   it("rejects a soft-deleted membership", () => {
-    expect(isHealthy(row({ membership: { deletedAt: new Date() } }))).toBe(
-      false,
-    );
+    expect(
+      isHealthy(row({ membership: { deletedAt: currentInstant() } })),
+    ).toBe(false);
   });
 
   it("rejects a soft-deleted user", () => {
-    expect(isHealthy(row({ user: { deletedAt: new Date() } }))).toBe(false);
+    expect(isHealthy(row({ user: { deletedAt: currentInstant() } }))).toBe(
+      false,
+    );
   });
 
   it("rejects a user with no Clerk identity linked yet", () => {

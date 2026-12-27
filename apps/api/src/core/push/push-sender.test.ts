@@ -123,7 +123,7 @@ describe("sendPush", () => {
     ["9".repeat(30), null],
     ["", null],
   ])("reads Retry-After %j as %j seconds", async (header, seconds) => {
-    vi.useFakeTimers({ now: new Date("2026-12-24T12:00:00Z") });
+    vi.useFakeTimers({ now: Temporal.Instant.from("2026-12-24T12:00:00Z") });
 
     const result = await failure(answer(429, { "retry-after": header }));
 

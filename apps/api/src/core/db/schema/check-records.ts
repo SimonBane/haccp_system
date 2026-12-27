@@ -8,7 +8,6 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -20,6 +19,7 @@ import { checkOccurrences } from "./check-occurrences.js";
 import { checkSchedules } from "./check-schedules.js";
 import { isTimeOfDay } from "./time-of-day.js";
 import { users } from "./users.js";
+import { instant } from "./instant.js";
 
 /** A record carries its own context; a scheduled check sets the schedule and occurrence, an on-demand entry neither. */
 export const checkRecords = pgTable(
@@ -43,17 +43,17 @@ export const checkRecords = pgTable(
     entryTime: text("entry_time").notNull(),
     values: jsonb("values").$type<RecordValues>().notNull(),
     result: text("result").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
     createdByUserId: uuid("created_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
-    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+    recordedAt: instant("recorded_at").notNull(),
     recordedByUserId: uuid("recorded_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
-    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    voidedAt: instant("voided_at"),
     voidedByUserId: uuid("voided_by_user_id").references(() => users.id, {
       onDelete: "restrict",
     }),

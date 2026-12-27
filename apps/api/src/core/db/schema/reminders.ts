@@ -4,12 +4,12 @@ import {
   foreignKey,
   integer,
   pgTable,
-  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { checks } from "./checks.js";
 import { locations } from "./locations.js";
+import { instant } from "./instant.js";
 
 export const reminders = pgTable(
   "reminders",
@@ -21,8 +21,8 @@ export const reminders = pgTable(
     checkId: uuid("check_id").notNull(),
     /** From each check time, never the completion window: negative before, 0 at, positive after. */
     offsetMinutes: integer("offset_minutes").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
   },
   (table) => [

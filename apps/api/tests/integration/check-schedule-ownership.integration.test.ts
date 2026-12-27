@@ -16,6 +16,7 @@ import {
   type TwoTenantWorld,
 } from "./harness/fixtures.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
+import { currentInstant, instantToIso } from "@haccp/shared";
 
 /**
  * A schedule may only belong to an active check of its own location and use that
@@ -149,7 +150,7 @@ describe("Check schedule ownership of its check and targets", () => {
           onDemand: false,
           definition: FRIDGE_CHECK_DEFINITION,
           schedules: [schedule(world.alpha)],
-          base: { updatedAt: new Date().toISOString(), schedules: [] },
+          base: { updatedAt: instantToIso(currentInstant()), schedules: [] },
         }),
       },
     );
@@ -168,7 +169,7 @@ describe("Check schedule ownership of its check and targets", () => {
     );
     await db
       .update(checks)
-      .set({ archivedAt: new Date() })
+      .set({ archivedAt: currentInstant() })
       .where(eq(checks.id, world.alpha.checks.cleaning.id));
 
     const response = await apiRequest(

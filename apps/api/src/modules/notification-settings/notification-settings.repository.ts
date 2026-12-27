@@ -3,6 +3,8 @@ import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
   type WorkingHours,
+  currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import { eq, sql, type Column } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
@@ -16,13 +18,13 @@ type StoredHours = Partial<WorkingHours> | null;
 
 type SettingsRow = {
   enabled: boolean | null;
-  pausedUntil: Date | null;
+  pausedUntil: Temporal.Instant | null;
   workingHours: StoredHours;
 };
 
 type SettingsChanges = {
   enabled?: boolean;
-  pausedUntil?: Date | null;
+  pausedUntil?: Temporal.Instant | null;
 };
 
 /** For a query that has the user's settings row left-joined. */
@@ -47,7 +49,7 @@ export function toNotificationSettings(row: SettingsRow): NotificationSettings {
 
   return {
     enabled: enabled ?? DEFAULT_NOTIFICATION_SETTINGS.enabled,
-    pausedUntil: pausedUntil?.toISOString() ?? null,
+    pausedUntil: pausedUntil ? instantToIso(pausedUntil) : null,
     workingHours:
       workingHours &&
       (Object.fromEntries(
@@ -81,7 +83,7 @@ export const notificationSettingsRepository = {
       .onConflictDoUpdate({
         target: notificationSettings.userId,
         // Never empty: drizzle refuses that, and doing nothing takes no lock.
-        set: { ...changes, updatedAt: new Date() },
+        set: { ...changes, updatedAt: currentInstant() },
       });
   },
 

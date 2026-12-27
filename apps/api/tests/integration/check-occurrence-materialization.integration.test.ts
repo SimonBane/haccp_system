@@ -4,6 +4,7 @@ import {
   getWeekdayFromDate,
   zonedDateString,
   zonedMinutesOfDay,
+  currentInstant,
 } from "@haccp/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -33,12 +34,12 @@ const TZ = "Europe/Sofia";
 const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
 
 function todayLocal(): string {
-  return zonedDateString(new Date(), TZ);
+  return zonedDateString(currentInstant(), TZ);
 }
 
 /** A HH:MM strictly before "now" today (half the elapsed local minutes) — deterministic regardless of run time. */
 function pastTimeToday(): string {
-  const minutes = Math.floor(zonedMinutesOfDay(new Date(), TZ) / 2);
+  const minutes = Math.floor(zonedMinutesOfDay(currentInstant(), TZ) / 2);
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
@@ -78,10 +79,10 @@ async function recordOccurrence(
     values: {},
     result: "not_evaluated",
     createdByUserId: world.admin.userId,
-    recordedAt: new Date(),
+    recordedAt: currentInstant(),
     recordedByUserId: world.admin.userId,
     ...(options.voided
-      ? { voidedAt: new Date(), voidedByUserId: world.admin.userId }
+      ? { voidedAt: currentInstant(), voidedByUserId: world.admin.userId }
       : {}),
   });
 }
@@ -132,7 +133,7 @@ async function findOccurrencesBySchedule(checkScheduleId: string) {
 async function backdateSeededSchedules(world: SeededOrg): Promise<void> {
   await db
     .update(checkSchedules)
-    .set({ createdAt: new Date("2020-01-01T00:00:00Z") })
+    .set({ createdAt: Temporal.Instant.from("2020-01-01T00:00:00Z") })
     .where(
       inArray(checkSchedules.id, [
         world.schedules.temperature.id,
@@ -192,7 +193,9 @@ describe("Check occurrence materialization — daily job", () => {
         checkId: world.checks.cleaning.id,
         weekdays: [weekday],
         scheduledTimes: [pastTimeToday()],
-        createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // created yesterday
+        createdAt: currentInstant().subtract({
+          milliseconds: 24 * 60 * 60 * 1000,
+        }), // created yesterday
       })
       .returning();
 
@@ -205,7 +208,9 @@ describe("Check occurrence materialization — daily job", () => {
       pastTimeToday(),
     );
     expect(occurrence).not.toBeNull();
-    expect(occurrence.dueAt!.getTime()).toBeLessThan(Date.now());
+    expect(occurrence.dueAt!.epochMilliseconds).toBeLessThan(
+      currentInstant().epochMilliseconds,
+    );
   });
 
   it("materializes at every location of an organization", async () => {
@@ -334,7 +339,9 @@ describe("Check occurrence materialization — configuration writes", () => {
     const protectedRow = before[0];
     await db
       .update(checkOccurrences)
-      .set({ dueAt: new Date(Date.now() - 60 * 60 * 1000) })
+      .set({
+        dueAt: currentInstant().subtract({ milliseconds: 60 * 60 * 1000 }),
+      })
       .where(eq(checkOccurrences.id, protectedRow.id));
 
     const response = await saveCheck(
@@ -690,8 +697,8 @@ describe("Check occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(protectedAfter.id).toBe(protectedRow.id);
-    expect(protectedAfter.availableAt.getTime()).toBe(
-      protectedRow.availableAt.getTime(),
+    expect(protectedAfter.availableAt.epochMilliseconds).toBe(
+      protectedRow.availableAt.epochMilliseconds,
     );
 
     const futureAfter = await findOccurrence(
@@ -701,8 +708,8 @@ describe("Check occurrence materialization — configuration writes", () => {
     );
     expect(futureAfter).not.toBeNull();
     expect(futureAfter.id).not.toBe(futureRowBefore.id);
-    expect(futureAfter.availableAt.getTime()).not.toBe(
-      futureRowBefore.availableAt.getTime(),
+    expect(futureAfter.availableAt.epochMilliseconds).not.toBe(
+      futureRowBefore.availableAt.epochMilliseconds,
     );
   });
 
@@ -724,11 +731,11 @@ describe("Check occurrence materialization — configuration writes", () => {
     );
     expect(occurrence).not.toBeNull();
 
-    const scheduledInstant = new Date(
-      occurrence.dueAt!.getTime() - 60 * 60 * 1000,
-    );
-    expect(occurrence.availableAt.getTime()).toBe(
-      scheduledInstant.getTime() - 30 * 60 * 1000,
+    const scheduledInstant = occurrence.dueAt!.subtract({
+      milliseconds: 60 * 60 * 1000,
+    });
+    expect(occurrence.availableAt.epochMilliseconds).toBe(
+      scheduledInstant.epochMilliseconds - 30 * 60 * 1000,
     );
   });
 
@@ -781,7 +788,9 @@ describe("Check occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(protectedAfter.id).toBe(protectedRow.id);
-    expect(protectedAfter.dueAt!.getTime()).toBe(protectedRow.dueAt!.getTime());
+    expect(protectedAfter.dueAt!.epochMilliseconds).toBe(
+      protectedRow.dueAt!.epochMilliseconds,
+    );
 
     const futureAfter = await findOccurrence(
       world.schedules.cleaning.id,
@@ -790,8 +799,8 @@ describe("Check occurrence materialization — configuration writes", () => {
     );
     expect(futureAfter).not.toBeNull();
     expect(futureAfter.id).not.toBe(futureRowBefore.id);
-    expect(futureAfter.availableAt.getTime()).not.toBe(
-      futureRowBefore.availableAt.getTime(),
+    expect(futureAfter.availableAt.epochMilliseconds).not.toBe(
+      futureRowBefore.availableAt.epochMilliseconds,
     );
   });
 
@@ -808,7 +817,9 @@ describe("Check occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(beforeRow).not.toBeNull();
-    expect(beforeRow.availableAt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(beforeRow.availableAt.epochMilliseconds).toBeLessThanOrEqual(
+      currentInstant().epochMilliseconds,
+    );
 
     const response = await saveCleaningSchedule(world, {
       completionOpensBeforeMinutes: 15,
@@ -823,8 +834,8 @@ describe("Check occurrence materialization — configuration writes", () => {
     );
     expect(afterRow).not.toBeNull();
     expect(afterRow.id).not.toBe(beforeRow.id);
-    expect(afterRow.availableAt.getTime()).not.toBe(
-      beforeRow.availableAt.getTime(),
+    expect(afterRow.availableAt.epochMilliseconds).not.toBe(
+      beforeRow.availableAt.epochMilliseconds,
     );
   });
 

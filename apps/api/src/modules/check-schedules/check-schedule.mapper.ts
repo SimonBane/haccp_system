@@ -1,5 +1,5 @@
 import type { CheckScheduleResponse } from "@haccp/shared";
-import { sortScheduledTimes, sortWeekdays } from "@haccp/shared";
+import { sortScheduledTimes, sortWeekdays, instantToIso } from "@haccp/shared";
 import type {
   CheckScheduleWithCheckRow,
   ScheduleTargetRow,
@@ -27,8 +27,8 @@ function toCheckScheduleResponse(
     })),
     completionOpensBeforeMinutes: schedule.completionOpensBeforeMinutes,
     completionDueAfterMinutes: schedule.completionDueAfterMinutes,
-    createdAt: schedule.createdAt.toISOString(),
-    updatedAt: schedule.updatedAt.toISOString(),
+    createdAt: instantToIso(schedule.createdAt),
+    updatedAt: instantToIso(schedule.updatedAt),
   };
 }
 

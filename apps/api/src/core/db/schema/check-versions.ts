@@ -7,11 +7,11 @@ import {
   integer,
   jsonb,
   pgTable,
-  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { checks } from "./checks.js";
+import { instant } from "./instant.js";
 
 /** Rows are never updated: every saved definition is a new version that records point at. */
 export const checkVersions = pgTable(
@@ -28,8 +28,8 @@ export const checkVersions = pgTable(
         sql`jsonb_path_exists("definition", '$.fields[*] ? (@.type == "measurement")')`,
       )
       .notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
   },
   (table) => [

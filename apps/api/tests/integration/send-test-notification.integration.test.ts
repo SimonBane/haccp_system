@@ -1,4 +1,4 @@
-import { NOTIFICATION_KIND } from "@haccp/shared";
+import { NOTIFICATION_KIND, currentInstant } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -73,7 +73,7 @@ describe("sendTestNotification", () => {
 
     await db
       .update(organizationMemberships)
-      .set({ deletedAt: new Date() })
+      .set({ deletedAt: currentInstant() })
       .where(eq(organizationMemberships.id, org.employee.membershipId));
     await expect(send(org.employee.email)).resolves.toBe("no_member");
 
@@ -94,7 +94,7 @@ describe("sendTestNotification", () => {
       () =>
         db
           .update(users)
-          .set({ deletedAt: new Date() })
+          .set({ deletedAt: currentInstant() })
           .where(eq(users.id, org.employee.userId)),
     ],
     [
@@ -102,7 +102,7 @@ describe("sendTestNotification", () => {
       () =>
         db
           .update(organizations)
-          .set({ deletedAt: new Date() })
+          .set({ deletedAt: currentInstant() })
           .where(eq(organizations.id, org.organizationId)),
     ],
   ])("reports no_member for a member who %s", async (_, change) => {

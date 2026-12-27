@@ -1,11 +1,6 @@
-import {
-  boolean,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { instant } from "./instant.js";
 
 export const organizations = pgTable(
   "organizations",
@@ -20,14 +15,14 @@ export const organizations = pgTable(
       .default(false),
     imageUrl: text("image_url").notNull().default(""),
     hasImage: boolean("has_image").notNull().default(false),
-    deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    deletedAt: instant("deleted_at"),
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .defaultNow()
+    updatedAt: instant("updated_at")
+      .default(sql`now()`)
       .notNull()
-      .$onUpdate(() => new Date()),
+      .$onUpdate(() => Temporal.Now.instant()),
   },
   (table) => [
     uniqueIndex("organizations_clerk_org_id_unique").on(table.clerkOrgId),

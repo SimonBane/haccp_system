@@ -13,6 +13,7 @@ import {
   type RecordsListResponse,
   type RecordsReportOk,
   type RecordsReportResponse,
+  currentInstant,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +57,7 @@ describe("Records list (GET)", () => {
   });
 
   function today(): string {
-    return zonedDateString(new Date(), org.timeZone);
+    return zonedDateString(currentInstant(), org.timeZone);
   }
 
   function daysAgo(days: number): string {
@@ -87,8 +88,8 @@ describe("Records list (GET)", () => {
     type: "temperature" | "cleaning";
     occurrenceDate?: string;
     scheduledTime?: string;
-    availableAt?: Date;
-    dueAt?: Date | null;
+    availableAt?: Temporal.Instant;
+    dueAt?: Temporal.Instant | null;
     title?: string;
     locationId?: string;
     checkScheduleId?: string;
@@ -151,11 +152,11 @@ describe("Records list (GET)", () => {
   async function insertRecord(
     occurrenceId: string,
     overrides: {
-      recordedAt: Date;
-      createdAt?: Date;
+      recordedAt: Temporal.Instant;
+      createdAt?: Temporal.Instant;
       createdByUserId?: string;
       recordedByUserId?: string;
-      voidedAt?: Date | null;
+      voidedAt?: Temporal.Instant | null;
       voidedByUserId?: string | null;
       temperature?: {
         recordedC: string;
@@ -280,7 +281,7 @@ describe("Records list (GET)", () => {
       });
       await insertRecord(voidedId, {
         recordedAt: wallClockToInstant(daysAgo(1), "08:55", org.timeZone),
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
       });
 
@@ -289,7 +290,7 @@ describe("Records list (GET)", () => {
         type: "cleaning",
         occurrenceDate: today(),
         scheduledTime: "23:59",
-        dueAt: new Date(Date.now() + 60 * 60 * 1000),
+        dueAt: currentInstant().add({ milliseconds: 60 * 60 * 1000 }),
       });
 
       const page = await listRecords();
@@ -308,7 +309,7 @@ describe("Records list (GET)", () => {
     });
 
     it("includes an early submission and an early void before the due time", async () => {
-      const dueAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+      const dueAt = currentInstant().add({ milliseconds: 2 * 60 * 60 * 1000 });
 
       const earlyId = await insertOccurrence({
         type: "cleaning",
@@ -316,7 +317,7 @@ describe("Records list (GET)", () => {
         scheduledTime: "23:00",
         dueAt,
       });
-      await insertRecord(earlyId, { recordedAt: new Date() });
+      await insertRecord(earlyId, { recordedAt: currentInstant() });
 
       const earlyVoidId = await insertOccurrence({
         type: "cleaning",
@@ -325,8 +326,8 @@ describe("Records list (GET)", () => {
         dueAt,
       });
       await insertRecord(earlyVoidId, {
-        recordedAt: new Date(),
-        voidedAt: new Date(),
+        recordedAt: currentInstant(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
       });
 
@@ -366,8 +367,10 @@ describe("Records list (GET)", () => {
         type: "cleaning",
         occurrenceDate: today(),
         scheduledTime: "23:59",
-        availableAt: new Date(Date.now() - 60 * 60 * 1000),
-        dueAt: new Date(Date.now() + 60 * 60 * 1000),
+        availableAt: currentInstant().subtract({
+          milliseconds: 60 * 60 * 1000,
+        }),
+        dueAt: currentInstant().add({ milliseconds: 60 * 60 * 1000 }),
       });
 
       const page = await listRecords();
@@ -397,7 +400,7 @@ describe("Records list (GET)", () => {
         type: "cleaning",
         occurrenceDate: today(),
         scheduledTime: "23:59",
-        availableAt: new Date(Date.now() + 60 * 60 * 1000),
+        availableAt: currentInstant().add({ milliseconds: 60 * 60 * 1000 }),
         dueAt: null,
       });
 
@@ -495,7 +498,7 @@ describe("Records list (GET)", () => {
       const voidedId = await insertOccurrence({ type: "temperature" });
       await insertRecord(voidedId, {
         recordedAt: wallClockToInstant(daysAgo(1), "07:50", org.timeZone),
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
         temperature: { recordedC: "9.1", result: "out_of_range" },
       });
@@ -520,7 +523,7 @@ describe("Records list (GET)", () => {
         createdByUserId: org.employee.userId,
         recordedAt: wallClockToInstant(daysAgo(1), "07:30", org.timeZone),
         recordedByUserId: org.admin.userId,
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.employee.userId,
       });
 
@@ -939,7 +942,7 @@ describe("Records list (GET)", () => {
       });
       await insertRecord(cleaningVoidedId, {
         recordedAt: wallClockToInstant(daysAgo(1), "08:50", org.timeZone),
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
       });
     });
@@ -1130,7 +1133,7 @@ describe("Records list (GET)", () => {
       });
       await insertRecord(voidedFailId, {
         recordedAt: wallClockToInstant(daysAgo(1), "09:50", org.timeZone),
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
         temperature: { recordedC: "9.9", result: "out_of_range" },
       });
@@ -1233,7 +1236,7 @@ describe("Records list (GET)", () => {
     });
   });
 
-  function yesterdayAt(time: string): Date {
+  function yesterdayAt(time: string): Temporal.Instant {
     return wallClockToInstant(daysAgo(1), time, org.timeZone);
   }
 
@@ -1241,7 +1244,7 @@ describe("Records list (GET)", () => {
     kind: "equipment" | "area" | "component";
     name: string;
     parentId?: string;
-    archivedAt?: Date;
+    archivedAt?: Temporal.Instant;
   }): Promise<{ id: string; name: string }> {
     const [target] = await db
       .insert(targets)
@@ -1333,7 +1336,7 @@ describe("Records list (GET)", () => {
       });
       await insertRecord(voidedLateId, {
         recordedAt: yesterdayAt("10:30"),
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
       });
 
@@ -1510,7 +1513,7 @@ describe("Records list (GET)", () => {
       freezer = await insertTarget({
         kind: "equipment",
         name: "Freezer",
-        archivedAt: new Date(),
+        archivedAt: currentInstant(),
       });
 
       const recordedId = await insertOccurrence({
@@ -1660,7 +1663,7 @@ describe("Records list (GET)", () => {
       });
       await insertRecord(voidedFailId, {
         recordedAt: yesterdayAt("09:30"),
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
         temperature: { recordedC: "9.9", result: "out_of_range" },
       });
@@ -1930,7 +1933,7 @@ describe("Records list (GET)", () => {
         locationId: org.locations.main.id,
         kind: "equipment",
         name: "Old freezer",
-        archivedAt: new Date(),
+        archivedAt: currentInstant(),
       });
 
       const body = recordsFilterOptionsResponseSchema.parse(
@@ -1949,11 +1952,11 @@ describe("Records list (GET)", () => {
       await insertOccurrence({ type: "temperature" });
       await db
         .update(checks)
-        .set({ archivedAt: new Date() })
+        .set({ archivedAt: currentInstant() })
         .where(eq(checks.id, org.checks.fridgeCheck.id));
       await db
         .update(targets)
-        .set({ archivedAt: new Date() })
+        .set({ archivedAt: currentInstant() })
         .where(eq(targets.id, org.targets.fridge.id));
 
       const body = recordsFilterOptionsResponseSchema.parse(
@@ -2127,7 +2130,7 @@ describe("Records list (GET)", () => {
         type: "cleaning",
         scheduledTime: "06:00",
       });
-      await insertRecord(single, { recordedAt: new Date() });
+      await insertRecord(single, { recordedAt: currentInstant() });
 
       const selectSpy = vi.spyOn(db, "select");
       await listRecords();
@@ -2140,7 +2143,7 @@ describe("Records list (GET)", () => {
           scheduledTime: `${String(6 + index).padStart(2, "0")}:00`,
         });
         await insertRecord(occurrenceId, {
-          recordedAt: new Date(),
+          recordedAt: currentInstant(),
           createdByUserId:
             index % 2 === 0 ? org.admin.userId : org.employee.userId,
           recordedByUserId:
@@ -2206,7 +2209,7 @@ describe("Records list (GET)", () => {
       world = await seedTwoTenants(db);
 
       const response = await apiRequest(
-        `/locations/${world.beta.locations.main.id}/records?dateFrom=${zonedDateString(new Date(), world.alpha.timeZone)}&dateTo=${zonedDateString(new Date(), world.alpha.timeZone)}`,
+        `/locations/${world.beta.locations.main.id}/records?dateFrom=${zonedDateString(currentInstant(), world.alpha.timeZone)}&dateTo=${zonedDateString(currentInstant(), world.alpha.timeZone)}`,
         { actor: asAdmin(world.alpha) },
       );
 
@@ -2321,7 +2324,9 @@ describe("Records list (GET)", () => {
       const report = await getCompleteReport();
 
       expect(report).toMatchObject({ total: 0, items: [] });
-      expect(Date.parse(report.generatedAt)).not.toBeNaN();
+      expect(
+        Temporal.Instant.from(report.generatedAt).epochMilliseconds,
+      ).not.toBeNaN();
     });
 
     it("includes submitted, missed, voided and opened no-deadline rows", async () => {
@@ -2344,7 +2349,7 @@ describe("Records list (GET)", () => {
       });
       await insertRecord(voidedId, {
         recordedAt: wallClockToInstant(daysAgo(1), "09:55", org.timeZone),
-        voidedAt: new Date(),
+        voidedAt: currentInstant(),
         voidedByUserId: org.admin.userId,
       });
 
@@ -2371,7 +2376,7 @@ describe("Records list (GET)", () => {
         type: "cleaning",
         occurrenceDate: today(),
         scheduledTime: "23:59",
-        dueAt: new Date(Date.now() + 60 * 60 * 1000),
+        dueAt: currentInstant().add({ milliseconds: 60 * 60 * 1000 }),
       });
 
       await expect(getCompleteReport()).resolves.toMatchObject({ total: 0 });
@@ -2381,7 +2386,7 @@ describe("Records list (GET)", () => {
       await insertOccurrence({
         type: "cleaning",
         occurrenceDate: today(),
-        availableAt: new Date(Date.now() + 60 * 60 * 1000),
+        availableAt: currentInstant().add({ milliseconds: 60 * 60 * 1000 }),
         dueAt: null,
       });
 
@@ -2392,7 +2397,7 @@ describe("Records list (GET)", () => {
       const openedId = await insertOccurrence({
         type: "cleaning",
         occurrenceDate: today(),
-        availableAt: new Date(Date.now() - 1000),
+        availableAt: currentInstant().subtract({ milliseconds: 1000 }),
         dueAt: null,
       });
 
@@ -2410,9 +2415,9 @@ describe("Records list (GET)", () => {
         type: "cleaning",
         occurrenceDate: today(),
         scheduledTime: "23:59",
-        dueAt: new Date(Date.now() + 60 * 60 * 1000),
+        dueAt: currentInstant().add({ milliseconds: 60 * 60 * 1000 }),
       });
-      await insertRecord(earlyId, { recordedAt: new Date() });
+      await insertRecord(earlyId, { recordedAt: currentInstant() });
 
       const report = await getCompleteReport();
 
@@ -2424,10 +2429,10 @@ describe("Records list (GET)", () => {
       const openId = await insertOccurrence({
         type: "cleaning",
         occurrenceDate: today(),
-        availableAt: new Date(Date.now() - 1000),
+        availableAt: currentInstant().subtract({ milliseconds: 1000 }),
         dueAt: null,
       });
-      await insertRecord(openId, { recordedAt: new Date() });
+      await insertRecord(openId, { recordedAt: currentInstant() });
 
       const report = await getCompleteReport();
 
@@ -2572,7 +2577,7 @@ describe("Records list (GET)", () => {
       const findPage = recordsRepository.findPage.bind(recordsRepository);
       vi.spyOn(recordsRepository, "findPage").mockImplementation(
         async (client, params) => {
-          await insertRecord(occurrenceId, { recordedAt: new Date() });
+          await insertRecord(occurrenceId, { recordedAt: currentInstant() });
           return findPage(client, params);
         },
       );
@@ -2624,7 +2629,7 @@ describe("Records list (GET)", () => {
 
       const world = await seedTwoTenants(db);
       const otherTenant = await apiRequest(
-        `/locations/${world.beta.locations.main.id}/records/report?dateFrom=${zonedDateString(new Date(), world.alpha.timeZone)}&dateTo=${zonedDateString(new Date(), world.alpha.timeZone)}`,
+        `/locations/${world.beta.locations.main.id}/records/report?dateFrom=${zonedDateString(currentInstant(), world.alpha.timeZone)}&dateTo=${zonedDateString(currentInstant(), world.alpha.timeZone)}`,
         { actor: asAdmin(world.alpha) },
       );
       expect(otherTenant.status).toBe(403);

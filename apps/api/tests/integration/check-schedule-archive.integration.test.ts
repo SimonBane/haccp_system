@@ -1,4 +1,8 @@
-import { addCalendarDays, zonedDateString } from "@haccp/shared";
+import {
+  addCalendarDays,
+  zonedDateString,
+  currentInstant,
+} from "@haccp/shared";
 import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -13,7 +17,7 @@ const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
 async function backdateAlphaSchedules(world: TwoTenantWorld): Promise<void> {
   await db
     .update(checkSchedules)
-    .set({ createdAt: new Date("2020-01-01T00:00:00Z") })
+    .set({ createdAt: Temporal.Instant.from("2020-01-01T00:00:00Z") })
     .where(
       inArray(checkSchedules.id, [
         world.alpha.schedules.temperature.id,
@@ -118,7 +122,7 @@ describe("Check schedule archive on delete", () => {
     // A future, not-yet-due date: today's own occurrence is protected (already due) and
     // must survive an archive untouched — a separate invariant covered elsewhere.
     const futureDate = addCalendarDays(
-      zonedDateString(new Date(), world.alpha.timeZone),
+      zonedDateString(currentInstant(), world.alpha.timeZone),
       1,
     );
 

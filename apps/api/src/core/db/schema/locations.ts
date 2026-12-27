@@ -3,12 +3,12 @@ import {
   boolean,
   pgTable,
   text,
-  timestamp,
   unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { organizations } from "./organizations.js";
+import { instant } from "./instant.js";
 
 export const locations = pgTable(
   "locations",
@@ -19,13 +19,13 @@ export const locations = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     isDefault: boolean("is_default").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .defaultNow()
+    updatedAt: instant("updated_at")
+      .default(sql`now()`)
       .notNull()
-      .$onUpdate(() => new Date()),
+      .$onUpdate(() => Temporal.Now.instant()),
   },
   (table) => [
     // No standalone organization_id index: it is a left prefix of the unique below.

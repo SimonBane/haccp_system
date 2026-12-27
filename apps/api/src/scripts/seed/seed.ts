@@ -16,6 +16,8 @@ import {
   type RecordCorrective,
   type ResolvedLimits,
   type TargetArea,
+  currentInstant,
+  isAfter,
 } from "@haccp/shared";
 import {
   and,
@@ -84,7 +86,7 @@ export type SeedOptions = {
   /** Used only when the organization does not exist yet. */
   organizationName: string;
   variant: SeedVariant;
-  now?: Date;
+  now?: Temporal.Instant;
 };
 
 export type SeedSummary = {
@@ -398,7 +400,7 @@ async function findActiveMembers(
 async function seedTargets(
   tx: DbTransaction,
   locationId: string,
-  createdAt: Date,
+  createdAt: Temporal.Instant,
 ): Promise<Map<string, SeededTarget>> {
   const seeded = new Map<string, SeededTarget>();
   const parentsFirst = [
@@ -437,7 +439,7 @@ async function seedChecks(
   tx: DbTransaction,
   catalog: SeedCatalog,
   locationId: string,
-  baseline: { date: string; instant: Date },
+  baseline: { date: string; instant: Temporal.Instant },
   today: string,
   timeZone: string,
 ): Promise<Map<string, SeededCheck>> {
@@ -507,7 +509,7 @@ function buildRecord(params: {
   resolvedLimits: ResolvedLimits;
   entryDate: string;
   entryTime: string;
-  recordedAt: Date;
+  recordedAt: Temporal.Instant;
   recorder: Recorder;
   staffNames: string[];
   employeeName?: string;
@@ -562,10 +564,13 @@ function timeOf(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function laterThan(instant: Date, minutes: number, cap: Date): Date {
-  return new Date(
-    Math.min(instant.getTime() + minutes * 60_000, cap.getTime()),
-  );
+function laterThan(
+  instant: Temporal.Instant,
+  minutes: number,
+  cap: Temporal.Instant,
+): Temporal.Instant {
+  const later = instant.add({ minutes });
+  return isAfter(later, cap) ? cap : later;
 }
 
 async function writeRecords(
@@ -624,7 +629,7 @@ export async function seedOrganization(
   db: Db,
   options: SeedOptions,
 ): Promise<SeedSummary> {
-  const now = options.now ?? new Date();
+  const now = options.now ?? currentInstant();
 
   return db.transaction(async (tx) => {
     const { organization, created } = await findOrCreateOrganization(
@@ -720,7 +725,7 @@ export async function seedOrganization(
         for (const time of sortScheduledTimes(schedule.times)) {
           const scheduledInstant = wallClockToInstant(date, time, timeZone);
           // Today's later slots are left to the app's own reconciliation below.
-          if (scheduledInstant.getTime() > now.getTime()) continue;
+          if (isAfter(scheduledInstant, now)) continue;
 
           for (const target of scheduleTargets) {
             occurrences.push({
@@ -830,7 +835,7 @@ export async function seedOrganization(
             Math.floor((rng() * (windowEnd - windowStart)) / 5) * 5;
           const entryTime = timeOf(minutes);
           const entryInstant = wallClockToInstant(date, entryTime, timeZone);
-          if (entryInstant.getTime() > now.getTime()) continue;
+          if (isAfter(entryInstant, now)) continue;
 
           const target = planTargets.length > 0 ? pick(rng, planTargets) : null;
           const record = buildRecord({
@@ -861,8 +866,8 @@ export async function seedOrganization(
       }
     }
 
-    pending.sort(
-      (a, b) => a.row.recordedAt.getTime() - b.row.recordedAt.getTime(),
+    pending.sort((a, b) =>
+      Temporal.Instant.compare(a.row.recordedAt, b.row.recordedAt),
     );
     await writeRecords(tx, pending);
 

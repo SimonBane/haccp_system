@@ -1,4 +1,4 @@
-import { recordItemSchema } from "@haccp/shared";
+import { recordItemSchema, instantToIso } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import { toCorrectivesByRecord, toRecordItem } from "./records.mapper.js";
 import type { RecordRow } from "./records.repository.js";
@@ -13,7 +13,7 @@ const RECORDER_ID = "66666666-6666-4666-8666-666666666666";
 const VOIDER_ID = "77777777-7777-4777-8777-777777777777";
 
 const AREA_ID = "99999999-9999-4999-8999-999999999999";
-const DUE_AT = new Date("2026-08-23T05:00:00.000Z");
+const DUE_AT = Temporal.Instant.from("2026-08-23T05:00:00.000Z");
 
 function row(overrides: Partial<RecordRow> = {}): RecordRow {
   return {
@@ -22,7 +22,7 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
     checkScheduleId: SCHEDULE_ID,
     entryDate: "2026-08-23",
     entryTime: "08:00",
-    availableAt: new Date("2026-08-23T00:00:00.000Z"),
+    availableAt: Temporal.Instant.from("2026-08-23T00:00:00.000Z"),
     dueAt: DUE_AT,
     title: "Morning fridge check",
     checkVersionId: VERSION_ID,
@@ -55,8 +55,8 @@ function row(overrides: Partial<RecordRow> = {}): RecordRow {
 
 const submittedRecord: Partial<RecordRow> = {
   recordId: RECORD_ID,
-  recordCreatedAt: new Date("2026-08-23T04:40:00.000Z"),
-  recordedAt: new Date("2026-08-23T04:50:00.000Z"),
+  recordCreatedAt: Temporal.Instant.from("2026-08-23T04:40:00.000Z"),
+  recordedAt: Temporal.Instant.from("2026-08-23T04:50:00.000Z"),
   createdById: CREATOR_ID,
   createdByFirstName: "Ada",
   createdByLastName: "Admin",
@@ -92,7 +92,7 @@ describe("toRecordItem stored occurrence values", () => {
       checkScheduleId: SCHEDULE_ID,
       entryDate: "2026-08-23",
       entryTime: "08:00",
-      dueAt: DUE_AT.toISOString(),
+      dueAt: instantToIso(DUE_AT),
       title: "Morning fridge check",
       checkVersionId: VERSION_ID,
       category: "temperature",
@@ -186,7 +186,7 @@ describe("toRecordItem state derivation", () => {
       toRecordItem(
         row({
           ...submittedRecord,
-          recordedAt: new Date(DUE_AT.getTime() + 60_000),
+          recordedAt: DUE_AT.add({ milliseconds: 60_000 }),
         }),
       ).timing,
     ).toBe("late");
@@ -208,7 +208,7 @@ describe("toRecordItem state derivation", () => {
         row({
           dueAt: null,
           ...submittedRecord,
-          recordedAt: new Date("2026-09-01T00:00:00.000Z"),
+          recordedAt: Temporal.Instant.from("2026-09-01T00:00:00.000Z"),
         }),
       ).timing,
     ).toBe("no_deadline");
@@ -219,7 +219,7 @@ describe("toRecordItem state derivation", () => {
       toRecordItem(
         row({
           ...submittedRecord,
-          voidedAt: new Date("2026-08-23T06:00:00.000Z"),
+          voidedAt: Temporal.Instant.from("2026-08-23T06:00:00.000Z"),
           voidedById: VOIDER_ID,
           voidedByFirstName: "Ada",
           voidedByLastName: "Admin",
@@ -238,7 +238,7 @@ describe("toRecordItem state derivation", () => {
         row({
           ...submittedRecord,
           ...reading(9.1, true),
-          voidedAt: new Date("2026-08-23T06:00:00.000Z"),
+          voidedAt: Temporal.Instant.from("2026-08-23T06:00:00.000Z"),
         }),
       ),
     ).toMatchObject({ displayState: "voided", result: "fail" });
@@ -284,7 +284,7 @@ describe("toRecordItem record detail", () => {
     const item = toRecordItem(
       row({
         ...submittedRecord,
-        voidedAt: new Date("2026-08-23T06:00:00.000Z"),
+        voidedAt: Temporal.Instant.from("2026-08-23T06:00:00.000Z"),
         voidedById: VOIDER_ID,
         voidedByFirstName: "Vera",
         voidedByLastName: "Void",

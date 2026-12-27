@@ -4,6 +4,7 @@ import {
   zonedDateString,
   zonedTimeString,
   type FormDefinition,
+  currentInstant,
 } from "@haccp/shared";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -65,7 +66,7 @@ describe("check ownership by location", () => {
   const admin = () => asAdmin(org);
   const main = () => org.locations.main.id;
   const annex = () => org.locations.annex.id;
-  const today = () => zonedDateString(new Date(), org.timeZone);
+  const today = () => zonedDateString(currentInstant(), org.timeZone);
 
   async function onDemandIds(locationId: string): Promise<string[]> {
     const response = await apiRequest(
@@ -191,7 +192,9 @@ describe("check ownership by location", () => {
     expect(await onDemandIds(main())).toContain(check.check.id);
     expect(await onDemandIds(annex())).not.toContain(check.check.id);
 
-    const anHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const anHourAgo = currentInstant().subtract({
+      milliseconds: 60 * 60 * 1000,
+    });
     const logAt = (locationId: string) =>
       apiRequest(
         `/locations/${locationId}/today/checks/${check.check.id}/records`,

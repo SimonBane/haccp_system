@@ -8,6 +8,7 @@ import type {
   CheckVersionSummaryRow,
   CheckWithLatestVersion,
 } from "./check.repository.js";
+import { instantToIso } from "@haccp/shared";
 
 function toCheckVersionResponse(row: CheckVersionRow): CheckVersionResponse {
   return {
@@ -15,7 +16,7 @@ function toCheckVersionResponse(row: CheckVersionRow): CheckVersionResponse {
     checkId: row.checkId,
     version: row.version,
     definition: row.definition,
-    createdAt: row.createdAt.toISOString(),
+    createdAt: instantToIso(row.createdAt),
   };
 }
 
@@ -30,8 +31,8 @@ export function toCheckDetails({
     appliesTo: check.appliesTo as CheckDetails["appliesTo"],
     onDemand: check.onDemand,
     latestVersion: toCheckVersionResponse(latestVersion),
-    createdAt: check.createdAt.toISOString(),
-    updatedAt: check.updatedAt.toISOString(),
+    createdAt: instantToIso(check.createdAt),
+    updatedAt: instantToIso(check.updatedAt),
   };
 }
 
@@ -49,7 +50,7 @@ export function toCheckVersionSummaryMap(
       appliesTo: row.appliesTo as CheckVersionSummaryMap[string]["appliesTo"],
       onDemand: row.onDemand,
       version: row.version.version,
-      publishedAt: row.version.createdAt.toISOString(),
+      publishedAt: instantToIso(row.version.createdAt),
       definition: row.version.definition,
     };
   }

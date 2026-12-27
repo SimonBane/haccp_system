@@ -47,8 +47,8 @@ const current = {
     appliesTo: "per_item",
     onDemand: false,
     archivedAt: null,
-    createdAt: new Date("2026-10-01T00:00:00Z"),
-    updatedAt: new Date("2026-10-01T00:00:00Z"),
+    createdAt: Temporal.Instant.from("2026-10-01T00:00:00Z"),
+    updatedAt: Temporal.Instant.from("2026-10-01T00:00:00Z"),
   },
   latestVersion: {
     id: "00000000-0000-4000-8000-0000000000e1",
@@ -57,7 +57,7 @@ const current = {
     version: 1,
     definition: v1,
     hasMeasurement: true,
-    createdAt: new Date("2026-10-01T00:00:00Z"),
+    createdAt: Temporal.Instant.from("2026-10-01T00:00:00Z"),
   },
 };
 

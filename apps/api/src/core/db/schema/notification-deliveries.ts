@@ -4,12 +4,12 @@ import {
   index,
   integer,
   pgTable,
-  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { notifications } from "./notifications.js";
 import { pushSubscriptions } from "./push-subscriptions.js";
+import { instant } from "./instant.js";
 
 /** One row per notification and device; neither sent nor failed means still to be sent. */
 export const notificationDeliveries = pgTable(
@@ -19,13 +19,13 @@ export const notificationDeliveries = pgTable(
     notificationId: uuid("notification_id").notNull(),
     pushSubscriptionId: uuid("push_subscription_id").notNull(),
     attempts: integer("attempts").notNull().default(0),
-    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
-      .defaultNow()
+    nextAttemptAt: instant("next_attempt_at")
+      .default(sql`now()`)
       .notNull(),
-    sentAt: timestamp("sent_at", { withTimezone: true }),
-    failedAt: timestamp("failed_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    sentAt: instant("sent_at"),
+    failedAt: instant("failed_at"),
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
   },
   (table) => [

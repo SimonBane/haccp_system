@@ -4,6 +4,7 @@ import { checkVersions } from "../../core/db/schema/check-versions.js";
 import { checks } from "../../core/db/schema/checks.js";
 import { checkSchedules } from "../../core/db/schema/check-schedules.js";
 import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
+import { currentInstant } from "@haccp/shared";
 
 type CheckRow = typeof checks.$inferSelect;
 export type CheckVersionRow = typeof checkVersions.$inferSelect;
@@ -192,7 +193,7 @@ export const checkRepository = {
   ): Promise<boolean> {
     const [archived] = await db
       .update(checks)
-      .set({ archivedAt: new Date() })
+      .set({ archivedAt: currentInstant() })
       .where(
         and(
           eq(checks.id, checkId),
@@ -212,7 +213,7 @@ export const checkRepository = {
   ): Promise<string[]> {
     const rows = await db
       .update(checkSchedules)
-      .set({ archivedAt: new Date() })
+      .set({ archivedAt: currentInstant() })
       .where(
         and(
           eq(checkSchedules.checkId, checkId),

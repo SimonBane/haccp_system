@@ -5,6 +5,7 @@ import {
   recordsQueryInternals,
   type RecordsFilters,
 } from "./records.repository.js";
+import { instantToIso } from "@haccp/shared";
 
 const dialect = new PgDialect();
 
@@ -17,7 +18,7 @@ const SCOPE = {
   organizationId: "22222222-2222-4222-8222-222222222222",
   dateFrom: "2026-08-17",
   dateTo: "2026-08-23",
-  now: new Date("2026-08-23T09:00:00.000Z"),
+  now: Temporal.Instant.from("2026-08-23T09:00:00.000Z"),
 };
 
 function recordBranch(filters: RecordsFilters = {}) {
@@ -84,7 +85,7 @@ describe("occurrence branch", () => {
     expect(sql).toContain(
       '("check_occurrences"."due_at" is null and "check_occurrences"."available_at" <= ',
     );
-    expect(params).toContain(SCOPE.now.toISOString());
+    expect(params).toContain(instantToIso(SCOPE.now));
   });
 
   it("uses the captured now, never the database clock", () => {

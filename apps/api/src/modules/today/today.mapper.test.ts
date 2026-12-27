@@ -86,7 +86,7 @@ describe("sortItemsByScheduledTime", () => {
 });
 
 describe("toTodayCheckItem", () => {
-  const NOW = new Date("2026-01-15T08:00:00Z");
+  const NOW = Temporal.Instant.from("2026-01-15T08:00:00Z");
 
   function occurrenceRow(
     overrides: Partial<OccurrenceWithRecordRow> = {},
@@ -106,8 +106,8 @@ describe("toTodayCheckItem", () => {
       resolvedLimits: { temperature: { min: 0, max: 5 } },
       scheduledTime: "07:00",
       occurrenceDate: "2026-01-15",
-      availableAt: new Date("2026-01-15T00:00:00Z"),
-      dueAt: new Date("2026-01-15T07:00:00Z"),
+      availableAt: Temporal.Instant.from("2026-01-15T00:00:00Z"),
+      dueAt: Temporal.Instant.from("2026-01-15T07:00:00Z"),
       recordedAt: null,
       recordedByUserId: null,
       recordedByFirstName: null,
@@ -126,7 +126,7 @@ describe("toTodayCheckItem", () => {
     const item = toTodayCheckItem(
       occurrenceRow({
         recordId: "00000000-0000-4000-8000-0000000000c1",
-        recordedAt: new Date("2026-01-15T07:10:00Z"),
+        recordedAt: Temporal.Instant.from("2026-01-15T07:10:00Z"),
         recordedByUserId: "00000000-0000-4000-8000-0000000000d1",
         result: "fail",
         values: {},
@@ -203,7 +203,9 @@ describe("toTodayCheckItem", () => {
 
   it("maps an unopened occurrence to status upcoming before availableAt", () => {
     const item = toTodayCheckItem(
-      occurrenceRow({ availableAt: new Date("2026-01-15T09:00:00Z") }),
+      occurrenceRow({
+        availableAt: Temporal.Instant.from("2026-01-15T09:00:00Z"),
+      }),
       NOW,
     );
 
@@ -213,7 +215,7 @@ describe("toTodayCheckItem", () => {
   it("maps a no-deadline occurrence to pending, never overdue, and a null dueAt", () => {
     const item = toTodayCheckItem(
       occurrenceRow({ dueAt: null }),
-      new Date("2026-06-01T00:00:00Z"),
+      Temporal.Instant.from("2026-06-01T00:00:00Z"),
     );
 
     expect(item.status).toBe("pending");
@@ -222,7 +224,7 @@ describe("toTodayCheckItem", () => {
 
   it("maps an active record to recordState active with its answers", () => {
     const row = occurrenceRow({
-      recordedAt: new Date("2026-01-15T07:05:00Z"),
+      recordedAt: Temporal.Instant.from("2026-01-15T07:05:00Z"),
       recordedByUserId: "00000000-0000-4000-8000-00000000000u",
       recordedByFirstName: "Ann",
       recordedByLastName: "Lee",
@@ -259,11 +261,11 @@ describe("toTodayCheckItem", () => {
 
   it("renders a voided record as uncompleted and does not expose its old answers", () => {
     const row = occurrenceRow({
-      recordedAt: new Date("2026-01-15T07:05:00Z"),
+      recordedAt: Temporal.Instant.from("2026-01-15T07:05:00Z"),
       recordedByUserId: "00000000-0000-4000-8000-00000000000u",
       recordedByFirstName: "Ann",
       recordedByLastName: "Lee",
-      voidedAt: new Date("2026-01-15T07:10:00Z"),
+      voidedAt: Temporal.Instant.from("2026-01-15T07:10:00Z"),
       result: "pass",
       values: {
         temperature: {
@@ -302,8 +304,8 @@ describe("toTodayEntryItem", () => {
       resolvedLimits: {},
       entryDate: "2026-01-15",
       entryTime: "14:40",
-      createdAt: new Date("2026-01-15T12:45:00Z"),
-      recordedAt: new Date("2026-01-15T12:45:00Z"),
+      createdAt: Temporal.Instant.from("2026-01-15T12:45:00Z"),
+      recordedAt: Temporal.Instant.from("2026-01-15T12:45:00Z"),
       recordedByUserId: "00000000-0000-4000-8000-0000000000d1",
       recordedByFirstName: "Ann",
       recordedByLastName: null,
@@ -337,8 +339,8 @@ describe("toTodayOnDemandCheck", () => {
         appliesTo: "per_item",
         onDemand: true,
         archivedAt: null,
-        createdAt: new Date("2026-01-01T00:00:00Z"),
-        updatedAt: new Date("2026-01-01T00:00:00Z"),
+        createdAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
+        updatedAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
       },
       latestVersion: {
         id: "00000000-0000-4000-8000-0000000000f9",
@@ -360,7 +362,7 @@ describe("toTodayOnDemandCheck", () => {
           ],
           correctiveAction: "optional",
         } as never,
-        createdAt: new Date("2026-01-01T00:00:00Z"),
+        createdAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
       },
     });
 

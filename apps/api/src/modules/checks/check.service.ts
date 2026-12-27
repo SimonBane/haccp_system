@@ -12,6 +12,7 @@ import {
   type CheckAppliesTo,
   type ScheduleTargetsIssue,
   type UpdateCheckInput,
+  instantToIso,
 } from "@haccp/shared";
 import type { Db, DbClient } from "../../core/db/client.js";
 import {
@@ -50,13 +51,13 @@ function checkChanged(): ConflictError {
 
 function sameSchedules(
   base: CheckBase["schedules"],
-  active: { id: string; updatedAt: Date }[],
+  active: { id: string; updatedAt: Temporal.Instant }[],
 ): boolean {
   const known = new Map(base.map(({ id, updatedAt }) => [id, updatedAt]));
   return (
     base.length === active.length &&
     active.every(
-      ({ id, updatedAt }) => known.get(id) === updatedAt.toISOString(),
+      ({ id, updatedAt }) => known.get(id) === instantToIso(updatedAt),
     )
   );
 }
@@ -365,7 +366,7 @@ export const checkService = {
             scope.locationId,
           );
         if (
-          current.check.updatedAt.toISOString() !== input.base.updatedAt ||
+          instantToIso(current.check.updatedAt) !== input.base.updatedAt ||
           !sameSchedules(input.base.schedules, active)
         ) {
           throw checkChanged();

@@ -10,6 +10,7 @@ import {
 } from "../employees/employee.locations.js";
 import type { ClerkProfileData } from "../users/user.mapper.js";
 import { userService } from "../users/user.service.js";
+import { currentInstant } from "@haccp/shared";
 
 type ProvisionAction = "jit_membership_created" | "jit_membership_activated";
 
@@ -72,7 +73,7 @@ export async function activateMembership(
       role: input.role,
       status: MEMBERSHIP_STATUS.ACTIVE,
       deletedAt: null,
-      invitedAt: input.row.membership.invitedAt ?? new Date(),
+      invitedAt: input.row.membership.invitedAt ?? currentInstant(),
     },
   );
 
@@ -111,7 +112,7 @@ export async function provisionNewMembership(
     userId: user.id,
     role: input.role,
     status: MEMBERSHIP_STATUS.ACTIVE,
-    invitedAt: new Date(),
+    invitedAt: currentInstant(),
   });
 
   if (!membership) {

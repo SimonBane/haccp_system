@@ -85,7 +85,7 @@ function toCorrective(row: {
 
 export function toTodayCheckItem(
   row: OccurrenceWithRecordRow,
-  now: Date,
+  now: Temporal.Instant,
 ): TodayCheckItem {
   const record =
     row.recordedAt !== null

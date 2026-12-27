@@ -5,6 +5,7 @@ import {
   NOTIFICATION_KIND,
   ORG_ROLE,
   type OrgRole,
+  currentInstant,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -76,7 +77,7 @@ describe("notify", () => {
         firstName: "Mira",
         lastName: "Member",
         email: `member-${randomUUID()}@notify.test`,
-        deletedAt: userDeleted ? new Date() : null,
+        deletedAt: userDeleted ? currentInstant() : null,
       })
       .returning();
     const [membership] = await db
@@ -87,7 +88,7 @@ describe("notify", () => {
         userId: user.id,
         role,
         status,
-        deletedAt: removed ? new Date() : null,
+        deletedAt: removed ? currentInstant() : null,
       })
       .returning();
     if (locationIds.length > 0) {
@@ -187,7 +188,7 @@ describe("notify", () => {
         kind: NOTIFICATION_KIND.TEST,
         data: {},
         dedupeKey: "key-1",
-        createdAt: expect.any(Date),
+        createdAt: expect.any(Temporal.Instant),
         readAt: null,
       }),
     ]);
@@ -260,7 +261,7 @@ describe("notify", () => {
   it("skips everyone in a deleted organization", async () => {
     await db
       .update(organizations)
-      .set({ deletedAt: new Date() })
+      .set({ deletedAt: currentInstant() })
       .where(eq(organizations.id, org.organizationId));
 
     await notify({ to: atMain() });

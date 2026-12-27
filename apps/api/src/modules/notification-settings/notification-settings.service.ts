@@ -4,6 +4,7 @@ import {
   type NotificationSettings,
   type PauseNotifications,
   type UpdateNotificationSettings,
+  currentInstant,
 } from "@haccp/shared";
 import {
   transactionWithEffects,
@@ -60,7 +61,7 @@ export const notificationSettingsService = {
     person: Person,
     pause: PauseNotifications,
     timeZone: string,
-    now = new Date(),
+    now = currentInstant(),
   ): Promise<NotificationSettings> {
     return change(db, person, async (tx) => {
       await notificationSettingsRepository.upsert(tx, person.userId);

@@ -11,6 +11,7 @@ import { clerkFake } from "./harness/clerk-fake.js";
 import { seedOrganization } from "./harness/fixtures.js";
 import { failRedisCommands, hangRedisCommands } from "./harness/redis.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
+import { currentInstant } from "@haccp/shared";
 
 /**
  * JIT provisioning against a real database and Redis: that the transaction commits
@@ -166,11 +167,11 @@ describe("just-in-time provisioning", () => {
       const restore = await hangRedisCommands("get");
 
       try {
-        const start = Date.now();
+        const start = currentInstant().epochMilliseconds;
         const response = await apiRequest("/tenant/current", {
           actor: { clerkUserId, clerkOrgId, orgRole: "org:admin" },
         });
-        const elapsedMs = Date.now() - start;
+        const elapsedMs = currentInstant().epochMilliseconds - start;
 
         expect(response.status).toBe(200);
         // Bounded by COMMAND_TIMEOUT_MS, not the suite's 20s test timeout.

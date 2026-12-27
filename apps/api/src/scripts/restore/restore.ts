@@ -20,7 +20,7 @@ type RestoreSeedOptions = {
 export type RestoreOptions = {
   /** Seed every restored organization; null restores identity only. */
   seed: RestoreSeedOptions | null;
-  now?: Date;
+  now?: Temporal.Instant;
 };
 
 export type RestoredOrganization = {

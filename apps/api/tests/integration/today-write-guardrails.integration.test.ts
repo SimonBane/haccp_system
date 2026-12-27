@@ -1,4 +1,8 @@
-import { zonedDateString } from "@haccp/shared";
+import {
+  zonedDateString,
+  currentInstant,
+  addCalendarDays,
+} from "@haccp/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import {
@@ -19,14 +23,11 @@ describe("Today write guardrails", () => {
   });
 
   function today(): string {
-    return zonedDateString(new Date(), org.timeZone);
+    return zonedDateString(currentInstant(), org.timeZone);
   }
 
   function tomorrow(): string {
-    const [year, month, day] = today().split("-").map(Number);
-    const next = new Date(Date.UTC(year, month - 1, day));
-    next.setUTCDate(next.getUTCDate() + 1);
-    return zonedDateString(next, "UTC");
+    return addCalendarDays(today(), 1);
   }
 
   function recordPath(locationId: string, occurrenceId: string): string {

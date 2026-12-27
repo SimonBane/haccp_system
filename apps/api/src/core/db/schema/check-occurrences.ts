@@ -7,7 +7,6 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -16,6 +15,8 @@ import { locations } from "./locations.js";
 import { targets } from "./targets.js";
 import { checkSchedules } from "./check-schedules.js";
 import { isTimeOfDay } from "./time-of-day.js";
+import { sql } from "drizzle-orm";
+import { instant } from "./instant.js";
 
 export const checkOccurrences = pgTable(
   "check_occurrences",
@@ -25,8 +26,8 @@ export const checkOccurrences = pgTable(
     checkScheduleId: uuid("check_schedule_id").notNull(),
     occurrenceDate: date("occurrence_date").notNull(),
     scheduledTime: text("scheduled_time").notNull(),
-    availableAt: timestamp("available_at", { withTimezone: true }).notNull(),
-    dueAt: timestamp("due_at", { withTimezone: true }),
+    availableAt: instant("available_at").notNull(),
+    dueAt: instant("due_at"),
     title: text("title").notNull(),
     checkVersionId: uuid("check_version_id").notNull(),
     targetId: uuid("target_id"),
@@ -37,8 +38,8 @@ export const checkOccurrences = pgTable(
       .$type<ResolvedLimits>()
       .notNull()
       .default({}),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
   },
   (table) => [

@@ -1,5 +1,6 @@
 import type { Location } from "../../core/db/schema/locations.js";
 import type { LocationResponse } from "@haccp/shared";
+import { instantToIso } from "@haccp/shared";
 
 export function toLocationResponse(location: Location): LocationResponse {
   return {
@@ -7,7 +8,7 @@ export function toLocationResponse(location: Location): LocationResponse {
     organizationId: location.organizationId,
     name: location.name,
     isDefault: location.isDefault,
-    createdAt: location.createdAt.toISOString(),
-    updatedAt: location.updatedAt.toISOString(),
+    createdAt: instantToIso(location.createdAt),
+    updatedAt: instantToIso(location.updatedAt),
   };
 }

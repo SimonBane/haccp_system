@@ -5,7 +5,7 @@ import type {
   RecordValues,
   CheckRecordResponse,
 } from "@haccp/shared";
-import { FIELD_TYPE, RECORD_KIND } from "@haccp/shared";
+import { FIELD_TYPE, RECORD_KIND, instantToIso } from "@haccp/shared";
 import type {
   NewCheckRecordDeviation,
   NewCheckRecordDeviationAnswer,
@@ -29,11 +29,11 @@ export function toCheckRecordResponse(
     entryDate: record.entryDate,
     entryTime: record.entryTime,
     active: record.voidedAt === null,
-    createdAt: record.createdAt.toISOString(),
+    createdAt: instantToIso(record.createdAt),
     createdByUserId: record.createdByUserId,
-    recordedAt: record.recordedAt.toISOString(),
+    recordedAt: instantToIso(record.recordedAt),
     recordedByUserId: record.recordedByUserId,
-    voidedAt: record.voidedAt ? record.voidedAt.toISOString() : null,
+    voidedAt: record.voidedAt ? instantToIso(record.voidedAt) : null,
     voidedByUserId: record.voidedByUserId,
     result: record.result as RecordResult,
     values: record.values,
@@ -63,7 +63,7 @@ export function toReadingRows(params: {
   recordId: string;
   locationId: string;
   targetId: string | null;
-  recordedAt: Date;
+  recordedAt: Temporal.Instant;
   definition: FormDefinition;
   values: RecordValues;
 }): NewCheckRecordReading[] {

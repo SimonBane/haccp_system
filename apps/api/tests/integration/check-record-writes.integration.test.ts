@@ -3,6 +3,7 @@ import {
   checkRecordResponseSchema,
   startOfLocalDay,
   zonedDateString,
+  currentInstant,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -45,7 +46,7 @@ describe("Check record writes", () => {
   });
 
   function today(): string {
-    return zonedDateString(new Date(), org.timeZone);
+    return zonedDateString(currentInstant(), org.timeZone);
   }
 
   async function insertOccurrence(overrides: {
@@ -54,8 +55,8 @@ describe("Check record writes", () => {
     locationId?: string;
     checkVersionId?: string;
     maxTempC?: number;
-    availableAt?: Date;
-    dueAt?: Date | null;
+    availableAt?: Temporal.Instant;
+    dueAt?: Temporal.Instant | null;
   }): Promise<string> {
     const locationId = overrides.locationId ?? org.locations.main.id;
     const checkScheduleId =
@@ -79,7 +80,7 @@ describe("Check record writes", () => {
           startOfLocalDay(occurrenceDate, org.timeZone),
         dueAt:
           overrides.dueAt === undefined
-            ? new Date(`${occurrenceDate}T08:00:00Z`)
+            ? Temporal.Instant.from(`${occurrenceDate}T08:00:00Z`)
             : overrides.dueAt,
         title: "Test occurrence",
         checkVersionId:
@@ -423,7 +424,7 @@ describe("Check record writes", () => {
       const occurrenceId = await insertOccurrence({
         type: "cleaning",
         // Far enough ahead that the DB round-trip itself can't close the gap.
-        availableAt: new Date(Date.now() + 60_000),
+        availableAt: currentInstant().add({ milliseconds: 60_000 }),
       });
 
       const response = await apiRequest(
@@ -441,7 +442,7 @@ describe("Check record writes", () => {
     it("accepts a write at exactly availableAt", async () => {
       const occurrenceId = await insertOccurrence({
         type: "cleaning",
-        availableAt: new Date(),
+        availableAt: currentInstant(),
       });
 
       const response = await apiRequest(
@@ -459,7 +460,7 @@ describe("Check record writes", () => {
     it("accepts a late submission past a finite deadline — the deadline never disables completion", async () => {
       const occurrenceId = await insertOccurrence({
         type: "cleaning",
-        dueAt: new Date(Date.now() - 60 * 60 * 1000),
+        dueAt: currentInstant().subtract({ milliseconds: 60 * 60 * 1000 }),
       });
 
       const response = await apiRequest(
@@ -478,7 +479,9 @@ describe("Check record writes", () => {
       const occurrenceId = await insertOccurrence({
         type: "cleaning",
         occurrenceDate: addCalendarDays(today(), -30),
-        availableAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+        availableAt: currentInstant().subtract({
+          milliseconds: 30 * 24 * 60 * 60 * 1000,
+        }),
         dueAt: null,
       });
 
@@ -694,10 +697,13 @@ describe("Check record writes", () => {
         .values({
           locationId: world.alpha.locations.main.id,
           checkScheduleId: world.alpha.schedules.cleaning.id,
-          occurrenceDate: zonedDateString(new Date(), world.alpha.timeZone),
+          occurrenceDate: zonedDateString(
+            currentInstant(),
+            world.alpha.timeZone,
+          ),
           scheduledTime: "08:00",
-          availableAt: new Date(Date.now() - 60_000),
-          dueAt: new Date(),
+          availableAt: currentInstant().subtract({ milliseconds: 60_000 }),
+          dueAt: currentInstant(),
           title: "Alpha occurrence",
           checkVersionId: world.alpha.checks.cleaning.versionId,
         })

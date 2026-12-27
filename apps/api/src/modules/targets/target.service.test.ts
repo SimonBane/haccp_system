@@ -54,8 +54,8 @@ function targetRow(
       parentId,
       limits: {},
       archivedAt: null,
-      createdAt: new Date("2026-10-01T00:00:00Z"),
-      updatedAt: new Date("2026-10-01T00:00:00Z"),
+      createdAt: Temporal.Instant.from("2026-10-01T00:00:00Z"),
+      updatedAt: Temporal.Instant.from("2026-10-01T00:00:00Z"),
     },
     scheduleCount: 2,
   };

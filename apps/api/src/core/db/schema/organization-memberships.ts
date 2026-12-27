@@ -4,13 +4,13 @@ import {
   index,
   pgTable,
   text,
-  timestamp,
   unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { organizations } from "./organizations.js";
 import { users } from "./users.js";
+import { instant } from "./instant.js";
 
 export const MEMBERSHIP_STATUS = {
   DRAFT: "draft",
@@ -35,15 +35,15 @@ export const organizationMemberships = pgTable(
     status: text("status").notNull(),
     position: text("position"),
     clerkInvitationId: text("clerk_invitation_id"),
-    invitedAt: timestamp("invited_at", { withTimezone: true }),
-    deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    invitedAt: instant("invited_at"),
+    deletedAt: instant("deleted_at"),
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .defaultNow()
+    updatedAt: instant("updated_at")
+      .default(sql`now()`)
       .notNull()
-      .$onUpdate(() => new Date()),
+      .$onUpdate(() => Temporal.Now.instant()),
   },
   (table) => [
     uniqueIndex("organization_memberships_org_user_unique").on(

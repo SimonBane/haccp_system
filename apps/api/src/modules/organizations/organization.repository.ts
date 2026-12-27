@@ -1,6 +1,7 @@
 import { eq, isNull } from "drizzle-orm";
 import type { Db, DbClient } from "../../core/db/client.js";
 import { organizations } from "../../core/db/schema/organizations.js";
+import { currentInstant } from "@haccp/shared";
 
 export const organizationRepository = {
   async insert(db: DbClient, data: typeof organizations.$inferInsert) {
@@ -46,7 +47,7 @@ export const organizationRepository = {
   async softDeleteByClerkOrgId(db: Db, clerkOrgId: string) {
     const [updated] = await db
       .update(organizations)
-      .set({ deletedAt: new Date() })
+      .set({ deletedAt: currentInstant() })
       .where(eq(organizations.clerkOrgId, clerkOrgId))
       .returning();
 

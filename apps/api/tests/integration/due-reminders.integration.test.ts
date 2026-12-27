@@ -5,6 +5,7 @@ import {
   zonedDateString,
   zonedTimeString,
   type PushPayload,
+  currentInstant,
 } from "@haccp/shared";
 import { asc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -60,11 +61,11 @@ const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
 const TZ = "Europe/Sofia";
 /** A Thursday. */
 const DAY = "2026-01-15";
-const LONG_AGO = new Date("2020-01-01T00:00:00Z");
+const LONG_AGO = Temporal.Instant.from("2020-01-01T00:00:00Z");
 
 const at = (time: string, date = DAY) => wallClockToInstant(date, time, TZ);
-const later = (instant: Date, seconds: number) =>
-  new Date(instant.getTime() + seconds * 1000);
+const later = (instant: Temporal.Instant, seconds: number) =>
+  instant.add({ milliseconds: seconds * 1000 });
 
 describe("due reminders", () => {
   let org: SeededOrg;
@@ -93,7 +94,11 @@ describe("due reminders", () => {
       of = org,
       locationId = of.locations.main.id,
       createdAt = LONG_AGO,
-    }: { of?: SeededOrg; locationId?: string; createdAt?: Date } = {},
+    }: {
+      of?: SeededOrg;
+      locationId?: string;
+      createdAt?: Temporal.Instant;
+    } = {},
   ): Promise<void> {
     await db.insert(reminders).values({
       organizationId: of.organizationId,
@@ -153,7 +158,7 @@ describe("due reminders", () => {
       values: {},
       result: "not_evaluated",
       createdByUserId: org.employee.userId,
-      recordedAt: new Date(),
+      recordedAt: currentInstant(),
       recordedByUserId: org.employee.userId,
     });
   }
@@ -161,10 +166,10 @@ describe("due reminders", () => {
   const undo = (occurrenceId: string) =>
     db
       .update(checkRecords)
-      .set({ voidedAt: new Date(), voidedByUserId: org.employee.userId })
+      .set({ voidedAt: currentInstant(), voidedByUserId: org.employee.userId })
       .where(eq(checkRecords.occurrenceId, occurrenceId));
 
-  async function run(now: Date): Promise<void> {
+  async function run(now: Temporal.Instant): Promise<void> {
     await dueReminderService.notifyDue(db, now);
     await settleBackground();
   }
@@ -407,13 +412,13 @@ describe("due reminders", () => {
     it.each([
       ["its time is removed", () => onSchedule({ scheduledTimes: ["10:00"] })],
       ["its weekday is removed", () => onSchedule({ weekdays: ["friday"] })],
-      ["it is stopped", () => onSchedule({ archivedAt: new Date() })],
+      ["it is stopped", () => onSchedule({ archivedAt: currentInstant() })],
       [
         "the check is deleted",
         () =>
           db
             .update(checks)
-            .set({ archivedAt: new Date() })
+            .set({ archivedAt: currentInstant() })
             .where(eq(checks.id, org.checks.cleaning.id)),
       ],
     ])("sends nothing once %s", async (_, change) => {
@@ -612,7 +617,7 @@ describe("due reminders", () => {
       );
 
     beforeEach(async () => {
-      const now = new Date();
+      const now = currentInstant();
       const time = zonedTimeString(now, TZ);
       await db
         .update(checkSchedules)

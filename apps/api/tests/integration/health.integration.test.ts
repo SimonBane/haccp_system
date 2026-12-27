@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { apiRequest } from "./harness/request.js";
 import { failRedisCommands, hangRedisCommands } from "./harness/redis.js";
+import { currentInstant } from "@haccp/shared";
 
 /** The only route touching Postgres and Redis and nothing else, so it also proves the harness is wired. */
 describe("GET /health", () => {
@@ -36,9 +37,9 @@ describe("GET /health", () => {
     const restore = await hangRedisCommands("ping");
 
     try {
-      const start = Date.now();
+      const start = currentInstant().epochMilliseconds;
       const response = await apiRequest("/health");
-      const elapsedMs = Date.now() - start;
+      const elapsedMs = currentInstant().epochMilliseconds - start;
 
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toMatchObject({

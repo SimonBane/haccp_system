@@ -10,6 +10,9 @@ import {
   wallClockToInstant,
   zonedDateString,
   type ResolvedLimits,
+  currentInstant,
+  isAfter,
+  isBefore,
 } from "@haccp/shared";
 import type { Db, DbClient } from "../../core/db/client.js";
 import { InternalError } from "../../core/errors/app-errors.js";
@@ -40,8 +43,8 @@ type DesiredOccurrence = {
   locationId: string;
   occurrenceDate: string;
   scheduledTime: string;
-  availableAt: Date;
-  dueAt: Date | null;
+  availableAt: Temporal.Instant;
+  dueAt: Temporal.Instant | null;
   title: string;
   checkVersionId: string;
   targetId: string | null;
@@ -130,7 +133,7 @@ function buildDesiredOccurrences(
       for (const time of times) {
         const scheduledInstant = wallClockToInstant(date, time, timeZone);
 
-        if (scheduledInstant.getTime() < source.createdAt.getTime()) continue;
+        if (isBefore(scheduledInstant, source.createdAt)) continue;
 
         const availableAt = computeAvailableAt({
           scheduledInstant,
@@ -178,9 +181,10 @@ function matchesDesired(
     existingRow.targetAreaName === desiredRow.targetAreaName &&
     limitsKey(existingRow.resolvedLimits) ===
       limitsKey(desiredRow.resolvedLimits) &&
-    existingRow.availableAt.getTime() === desiredRow.availableAt.getTime() &&
-    (existingRow.dueAt?.getTime() ?? null) ===
-      (desiredRow.dueAt?.getTime() ?? null)
+    existingRow.availableAt.epochMilliseconds ===
+      desiredRow.availableAt.epochMilliseconds &&
+    (existingRow.dueAt?.epochMilliseconds ?? null) ===
+      (desiredRow.dueAt?.epochMilliseconds ?? null)
   );
 }
 
@@ -224,7 +228,7 @@ async function reconcileScheduleIds(
     throw new InternalError("Organization timezone configuration is invalid");
   }
 
-  const now = new Date();
+  const now = currentInstant();
   const currentLocalDate = zonedDateString(now, timeZone);
   const dates = calendarDateRange(
     currentLocalDate,
@@ -258,7 +262,7 @@ async function reconcileScheduleIds(
       // that already opened (or holds a record, voided or not) is history now — it must
       // survive even after dropping out of the desired set — so only delete one that was
       // never opened and never recorded.
-      if (isRecorded || existingRow.availableAt.getTime() <= now.getTime()) {
+      if (isRecorded || !isAfter(existingRow.availableAt, now)) {
         continue;
       }
       toDeleteIds.push(existingRow.id);
