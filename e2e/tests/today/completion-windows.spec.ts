@@ -59,8 +59,7 @@ test.describe("Today — per-occurrence completion windows", () => {
     await page.reload();
     const target = todayRow(page, item);
     await expect(target).toBeDisabled();
-    // Its window opens at the scheduled time, which the row names.
-    await expect(target).toContainText(scheduledTime);
+    await expect(target).toContainText(`Opens at ${scheduledTime}`);
   });
 
   test("mixed windows sharing one scheduled time: only the opened row is clickable", async ({
@@ -99,6 +98,8 @@ test.describe("Today — per-occurrence completion windows", () => {
     await page.reload();
     await expect(todayRow(page, openItem)).toBeEnabled();
     await expect(todayRow(page, closedItem)).toBeDisabled();
-    await expect(todayRow(page, closedItem)).toContainText(scheduledTime);
+    await expect(todayRow(page, closedItem)).toContainText(
+      `Opens at ${scheduledTime}`,
+    );
   });
 });
