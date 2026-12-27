@@ -1,4 +1,4 @@
-/** `no-restricted-syntax` entries shared by the workspaces; later flat-config blocks replace the rule, so spread them. */
+/** `no-restricted-syntax` entries shared by the workspaces; later overrides replace the rule, so spread them. */
 
 export const timeZoneRestrictions = [
   {

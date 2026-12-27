@@ -184,7 +184,7 @@ export function DataTable<TData extends RowData>({
     }
 
     return [
-      // eslint-disable-next-line react-hooks/refs -- only read when a checkbox is clicked
+      // oxlint-disable-next-line react/refs -- only read when a checkbox is clicked
       createSelectColumn<TData>({
         labels: { selectAll: t("selectAll"), selectRow: t("selectRow") },
         anchorRef: rangeAnchorRef,

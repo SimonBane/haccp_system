@@ -291,6 +291,7 @@ export function LandingView() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:px-5 md:flex-row">
           <Logo className="text-foreground" />
           <p>{t("footer.tagline")}</p>
+          {/* oxlint-disable-next-line react/purity -- rendered on the server only */}
           <p>{t("footer.copyright", { year: new Date().getUTCFullYear() })}</p>
         </div>
       </footer>

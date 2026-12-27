@@ -14,7 +14,7 @@ export function formatTimeOfDay(
       timeZone,
     }).format(new Date(timestamp));
   } catch {
-    // eslint-disable-next-line no-restricted-syntax -- an unknown zone still shows a time
+    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- an unknown zone still shows a time
     return new Intl.DateTimeFormat(locale, {
       hour: "2-digit",
       minute: "2-digit",

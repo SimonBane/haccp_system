@@ -315,7 +315,7 @@ function TargetListItem({
           {nameBlock}
         </label>
       ) : selecting ? (
-        // eslint-disable-next-line no-restricted-syntax -- a whole-row target
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- a whole-row target
         <button
           type="button"
           aria-pressed={selected}
@@ -326,7 +326,7 @@ function TargetListItem({
           {nameBlock}
         </button>
       ) : (
-        // eslint-disable-next-line no-restricted-syntax -- a whole-row target
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- a whole-row target
         <button
           type="button"
           onClick={() => actions.onEdit(target)}
