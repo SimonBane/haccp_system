@@ -9,6 +9,7 @@ import {
   parseApiJson,
   throwIfApiError,
 } from "./api-utils";
+import { sessionToken } from "./session-token";
 
 async function fetchWithToken(
   getToken: () => Promise<string | null>,
@@ -16,7 +17,7 @@ async function fetchWithToken(
   init?: RequestInit,
 ): Promise<Response> {
   try {
-    const token = await getToken();
+    const token = await sessionToken(getToken);
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers: {

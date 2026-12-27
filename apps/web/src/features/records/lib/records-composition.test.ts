@@ -199,16 +199,16 @@ describe("query-key isolation", () => {
 });
 
 describe("facet definitions", () => {
-  it("offers Check, Item, Recorded by and Status once the options load", () => {
+  it("keeps Status first, so an open menu does not move it when the rest load", () => {
     expect(
       buildRecordsFilterDefinitions({ labels: LABELS, options: OPTIONS }).map(
         (definition) => definition.key,
       ),
     ).toEqual([
+      RECORDS_FILTER_KEY.OUTCOME,
       RECORDS_FILTER_KEY.CHECK,
       RECORDS_FILTER_KEY.TARGET,
       RECORDS_FILTER_KEY.RECORDED_BY,
-      RECORDS_FILTER_KEY.OUTCOME,
     ]);
   });
 
@@ -235,14 +235,14 @@ describe("facet definitions", () => {
         options: { ...OPTIONS, people: [] },
       }).map((definition) => definition.key),
     ).toEqual([
+      RECORDS_FILTER_KEY.OUTCOME,
       RECORDS_FILTER_KEY.CHECK,
       RECORDS_FILTER_KEY.TARGET,
-      RECORDS_FILTER_KEY.OUTCOME,
     ]);
   });
 
   it("sends ids and labels archived checks", () => {
-    const [checks] = buildRecordsFilterDefinitions({
+    const [, checks] = buildRecordsFilterDefinitions({
       labels: LABELS,
       options: OPTIONS,
     });

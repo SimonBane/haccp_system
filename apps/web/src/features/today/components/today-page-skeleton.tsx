@@ -5,10 +5,8 @@ import { pageWidthVariants } from "@/components/layout/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { PANEL_COLUMN_CLASS } from "./check-panel";
-import {
-  TODAY_HEADER_GRID_CLASS,
-  TODAY_HEADER_PROGRESS_CLASS,
-} from "./today-header";
+import { TODAY_HEADER_GRID_CLASS } from "./today-header";
+import { TODAY_HEADER_PROGRESS_CLASS } from "./today-progress";
 
 function SectionSkeleton({ rows }: { rows: number }) {
   return (

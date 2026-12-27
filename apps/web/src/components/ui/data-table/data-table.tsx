@@ -383,6 +383,8 @@ export function DataTable<TData extends RowData>({
         <div
           className={cn(
             "min-h-0 overflow-auto rounded-md bg-card shadow-xs ring-1 ring-foreground/10",
+            // Drawn on the server, which can't tell a phone: there the cards come instead.
+            renderMobileRow && "max-md:hidden",
             isBusy && "opacity-60 transition-opacity",
             className,
           )}
@@ -528,7 +530,12 @@ export function DataTable<TData extends RowData>({
       )}
 
       {enablePagination ? (
-        <div className="shrink-0">
+        <div
+          className={cn(
+            "shrink-0",
+            renderMobileRow && !useCardList && "max-md:hidden",
+          )}
+        >
           <DataTablePagination
             table={table}
             pageSizeOptions={pageSizeOptions}

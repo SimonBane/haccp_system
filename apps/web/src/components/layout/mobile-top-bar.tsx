@@ -18,7 +18,8 @@ export function MobileTopBar() {
   const actionsRef = useShellSlotRef("actions");
 
   if (!isMobile) {
-    return null;
+    // The server can't tell a phone: this keeps the bar's place until the browser can.
+    return <div className="h-[calc(3.5rem+1px)] shrink-0 border-b md:hidden" />;
   }
 
   return (

@@ -98,7 +98,7 @@ export function buildRecordsFilterDefinitions(input: {
     },
   ];
   return [
-    ...facets.filter((definition) => definition.options.length > 0),
     status,
+    ...facets.filter((definition) => definition.options.length > 0),
   ];
 }

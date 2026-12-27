@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ClerkProvider } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { getLocale } from "next-intl/server";
 import { DashboardShellLayout } from "@/components/layout/dashboard-shell-layout";
@@ -18,5 +19,10 @@ export default async function DashboardLayout({
     });
   }
 
-  return <DashboardShellLayout>{children}</DashboardShellLayout>;
+  return (
+    // Who is signed in comes with the page, so it can be read before Clerk's script loads.
+    <ClerkProvider dynamic>
+      <DashboardShellLayout>{children}</DashboardShellLayout>
+    </ClerkProvider>
+  );
 }
