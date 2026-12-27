@@ -5,6 +5,11 @@ import { expect, it } from "vitest";
 /** One example per rule of ours: a path, its source, and the message it must get, or null for none. */
 const EXAMPLES: [path: string, source: string, message: string | null][] = [
   [
+    "src/a3.ts",
+    `export const t = Temporal.Now.instant().toLocaleString("bg");`,
+    "Formats in the machine's time zone",
+  ],
+  [
     "src/a.ts",
     "export const y = Temporal.Now.plainDateISO();",
     "Reads the machine's time zone",

@@ -9,6 +9,12 @@ export const timeZoneRestrictions = [
   },
   {
     selector:
+      "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
+    message:
+      "Formats in the machine's time zone. Use Intl.DateTimeFormat with a timeZone.",
+  },
+  {
+    selector:
       "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']:not(:has(Property[key.name='timeZone']))",
     message:
       "Pass timeZone: the organization's zone for an instant, or UTC for a calendar date.",
