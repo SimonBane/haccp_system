@@ -9,7 +9,11 @@ const EXAMPLES: [path: string, source: string, message: string | null][] = [
     "export const y = Temporal.Now.plainDateISO();",
     "Reads the machine's time zone",
   ],
-  ["src/lib/a2.ts", "export type T = { at: Date | null };", "Use Temporal"],
+  [
+    "src/lib/a2.ts",
+    "export type T = { at: Date | null };",
+    "Do not use `Date` as a type",
+  ],
   [
     "src/lib/a3.ts",
     `export const f = new Intl.DateTimeFormat("en");`,

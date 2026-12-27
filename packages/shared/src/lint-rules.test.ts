@@ -10,7 +10,11 @@ const EXAMPLES: [path: string, source: string, message: string | null][] = [
     "Reads the machine's time zone",
   ],
   ["src/a2.ts", "export const y = new Date();", "Use Temporal"],
-  ["src/a.test.ts", "export type T = { at: Date | null };", "Use Temporal"],
+  [
+    "src/a.test.ts",
+    "export type T = { at: Date | null };",
+    "Do not use `Date` as a type",
+  ],
 ];
 
 const findings = lintExamples(

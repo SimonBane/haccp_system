@@ -59,7 +59,7 @@ const EXAMPLES: [path: string, source: string, message: string | null][] = [
   [
     "src/features/a/a6.test.ts",
     "export type T = { at: Date | null };",
-    "Use Temporal",
+    "Do not use `Date` as a type",
   ],
   ["src/features/a/index.ts", "export const a = 1;", "No feature barrels"],
   [
