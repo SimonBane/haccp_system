@@ -6,24 +6,20 @@ import { expect, it } from "vitest";
 const EXAMPLES: [path: string, source: string, message: string | null][] = [
   [
     "src/lib/a.ts",
-    "export const y = new Date().getFullYear();",
+    "export const y = Temporal.Now.plainDateISO();",
     "Reads the machine's time zone",
   ],
   [
     "src/lib/a2.ts",
-    "export const y = (d: Date) => d.toLocaleDateString();",
-    "Formats in the machine's time zone",
+    "export type T = { at: Date | null };",
+    "Do not use `Date` as a type",
   ],
   [
     "src/lib/a3.ts",
     `export const f = new Intl.DateTimeFormat("en");`,
     "Pass timeZone",
   ],
-  [
-    "src/modules/x/x.ts",
-    "export const h = new Date().getHours();",
-    "Reads the machine's time zone",
-  ],
+  ["src/modules/x/x.ts", "export const h = Date.now();", "Use Temporal"],
   [
     "src/modules/x/x2.ts",
     `export const f = (c: { get(k: string): string }) => c.get("a");`,
@@ -86,7 +82,7 @@ const EXAMPLES: [path: string, source: string, message: string | null][] = [
   ],
   [
     "src/modules/x/x.service.test.ts",
-    `import { sql } from "drizzle-orm"; export const a = [sql, new Date().getFullYear()];`,
+    `import { sql } from "drizzle-orm"; export const a = [sql, Temporal.Now.timeZoneId()];`,
     null,
   ],
 ];

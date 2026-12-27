@@ -14,6 +14,7 @@ import {
   RECORDS_PATH,
   recordsTable,
 } from "../../support/records.js";
+import { currentInstant, instantToIso } from "@haccp/shared";
 
 const CLEANING_TASK = CLEANING_CHECK_NAME;
 const REPORT_PATH = `${LOCALE_PREFIX}/records/print`;
@@ -295,7 +296,10 @@ test("a future date in a crafted URL is refused without a table", async ({
   page,
 }) => {
   const locationId = await defaultLocationId(page);
-  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const tomorrow = instantToIso(currentInstant().add({ hours: 24 })).slice(
+    0,
+    10,
+  );
 
   await page.goto(
     `${REPORT_PATH}?locationId=${locationId}&dateFrom=${tomorrow}&dateTo=${tomorrow}`,
@@ -340,11 +344,12 @@ test("a valid range with nothing eligible renders a complete zero-record report"
 
 test("a multi-month range is accepted", async ({ page }) => {
   const locationId = await defaultLocationId(page);
-  const today = new Date();
-  const dateTo = today.toISOString().slice(0, 10);
-  const dateFrom = new Date(today.getTime() - 89 * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const today = currentInstant();
+  const dateTo = instantToIso(today).slice(0, 10);
+  const dateFrom = instantToIso(today.subtract({ hours: 89 * 24 })).slice(
+    0,
+    10,
+  );
 
   await page.goto(
     `${REPORT_PATH}?locationId=${locationId}&dateFrom=${dateFrom}&dateTo=${dateTo}`,

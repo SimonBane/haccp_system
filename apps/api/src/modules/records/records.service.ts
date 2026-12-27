@@ -20,6 +20,8 @@ import {
   type RecordsReportResponse,
   type RecordsSortField,
   type SortOrder,
+  currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import type { Db, DbClient } from "../../core/db/client.js";
 import {
@@ -130,7 +132,7 @@ function resolveScope(
     throw new InternalError("Organization timezone configuration is invalid");
   }
 
-  const now = new Date();
+  const now = currentInstant();
 
   const rangeError = validateRecordsDateRange({
     dateFrom: range.dateFrom,
@@ -350,7 +352,7 @@ export const recordsService = {
   ): Promise<RecordsReportResponse> {
     const normalized = normalizeRecordsReportQuery(params.query);
     const scope = resolveScope(params, normalized);
-    const generatedAt = scope.now.toISOString();
+    const generatedAt = instantToIso(scope.now);
 
     return db.transaction(
       async (tx) => {

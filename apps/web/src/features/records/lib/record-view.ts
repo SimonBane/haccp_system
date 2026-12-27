@@ -9,6 +9,7 @@ import {
   type MeasurementUnit,
   type RecordItem,
   type UserSummary,
+  isAfter,
 } from "@haccp/shared";
 import { recordOutcome, RECORD_OUTCOME } from "./records-outcome";
 
@@ -178,13 +179,16 @@ export function recordHistory(item: RecordItem): RecordEvent[] {
 
   const timing =
     item.kind === RECORD_KIND.SCHEDULED && item.dueAt
-      ? new Date(record.recordedAt).getTime() <= new Date(item.dueAt).getTime()
+      ? !isAfter(
+          Temporal.Instant.from(record.recordedAt),
+          Temporal.Instant.from(item.dueAt),
+        )
         ? RECORD_TIMING.ON_TIME
         : RECORD_TIMING.LATE
       : null;
   const edited =
-    new Date(record.recordedAt).getTime() -
-      new Date(record.createdAt).getTime() >
+    Temporal.Instant.from(record.recordedAt).epochMilliseconds -
+      Temporal.Instant.from(record.createdAt).epochMilliseconds >
     UPDATE_GAP_MS;
 
   if (edited) {
@@ -243,8 +247,8 @@ export function lateByMinutes(item: RecordItem): number | null {
   return Math.max(
     1,
     Math.round(
-      (new Date(item.record.recordedAt).getTime() -
-        new Date(item.dueAt).getTime()) /
+      (Temporal.Instant.from(item.record.recordedAt).epochMilliseconds -
+        Temporal.Instant.from(item.dueAt).epochMilliseconds) /
         60_000,
     ),
   );

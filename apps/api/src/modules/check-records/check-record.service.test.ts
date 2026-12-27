@@ -41,7 +41,7 @@ const SCHEDULE_ID = "00000000-0000-4000-8000-0000000000a2";
 const AREA_ID = "00000000-0000-4000-8000-0000000000a3";
 const TZ = "Europe/Sofia";
 // 15:00 in Sofia (UTC+3).
-const NOW = new Date("2026-08-19T12:00:00Z");
+const NOW = Temporal.Instant.from("2026-08-19T12:00:00Z");
 
 const SCOPE = {
   locationId: LOCATION_ID,
@@ -87,7 +87,7 @@ function makeOccurrence(overrides: Record<string, unknown> = {}) {
     targetName: "Fish fridge",
     occurrenceDate: "2026-08-19",
     scheduledTime: "08:00",
-    availableAt: new Date("2026-08-19T00:00:00Z"),
+    availableAt: Temporal.Instant.from("2026-08-19T00:00:00Z"),
     checkVersionId: VERSION_ID,
     definition: FRIDGE,
     resolvedLimits: { temperature: { min: 0, max: 5 } },
@@ -162,7 +162,9 @@ describe("create", () => {
 
   it("rejects a write before the occurrence's availableAt", async () => {
     checkRecordRepository.findOccurrenceForRecording.mockResolvedValue(
-      makeOccurrence({ availableAt: new Date("2026-08-19T12:00:00.001Z") }),
+      makeOccurrence({
+        availableAt: Temporal.Instant.from("2026-08-19T12:00:00.001Z"),
+      }),
     );
 
     await expect(
@@ -540,7 +542,7 @@ describe("deviations", () => {
     checkRecordRepository.findRecordForWrite.mockResolvedValue({
       record: makeRecordRow(),
       definition: WITH_ANSWERS,
-      availableAt: new Date("2026-08-19T00:00:00Z"),
+      availableAt: Temporal.Instant.from("2026-08-19T00:00:00Z"),
     });
 
     await checkRecordService.update(fakeDb(), WRITE_SCOPE, {
@@ -565,7 +567,7 @@ describe("update", () => {
     return {
       record: makeRecordRow(overrides),
       definition: FRIDGE,
-      availableAt: new Date("2026-08-19T00:00:00Z"),
+      availableAt: Temporal.Instant.from("2026-08-19T00:00:00Z"),
     };
   }
 
@@ -607,7 +609,7 @@ describe("update", () => {
   it("reactivates a voided record", async () => {
     checkRecordRepository.findRecordForWrite.mockResolvedValue(
       found({
-        voidedAt: new Date("2026-08-19T09:00:00Z"),
+        voidedAt: Temporal.Instant.from("2026-08-19T09:00:00Z"),
         voidedByUserId: USER_ID,
       }),
     );
@@ -690,8 +692,8 @@ describe("createOnDemand", () => {
         appliesTo: "per_item",
         onDemand: true,
         archivedAt: null,
-        createdAt: new Date("2026-08-01T00:00:00Z"),
-        updatedAt: new Date("2026-08-01T00:00:00Z"),
+        createdAt: Temporal.Instant.from("2026-08-01T00:00:00Z"),
+        updatedAt: Temporal.Instant.from("2026-08-01T00:00:00Z"),
         ...overrides,
       },
       latestVersion: {
@@ -699,7 +701,7 @@ describe("createOnDemand", () => {
         checkId: CHECK_ID,
         version: 1,
         definition,
-        createdAt: new Date("2026-08-01T00:00:00Z"),
+        createdAt: Temporal.Instant.from("2026-08-01T00:00:00Z"),
       },
     };
   }

@@ -6,13 +6,13 @@ import {
   integer,
   pgTable,
   text,
-  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { checks } from "./checks.js";
 import { locations } from "./locations.js";
 import { isTimeOfDayList } from "./time-of-day.js";
+import { instant } from "./instant.js";
 
 export const checkSchedules = pgTable(
   "check_schedules",
@@ -28,14 +28,14 @@ export const checkSchedules = pgTable(
     completionDueAfterMinutes: integer("completion_due_after_minutes").default(
       0,
     ),
-    archivedAt: timestamp("archived_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    archivedAt: instant("archived_at"),
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .defaultNow()
+    updatedAt: instant("updated_at")
+      .default(sql`now()`)
       .notNull()
-      .$onUpdate(() => new Date()),
+      .$onUpdate(() => Temporal.Now.instant()),
   },
   (table) => [
     index("check_schedules_location_id_idx").on(table.locationId),

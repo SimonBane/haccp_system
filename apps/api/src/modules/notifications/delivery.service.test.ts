@@ -20,7 +20,6 @@ vi.mock("../../core/push/push-sender.js", () => ({
 vi.mock("./delivery.repository.js", () => ({ deliveryRepository: repository }));
 
 const db = {} as Db;
-const NOW = new Date("2026-12-24T12:00:00Z").getTime();
 
 /** Ids of committed deliveries that nobody has taken. */
 let due: string[];
@@ -86,12 +85,12 @@ describe("sendSoon", () => {
   });
 
   it("starts no batch after 40 seconds under steady traffic, whoever calls", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(NOW);
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
     let second = 0;
     repository.takeDue.mockImplementation(async () => {
       await Promise.resolve();
       second += 1;
-      clock.mockReturnValue(NOW + second * 1000);
+      clock.mockReturnValue(second * 1000);
       void sendSoon();
       // Sometimes nothing is due, and the next look comes from the call above.
       return second % 3 === 0 ? [] : ["one"];

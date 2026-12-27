@@ -11,7 +11,7 @@ const TIME_ZONE = "Europe/Sofia";
 
 /** A wall-clock moment in Sofia's winter, two hours ahead of UTC. */
 const sofia = (time: string, date = "2026-12-26") => ({
-  now: new Date(`${date}T${time}:00+02:00`),
+  now: Temporal.Instant.from(`${date}T${time}:00+02:00`),
   timeZone: TIME_ZONE,
 });
 
@@ -61,7 +61,7 @@ describe("customPauseTimes", () => {
   it("goes by the instant when the autumn change repeats an hour", () => {
     // 03:40 the first time; 03:00 comes round again, which the strings would miss.
     const at = {
-      now: new Date("2026-10-25T00:40:00Z"),
+      now: Temporal.Instant.from("2026-10-25T00:40:00Z"),
       timeZone: TIME_ZONE,
     };
 
@@ -86,7 +86,7 @@ describe("customPauseRange", () => {
 
   it("goes by the organization's day, not the UTC one", () => {
     const at = {
-      now: new Date("2026-12-26T22:30:00Z"),
+      now: Temporal.Instant.from("2026-12-26T22:30:00Z"),
       timeZone: TIME_ZONE,
     };
 

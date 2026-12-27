@@ -1,6 +1,7 @@
 import type { FormDefinition, UpdateCheckInput } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "../../core/errors/app-errors.js";
+import { instantToIso } from "@haccp/shared";
 
 const checkRepository = vi.hoisted(() => ({
   findActiveWithLatestVersion: vi.fn(),
@@ -56,7 +57,7 @@ const definition: FormDefinition = {
   fields: [{ id: "done", type: "checkbox", label: "Done", required: true }],
   correctiveAction: "required_on_fail",
 };
-const UPDATED_AT = new Date("2026-10-01T00:00:00Z");
+const UPDATED_AT = Temporal.Instant.from("2026-10-01T00:00:00Z");
 
 function stored(overrides: { onDemand?: boolean } = {}) {
   return {
@@ -91,7 +92,7 @@ function save(overrides: Partial<UpdateCheckInput> = {}): UpdateCheckInput {
     onDemand: false,
     definition,
     schedules: [],
-    base: { updatedAt: UPDATED_AT.toISOString(), schedules: [] },
+    base: { updatedAt: instantToIso(UPDATED_AT), schedules: [] },
     ...overrides,
   };
 }

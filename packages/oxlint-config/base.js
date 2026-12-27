@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { noDateRules } from "./restrictions.js";
 
 const coreRules = {
   "constructor-super": "error",
@@ -106,6 +107,7 @@ export const typescriptRules = {
   "typescript/restrict-template-expressions": "error",
   "typescript/triple-slash-reference": "error",
   "typescript/unbound-method": "error",
+  ...noDateRules,
 };
 
 /** @satisfies {import('oxlint').OxlintConfig} */

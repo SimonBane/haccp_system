@@ -401,8 +401,8 @@ export async function seedOccurrence(
     locationId?: string;
     occurrenceDate: string;
     scheduledTime?: string;
-    availableAt?: Date;
-    dueAt?: Date | null;
+    availableAt?: Temporal.Instant;
+    dueAt?: Temporal.Instant | null;
     title?: string;
   },
 ): Promise<string> {
@@ -424,7 +424,9 @@ export async function seedOccurrence(
         startOfLocalDay(overrides.occurrenceDate, org.timeZone),
       dueAt:
         overrides.dueAt === undefined
-          ? new Date(`${overrides.occurrenceDate}T${scheduledTime}:00Z`)
+          ? Temporal.Instant.from(
+              `${overrides.occurrenceDate}T${scheduledTime}:00Z`,
+            )
           : overrides.dueAt,
       title:
         overrides.title ??

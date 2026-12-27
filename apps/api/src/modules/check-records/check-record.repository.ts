@@ -31,7 +31,7 @@ export type OccurrenceForRecording = {
   targetAreaName: string | null;
   occurrenceDate: string;
   scheduledTime: string;
-  availableAt: Date;
+  availableAt: Temporal.Instant;
   checkVersionId: string;
   definition: FormDefinition;
   resolvedLimits: ResolvedLimits;
@@ -41,7 +41,7 @@ export type RecordForWrite = {
   record: CheckRecord;
   definition: FormDefinition;
   /** Null for an on-demand record, which has no opening time to respect. */
-  availableAt: Date | null;
+  availableAt: Temporal.Instant | null;
 };
 
 export const checkRecordRepository = {
@@ -190,7 +190,7 @@ export const checkRecordRepository = {
   async voidActiveRecord(
     db: DbClient,
     recordId: string,
-    values: { voidedAt: Date; voidedByUserId: string },
+    values: { voidedAt: Temporal.Instant; voidedByUserId: string },
   ): Promise<CheckRecord | null> {
     const [updated] = await db
       .update(checkRecords)

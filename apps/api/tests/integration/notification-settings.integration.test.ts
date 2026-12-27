@@ -11,6 +11,8 @@ import {
   zonedDateString,
   type NotificationSettings,
   type WorkingHours,
+  currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -97,20 +99,22 @@ const hourRows = () => db.select().from(notificationWorkingHours);
 
 /** Both sides of the request, in case it ran across the organization's midnight. */
 async function pauseUntilTomorrow(actor: Actor, workingHours: WorkingHours) {
-  const endAt = (now: Date) =>
-    pauseEnd(
-      { until: "tomorrow" },
-      { workingHours, now, timeZone: TIME_ZONE },
-    )!.toISOString();
+  const endAt = (now: Temporal.Instant) =>
+    instantToIso(
+      pauseEnd(
+        { until: "tomorrow" },
+        { workingHours, now, timeZone: TIME_ZONE },
+      )!,
+    );
 
-  const before = new Date();
+  const before = currentInstant();
   const { pausedUntil } = await answerOf(pause(actor, { until: "tomorrow" }));
-  expect([endAt(before), endAt(new Date())]).toContain(pausedUntil);
+  expect([endAt(before), endAt(currentInstant())]).toContain(pausedUntil);
   return pausedUntil;
 }
 
 const daysFromToday = (days: number) =>
-  addCalendarDays(zonedDateString(new Date(), TIME_ZONE), days);
+  addCalendarDays(zonedDateString(currentInstant(), TIME_ZONE), days);
 
 describe("notification settings API", () => {
   let org: SeededOrg;
@@ -225,15 +229,17 @@ describe("notification settings API", () => {
   });
 
   it("pauses for an hour", async () => {
-    const before = Date.now();
+    const before = currentInstant().epochMilliseconds;
 
     const { pausedUntil } = await answerOf(
       pause(asEmployee(org), { until: "hour" }),
     );
 
-    const end = Date.parse(pausedUntil!);
+    const end = Temporal.Instant.from(pausedUntil!).epochMilliseconds;
     expect(end).toBeGreaterThanOrEqual(before + 60 * 60_000);
-    expect(end).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
+    expect(end).toBeLessThanOrEqual(
+      currentInstant().epochMilliseconds + 60 * 60_000,
+    );
   });
 
   it("pauses until tomorrow's first working minute in the organization's zone", async () => {
@@ -254,7 +260,7 @@ describe("notification settings API", () => {
     );
 
     expect(pausedUntil).toBe(
-      wallClockToInstant(date, "14:30", TIME_ZONE).toISOString(),
+      instantToIso(wallClockToInstant(date, "14:30", TIME_ZONE)),
     );
   });
 
@@ -307,7 +313,7 @@ describe("notification settings API", () => {
     // Unless midnight passed since `tomorrow` was read.
     if (daysFromToday(1) === tomorrow) {
       expect(pausedUntil).toBe(
-        wallClockToInstant(tomorrow, "11:30", TIME_ZONE).toISOString(),
+        instantToIso(wallClockToInstant(tomorrow, "11:30", TIME_ZONE)),
       );
     }
   });

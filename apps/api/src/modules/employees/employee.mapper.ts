@@ -1,5 +1,5 @@
 import type { EmployeeResponse, LocationResponse } from "@haccp/shared";
-import { normalizeOrgRole } from "@haccp/shared";
+import { normalizeOrgRole, instantToIso } from "@haccp/shared";
 import type { OrganizationMembership } from "../../core/db/schema/organization-memberships.js";
 import type { User } from "../../core/db/schema/users.js";
 import { toUserResponse } from "../users/user.mapper.js";
@@ -36,10 +36,10 @@ export function toEmployeeResponse(params: {
     status: membership.status as EmployeeResponse["status"],
     locationIds,
     locations,
-    invitedAt: membership.invitedAt?.toISOString() ?? null,
+    invitedAt: membership.invitedAt ? instantToIso(membership.invitedAt) : null,
     user: userResponse,
-    createdAt: membership.createdAt.toISOString(),
-    updatedAt: membership.updatedAt.toISOString(),
+    createdAt: instantToIso(membership.createdAt),
+    updatedAt: instantToIso(membership.updatedAt),
   };
 }
 

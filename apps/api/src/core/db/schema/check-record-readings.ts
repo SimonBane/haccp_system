@@ -6,11 +6,11 @@ import {
   pgTable,
   primaryKey,
   text,
-  timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 import { targets } from "./targets.js";
 import { checkRecords } from "./check-records.js";
+import { instant } from "./instant.js";
 
 /** A typed copy of each measurement answer in `check_records.values`, rewritten with it, for trend queries. */
 export const checkRecordReadings = pgTable(
@@ -26,7 +26,7 @@ export const checkRecordReadings = pgTable(
     minValue: numeric("min_value", { precision: 12, scale: 4 }),
     maxValue: numeric("max_value", { precision: 12, scale: 4 }),
     fails: boolean("fails").notNull(),
-    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+    recordedAt: instant("recorded_at").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.checkRecordId, table.fieldId] }),

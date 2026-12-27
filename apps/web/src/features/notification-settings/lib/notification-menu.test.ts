@@ -2,6 +2,7 @@ import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
   type WorkingHours,
+  instantToIso,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
@@ -10,7 +11,7 @@ import {
   pausedUntil,
 } from "./notification-menu.js";
 
-const NOW = new Date("2026-12-26T14:44:00Z");
+const NOW = Temporal.Instant.from("2026-12-26T14:44:00Z");
 const LATER = "2026-12-26T15:44:00.000Z";
 
 const HOURS: WorkingHours = {
@@ -50,11 +51,11 @@ describe("notificationMenuState", () => {
   it("is paused until a moment still ahead", () => {
     expect(state({ settings: settings({ pausedUntil: LATER }) })).toEqual({
       kind: "paused",
-      until: new Date(LATER),
+      until: Temporal.Instant.from(LATER),
     });
   });
 
-  it.each([NOW.toISOString(), "2026-12-26T14:00:00.000Z"])(
+  it.each([instantToIso(NOW), "2026-12-26T14:00:00.000Z"])(
     "is on once the pause has ended, as at %s",
     (until) => {
       expect(state({ settings: settings({ pausedUntil: until }) })).toEqual({
@@ -121,7 +122,7 @@ describe("menuStatus", () => {
 describe("pausedUntil", () => {
   const at = { now: NOW, timeZone: "Europe/Sofia", locale: "en" };
   const until = (instant: string, locale = "en") =>
-    pausedUntil(new Date(instant), { ...at, locale });
+    pausedUntil(Temporal.Instant.from(instant), { ...at, locale });
 
   it("names a time today without a leading zero", () => {
     expect(until("2026-12-26T15:44:00Z")).toEqual({

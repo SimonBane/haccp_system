@@ -4,6 +4,7 @@ import {
   targetListResponseSchema,
   targetResponseSchema,
   type FormDefinition,
+  currentInstant,
 } from "@haccp/shared";
 import { and, eq, gt } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -515,7 +516,7 @@ describe("Equipment & areas and checks (HTTP)", () => {
     it("counts only active schedules per check", async () => {
       await db
         .update(checkSchedules)
-        .set({ archivedAt: new Date() })
+        .set({ archivedAt: currentInstant() })
         .where(eq(checkSchedules.id, world.alpha.schedules.cleaning.id));
 
       const { items } = await listChecks(admin(), main());
@@ -744,7 +745,7 @@ describe("Equipment & areas and checks (HTTP)", () => {
         .where(
           and(
             eq(checkOccurrences.checkScheduleId, checkScheduleId),
-            gt(checkOccurrences.availableAt, new Date()),
+            gt(checkOccurrences.availableAt, currentInstant()),
           ),
         );
       return rows.length;

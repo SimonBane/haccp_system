@@ -1,5 +1,5 @@
 import { ClerkAPIResponseError } from "@clerk/backend/errors";
-import { ORG_ROLE } from "@haccp/shared";
+import { ORG_ROLE, currentInstant } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import { ServiceUnavailableError } from "../../core/errors/app-errors.js";
@@ -32,8 +32,8 @@ const membershipRow = {
   clerkInvitationId: null,
   invitedAt: null,
   deletedAt: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
+  createdAt: currentInstant(),
+  updatedAt: currentInstant(),
 };
 
 const db = {} as never;

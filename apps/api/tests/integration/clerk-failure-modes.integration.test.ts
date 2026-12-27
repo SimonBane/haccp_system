@@ -3,6 +3,7 @@ import { db } from "../../src/core/db/client.js";
 import { clerkFake } from "./harness/clerk-fake.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
+import { currentInstant } from "@haccp/shared";
 
 /**
  * The 401-vs-503 split through the real chain. The web app reads 401 as signed
@@ -79,7 +80,7 @@ describe("Clerk failure modes", () => {
 
   describe("during just-in-time provisioning", () => {
     const unknown = (clerkOrgId: string) => ({
-      clerkUserId: `user_unknown_${Date.now()}`,
+      clerkUserId: `user_unknown_${currentInstant().epochMilliseconds}`,
       clerkOrgId,
       orgRole: "org:admin",
     });
@@ -111,7 +112,7 @@ describe("Clerk failure modes", () => {
       const response = await apiRequest(protectedPath, {
         actor: {
           clerkUserId: org.admin.clerkUserId,
-          clerkOrgId: `org_missing_${Date.now()}`,
+          clerkOrgId: `org_missing_${currentInstant().epochMilliseconds}`,
           orgRole: "org:admin",
         },
       });

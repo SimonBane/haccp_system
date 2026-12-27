@@ -5,6 +5,7 @@ import {
   zonedDateString,
   zonedMinutesOfDay,
   type TodayCheckItem,
+  currentInstant,
 } from "@haccp/shared";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
@@ -24,7 +25,7 @@ function formatClock(minutes: number): string {
  */
 export function upcomingSameDayTimes(
   timeZone: string,
-  now = new Date(),
+  now = currentInstant(),
 ): [string, string] {
   const current = zonedMinutesOfDay(now, timeZone);
   const lastMinute = MINUTES_PER_DAY - 1;
@@ -69,7 +70,7 @@ export async function fetchTodayItems(
     await json(api, "get", "/tenant/current"),
   );
   const location = pickDefaultLocation(tenant.locations);
-  const date = zonedDateString(new Date(), tenant.organization.timezone);
+  const date = zonedDateString(currentInstant(), tenant.organization.timezone);
   const today = todayResponseSchema.parse(
     await json(api, "get", `/locations/${location.id}/today?date=${date}`),
   );

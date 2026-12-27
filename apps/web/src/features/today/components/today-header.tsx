@@ -20,7 +20,7 @@ import { ProgressRingButton, ProgressSummary } from "./today-progress";
 type Props = {
   date: string;
   todayDate: string;
-  now: Date;
+  now: Temporal.Instant;
   timeZone: string;
   progress: Progress;
   onDateChange: (date: string) => void;

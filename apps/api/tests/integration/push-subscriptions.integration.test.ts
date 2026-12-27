@@ -66,7 +66,7 @@ describe("push subscriptions API", () => {
       auth: "first-auth",
       locale: "bg",
     });
-    const stale = new Date("2020-01-01T00:00:00Z");
+    const stale = Temporal.Instant.from("2020-01-01T00:00:00Z");
     await db.update(pushSubscriptions).set({ updatedAt: stale });
 
     const again = await register(
@@ -85,10 +85,12 @@ describe("push subscriptions API", () => {
         p256dh: "later-p256dh",
         auth: "later-auth",
         locale: "en",
-        updatedAt: expect.any(Date),
+        updatedAt: expect.any(Temporal.Instant),
       },
     ]);
-    expect(after[0].updatedAt.getTime()).toBeGreaterThan(stale.getTime());
+    expect(after[0].updatedAt.epochMilliseconds).toBeGreaterThan(
+      stale.epochMilliseconds,
+    );
   });
 
   it("hands a device over to the person who signed in on it", async () => {

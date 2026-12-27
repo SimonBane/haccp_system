@@ -1,4 +1,4 @@
-import { ORG_ROLE } from "@haccp/shared";
+import { ORG_ROLE, currentInstant } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 
@@ -74,8 +74,8 @@ const userRow = {
   imageUrl: "",
   hasImage: false,
   deletedAt: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
+  createdAt: currentInstant(),
+  updatedAt: currentInstant(),
 };
 
 const membershipRow = {
@@ -88,8 +88,8 @@ const membershipRow = {
     clerkInvitationId: null,
     invitedAt: null,
     deletedAt: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: currentInstant(),
+    updatedAt: currentInstant(),
   },
   user: userRow,
   locationIds: [LOCATION],

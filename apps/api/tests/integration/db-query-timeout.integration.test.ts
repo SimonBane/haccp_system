@@ -1,4 +1,9 @@
-import { API_ERROR_CODE, apiErrorSchema, zonedDateString } from "@haccp/shared";
+import {
+  API_ERROR_CODE,
+  apiErrorSchema,
+  zonedDateString,
+  currentInstant,
+} from "@haccp/shared";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -19,7 +24,7 @@ describe("database query timeout", () => {
   });
 
   function getToday() {
-    const date = zonedDateString(new Date(), org.timeZone);
+    const date = zonedDateString(currentInstant(), org.timeZone);
     return apiRequest(
       `/locations/${org.locations.main.id}/today?date=${date}`,
       {

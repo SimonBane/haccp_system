@@ -1,5 +1,6 @@
 import type { Organization } from "../../core/db/schema/organizations.js";
 import type { OrganizationResponse } from "@haccp/shared";
+import { instantToIso } from "@haccp/shared";
 
 export function toOrganizationResponse(
   organization: Organization,
@@ -13,7 +14,7 @@ export function toOrganizationResponse(
     timezone: organization.timezone,
     locale: organization.locale as OrganizationResponse["locale"],
     multipleLocationsEnabled: organization.multipleLocationsEnabled,
-    createdAt: organization.createdAt.toISOString(),
-    updatedAt: organization.updatedAt.toISOString(),
+    createdAt: instantToIso(organization.createdAt),
+    updatedAt: instantToIso(organization.updatedAt),
   };
 }

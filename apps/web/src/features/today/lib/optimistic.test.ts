@@ -6,13 +6,14 @@ import type {
 import { describe, expect, it } from "vitest";
 import { applyOptimisticRecord, applyOptimisticVoid } from "./optimistic";
 import type { RecordMutationInput } from "./optimistic";
+import { instantToIso } from "@haccp/shared";
 
 const DATE = "2026-01-15";
 const USER = "00000000-0000-4000-8000-00000000user";
 const TEMPLATE_A = "00000000-0000-4000-8000-00000000000a";
 const OCCURRENCE_A = "00000000-0000-4000-8000-0000000occa";
 const OCCURRENCE_B = "00000000-0000-4000-8000-0000000occb";
-const NOW = new Date("2026-01-15T10:00:00.000Z");
+const NOW = Temporal.Instant.from("2026-01-15T10:00:00.000Z");
 const CLEANING_VERSION = "00000000-0000-4000-8000-0000000000c1";
 const FRIDGE_VERSION = "00000000-0000-4000-8000-0000000000c2";
 
@@ -121,7 +122,7 @@ describe("applyOptimisticRecord — completion", () => {
     expect(after?.sections.morning[0]).toMatchObject({
       recordState: "active",
       status: "completed",
-      completedAt: NOW.toISOString(),
+      completedAt: instantToIso(NOW),
       completedBy: { id: USER, firstName: "", lastName: "" },
       result: "not_evaluated",
       values: { cleaned: { type: "checkbox", value: true } },
@@ -270,7 +271,7 @@ describe("applyOptimisticVoid", () => {
     const after = applyOptimisticVoid(
       before,
       OCCURRENCE_A,
-      new Date("2026-03-01T00:00:00.000Z"),
+      Temporal.Instant.from("2026-03-01T00:00:00.000Z"),
     );
 
     expect(after?.sections.morning[0].status).toBe("pending");
@@ -420,7 +421,7 @@ describe("on-demand entries", () => {
     );
 
     expect(after?.onDemand.entries[0]).toMatchObject({
-      completedAt: NOW.toISOString(),
+      completedAt: instantToIso(NOW),
       completedBy: { id: USER },
     });
   });

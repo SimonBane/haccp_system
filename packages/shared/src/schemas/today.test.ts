@@ -8,9 +8,10 @@ import {
   RECORD_STATE,
   todayCheckItemSchema,
 } from "./today.js";
+import { currentInstant, instantToIso } from "../lib/instant.js";
 
-const AVAILABLE_AT = new Date("2026-01-15T00:00:00Z");
-const DUE_AT = new Date("2026-01-15T07:00:00Z");
+const AVAILABLE_AT = Temporal.Instant.from("2026-01-15T00:00:00Z");
+const DUE_AT = Temporal.Instant.from("2026-01-15T07:00:00Z");
 
 describe("getWeekdayFromDate", () => {
   it("names the day of the week", () => {
@@ -32,7 +33,7 @@ describe("deriveRecordState", () => {
 
   it("is voided when the record has a voidedAt", () => {
     expect(
-      deriveRecordState({ recordedAt: DUE_AT, voidedAt: new Date() }),
+      deriveRecordState({ recordedAt: DUE_AT, voidedAt: currentInstant() }),
     ).toBe(RECORD_STATE.VOIDED);
   });
 });
@@ -44,7 +45,7 @@ describe("deriveTodayCheckStatusFromOccurrence", () => {
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
-        now: new Date("2026-01-14T23:00:00Z"),
+        now: Temporal.Instant.from("2026-01-14T23:00:00Z"),
       }),
     ).toBe("upcoming");
   });
@@ -66,7 +67,7 @@ describe("deriveTodayCheckStatusFromOccurrence", () => {
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
-        now: new Date("2026-01-15T06:00:00Z"),
+        now: Temporal.Instant.from("2026-01-15T06:00:00Z"),
       }),
     ).toBe("pending");
   });
@@ -88,7 +89,7 @@ describe("deriveTodayCheckStatusFromOccurrence", () => {
         recordState: RECORD_STATE.VOIDED,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
-        now: new Date("2026-01-15T08:00:00Z"),
+        now: Temporal.Instant.from("2026-01-15T08:00:00Z"),
       }),
     ).toBe("overdue");
   });
@@ -99,7 +100,7 @@ describe("deriveTodayCheckStatusFromOccurrence", () => {
         recordState: RECORD_STATE.ACTIVE,
         availableAt: AVAILABLE_AT,
         dueAt: DUE_AT,
-        now: new Date("2026-01-15T09:00:00Z"),
+        now: Temporal.Instant.from("2026-01-15T09:00:00Z"),
       }),
     ).toBe("completed");
   });
@@ -110,7 +111,7 @@ describe("deriveTodayCheckStatusFromOccurrence", () => {
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: null,
-        now: new Date("2026-02-15T09:00:00Z"),
+        now: Temporal.Instant.from("2026-02-15T09:00:00Z"),
       }),
     ).toBe("pending");
   });
@@ -121,7 +122,7 @@ describe("deriveTodayCheckStatusFromOccurrence", () => {
         recordState: RECORD_STATE.NONE,
         availableAt: AVAILABLE_AT,
         dueAt: null,
-        now: new Date("2026-01-14T23:00:00Z"),
+        now: Temporal.Instant.from("2026-01-14T23:00:00Z"),
       }),
     ).toBe("upcoming");
   });
@@ -146,10 +147,10 @@ describe("buildTodayCheckItemFromOccurrence", () => {
   it("reports a voided record as uncompleted with recordState voided", () => {
     const item = buildTodayCheckItemFromOccurrence({
       ...BASE,
-      now: new Date("2026-01-15T08:00:00Z"),
+      now: Temporal.Instant.from("2026-01-15T08:00:00Z"),
       record: {
         recordedAt: DUE_AT,
-        voidedAt: new Date("2026-01-15T07:30:00Z"),
+        voidedAt: Temporal.Instant.from("2026-01-15T07:30:00Z"),
       },
       recordedBy: { id: "u1", firstName: "Ann", lastName: "Lee" },
       answers: {
@@ -182,11 +183,11 @@ describe("buildTodayCheckItemFromOccurrence", () => {
       note: null,
     };
     const answers = { result: "fail" as const, values: {}, corrective };
-    const recordedAt = new Date("2026-01-15T06:55:00Z");
-    const build = (voidedAt: Date | null) =>
+    const recordedAt = Temporal.Instant.from("2026-01-15T06:55:00Z");
+    const build = (voidedAt: Temporal.Instant | null) =>
       buildTodayCheckItemFromOccurrence({
         ...BASE,
-        now: new Date("2026-01-15T08:00:00Z"),
+        now: Temporal.Instant.from("2026-01-15T08:00:00Z"),
         record: { recordedAt, voidedAt },
         recordedBy: null,
         answers,
@@ -198,10 +199,10 @@ describe("buildTodayCheckItemFromOccurrence", () => {
   });
 
   it("carries the answers for an active record", () => {
-    const recordedAt = new Date("2026-01-15T06:55:00Z");
+    const recordedAt = Temporal.Instant.from("2026-01-15T06:55:00Z");
     const item = buildTodayCheckItemFromOccurrence({
       ...BASE,
-      now: new Date("2026-01-15T08:00:00Z"),
+      now: Temporal.Instant.from("2026-01-15T08:00:00Z"),
       record: { recordedAt, voidedAt: null },
       recordedBy: { id: "u1", firstName: "Ann", lastName: "Lee" },
       answers: {
@@ -222,7 +223,7 @@ describe("buildTodayCheckItemFromOccurrence", () => {
 
     expect(item.recordState).toBe("active");
     expect(item.status).toBe("completed");
-    expect(item.completedAt).toBe(recordedAt.toISOString());
+    expect(item.completedAt).toBe(instantToIso(recordedAt));
     expect(item.completedBy).toEqual({
       id: "u1",
       firstName: "Ann",
@@ -238,19 +239,19 @@ describe("buildTodayCheckItemFromOccurrence", () => {
   it("derives upcoming/pending/overdue by availableAt and dueAt when there is no record", () => {
     const upcoming = buildTodayCheckItemFromOccurrence({
       ...BASE,
-      now: new Date("2026-01-14T23:00:00Z"),
+      now: Temporal.Instant.from("2026-01-14T23:00:00Z"),
       record: null,
       recordedBy: null,
     });
     const pending = buildTodayCheckItemFromOccurrence({
       ...BASE,
-      now: new Date("2026-01-15T06:00:00Z"),
+      now: Temporal.Instant.from("2026-01-15T06:00:00Z"),
       record: null,
       recordedBy: null,
     });
     const overdue = buildTodayCheckItemFromOccurrence({
       ...BASE,
-      now: new Date("2026-01-15T07:30:00Z"),
+      now: Temporal.Instant.from("2026-01-15T07:30:00Z"),
       record: null,
       recordedBy: null,
     });
@@ -265,12 +266,12 @@ describe("buildTodayCheckItemFromOccurrence", () => {
     const item = buildTodayCheckItemFromOccurrence({
       ...BASE,
       dueAt: null,
-      now: new Date("2026-03-01T09:00:00Z"),
+      now: Temporal.Instant.from("2026-03-01T09:00:00Z"),
       record: null,
       recordedBy: null,
     });
 
-    expect(item.availableAt).toBe(AVAILABLE_AT.toISOString());
+    expect(item.availableAt).toBe(instantToIso(AVAILABLE_AT));
     expect(item.dueAt).toBeNull();
     expect(item.status).toBe("pending");
   });
@@ -288,8 +289,8 @@ describe("Today contracts — removed M0 fields", () => {
 
 describe("buildTodayEntryItem", () => {
   it("builds a completed on-demand item keyed by its record", () => {
-    const createdAt = new Date("2026-01-15T09:05:00Z");
-    const recordedAt = new Date("2026-01-15T09:20:00Z");
+    const createdAt = Temporal.Instant.from("2026-01-15T09:05:00Z");
+    const recordedAt = Temporal.Instant.from("2026-01-15T09:20:00Z");
     const item = buildTodayEntryItem({
       recordId: "00000000-0000-4000-8000-00000000000b",
       title: "Cooling log",
@@ -317,8 +318,8 @@ describe("buildTodayEntryItem", () => {
       scheduledTime: "14:40",
       timeSlot: "afternoon",
       status: "completed",
-      availableAt: createdAt.toISOString(),
-      completedAt: recordedAt.toISOString(),
+      availableAt: instantToIso(createdAt),
+      completedAt: instantToIso(recordedAt),
     });
   });
 });

@@ -1,4 +1,4 @@
-import { NOTIFICATION_KIND } from "@haccp/shared";
+import { NOTIFICATION_KIND, currentInstant } from "@haccp/shared";
 import { flushReports, reportTaskError } from "../../core/background.js";
 import { transactionWithEffects } from "../../core/db/after-commit.js";
 import type { Db } from "../../core/db/client.js";
@@ -35,7 +35,7 @@ function groupDue(rows: DueReminderRow[]): Map<string, DueGroup> {
 
 export const dueReminderService = {
   /** Safe to run again: each person gets a group once. Never rejects, so the job goes on to send. */
-  async notifyDue(db: Db, now = new Date()): Promise<void> {
+  async notifyDue(db: Db, now = currentInstant()): Promise<void> {
     let reported = false;
     const attempt = async (
       work: () => Promise<void>,
@@ -53,7 +53,7 @@ export const dueReminderService = {
     const notifyIn = async (timeZone: string): Promise<void> => {
       const rows = await dueReminderRepository.findDue(db, {
         timeZone,
-        after: new Date(now.getTime() - CATCH_UP_MS),
+        after: now.subtract({ milliseconds: CATCH_UP_MS }),
         until: now,
       });
       for (const [dedupeKey, group] of groupDue(rows)) {

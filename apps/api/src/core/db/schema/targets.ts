@@ -7,12 +7,12 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
   unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { locations } from "./locations.js";
+import { instant } from "./instant.js";
 
 export const targets = pgTable(
   "targets",
@@ -29,14 +29,14 @@ export const targets = pgTable(
       sql`CASE WHEN "parent_id" IS NOT NULL THEN 'area' END`,
     ),
     limits: jsonb("limits").$type<ItemLimits>().notNull().default({}),
-    archivedAt: timestamp("archived_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    archivedAt: instant("archived_at"),
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .defaultNow()
+    updatedAt: instant("updated_at")
+      .default(sql`now()`)
       .notNull()
-      .$onUpdate(() => new Date()),
+      .$onUpdate(() => Temporal.Now.instant()),
   },
   (table) => [
     // Names ignore case; components are named per area ("Walls" in every room), the rest per location; archived targets free their name.

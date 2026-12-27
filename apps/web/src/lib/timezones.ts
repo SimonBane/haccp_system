@@ -1,3 +1,4 @@
+import { currentInstant } from "@haccp/shared";
 export type TimezoneOption = {
   value: string;
   label: string;
@@ -21,7 +22,7 @@ function formatCityName(timeZone: string): string {
   return city.replace(/_/g, " ");
 }
 
-function getOffsetMinutes(timeZone: string, date = new Date()): number {
+function getOffsetMinutes(timeZone: string, at = currentInstant()): number {
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
     hour: "2-digit",
@@ -30,7 +31,7 @@ function getOffsetMinutes(timeZone: string, date = new Date()): number {
     timeZoneName: "shortOffset",
   });
 
-  const parts = formatter.formatToParts(date);
+  const parts = formatter.formatToParts(at.epochMilliseconds);
   const offset =
     parts.find((part) => part.type === "timeZoneName")?.value ?? "GMT+0";
   const match = offset.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
@@ -64,7 +65,7 @@ function formatTimezoneName(timeZone: string, locale: string): string {
     const parts = new Intl.DateTimeFormat(locale, {
       timeZone,
       timeZoneName: "long",
-    }).formatToParts(new Date());
+    }).formatToParts(currentInstant().epochMilliseconds);
 
     return parts.find((part) => part.type === "timeZoneName")?.value ?? "";
   } catch {

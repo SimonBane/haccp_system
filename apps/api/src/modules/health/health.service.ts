@@ -2,6 +2,7 @@ import type { Db } from "../../core/db/client.js";
 import { withRedis } from "../../core/redis/client.js";
 import { logger } from "../../lib/logger.js";
 import { healthRepository } from "./health.repository.js";
+import { currentInstant, instantToIso } from "@haccp/shared";
 
 export const healthService = {
   async getHealth(db: Db) {
@@ -19,7 +20,7 @@ export const healthService = {
     return {
       status: "ok" as const,
       service: "haccp-api",
-      timestamp: new Date().toISOString(),
+      timestamp: instantToIso(currentInstant()),
       database: "connected" as const,
       redis,
     };

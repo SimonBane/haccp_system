@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
+import { currentInstant } from "@haccp/shared";
 
 const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
 const SETTINGS_PATH = "/notification-settings";
@@ -116,7 +117,7 @@ test.describe("Notification settings", () => {
     const paused = page.waitForResponse((response) =>
       isCall(response, "POST", `${SETTINGS_PATH}/pause`),
     );
-    const before = Date.now();
+    const before = currentInstant().epochMilliseconds;
     await hour.click();
     await expect(menus).toHaveCount(0);
     await openNotificationsMenu(page);
@@ -127,7 +128,8 @@ test.describe("Notification settings", () => {
     const { pausedUntil } = (await (
       await paused
     ).json()) as NotificationSettings;
-    const minutes = (Date.parse(pausedUntil ?? "") - before) / 60_000;
+    const minutes =
+      (Temporal.Instant.from(pausedUntil!).epochMilliseconds - before) / 60_000;
     expect(minutes).toBeGreaterThan(59);
     expect(minutes).toBeLessThan(61);
 

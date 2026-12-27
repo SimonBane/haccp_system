@@ -1,4 +1,4 @@
-import { ORG_ROLE } from "@haccp/shared";
+import { ORG_ROLE, currentInstant, instantToIso } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import {
@@ -51,8 +51,8 @@ const tenantLocations = [
     organizationId: ORGANIZATION_ID,
     name: "Main",
     isDefault: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: instantToIso(currentInstant()),
+    updatedAt: instantToIso(currentInstant()),
   },
 ];
 
@@ -67,8 +67,8 @@ function membershipRow(overrides: Partial<Record<string, unknown>> = {}) {
     invitedAt: null,
     position: null,
     deletedAt: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: currentInstant(),
+    updatedAt: currentInstant(),
     ...overrides,
   };
 }
@@ -83,8 +83,8 @@ function userRow(overrides: Partial<Record<string, unknown>> = {}) {
     imageUrl: "",
     hasImage: false,
     deletedAt: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: currentInstant(),
+    updatedAt: currentInstant(),
     ...overrides,
   };
 }

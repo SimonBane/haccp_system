@@ -15,6 +15,7 @@ const OWN_RULES = new Set([
   "eslint-js(no-restricted-syntax)",
   "eslint(no-restricted-imports)",
   "eslint(no-restricted-globals)",
+  "typescript(no-restricted-types)",
   "typescript(no-misused-promises)",
 ]);
 

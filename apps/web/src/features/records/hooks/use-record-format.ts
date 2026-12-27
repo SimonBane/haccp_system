@@ -18,13 +18,9 @@ import {
   actorName,
   formatRecordTimeOfDay,
 } from "@/features/records/lib/format";
+import { calendarDateToUtcMilliseconds } from "@/lib/date";
 import { shortAnswer } from "@/features/records/lib/record-view";
 import { recordHeading } from "@/features/records/lib/records-outcome";
-
-function utcDate(date: string): Date {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
-}
 
 /** Everything a records row or the record view prints, in the reader's language and the site's zone. */
 export function useRecordFormat(input: {
@@ -95,11 +91,13 @@ export function useRecordFormat(input: {
       user
         ? `${user.firstName.at(0) ?? ""}${user.lastName.at(0) ?? ""}`.toUpperCase()
         : "",
-    longDay: (date: string) => longDay.format(utcDate(date)),
-    shortDay: (date: string) => shortDay.format(utcDate(date)),
+    longDay: (date: string) =>
+      longDay.format(calendarDateToUtcMilliseconds(date)),
+    shortDay: (date: string) =>
+      shortDay.format(calendarDateToUtcMilliseconds(date)),
     /** "Today · Thu, 26 Nov" on a phone: a relative day reads faster than a date. */
     relativeDay: (date: string) => {
-      const label = shortDay.format(utcDate(date));
+      const label = shortDay.format(calendarDateToUtcMilliseconds(date));
       if (date === today) return t("day.today", { date: label });
       if (date === addCalendarDays(today, -1)) {
         return t("day.yesterday", { date: label });

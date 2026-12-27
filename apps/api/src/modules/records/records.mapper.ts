@@ -11,6 +11,7 @@ import {
   type RecordResult,
   type TargetKind,
   type UserSummary,
+  instantToIso,
 } from "@haccp/shared";
 import type { RecordCorrectiveRow, RecordRow } from "./records.repository.js";
 
@@ -55,19 +56,19 @@ function toRecordDetail(
 
   return {
     recordId: row.recordId,
-    createdAt: row.recordCreatedAt.toISOString(),
+    createdAt: instantToIso(row.recordCreatedAt),
     createdBy: toUserSummary(
       row.createdById,
       row.createdByFirstName,
       row.createdByLastName,
     ),
-    recordedAt: row.recordedAt.toISOString(),
+    recordedAt: instantToIso(row.recordedAt),
     recordedBy: toUserSummary(
       row.recordedById,
       row.recordedByFirstName,
       row.recordedByLastName,
     ),
-    voidedAt: row.voidedAt === null ? null : row.voidedAt.toISOString(),
+    voidedAt: row.voidedAt === null ? null : instantToIso(row.voidedAt),
     voidedBy: toUserSummary(
       row.voidedById,
       row.voidedByFirstName,
@@ -96,8 +97,8 @@ export function toRecordItem(
     entryDate: row.entryDate,
     entryTime: row.entryTime,
     availableAt:
-      row.availableAt === null ? null : row.availableAt.toISOString(),
-    dueAt: row.dueAt === null ? null : row.dueAt.toISOString(),
+      row.availableAt === null ? null : instantToIso(row.availableAt),
+    dueAt: row.dueAt === null ? null : instantToIso(row.dueAt),
     title: row.title,
     checkVersionId: row.checkVersionId,
     category: row.category as CheckCategory,

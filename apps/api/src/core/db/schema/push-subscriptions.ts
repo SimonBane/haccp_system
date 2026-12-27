@@ -1,12 +1,7 @@
-import {
-  index,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { index, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import { users } from "./users.js";
+import { sql } from "drizzle-orm";
+import { instant } from "./instant.js";
 
 /** One row per browser, owned by whoever is signed in there. */
 export const pushSubscriptions = pgTable(
@@ -20,13 +15,13 @@ export const pushSubscriptions = pgTable(
     p256dh: text("p256dh").notNull(),
     auth: text("auth").notNull(),
     locale: text("locale").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .defaultNow()
+    updatedAt: instant("updated_at")
+      .default(sql`now()`)
       .notNull()
-      .$onUpdate(() => new Date()),
+      .$onUpdate(() => Temporal.Now.instant()),
   },
   (table) => [
     unique("push_subscriptions_endpoint_unique").on(table.endpoint),

@@ -5,12 +5,12 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { locations } from "./locations.js";
 import { organizationMemberships } from "./organization-memberships.js";
+import { instant } from "./instant.js";
 
 export const notifications = pgTable(
   "notifications",
@@ -23,10 +23,10 @@ export const notifications = pgTable(
     kind: text("kind").notNull(),
     data: jsonb("data").notNull(),
     dedupeKey: text("dedupe_key"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
-    readAt: timestamp("read_at", { withTimezone: true }),
+    readAt: instant("read_at"),
   },
   (table) => [
     foreignKey({

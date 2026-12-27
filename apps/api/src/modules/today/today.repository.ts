@@ -54,13 +54,13 @@ export type OccurrenceWithRecordRow = TargetLabelRow & {
   resolvedLimits: ResolvedLimits;
   scheduledTime: string;
   occurrenceDate: string;
-  availableAt: Date;
-  dueAt: Date | null;
-  recordedAt: Date | null;
+  availableAt: Temporal.Instant;
+  dueAt: Temporal.Instant | null;
+  recordedAt: Temporal.Instant | null;
   recordedByUserId: string | null;
   recordedByFirstName: string | null;
   recordedByLastName: string | null;
-  voidedAt: Date | null;
+  voidedAt: Temporal.Instant | null;
   result: string | null;
   values: RecordValues | null;
 } & DeviationRow;
@@ -73,8 +73,8 @@ export type OnDemandEntryRow = TargetLabelRow & {
   resolvedLimits: ResolvedLimits;
   entryDate: string;
   entryTime: string;
-  createdAt: Date;
-  recordedAt: Date;
+  createdAt: Temporal.Instant;
+  recordedAt: Temporal.Instant;
   recordedByUserId: string;
   recordedByFirstName: string | null;
   recordedByLastName: string | null;

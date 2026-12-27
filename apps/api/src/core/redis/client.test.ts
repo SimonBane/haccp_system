@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { currentInstant } from "@haccp/shared";
 
 const mockClient = vi.hoisted(() => ({
   isOpen: false,
@@ -40,11 +41,11 @@ describe("withRedis", () => {
     mockClient.connect.mockImplementation(() => new Promise(() => {}));
 
     const fn = vi.fn();
-    const start = Date.now();
+    const start = currentInstant().epochMilliseconds;
 
     await expect(withRedis(fn)).rejects.toThrow("Redis client is not ready");
 
-    expect(Date.now() - start).toBeLessThan(50);
+    expect(currentInstant().epochMilliseconds - start).toBeLessThan(50);
     expect(fn).not.toHaveBeenCalled();
   });
 

@@ -4,7 +4,6 @@ import {
   DEFAULT_CORRECTIVE_SETTINGS,
   FIELD_TYPE,
   formElementIdSchema,
-  isCalendarDateString,
   isValidMeasurementValue,
   measurementUnitSchema,
   NO_LIMITS,
@@ -21,6 +20,7 @@ import {
   type RecordResult,
   type ResolvedLimits,
 } from "../schemas/form.js";
+import { isRealCalendarDate } from "./calendar-date.js";
 
 /** What a client may send for one field before the check version decides what is valid. */
 export const answerInputValueSchema = z.union([
@@ -167,7 +167,7 @@ function textAnswerSchema(field: FormField) {
 }
 
 function dateAnswerSchema(field: FormField) {
-  const date = z.string().refine(isCalendarDateString, {
+  const date = z.string().refine(isRealCalendarDate, {
     error: "Date must be a real YYYY-MM-DD date",
   });
   return field.required ? date : date.nullable().default(null);

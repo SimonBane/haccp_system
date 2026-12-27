@@ -4,6 +4,8 @@ import {
   recordsReportQuerySchema,
   type RecordsListQuery,
   type RecordsReportQuery,
+  currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "../../core/db/client.js";
@@ -63,7 +65,7 @@ function stubRepository() {
 
 function listAt(instant: string, input: RecordsListQuery = query()) {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date(instant));
+  vi.setSystemTime(Temporal.Instant.from(instant));
 
   return recordsService.listRecords(db, {
     locationId: LOCATION_ID,
@@ -276,7 +278,7 @@ describe("repository dispatch", () => {
     expect(findLinePage.mock.calls[0][1].now).toEqual(
       countLines.mock.calls[0][1].now,
     );
-    expect(findLinePage.mock.calls[0][1].now.toISOString()).toBe(
+    expect(instantToIso(findLinePage.mock.calls[0][1].now)).toBe(
       "2026-08-23T09:00:00.000Z",
     );
   });
@@ -332,8 +334,8 @@ describe("repository dispatch", () => {
     const failing: RecordRow = {
       ...row("00000000-0000-4000-8000-000000000002"),
       recordId,
-      recordCreatedAt: new Date("2026-08-23T05:00:00.000Z"),
-      recordedAt: new Date("2026-08-23T05:00:00.000Z"),
+      recordCreatedAt: Temporal.Instant.from("2026-08-23T05:00:00.000Z"),
+      recordedAt: Temporal.Instant.from("2026-08-23T05:00:00.000Z"),
       recordResult: "fail",
       values: {},
     };
@@ -397,8 +399,8 @@ function row(occurrenceId: string): RecordRow {
     checkScheduleId: "33333333-3333-4333-8333-333333333333",
     entryDate: "2026-08-23",
     entryTime: "08:00",
-    availableAt: new Date("2026-08-23T00:00:00.000Z"),
-    dueAt: new Date("2026-08-23T05:00:00.000Z"),
+    availableAt: Temporal.Instant.from("2026-08-23T00:00:00.000Z"),
+    dueAt: Temporal.Instant.from("2026-08-23T05:00:00.000Z"),
     title: "Morning fridge check",
     checkVersionId: "44444444-4444-4444-8444-444444444444",
     category: "temperature",
@@ -450,7 +452,7 @@ function transactionalDb() {
 
 function reportAt(instant: string, input: RecordsReportQuery = reportQuery()) {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date(instant));
+  vi.setSystemTime(Temporal.Instant.from(instant));
 
   const fake = transactionalDb();
 
@@ -784,7 +786,7 @@ describe("mergeJournalCounts", () => {
 describe("listJournals", () => {
   it("counts under the same filters and captured scope as the report", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-23T09:00:00.000Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-23T09:00:00.000Z"));
     const countByCheckAndTarget = vi
       .spyOn(recordsRepository, "countByCheckAndTarget")
       .mockResolvedValue([journalRow({ total: 4 })]);
@@ -806,14 +808,14 @@ describe("listJournals", () => {
     expect(countByCheckAndTarget.mock.calls[0][1]).toMatchObject({
       locationId: LOCATION_ID,
       organizationId: ORGANIZATION_ID,
-      now: new Date("2026-08-23T09:00:00.000Z"),
+      now: Temporal.Instant.from("2026-08-23T09:00:00.000Z"),
       filters: { state: ["missed"], recordedBy: [USER_ID], timing: ["late"] },
     });
   });
 
   it("ignores excluded items, so the print dialog can still offer them", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-23T09:00:00.000Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-23T09:00:00.000Z"));
     const countByCheckAndTarget = vi
       .spyOn(recordsRepository, "countByCheckAndTarget")
       .mockResolvedValue([]);
@@ -832,7 +834,7 @@ describe("listJournals", () => {
 
   it("rejects a range ending after the organization's current date", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-23T09:00:00.000Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-23T09:00:00.000Z"));
     const countByCheckAndTarget = vi.spyOn(
       recordsRepository,
       "countByCheckAndTarget",
@@ -853,7 +855,7 @@ describe("listJournals", () => {
 describe("getFilterOptions", () => {
   it("flags archived options and sorts items by their label", async () => {
     vi.spyOn(recordsRepository, "findChecksUsedAtLocation").mockResolvedValue([
-      { id: CHECK_A, name: "Fridges", archivedAt: new Date() },
+      { id: CHECK_A, name: "Fridges", archivedAt: currentInstant() },
     ]);
     vi.spyOn(recordsRepository, "findTargetsOfLocation").mockResolvedValue([
       { id: TARGET_ID, name: "Kitchen › Walls", archivedAt: null },

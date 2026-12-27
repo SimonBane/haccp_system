@@ -7,42 +7,47 @@ import {
   zonedDateString,
   zonedMinutesOfDay,
   zonedTimeString,
-  zoneOffsetMinutes,
 } from "./timezone.js";
+import { instantToIso } from "./instant.js";
 
 /** Europe/Sofia: EET UTC+2 / EEST UTC+3; probes the date boundary and DST transitions. */
 const SOFIA = "Europe/Sofia";
 
+const iso = (instant: Temporal.Instant) => instantToIso(instant);
+
 describe("zonedDateString", () => {
   it("reads the local calendar date, not the UTC one", () => {
     // 2026-03-10T22:30:00Z is 00:30 on the 11th in Sofia (UTC+2).
-    expect(zonedDateString(new Date("2026-03-10T22:30:00Z"), SOFIA)).toBe(
-      "2026-03-11",
-    );
-    expect(zonedDateString(new Date("2026-03-10T22:30:00Z"), "UTC")).toBe(
-      "2026-03-10",
-    );
+    expect(
+      zonedDateString(Temporal.Instant.from("2026-03-10T22:30:00Z"), SOFIA),
+    ).toBe("2026-03-11");
+    expect(
+      zonedDateString(Temporal.Instant.from("2026-03-10T22:30:00Z"), "UTC"),
+    ).toBe("2026-03-10");
   });
 
   it("holds the date steady on either side of local midnight", () => {
-    expect(zonedDateString(new Date("2026-03-10T21:59:59Z"), SOFIA)).toBe(
-      "2026-03-10",
-    );
-    expect(zonedDateString(new Date("2026-03-10T22:00:00Z"), SOFIA)).toBe(
-      "2026-03-11",
-    );
+    expect(
+      zonedDateString(Temporal.Instant.from("2026-03-10T21:59:59Z"), SOFIA),
+    ).toBe("2026-03-10");
+    expect(
+      zonedDateString(Temporal.Instant.from("2026-03-10T22:00:00Z"), SOFIA),
+    ).toBe("2026-03-11");
   });
 
   it("zero-pads single-digit months and days", () => {
-    expect(zonedDateString(new Date("2026-01-05T12:00:00Z"), SOFIA)).toBe(
-      "2026-01-05",
-    );
+    expect(
+      zonedDateString(Temporal.Instant.from("2026-01-05T12:00:00Z"), SOFIA),
+    ).toBe("2026-01-05");
   });
 
   it("throws on a corrupt value rather than falling back to the runtime zone", () => {
     // A corrupt IANA id must fail loudly, not silently resolve against the host's local zone.
     expect(() =>
-      zonedDateString(new Date("2026-06-15T12:00:00Z"), "Not/AZone"),
+      zonedDateString(
+        Temporal.Instant.from("2026-06-15T12:00:00Z"),
+        "Not/AZone",
+      ),
     ).toThrow();
   });
 });
@@ -64,65 +69,49 @@ describe("isValidTimeZone", () => {
 
 describe("zonedMinutesOfDay", () => {
   it("converts to minutes since local midnight", () => {
-    expect(zonedMinutesOfDay(new Date("2026-01-15T05:00:00Z"), SOFIA)).toBe(
-      7 * 60,
-    );
-    expect(zonedMinutesOfDay(new Date("2026-01-15T22:00:00Z"), SOFIA)).toBe(0);
+    expect(
+      zonedMinutesOfDay(Temporal.Instant.from("2026-01-15T05:00:00Z"), SOFIA),
+    ).toBe(7 * 60);
+    expect(
+      zonedMinutesOfDay(Temporal.Instant.from("2026-01-15T22:00:00Z"), SOFIA),
+    ).toBe(0);
   });
 
   it("stays inside 0-1439 across the day boundary", () => {
-    expect(zonedMinutesOfDay(new Date("2026-01-15T21:59:00Z"), SOFIA)).toBe(
-      23 * 60 + 59,
-    );
-  });
-});
-
-describe("zoneOffsetMinutes", () => {
-  it("reports +120 in winter and +180 in summer for Sofia", () => {
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-01-15T12:00:00Z"))).toBe(
-      120,
-    );
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-07-15T12:00:00Z"))).toBe(
-      180,
-    );
-  });
-
-  it("flips exactly at the spring-forward instant", () => {
-    // Sofia springs forward at 01:00 UTC on 2026-03-29.
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T00:59:00Z"))).toBe(
-      120,
-    );
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-03-29T01:00:00Z"))).toBe(
-      180,
-    );
-  });
-
-  it("flips exactly at the autumn fall-back instant", () => {
-    // Sofia falls back at 01:00 UTC on 2026-10-25.
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T00:59:00Z"))).toBe(
-      180,
-    );
-    expect(zoneOffsetMinutes(SOFIA, new Date("2026-10-25T01:00:00Z"))).toBe(
-      120,
-    );
-  });
-
-  it("handles a three-quarter-hour zone", () => {
     expect(
-      zoneOffsetMinutes("Asia/Kathmandu", new Date("2026-01-15T12:00:00Z")),
-    ).toBe(345);
+      zonedMinutesOfDay(Temporal.Instant.from("2026-01-15T21:59:00Z"), SOFIA),
+    ).toBe(23 * 60 + 59);
   });
 });
 
 describe("wallClockToInstant", () => {
+  it.each([
+    // Sofia: 03:00 jumps to 04:00 on 29 March, and 04:00 falls back to 03:00 on 25 October.
+    ["Europe/Sofia", "2026-03-29", "02:59", "2026-03-29T00:59:00.000Z"],
+    ["Europe/Sofia", "2026-03-29", "03:00", "2026-03-29T01:00:00.000Z"],
+    ["Europe/Sofia", "2026-03-29", "03:30", "2026-03-29T01:30:00.000Z"],
+    ["Europe/Sofia", "2026-03-29", "04:00", "2026-03-29T01:00:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "02:59", "2026-10-24T23:59:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "03:00", "2026-10-25T01:00:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "03:30", "2026-10-25T01:30:00.000Z"],
+    ["Europe/Sofia", "2026-10-25", "04:00", "2026-10-25T02:00:00.000Z"],
+    ["Asia/Kathmandu", "2026-01-15", "12:00", "2026-01-15T06:15:00.000Z"],
+    ["Europe/Sofia", "2028-02-29", "23:59", "2028-02-29T21:59:00.000Z"],
+    // New York: 02:00 jumps to 03:00 on 8 March, and 02:00 falls back to 01:00 on 1 November.
+    ["America/New_York", "2026-03-08", "02:30", "2026-03-08T07:30:00.000Z"],
+    ["America/New_York", "2026-11-01", "01:30", "2026-11-01T06:30:00.000Z"],
+  ])("in %s, %s %s is %s", (timeZone, date, time, expected) => {
+    expect(iso(wallClockToInstant(date, time, timeZone))).toBe(expected);
+  });
+
   it("resolves a winter wall clock at UTC+2", () => {
-    expect(wallClockToInstant("2026-01-15", "07:00", SOFIA).toISOString()).toBe(
+    expect(instantToIso(wallClockToInstant("2026-01-15", "07:00", SOFIA))).toBe(
       "2026-01-15T05:00:00.000Z",
     );
   });
 
   it("resolves a summer wall clock at UTC+3", () => {
-    expect(wallClockToInstant("2026-07-15", "07:00", SOFIA).toISOString()).toBe(
+    expect(instantToIso(wallClockToInstant("2026-07-15", "07:00", SOFIA))).toBe(
       "2026-07-15T04:00:00.000Z",
     );
   });
@@ -143,13 +132,13 @@ describe("wallClockToInstant", () => {
   });
 
   it("resolves the day before a spring-forward without drifting", () => {
-    expect(wallClockToInstant("2026-03-28", "07:00", SOFIA).toISOString()).toBe(
+    expect(instantToIso(wallClockToInstant("2026-03-28", "07:00", SOFIA))).toBe(
       "2026-03-28T05:00:00.000Z",
     );
   });
 
   it("resolves the day after a spring-forward at the new offset", () => {
-    expect(wallClockToInstant("2026-03-30", "07:00", SOFIA).toISOString()).toBe(
+    expect(instantToIso(wallClockToInstant("2026-03-30", "07:00", SOFIA))).toBe(
       "2026-03-30T04:00:00.000Z",
     );
   });
@@ -157,21 +146,21 @@ describe("wallClockToInstant", () => {
   it("resolves a time inside the spring-forward gap to just after the jump", () => {
     // DST spring-forward hole: 03:00–03:59 does not exist; must not throw or drift a day.
     const instant = wallClockToInstant("2026-03-29", "03:30", SOFIA);
-    expect(Number.isNaN(instant.getTime())).toBe(false);
+    expect(Number.isNaN(instant.epochMilliseconds)).toBe(false);
     expect(zonedDateString(instant, SOFIA)).toBe("2026-03-29");
   });
 
   it("resolves a repeated autumn wall clock to a real instant on the same day", () => {
     // 03:00-03:59 local happens twice on 2026-10-25 in Sofia.
     const instant = wallClockToInstant("2026-10-25", "03:30", SOFIA);
-    expect(Number.isNaN(instant.getTime())).toBe(false);
+    expect(Number.isNaN(instant.epochMilliseconds)).toBe(false);
     expect(zonedDateString(instant, SOFIA)).toBe("2026-10-25");
   });
 
   it("is monotonic across a day of scheduled times", () => {
     const times = ["00:00", "06:00", "12:00", "18:00", "23:59"];
-    const instants = times.map((t) =>
-      wallClockToInstant("2026-03-29", t, SOFIA).getTime(),
+    const instants = times.map(
+      (t) => wallClockToInstant("2026-03-29", t, SOFIA).epochMilliseconds,
     );
     for (let i = 1; i < instants.length; i += 1) {
       expect(instants[i]).toBeGreaterThan(instants[i - 1]);
@@ -182,15 +171,15 @@ describe("wallClockToInstant", () => {
 describe("zonedTimeString", () => {
   it("reads the local wall-clock time", () => {
     // 2026-03-10T22:30:00Z is 00:30 on the 11th in Sofia (UTC+2).
-    expect(zonedTimeString(new Date("2026-03-10T22:30:00Z"), SOFIA)).toBe(
-      "00:30",
-    );
+    expect(
+      zonedTimeString(Temporal.Instant.from("2026-03-10T22:30:00Z"), SOFIA),
+    ).toBe("00:30");
   });
 });
 
 describe("isEntryInFuture", () => {
   // 12:00 in Sofia (UTC+2).
-  const now = new Date("2026-03-10T10:00:00Z");
+  const now = Temporal.Instant.from("2026-03-10T10:00:00Z");
 
   it("allows a past or current entry", () => {
     expect(isEntryInFuture("2026-03-10", "11:30", now, SOFIA)).toBe(false);

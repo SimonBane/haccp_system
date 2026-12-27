@@ -1,6 +1,6 @@
 "use client";
 
-import { zonedDateString } from "@haccp/shared";
+import { zonedDateString, isAfter } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DatePicker } from "@/components/date-picker";
@@ -45,7 +45,7 @@ export function CustomPauseDialog({
   onSaved,
 }: {
   open: boolean;
-  openedAt: Date;
+  openedAt: Temporal.Instant;
   onDismiss: (open: boolean, details?: { reason: string }) => void;
   onSaved: () => void;
 }) {
@@ -56,16 +56,16 @@ export function CustomPauseDialog({
   const form = useRef<HTMLFormElement>(null);
   const { pause } = useNotificationSettingsMutations(form);
   const tick = useNow(open ? 10_000 : null);
-  const [edited, setEdited] = useState<(Choice & { openedAt: Date }) | null>(
-    null,
-  );
+  const [edited, setEdited] = useState<
+    (Choice & { openedAt: Temporal.Instant }) | null
+  >(null);
   const formId = useId();
   const dateId = useId();
   const dateLabelId = useId();
   const timeId = useId();
 
   // The last tick can be older than the opening.
-  const at = { now: tick > openedAt ? tick : openedAt, timeZone };
+  const at = { now: isAfter(tick, openedAt) ? tick : openedAt, timeZone };
   const { date, time } =
     edited?.openedAt === openedAt
       ? edited

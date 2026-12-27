@@ -6,6 +6,7 @@ import {
   type AppLocale,
   type NotificationKind,
   type PushPayload,
+  currentInstant,
 } from "@haccp/shared";
 import { setTimeout } from "node:timers/promises";
 import { asc, eq, sql, type SQL } from "drizzle-orm";
@@ -124,9 +125,9 @@ async function addDevice(
 type DeliveryRow = {
   endpoint: string;
   attempts: number;
-  nextAttemptAt: Date;
-  sentAt: Date | null;
-  failedAt: Date | null;
+  nextAttemptAt: Temporal.Instant;
+  sentAt: Temporal.Instant | null;
+  failedAt: Temporal.Instant | null;
 };
 
 const deliveries = (): Promise<DeliveryRow[]> =>
@@ -160,8 +161,9 @@ async function letTimePass(minutes: number): Promise<void> {
   });
 }
 
-function expectMinutesFromNow(at: Date, minutes: number) {
-  const seconds = (at.getTime() - Date.now()) / 1000;
+function expectMinutesFromNow(at: Temporal.Instant, minutes: number) {
+  const seconds =
+    (at.epochMilliseconds - currentInstant().epochMilliseconds) / 1000;
   expect(seconds).toBeGreaterThan(minutes * 60 - 10);
   expect(seconds).toBeLessThanOrEqual(minutes * 60 + 1);
 }
@@ -279,7 +281,7 @@ describe("notification deliveries", () => {
         expect.objectContaining({
           endpoint,
           attempts: 1,
-          sentAt: expect.any(Date),
+          sentAt: expect.any(Temporal.Instant),
           failedAt: null,
         }),
       ),
@@ -477,8 +479,8 @@ describe("notification deliveries", () => {
 
   it("starts no new batch of 20 after 40 seconds", async () => {
     await waiting(await addEmployeeDevices(45));
-    const start = Date.now();
-    const clock = vi.spyOn(Date, "now");
+    const start = performance.now();
+    const clock = vi.spyOn(performance, "now");
     sendNotification.mockImplementation(() => {
       // The 20th push brings the clock to 39 seconds, the 40th past the limit.
       clock.mockReturnValue(start + (calls().length <= 20 ? 39_000 : 41_000));
@@ -589,7 +591,7 @@ describe("notification deliveries", () => {
     expect(calledEndpoints()).toEqual([PHONE]);
     expect(await deliveryTo(PHONE)).toMatchObject({
       attempts: 2,
-      sentAt: expect.any(Date),
+      sentAt: expect.any(Temporal.Instant),
       failedAt: null,
     });
   });
@@ -638,7 +640,7 @@ describe("notification deliveries", () => {
     expect(await deliveryTo(PHONE)).toMatchObject({
       attempts: 5,
       sentAt: null,
-      failedAt: expect.any(Date),
+      failedAt: expect.any(Temporal.Instant),
     });
 
     await letTimePass(60);
@@ -704,7 +706,7 @@ describe("notification deliveries", () => {
       expect(await deliveryTo(PHONE)).toMatchObject({
         attempts: 1,
         sentAt: null,
-        failedAt: expect.any(Date),
+        failedAt: expect.any(Temporal.Instant),
       });
       expect(warn).toHaveBeenCalledWith(
         { ...ids, reason: "no time for another attempt" },
@@ -729,7 +731,7 @@ describe("notification deliveries", () => {
     expect(await deliveryTo(PHONE)).toMatchObject({
       attempts: 0,
       sentAt: null,
-      failedAt: expect.any(Date),
+      failedAt: expect.any(Temporal.Instant),
     });
     expect(info).toHaveBeenCalledExactlyOnceWith(
       { ...ids, reason: "lifetime over" },
@@ -751,7 +753,9 @@ describe("notification deliveries", () => {
       failed: 1,
     });
 
-    expect((await deliveryTo(PHONE)).failedAt).toEqual(expect.any(Date));
+    expect((await deliveryTo(PHONE)).failedAt).toEqual(
+      expect.any(Temporal.Instant),
+    );
   });
 
   it("gives the push service what is left of the lifetime", async () => {
@@ -804,7 +808,7 @@ describe("notification deliveries", () => {
 
     await db
       .update(organizationMemberships)
-      .set({ deletedAt: new Date() })
+      .set({ deletedAt: currentInstant() })
       .where(eq(organizationMemberships.id, org.employee.membershipId));
     await waiting([phone]);
     await expect(deliveryService.sendDue(db)).resolves.toEqual({
@@ -818,7 +822,9 @@ describe("notification deliveries", () => {
   it("doesn't push what the person has read by then", async () => {
     const info = vi.spyOn(logger, "info");
     const phone = await addDevice(org.employee.userId, PHONE);
-    const read = await idsOf(await waiting([phone], { readAt: new Date() }));
+    const read = await idsOf(
+      await waiting([phone], { readAt: currentInstant() }),
+    );
     await waiting([await addDevice(org.employee.userId, LAPTOP)]);
 
     const summary = await deliveryService.sendDue(db);
@@ -828,7 +834,7 @@ describe("notification deliveries", () => {
     expect(await deliveryTo(PHONE)).toMatchObject({
       attempts: 0,
       sentAt: null,
-      failedAt: expect.any(Date),
+      failedAt: expect.any(Temporal.Instant),
     });
     expect(info).toHaveBeenCalledExactlyOnceWith(
       { ...read, reason: "already read" },
@@ -838,10 +844,10 @@ describe("notification deliveries", () => {
 
   const saveSettings = (
     userId: string,
-    settings: { enabled?: boolean; pausedUntil?: Date },
+    settings: { enabled?: boolean; pausedUntil?: Temporal.Instant },
   ) => db.insert(notificationSettings).values({ userId, ...settings });
 
-  const inAnHour = () => new Date(Date.now() + 60 * MINUTE);
+  const inAnHour = () => currentInstant().add({ milliseconds: 60 * MINUTE });
 
   it("sends nothing to someone who turned notifications off, and still sends to a colleague", async () => {
     const info = vi.spyOn(logger, "info");
@@ -855,10 +861,10 @@ describe("notification deliveries", () => {
     expect(await deliveryTo(PHONE)).toMatchObject({
       attempts: 0,
       sentAt: null,
-      failedAt: expect.any(Date),
+      failedAt: expect.any(Temporal.Instant),
     });
     expect(await deliveryTo(TABLET)).toMatchObject({
-      sentAt: expect.any(Date),
+      sentAt: expect.any(Temporal.Instant),
       failedAt: null,
     });
     expect(info).toHaveBeenCalledExactlyOnceWith(
@@ -910,14 +916,14 @@ describe("notification deliveries", () => {
     expect(await deliveryTo(PHONE)).toMatchObject({
       attempts: 1,
       sentAt: null,
-      failedAt: expect.any(Date),
+      failedAt: expect.any(Temporal.Instant),
     });
   });
 
   it("sends again once a pause has ended", async () => {
     await waiting([await addDevice(org.employee.userId, PHONE)]);
     await saveSettings(org.employee.userId, {
-      pausedUntil: new Date(Date.now() - MINUTE),
+      pausedUntil: currentInstant().subtract({ milliseconds: MINUTE }),
     });
 
     await expect(deliveryService.sendDue(db)).resolves.toEqual({
@@ -968,7 +974,7 @@ describe("notification deliveries", () => {
     });
     const info = vi.spyOn(logger, "info");
     // Friday 02:00 in Kiritimati, Thursday 01:00 in Pago Pago.
-    const now = new Date("2026-12-24T12:00:00Z");
+    const now = Temporal.Instant.from("2026-12-24T12:00:00Z");
 
     await deliveryService.sendDue(db, {
       decide: (context) => decidePush({ ...context, now }),
@@ -1004,7 +1010,7 @@ describe("notification deliveries", () => {
 
   it("postpones without using an attempt when the decision is later", async () => {
     await waiting([await addDevice(org.employee.userId, PHONE)]);
-    const at = new Date(Date.now() + 30 * MINUTE);
+    const at = currentInstant().add({ milliseconds: 30 * MINUTE });
     const decide = vi.fn<typeof decidePush>(() => ({ when: "later", at }));
 
     const summary = await deliveryService.sendDue(db, { decide });
@@ -1017,7 +1023,7 @@ describe("notification deliveries", () => {
       isRead: false,
       settings: DEFAULT_NOTIFICATION_SETTINGS,
       timeZone: org.timeZone,
-      now: expect.any(Date),
+      now: expect.any(Temporal.Instant),
     });
     expect(sendNotification).not.toHaveBeenCalled();
     expect(await deliveryTo(PHONE)).toMatchObject({
@@ -1030,7 +1036,10 @@ describe("notification deliveries", () => {
 
   it("asks again in a minute when later is already past", async () => {
     await waiting([await addDevice(org.employee.userId, PHONE)]);
-    const decide = vi.fn(() => ({ when: "later" as const, at: new Date(0) }));
+    const decide = vi.fn(() => ({
+      when: "later" as const,
+      at: Temporal.Instant.fromEpochMilliseconds(0),
+    }));
 
     const summary = await deliveryService.sendDue(db, { decide });
 
@@ -1067,7 +1076,9 @@ describe("notification deliveries", () => {
     const summary = await deliveryService.sendDue(db);
 
     expect(summary).toEqual({ ...NOTHING, failed: 1 });
-    expect((await deliveryTo(PHONE)).failedAt).toEqual(expect.any(Date));
+    expect((await deliveryTo(PHONE)).failedAt).toEqual(
+      expect.any(Temporal.Instant),
+    );
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       { ...old, reason: "unknown kind" },
       "Delivery given up",
@@ -1087,7 +1098,9 @@ describe("notification deliveries", () => {
 
     expect(summary).toEqual({ ...NOTHING, sent: 1, failed: 1 });
     expect(calledEndpoints()).toEqual([TABLET]);
-    expect((await deliveryTo(LAPTOP)).failedAt).toEqual(expect.any(Date));
+    expect((await deliveryTo(LAPTOP)).failedAt).toEqual(
+      expect.any(Temporal.Instant),
+    );
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       { ...misfit, reason: "data doesn't fit the kind" },
       "Delivery given up",
@@ -1101,7 +1114,9 @@ describe("notification deliveries", () => {
     // Due first, so it breaks in the first of two batches.
     const broken = await waiting([tablet], {
       membershipId: org.admin.membershipId,
-      delivery: { nextAttemptAt: new Date(Date.now() - MINUTE) },
+      delivery: {
+        nextAttemptAt: currentInstant().subtract({ milliseconds: MINUTE }),
+      },
     });
     await waiting(devices);
     const decide = (context: PushContext) => {

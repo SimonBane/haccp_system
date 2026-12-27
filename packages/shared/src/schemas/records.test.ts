@@ -27,6 +27,7 @@ import {
   serializeRecordsExclude,
   validateRecordsDateRange,
 } from "./records.js";
+import { currentInstant } from "../lib/instant.js";
 
 const DATE_FROM = "2026-08-17";
 const DATE_TO = "2026-08-23";
@@ -522,10 +523,10 @@ describe("recordItemSchema", () => {
 });
 
 describe("record eligibility", () => {
-  const availableAt = new Date("2026-08-23T00:00:00.000Z");
-  const dueAt = new Date("2026-08-23T05:00:00.000Z");
-  const before = new Date("2026-08-23T04:00:00.000Z");
-  const after = new Date("2026-08-23T06:00:00.000Z");
+  const availableAt = Temporal.Instant.from("2026-08-23T00:00:00.000Z");
+  const dueAt = Temporal.Instant.from("2026-08-23T05:00:00.000Z");
+  const before = Temporal.Instant.from("2026-08-23T04:00:00.000Z");
+  const after = Temporal.Instant.from("2026-08-23T06:00:00.000Z");
 
   it("includes a submitted record immediately, even before its due time", () => {
     expect(
@@ -557,7 +558,7 @@ describe("record eligibility", () => {
         hasRecord: false,
         availableAt,
         dueAt,
-        now: new Date(availableAt.getTime() + 60_000),
+        now: availableAt.add({ milliseconds: 60_000 }),
       }),
     ).toBe(false);
   });
@@ -568,7 +569,7 @@ describe("record eligibility", () => {
         hasRecord: false,
         availableAt,
         dueAt: null,
-        now: new Date(availableAt.getTime() - 60_000),
+        now: availableAt.subtract({ milliseconds: 60_000 }),
       }),
     ).toBe(false);
     expect(
@@ -584,14 +585,14 @@ describe("record eligibility", () => {
         hasRecord: false,
         availableAt,
         dueAt: null,
-        now: new Date(availableAt.getTime() + 60_000),
+        now: availableAt.add({ milliseconds: 60_000 }),
       }),
     ).toBe(true);
   });
 });
 
 describe("state derivation", () => {
-  const dueAt = new Date("2026-08-23T05:00:00.000Z");
+  const dueAt = Temporal.Instant.from("2026-08-23T05:00:00.000Z");
 
   it("derives submitted for an active record", () => {
     const record = { recordedAt: dueAt, voidedAt: null };
@@ -602,7 +603,7 @@ describe("state derivation", () => {
   it("derives voided for a retained voided record", () => {
     const record = {
       recordedAt: dueAt,
-      voidedAt: new Date("2026-08-23T07:00:00.000Z"),
+      voidedAt: Temporal.Instant.from("2026-08-23T07:00:00.000Z"),
     };
     expect(deriveRecordDisplayState({ record, dueAt })).toBe("voided");
     expect(deriveRecordEntryState(record)).toBe("voided");
@@ -621,13 +622,13 @@ describe("state derivation", () => {
 });
 
 describe("timing derivation", () => {
-  const dueAt = new Date("2026-08-23T05:00:00.000Z");
+  const dueAt = Temporal.Instant.from("2026-08-23T05:00:00.000Z");
 
   it("is on_time when the record lands at or before the due instant", () => {
     expect(
       deriveRecordTiming({
         record: {
-          recordedAt: new Date("2026-08-23T04:00:00.000Z"),
+          recordedAt: Temporal.Instant.from("2026-08-23T04:00:00.000Z"),
           voidedAt: null,
         },
         dueAt,
@@ -645,7 +646,7 @@ describe("timing derivation", () => {
     expect(
       deriveRecordTiming({
         record: {
-          recordedAt: new Date(dueAt.getTime() + 1),
+          recordedAt: dueAt.add({ milliseconds: 1 }),
           voidedAt: null,
         },
         dueAt,
@@ -657,7 +658,7 @@ describe("timing derivation", () => {
     expect(deriveRecordTiming({ record: null, dueAt })).toBe("not_submitted");
     expect(
       deriveRecordTiming({
-        record: { recordedAt: dueAt, voidedAt: new Date() },
+        record: { recordedAt: dueAt, voidedAt: currentInstant() },
         dueAt,
       }),
     ).toBe("not_submitted");
@@ -667,7 +668,7 @@ describe("timing derivation", () => {
     expect(
       deriveRecordTiming({
         record: {
-          recordedAt: new Date("2026-09-01T00:00:00.000Z"),
+          recordedAt: Temporal.Instant.from("2026-09-01T00:00:00.000Z"),
           voidedAt: null,
         },
         dueAt: null,
@@ -678,7 +679,7 @@ describe("timing derivation", () => {
   it("is not_submitted, not no_deadline, for a voided record against a null dueAt", () => {
     expect(
       deriveRecordTiming({
-        record: { recordedAt: dueAt, voidedAt: new Date() },
+        record: { recordedAt: dueAt, voidedAt: currentInstant() },
         dueAt: null,
       }),
     ).toBe("not_submitted");

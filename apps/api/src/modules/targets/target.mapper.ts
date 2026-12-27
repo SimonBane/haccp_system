@@ -1,5 +1,6 @@
 import type { TargetResponse } from "@haccp/shared";
 import type { TargetWithScheduleCountRow } from "./target.repository.js";
+import { instantToIso } from "@haccp/shared";
 
 export function toTargetResponse({
   target,
@@ -13,7 +14,7 @@ export function toTargetResponse({
     parentId: target.parentId,
     limits: target.limits,
     scheduleCount,
-    createdAt: target.createdAt.toISOString(),
-    updatedAt: target.updatedAt.toISOString(),
+    createdAt: instantToIso(target.createdAt),
+    updatedAt: instantToIso(target.updatedAt),
   };
 }

@@ -1,5 +1,8 @@
 import config, { typescriptRules } from "@haccp/oxlint-config/base";
-import { timeZoneRestrictions } from "@haccp/oxlint-config/restrictions";
+import {
+  noDate,
+  timeZoneRestrictions,
+} from "@haccp/oxlint-config/restrictions";
 
 const NATIVE_CONTROLS = "/^(button|input|textarea|select|dialog)$/";
 
@@ -153,6 +156,7 @@ export default {
       rules: {
         "no-restricted-globals": [
           "error",
+          noDate,
           {
             name: "fetch",
             message:

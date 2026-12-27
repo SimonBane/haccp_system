@@ -10,6 +10,7 @@ import {
   type TodayResponse,
   type TodayCheckItem,
   type TodayCheckStatus,
+  isAfter,
 } from "@haccp/shared";
 import { inlineField } from "./inline-check";
 import { flatTodayChecks, todayItemKey } from "./today-grouping";
@@ -73,7 +74,7 @@ function isDeviation(checkItem: TodayCheckItem): boolean {
   );
 }
 
-function toCheck(checkItem: TodayCheckItem, now: Date): TodayCheck {
+function toCheck(checkItem: TodayCheckItem, now: Temporal.Instant): TodayCheck {
   const isDone = checkItem.recordState === RECORD_STATE.ACTIVE;
 
   return {
@@ -83,8 +84,11 @@ function toCheck(checkItem: TodayCheckItem, now: Date): TodayCheck {
       ? "completed"
       : deriveTodayCheckStatusFromOccurrence({
           recordState: RECORD_STATE.NONE,
-          availableAt: new Date(checkItem.availableAt),
-          dueAt: checkItem.dueAt === null ? null : new Date(checkItem.dueAt),
+          availableAt: Temporal.Instant.from(checkItem.availableAt),
+          dueAt:
+            checkItem.dueAt === null
+              ? null
+              : Temporal.Instant.from(checkItem.dueAt),
           now,
         }),
     isDone,
@@ -94,18 +98,17 @@ function toCheck(checkItem: TodayCheckItem, now: Date): TodayCheck {
 
 function windowOf(
   checkItem: TodayCheckItem,
-  dayStart: Date,
+  dayStart: Temporal.Instant,
   timeZone: string,
 ): CheckWindow | null {
-  const availableAt = new Date(checkItem.availableAt);
-  const opensAt =
-    availableAt.getTime() > dayStart.getTime()
-      ? zonedTimeString(availableAt, timeZone)
-      : null;
+  const availableAt = Temporal.Instant.from(checkItem.availableAt);
+  const opensAt = isAfter(availableAt, dayStart)
+    ? zonedTimeString(availableAt, timeZone)
+    : null;
   const dueAt =
     checkItem.dueAt === null
       ? null
-      : zonedTimeString(new Date(checkItem.dueAt), timeZone);
+      : zonedTimeString(Temporal.Instant.from(checkItem.dueAt), timeZone);
 
   return opensAt === null && dueAt === null ? null : { opensAt, dueAt };
 }
@@ -114,8 +117,8 @@ function toGroup(
   key: string,
   checkItems: TodayCheckItem[],
   response: TodayResponse,
-  now: Date,
-  dayStart: Date,
+  now: Temporal.Instant,
+  dayStart: Temporal.Instant,
   timeZone: string,
 ): TodayGroup {
   const [first] = checkItems as [TodayCheckItem, ...TodayCheckItem[]];
@@ -158,7 +161,7 @@ function byTime(a: TodayGroup, b: TodayGroup): number {
 /** Three states for staff: to do, later, done. Late is a flag on a to-do row, never its own list. */
 export function buildTodayDay(
   response: TodayResponse,
-  now: Date,
+  now: Temporal.Instant,
   timeZone: string,
 ): TodayDay {
   const todayDate = zonedDateString(now, timeZone);

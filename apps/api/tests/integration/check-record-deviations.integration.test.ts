@@ -4,6 +4,7 @@ import {
   todayResponseSchema,
   zonedDateString,
   type FormDefinition,
+  currentInstant,
 } from "@haccp/shared";
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -41,7 +42,7 @@ describe("Check record deviations", () => {
 
   beforeEach(async () => {
     org = await seedOrganization(db, { slug: "deviations" });
-    const date = zonedDateString(new Date(), org.timeZone);
+    const date = zonedDateString(currentInstant(), org.timeZone);
 
     const [version] = await db
       .insert(checkVersions)
@@ -167,7 +168,7 @@ describe("Check record deviations", () => {
       correctiveAnswerIds: ["a_moved"],
     });
 
-    const date = zonedDateString(new Date(), org.timeZone);
+    const date = zonedDateString(currentInstant(), org.timeZone);
     const response = await apiRequest(
       `/locations/${org.locations.main.id}/today?date=${date}`,
       { actor: asEmployee(org) },

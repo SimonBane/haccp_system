@@ -56,7 +56,7 @@ export type RecordsScope = {
   organizationId: string;
   dateFrom: string;
   dateTo: string;
-  now: Date;
+  now: Temporal.Instant;
 };
 
 type RecordsTimingFilter = (typeof RECORDS_TIMING_FILTER_VALUES)[number];
@@ -89,8 +89,8 @@ export type RecordRow = {
   checkScheduleId: string | null;
   entryDate: string;
   entryTime: string;
-  availableAt: Date | null;
-  dueAt: Date | null;
+  availableAt: Temporal.Instant | null;
+  dueAt: Temporal.Instant | null;
   title: string;
   checkVersionId: string;
   category: string;
@@ -103,9 +103,9 @@ export type RecordRow = {
   /** Shared by the rows that fold into one room; null for a row on its own. */
   roomKey: string | null;
   recordId: string | null;
-  recordCreatedAt: Date | null;
-  recordedAt: Date | null;
-  voidedAt: Date | null;
+  recordCreatedAt: Temporal.Instant | null;
+  recordedAt: Temporal.Instant | null;
+  voidedAt: Temporal.Instant | null;
   createdById: string | null;
   createdByFirstName: string | null;
   createdByLastName: string | null;
@@ -464,8 +464,8 @@ function lineOrderByTerms(
   ];
 }
 
-function nullableTimestamp(column: AnyPgColumn): SQL<Date | null> {
-  return sql`${column}`.mapWith(column) as SQL<Date | null>;
+function nullableTimestamp(column: AnyPgColumn): SQL<Temporal.Instant | null> {
+  return sql`${column}`.mapWith(column) as SQL<Temporal.Instant | null>;
 }
 
 /** Record fields are widened to nullable so the union with unrecorded occurrences type-checks. */
@@ -559,9 +559,9 @@ function selectUnrecordedOccurrences(db: DbClient, where: SQL) {
       resolvedLimits: checkOccurrences.resolvedLimits,
       roomKey: occurrenceRoomKey.as(COLUMN.roomKey),
       recordId: sql<string | null>`null::uuid`,
-      recordCreatedAt: sql<Date | null>`null::timestamptz`,
-      recordedAt: sql<Date | null>`null::timestamptz`,
-      voidedAt: sql<Date | null>`null::timestamptz`,
+      recordCreatedAt: sql<Temporal.Instant | null>`null::timestamptz`,
+      recordedAt: sql<Temporal.Instant | null>`null::timestamptz`,
+      voidedAt: sql<Temporal.Instant | null>`null::timestamptz`,
       createdById: sql<string | null>`null::uuid`,
       createdByFirstName: sql<string | null>`null::text`,
       createdByLastName: sql<string | null>`null::text`,
@@ -798,7 +798,7 @@ async function countUnrecordedOccurrencesByCheckAndTarget(
 export type RecordsFilterOptionRow = {
   id: string;
   name: string;
-  archivedAt: Date | null;
+  archivedAt: Temporal.Instant | null;
 };
 
 export type RecordsPersonRow = {

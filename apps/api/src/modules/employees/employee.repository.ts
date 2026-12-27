@@ -7,6 +7,7 @@ import { organizations } from "../../core/db/schema/organizations.js";
 import { users } from "../../core/db/schema/users.js";
 import type { OrganizationMembership } from "../../core/db/schema/organization-memberships.js";
 import type { User } from "../../core/db/schema/users.js";
+import { currentInstant } from "@haccp/shared";
 
 export type MembershipWithUserRow = {
   membership: OrganizationMembership;
@@ -305,7 +306,7 @@ export const employeeRepository = {
   async softDeleteById(db: DbClient, membershipId: string) {
     const [updated] = await db
       .update(organizationMemberships)
-      .set({ deletedAt: new Date() })
+      .set({ deletedAt: currentInstant() })
       .where(eq(organizationMemberships.id, membershipId))
       .returning();
 
@@ -319,7 +320,7 @@ export const employeeRepository = {
   ) {
     const [updated] = await db
       .update(organizationMemberships)
-      .set({ deletedAt: new Date() })
+      .set({ deletedAt: currentInstant() })
       .where(
         and(
           eq(organizationMemberships.id, membershipId),

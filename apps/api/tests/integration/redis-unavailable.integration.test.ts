@@ -5,6 +5,7 @@ import { organizations, users } from "../../src/core/db/schema/index.js";
 import { clerkFake } from "./harness/clerk-fake.js";
 import { simulateRedisUnavailable } from "./harness/redis.js";
 import { apiRequest } from "./harness/request.js";
+import { currentInstant } from "@haccp/shared";
 
 /**
  * Redis unreachable for the whole request, not just one command: no cache read
@@ -22,11 +23,11 @@ describe("Redis unavailable", () => {
     const restore = await simulateRedisUnavailable();
 
     try {
-      const start = Date.now();
+      const start = currentInstant().epochMilliseconds;
       const response = await apiRequest("/tenant/current", {
         actor: { clerkUserId, clerkOrgId, orgRole: "org:admin" },
       });
-      const elapsedMs = Date.now() - start;
+      const elapsedMs = currentInstant().epochMilliseconds - start;
 
       expect(response.status).toBe(200);
       // Bounded by CONNECT_TIMEOUT_MS, not the suite's 20s test timeout or an

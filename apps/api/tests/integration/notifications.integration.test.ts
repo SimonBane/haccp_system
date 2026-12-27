@@ -5,6 +5,7 @@ import {
   notificationListResponseSchema,
   notificationResponseSchema,
   type NotificationListResponse,
+  currentInstant,
 } from "@haccp/shared";
 import { sql, type SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -36,7 +37,7 @@ const daysAgo = (days: number): SQL =>
 type Row = Omit<
   Partial<NewNotification>,
   "createdAt" | "readAt" | "organizationId" | "membershipId"
-> & { createdAt?: Date | SQL; readAt?: Date | SQL };
+> & { createdAt?: Temporal.Instant | SQL; readAt?: Temporal.Instant | SQL };
 
 type Member = { org: SeededOrg; membershipId: string };
 
@@ -116,7 +117,7 @@ describe("notifications API", () => {
 
   it("lists newest first with the unread count", async () => {
     const [middle, oldest, newest] = await seed(employeeOf(org), [
-      { createdAt: at("2026-12-02T10:00:00Z"), readAt: new Date() },
+      { createdAt: at("2026-12-02T10:00:00Z"), readAt: currentInstant() },
       { createdAt: at("2026-12-01T10:00:00Z") },
       {
         createdAt: at("2026-12-03T10:00:00Z"),
@@ -471,7 +472,7 @@ describe("notification cleanup", () => {
   it("deletes notifications older than 90 days and keeps younger ones", async () => {
     await seed(employeeOf(org), [
       { createdAt: daysAgo(91) },
-      { createdAt: daysAgo(400), readAt: new Date(), kind: "later_kind" },
+      { createdAt: daysAgo(400), readAt: currentInstant(), kind: "later_kind" },
     ]);
     await seedOne(adminOf(org), {
       createdAt: daysAgo(91),

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { decidePush, type PushContext } from "./push-decision.js";
 
 /** Thursday, 14:00 in Sofia. */
-const NOW = new Date("2026-12-24T12:00:00Z");
+const NOW = Temporal.Instant.from("2026-12-24T12:00:00Z");
 
 const context: PushContext = {
   membershipId: "membership",

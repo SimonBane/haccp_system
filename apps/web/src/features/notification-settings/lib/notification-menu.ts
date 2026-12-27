@@ -2,6 +2,7 @@ import {
   zonedDateString,
   zonedTimeString,
   type NotificationSettings,
+  isAfter,
 } from "@haccp/shared";
 import { formatDayMonth, relativeDay } from "@/features/today/lib/format";
 import { clockLabel } from "./clock-label";
@@ -11,7 +12,7 @@ export type NotificationMenuState =
   | { kind: "failed" }
   | { kind: "off" }
   | { kind: "blocked" }
-  | { kind: "paused"; until: Date }
+  | { kind: "paused"; until: Temporal.Instant }
   | { kind: "on"; hasHours: boolean };
 
 export function notificationMenuState({
@@ -24,14 +25,16 @@ export function notificationMenuState({
   isError: boolean;
   /** Notifications were refused on this device. */
   blocked: boolean;
-  now: Date;
+  now: Temporal.Instant;
 }): NotificationMenuState {
   if (settings?.enabled === false) return { kind: "off" };
   if (blocked) return { kind: "blocked" };
   if (!settings) return { kind: isError ? "failed" : "loading" };
 
-  const until = settings.pausedUntil ? new Date(settings.pausedUntil) : null;
-  if (until && until > now) return { kind: "paused", until };
+  const until = settings.pausedUntil
+    ? Temporal.Instant.from(settings.pausedUntil)
+    : null;
+  if (until && isAfter(until, now)) return { kind: "paused", until };
   return { kind: "on", hasHours: settings.workingHours !== null };
 }
 
@@ -52,8 +55,12 @@ export function menuStatus(
 }
 
 export function pausedUntil(
-  until: Date,
-  { now, timeZone, locale }: { now: Date; timeZone: string; locale: string },
+  until: Temporal.Instant,
+  {
+    now,
+    timeZone,
+    locale,
+  }: { now: Temporal.Instant; timeZone: string; locale: string },
 ):
   | { day: "today"; time: string }
   | { day: "tomorrow"; time: string }

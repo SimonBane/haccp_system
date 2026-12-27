@@ -3,12 +3,13 @@ import {
   index,
   pgTable,
   primaryKey,
-  timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 import { locations } from "./locations.js";
 import { organizationMemberships } from "./organization-memberships.js";
 import { organizations } from "./organizations.js";
+import { sql } from "drizzle-orm";
+import { instant } from "./instant.js";
 
 export const organizationMemberLocations = pgTable(
   "organization_member_locations",
@@ -18,8 +19,8 @@ export const organizationMemberLocations = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .defaultNow()
+    createdAt: instant("created_at")
+      .default(sql`now()`)
       .notNull(),
   },
   (table) => [

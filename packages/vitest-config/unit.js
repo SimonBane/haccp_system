@@ -1,5 +1,5 @@
 import { defaultExclude, defineConfig, mergeConfig } from "vitest/config";
-import { sourceConditions } from "./source.js";
+import { sourceConditions, temporalEquality } from "./source.js";
 
 /**
  * Unit suites run against source only.
@@ -31,6 +31,7 @@ export function defineUnitConfig(overrides = {}) {
       ...sourceConditions,
       test: {
         include: UNIT_INCLUDE,
+        setupFiles: [temporalEquality],
         exclude: UNIT_EXCLUDE,
         passWithNoTests: false,
         // Collected only under `--coverage`; `include` lists untested files too, not just imported ones.

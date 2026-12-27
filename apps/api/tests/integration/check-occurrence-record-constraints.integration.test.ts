@@ -11,6 +11,7 @@ import {
 } from "../../src/core/db/schema/index.js";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import { seedTwoTenants, type TwoTenantWorld } from "./harness/fixtures.js";
+import { currentInstant } from "@haccp/shared";
 
 /** The occurrence and record tables enforce their invariants at the database boundary. */
 describe("check occurrence and record constraints", () => {
@@ -41,8 +42,8 @@ describe("check occurrence and record constraints", () => {
       checkScheduleId: overrides.checkScheduleId,
       occurrenceDate: overrides.occurrenceDate ?? "2026-08-19",
       scheduledTime: overrides.scheduledTime ?? "08:00",
-      availableAt: new Date("2026-08-19T00:00:00Z"),
-      dueAt: new Date("2026-08-19T08:00:00Z"),
+      availableAt: Temporal.Instant.from("2026-08-19T00:00:00Z"),
+      dueAt: Temporal.Instant.from("2026-08-19T08:00:00Z"),
       title: "Morning fridge check",
       checkVersionId: world.alpha.checks.fridgeCheck.versionId,
     };
@@ -66,7 +67,7 @@ describe("check occurrence and record constraints", () => {
       values: {},
       result: "pass",
       createdByUserId: world.alpha.admin.userId,
-      recordedAt: new Date(),
+      recordedAt: currentInstant(),
       recordedByUserId: world.alpha.admin.userId,
       ...overrides,
     };
@@ -283,7 +284,7 @@ describe("check occurrence and record constraints", () => {
       minValue: "0.0",
       maxValue: "5.0",
       fails: false,
-      recordedAt: new Date(),
+      recordedAt: currentInstant(),
       ...overrides,
     };
   }

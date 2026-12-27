@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 /** Tests read workspace packages from source, so a stale dist can neither fail nor pass one. */
 export const sourceConditions = {
   ssr: {
@@ -7,3 +9,7 @@ export const sourceConditions = {
     },
   },
 };
+
+export const temporalEquality = fileURLToPath(
+  new URL("./temporal-equality.js", import.meta.url),
+);

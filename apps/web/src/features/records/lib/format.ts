@@ -21,14 +21,14 @@ export function formatRecordInstant(
   locale: string,
   timeZone: string,
 ): string {
-  const date = new Date(timestamp);
+  const at = Temporal.Instant.from(timestamp).epochMilliseconds;
 
   const parts = new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     timeZone,
-  }).formatToParts(date);
+  }).formatToParts(at);
   const part = (type: "day" | "month" | "year") =>
     parts.find((p) => p.type === type)?.value ?? "";
   const datePart = `${part("day")}.${part("month")}.${part("year")}`;
@@ -38,7 +38,7 @@ export function formatRecordInstant(
     minute: "2-digit",
     hourCycle: "h23",
     timeZone,
-  }).format(date);
+  }).format(at);
 
   return `${datePart}, ${timePart}`;
 }
@@ -53,5 +53,5 @@ export function formatRecordTimeOfDay(
     minute: "2-digit",
     hourCycle: "h23",
     timeZone,
-  }).format(new Date(timestamp));
+  }).format(Temporal.Instant.from(timestamp).epochMilliseconds);
 }

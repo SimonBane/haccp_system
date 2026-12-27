@@ -12,12 +12,13 @@ import {
   zonedDateString,
   zonedTimeString,
 } from "./timezone.js";
+import { isAfter, isBefore } from "./instant.js";
 
 export type QuietReason = "turned off" | "paused" | "outside working hours";
 
 function isWorkingTime(
   workingHours: WorkingHours,
-  now: Date,
+  now: Temporal.Instant,
   timeZone: string,
 ): boolean {
   const range =
@@ -30,10 +31,13 @@ function isWorkingTime(
 
 export function quietReason(
   settings: NotificationSettings,
-  { now, timeZone }: { now: Date; timeZone: string },
+  { now, timeZone }: { now: Temporal.Instant; timeZone: string },
 ): QuietReason | null {
   if (!settings.enabled) return "turned off";
-  if (settings.pausedUntil && now < new Date(settings.pausedUntil)) {
+  if (
+    settings.pausedUntil &&
+    isBefore(now, Temporal.Instant.from(settings.pausedUntil))
+  ) {
     return "paused";
   }
   if (
@@ -64,9 +68,13 @@ export function pauseEnd(
     workingHours,
     now,
     timeZone,
-  }: { workingHours: WorkingHours | null; now: Date; timeZone: string },
-): Date | null {
-  if (pause.until === "hour") return new Date(now.getTime() + 60 * 60_000);
+  }: {
+    workingHours: WorkingHours | null;
+    now: Temporal.Instant;
+    timeZone: string;
+  },
+): Temporal.Instant | null {
+  if (pause.until === "hour") return now.add({ hours: 1 });
 
   const today = zonedDateString(now, timeZone);
   if (pause.until === "tomorrow") {
@@ -79,7 +87,7 @@ export function pauseEnd(
   }
 
   const moment = wallClockToInstant(pause.date, pause.time, timeZone);
-  const isPast = moment <= now;
+  const isPast = !isAfter(moment, now);
   const isTooFar = pause.date > lastPauseDate(today);
   return isPast || isTooFar ? null : moment;
 }

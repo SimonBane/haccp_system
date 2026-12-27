@@ -7,6 +7,7 @@ import {
   zonedDateString,
   zonedMinutesOfDay,
   type TodayResponse,
+  currentInstant,
 } from "@haccp/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -32,12 +33,14 @@ describe("Today occurrences (GET)", () => {
   });
 
   function today(): string {
-    return zonedDateString(new Date(), org.timeZone);
+    return zonedDateString(currentInstant(), org.timeZone);
   }
 
   /** HH:MM strictly before now today — same cutoff schedule create uses for same-day slots. */
   function pastTimeToday(): string {
-    const minutes = Math.floor(zonedMinutesOfDay(new Date(), org.timeZone) / 2);
+    const minutes = Math.floor(
+      zonedMinutesOfDay(currentInstant(), org.timeZone) / 2,
+    );
     return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   }
 
@@ -54,8 +57,8 @@ describe("Today occurrences (GET)", () => {
     locationId?: string;
     scheduledTime?: string;
     occurrenceDate?: string;
-    availableAt?: Date;
-    dueAt?: Date | null;
+    availableAt?: Temporal.Instant;
+    dueAt?: Temporal.Instant | null;
     title?: string;
     targetId?: string;
     targetName?: string;
@@ -81,7 +84,7 @@ describe("Today occurrences (GET)", () => {
           startOfLocalDay(occurrenceDate, org.timeZone),
         dueAt:
           overrides.dueAt === undefined
-            ? new Date(`${occurrenceDate}T${scheduledTime}:00Z`)
+            ? Temporal.Instant.from(`${occurrenceDate}T${scheduledTime}:00Z`)
             : overrides.dueAt,
         title: overrides.title ?? "Test occurrence",
         checkVersionId:
@@ -136,7 +139,7 @@ describe("Today occurrences (GET)", () => {
       occurrenceDate: today(),
       scheduledTime: "10:00",
       availableAt: startOfLocalDay(today(), org.timeZone),
-      dueAt: new Date(`${today()}T10:00:00Z`),
+      dueAt: Temporal.Instant.from(`${today()}T10:00:00Z`),
       title: "Annex occurrence",
       checkVersionId: org.annexChecks.cleaning.versionId,
     });
@@ -363,7 +366,7 @@ describe("Today occurrences (GET)", () => {
   });
 
   describe("after its check is deleted", () => {
-    const opened = () => new Date(Date.now() - 60_000);
+    const opened = () => currentInstant().subtract({ milliseconds: 60_000 });
 
     async function record(occurrenceId: string) {
       return apiRequest(recordPath(org.locations.main.id, occurrenceId), {
@@ -477,7 +480,7 @@ describe("Today occurrences (GET)", () => {
       type: "cleaning",
       occurrenceDate: tomorrow,
       scheduledTime: "08:00",
-      dueAt: new Date(`${tomorrow}T08:00:00Z`),
+      dueAt: Temporal.Instant.from(`${tomorrow}T08:00:00Z`),
     });
 
     const response = await todayGet(org.locations.main.id, tomorrow);
@@ -495,7 +498,7 @@ describe("Today occurrences (GET)", () => {
       type: "cleaning",
       occurrenceDate: yesterday,
       scheduledTime: "08:00",
-      dueAt: new Date(`${yesterday}T08:00:00Z`),
+      dueAt: Temporal.Instant.from(`${yesterday}T08:00:00Z`),
     });
 
     const response = await todayGet(org.locations.main.id, yesterday);
@@ -513,7 +516,7 @@ describe("Today occurrences (GET)", () => {
   it("returns upcoming for an occurrence before its own availableAt", async () => {
     const occurrenceId = await insertOccurrence({
       type: "cleaning",
-      availableAt: new Date(Date.now() + 60 * 60 * 1000),
+      availableAt: currentInstant().add({ milliseconds: 60 * 60 * 1000 }),
     });
 
     const response = await todayGet(org.locations.main.id, today());

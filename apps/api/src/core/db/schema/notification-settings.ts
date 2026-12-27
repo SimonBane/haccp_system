@@ -6,11 +6,11 @@ import {
   pgTable,
   primaryKey,
   text,
-  timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 import { isTimeOfDay } from "./time-of-day.js";
 import { users } from "./users.js";
+import { instant } from "./instant.js";
 
 /** One row per person; without one they have the defaults. */
 export const notificationSettings = pgTable("notification_settings", {
@@ -18,14 +18,14 @@ export const notificationSettings = pgTable("notification_settings", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   enabled: boolean("enabled").notNull().default(true),
-  pausedUntil: timestamp("paused_until", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
+  pausedUntil: instant("paused_until"),
+  createdAt: instant("created_at")
+    .default(sql`now()`)
     .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
+  updatedAt: instant("updated_at")
+    .default(sql`now()`)
     .notNull()
-    .$onUpdate(() => new Date()),
+    .$onUpdate(() => Temporal.Now.instant()),
 }).enableRLS();
 
 /** A weekday without a row is a day off, except that no rows at all means any time. */

@@ -26,6 +26,8 @@ import {
   type TargetKind,
 } from "./target.js";
 import { userSummarySchema } from "./user.js";
+import { instantToIso, isBefore } from "../lib/instant.js";
+import { calendarDay } from "../lib/calendar-date.js";
 
 export const todayCheckStatusSchema = z.enum([
   "upcoming",
@@ -135,44 +137,17 @@ export const todayResponseSchema = z.object({
 
 export type TodayResponse = z.infer<typeof todayResponseSchema>;
 
-function jsDayToWeekday(
-  day: number,
-): z.infer<typeof checkScheduleWeekdaySchema> {
-  // JS weekday 0=Sunday.
-  const map: Array<z.infer<typeof checkScheduleWeekdaySchema>> = [
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-  ];
-  return map[day];
-}
-
 export function getWeekdayFromDate(
   date: string,
 ): z.infer<typeof checkScheduleWeekdaySchema> {
-  const [yearS, monthS, dayS] = date.split("-");
-  const year = Number(yearS);
-  const month = Number(monthS);
-  const day = Number(dayS);
-
-  // Parse the calendar date in UTC so the server zone cannot shift the weekday.
-  const utcDate = new Date(Date.UTC(year, month - 1, day));
-  const weekday = jsDayToWeekday(utcDate.getUTCDay());
-
-  if (!CHECK_SCHEDULE_ALL_WEEKDAYS.includes(weekday)) {
-    throw new Error(`Invalid weekday derived from ${date}`);
-  }
-
+  const weekday = CHECK_SCHEDULE_ALL_WEEKDAYS[calendarDay(date).dayOfWeek - 1];
+  if (!weekday) throw new Error(`Invalid weekday derived from ${date}`);
   return weekday;
 }
 
 export type ActiveCheckRecordCandidate = {
-  recordedAt: Date;
-  voidedAt: Date | null;
+  recordedAt: Temporal.Instant;
+  voidedAt: Temporal.Instant | null;
 };
 
 export function deriveRecordState(
@@ -184,13 +159,13 @@ export function deriveRecordState(
 
 export function deriveTodayCheckStatusFromOccurrence(params: {
   recordState: RecordState;
-  availableAt: Date;
-  dueAt: Date | null;
-  now: Date;
+  availableAt: Temporal.Instant;
+  dueAt: Temporal.Instant | null;
+  now: Temporal.Instant;
 }): TodayCheckStatus {
   if (params.recordState === RECORD_STATE.ACTIVE) return "completed";
-  if (params.now.getTime() < params.availableAt.getTime()) return "upcoming";
-  if (params.dueAt !== null && params.now.getTime() >= params.dueAt.getTime()) {
+  if (isBefore(params.now, params.availableAt)) return "upcoming";
+  if (params.dueAt !== null && !isBefore(params.now, params.dueAt)) {
     return "overdue";
   }
   return "pending";
@@ -215,9 +190,9 @@ export function buildTodayCheckItemFromOccurrence(params: {
   resolvedLimits: TodayCheckItem["resolvedLimits"];
   scheduledTime: TodayCheckItem["scheduledTime"];
   date: TodayCheckItem["date"];
-  availableAt: Date;
-  dueAt: Date | null;
-  now: Date;
+  availableAt: Temporal.Instant;
+  dueAt: Temporal.Instant | null;
+  now: Temporal.Instant;
   record: ActiveCheckRecordCandidate | null;
   recordedBy: z.infer<typeof userSummarySchema> | null;
   answers?: TodayRecordAnswers | null;
@@ -242,8 +217,8 @@ export function buildTodayCheckItemFromOccurrence(params: {
     scheduledTime: params.scheduledTime,
     timeSlot,
     date: params.date,
-    availableAt: params.availableAt.toISOString(),
-    dueAt: params.dueAt === null ? null : params.dueAt.toISOString(),
+    availableAt: instantToIso(params.availableAt),
+    dueAt: params.dueAt === null ? null : instantToIso(params.dueAt),
     recordState,
     status: deriveTodayCheckStatusFromOccurrence({
       recordState,
@@ -251,7 +226,7 @@ export function buildTodayCheckItemFromOccurrence(params: {
       dueAt: params.dueAt,
       now: params.now,
     }),
-    completedAt: active ? params.record!.recordedAt.toISOString() : null,
+    completedAt: active ? instantToIso(params.record!.recordedAt) : null,
     completedBy: active ? params.recordedBy : null,
     result: answers?.result ?? null,
     values: answers?.values ?? null,
@@ -270,8 +245,8 @@ export function buildTodayEntryItem(params: {
   resolvedLimits: TodayCheckItem["resolvedLimits"];
   entryDate: TodayCheckItem["date"];
   entryTime: TodayCheckItem["scheduledTime"];
-  createdAt: Date;
-  recordedAt: Date;
+  createdAt: Temporal.Instant;
+  recordedAt: Temporal.Instant;
   recordedBy: z.infer<typeof userSummarySchema> | null;
   answers: TodayRecordAnswers;
 }): TodayCheckItem {
@@ -290,11 +265,11 @@ export function buildTodayEntryItem(params: {
     scheduledTime: params.entryTime,
     timeSlot: deriveTimeSlotFromTime(params.entryTime),
     date: params.entryDate,
-    availableAt: params.createdAt.toISOString(),
+    availableAt: instantToIso(params.createdAt),
     dueAt: null,
     recordState: RECORD_STATE.ACTIVE,
     status: "completed",
-    completedAt: params.recordedAt.toISOString(),
+    completedAt: instantToIso(params.recordedAt),
     completedBy: params.recordedBy,
     result: params.answers.result,
     values: params.answers.values,

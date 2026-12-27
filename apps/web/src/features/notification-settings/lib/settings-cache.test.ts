@@ -439,7 +439,7 @@ describe("settingsMutationOptions", () => {
 
 describe("pause and resume previews", () => {
   // Saturday, 16:44 in Sofia.
-  const NOW = new Date("2026-12-26T14:44:00Z");
+  const NOW = Temporal.Instant.from("2026-12-26T14:44:00Z");
   const IN_AN_HOUR = "2026-12-26T15:44:00.000Z";
   const preview = applyPause("Europe/Sofia");
   const sunday: WorkingHours = {

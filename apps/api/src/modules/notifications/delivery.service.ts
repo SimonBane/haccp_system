@@ -3,6 +3,8 @@ import {
   notificationPushLifetimeMinutes,
   renderNotification,
   type AppLocale,
+  currentInstant,
+  isAfter,
 } from "@haccp/shared";
 import {
   flushReports,
@@ -53,17 +55,24 @@ const GIVE_UP_LEVELS = {
 
 type GiveUpReason = keyof typeof GIVE_UP_LEVELS;
 
+const msBetween = (from: Temporal.Instant, to: Temporal.Instant) =>
+  to.epochMilliseconds - from.epochMilliseconds;
+
 /** When to try again, or why not. */
 function nextAttempt(
   attempts: number,
   retryAfterSeconds: number | null,
-  expiresAt: number,
-): Date | GiveUpReason {
+  expiresAt: Temporal.Instant,
+): Temporal.Instant | GiveUpReason {
   if (attempts > RETRY_GAPS_MINUTES.length) return "attempts used up";
 
   const gapMs = RETRY_GAPS_MINUTES[attempts - 1] * MINUTE_MS;
-  const at = Date.now() + Math.max(gapMs, (retryAfterSeconds ?? 0) * 1000);
-  return at < expiresAt ? new Date(at) : "no time for another attempt";
+  const waitMs = Math.max(gapMs, (retryAfterSeconds ?? 0) * 1000);
+  const now = currentInstant();
+  // Compared before adding: a service may ask for a wait past the last moment Temporal can hold.
+  return waitMs < msBetween(now, expiresAt)
+    ? now.add({ milliseconds: waitMs })
+    : "no time for another attempt";
 }
 
 /** What logs and reports may name it by; the device's address is a secret. */
@@ -86,23 +95,27 @@ async function deliver(
     reason: GiveUpReason,
     attempts = used,
   ): Promise<Outcome> => {
-    await deliveryRepository.record(db, id, { attempts, failedAt: new Date() });
+    await deliveryRepository.record(db, id, {
+      attempts,
+      failedAt: currentInstant(),
+    });
     logger[GIVE_UP_LEVELS[reason]]({ ...ids, reason }, "Delivery given up");
     return "failed";
   };
 
   const { kind, membershipId } = notification;
-  const createdAt = notification.createdAt.getTime();
+  const { createdAt } = notification;
   if (!isNotificationKind(kind)) {
     // Saved by a newer version, during a deploy or before a rollback: that one can send it.
-    return Date.now() - createdAt < UNKNOWN_KIND_WAIT_MS
+    return msBetween(createdAt, currentInstant()) < UNKNOWN_KIND_WAIT_MS
       ? "postponed"
       : giveUp("unknown kind");
   }
 
-  const expiresAt =
-    createdAt + notificationPushLifetimeMinutes(kind) * MINUTE_MS;
-  const remainingMs = expiresAt - Date.now();
+  const expiresAt = createdAt.add({
+    minutes: notificationPushLifetimeMinutes(kind),
+  });
+  const remainingMs = msBetween(currentInstant(), expiresAt);
   if (remainingMs <= 0) return giveUp("lifetime over");
 
   // After the lifetime, so a text that throws still runs out of time.
@@ -117,12 +130,12 @@ async function deliver(
     isRead: notification.readAt !== null,
     settings: toNotificationSettings(delivery),
     timeZone: delivery.timeZone,
-    now: new Date(),
+    now: currentInstant(),
   });
   if (decision.when === "never") return giveUp(decision.reason);
   if (decision.when === "later") {
     // A time already past would be due at once, again and again.
-    if (decision.at.getTime() > Date.now()) {
+    if (isAfter(decision.at, currentInstant())) {
       await deliveryRepository.record(db, id, { nextAttemptAt: decision.at });
     }
     return "postponed";
@@ -145,7 +158,10 @@ async function deliver(
 
   switch (result.status) {
     case "sent":
-      await deliveryRepository.record(db, id, { attempts, sentAt: new Date() });
+      await deliveryRepository.record(db, id, {
+        attempts,
+        sentAt: currentInstant(),
+      });
       return "sent";
     case "gone":
       // Its deliveries go with it.
@@ -155,7 +171,7 @@ async function deliver(
     case "failed": {
       logger.warn({ err: result.error, ...ids }, "Push failed");
       const next = nextAttempt(attempts, result.retryAfterSeconds, expiresAt);
-      if (next instanceof Date) {
+      if (next instanceof Temporal.Instant) {
         await deliveryRepository.record(db, id, {
           attempts,
           nextAttemptAt: next,
@@ -173,12 +189,12 @@ let activeRun: Promise<void> | null = null;
 let lookAgain = false;
 
 async function sendWhileAsked(db: Db): Promise<void> {
-  const stopAt = Date.now() + MAX_RUN_MS;
+  const stopAt = performance.now() + MAX_RUN_MS;
   try {
     do {
       lookAgain = false;
       await deliveryService.sendDue(db, { stopAt });
-    } while (lookAgain && Date.now() < stopAt);
+    } while (lookAgain && performance.now() < stopAt);
   } finally {
     // In the same step as the check above, or a call in between would be lost.
     activeRun = null;
@@ -200,7 +216,7 @@ export const deliveryService = {
     db: Db,
     {
       decide = decidePush,
-      stopAt = Date.now() + MAX_RUN_MS,
+      stopAt = performance.now() + MAX_RUN_MS,
     }: { decide?: typeof decidePush; stopAt?: number } = {},
   ): Promise<DeliverySummary> {
     const summary = { sent: 0, failed: 0, retried: 0, postponed: 0 };
@@ -213,7 +229,7 @@ export const deliveryService = {
     };
 
     try {
-      while (Date.now() < stopAt) {
+      while (performance.now() < stopAt) {
         const taken = await deliveryRepository.takeDue(db, BATCH_SIZE);
         if (taken.length === 0) break;
 

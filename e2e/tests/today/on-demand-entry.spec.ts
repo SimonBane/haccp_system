@@ -3,6 +3,7 @@ import {
   recordsListResponseSchema,
   tenantContextResponseSchema,
   zonedDateString,
+  currentInstant,
 } from "@haccp/shared";
 import { expect, test } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
@@ -43,7 +44,10 @@ test("logs an on-demand entry from Today and files it in Records", async ({
       ),
     ).toBeVisible();
 
-    const today = zonedDateString(new Date(), tenant.organization.timezone);
+    const today = zonedDateString(
+      currentInstant(),
+      tenant.organization.timezone,
+    );
     const records = recordsListResponseSchema.parse(
       await json(
         api,

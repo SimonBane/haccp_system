@@ -1,3 +1,4 @@
+import { currentInstant } from "@haccp/shared";
 import * as Sentry from "@sentry/hono/node";
 import { sendNotification, WebPushError } from "web-push";
 import { env } from "../../env.js";
@@ -51,10 +52,11 @@ function parseRetryAfter(value: string | undefined): number | null {
     return Number.isSafeInteger(seconds) ? seconds : null;
   }
 
+  // oxlint-disable-next-line no-restricted-globals -- Temporal reads no HTTP dates
   const at = value.endsWith(" GMT") ? Date.parse(value) : Number.NaN;
   return Number.isNaN(at)
     ? null
-    : Math.max(0, Math.ceil((at - Date.now()) / 1000));
+    : Math.max(0, Math.ceil((at - currentInstant().epochMilliseconds) / 1000));
 }
 
 // A new Error every time: the library's carries the endpoint, which is a secret.

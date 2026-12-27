@@ -18,7 +18,9 @@ import {
 import { userRepository } from "./user.repository.js";
 
 // deletedAt rides along so provisioning can restore a tombstoned row in the same write.
-export type ClerkProfileUpsert = ClerkProfileData & { deletedAt?: Date | null };
+export type ClerkProfileUpsert = ClerkProfileData & {
+  deletedAt?: Temporal.Instant | null;
+};
 
 async function persistUser(
   db: DbClient,

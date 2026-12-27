@@ -7,6 +7,7 @@ import {
   todayResponseSchema,
   zonedDateString,
   zonedTimeString,
+  currentInstant,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -36,7 +37,7 @@ describe("on-demand records", () => {
 
   /** Now, not earlier: just after midnight an earlier entry would belong to yesterday. */
   function currentEntryTime(): { entryDate: string; entryTime: string } {
-    const instant = new Date();
+    const instant = currentInstant();
     return {
       entryDate: zonedDateString(instant, org.timeZone),
       entryTime: zonedTimeString(instant, org.timeZone),
@@ -44,7 +45,7 @@ describe("on-demand records", () => {
   }
 
   function today(): string {
-    return zonedDateString(new Date(), org.timeZone);
+    return zonedDateString(currentInstant(), org.timeZone);
   }
 
   async function setOnDemand(
@@ -293,7 +294,7 @@ describe("on-demand records", () => {
 
     it("refuses an entry in the future", async () => {
       await setOnDemand(org.checks.fridgeCheck.id, true);
-      const later = new Date(Date.now() + 60 * 60_000);
+      const later = currentInstant().add({ milliseconds: 60 * 60_000 });
 
       const response = await logEntry(org.checks.fridgeCheck.id, {
         entryDate: zonedDateString(later, org.timeZone),
@@ -434,7 +435,7 @@ describe("on-demand records", () => {
           values: {},
           result: "not_evaluated",
           createdByUserId: org.admin.userId,
-          recordedAt: new Date(),
+          recordedAt: currentInstant(),
           recordedByUserId: org.admin.userId,
         });
       } catch (error) {

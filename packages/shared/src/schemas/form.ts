@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { addCalendarDays, isCalendarDate } from "../lib/calendar-date.js";
 
 export const MEASUREMENT_UNITS = {
   celsius: { decimals: 1, min: -99.9, max: 99.9 },
@@ -410,7 +409,3 @@ export const formDefinitionSchema = z
   });
 
 export type FormDefinition = z.infer<typeof formDefinitionSchema>;
-
-export function isCalendarDateString(value: string): boolean {
-  return isCalendarDate(value) && addCalendarDays(value, 0) === value;
-}

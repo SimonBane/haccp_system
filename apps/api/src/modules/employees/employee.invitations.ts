@@ -8,6 +8,7 @@ import {
   sendClerkInvitation,
 } from "./employee.clerk.js";
 import { employeeRepository } from "./employee.repository.js";
+import { currentInstant } from "@haccp/shared";
 
 export type InviteEmployeeParams = {
   locale: AppLocale;
@@ -53,7 +54,7 @@ export async function issueMembershipInvitation(
     {
       status: MEMBERSHIP_STATUS.INVITED,
       clerkInvitationId: invitation.id,
-      invitedAt: new Date(),
+      invitedAt: currentInstant(),
     },
   );
 

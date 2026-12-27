@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FormDefinition } from "@haccp/shared";
 import { InternalError } from "../../core/errors/app-errors.js";
+import { instantToIso } from "@haccp/shared";
 
 const locationRepository = vi.hoisted(() => ({
   findOrganizationContextByLocationId: vi.fn(),
@@ -91,7 +92,7 @@ function makeSource(
     scheduledTimes: ["08:00"],
     completionOpensBeforeMinutes: 1440,
     completionDueAfterMinutes: 0,
-    createdAt: new Date("2020-01-01T00:00:00Z"),
+    createdAt: Temporal.Instant.from("2020-01-01T00:00:00Z"),
     checkVersionId: VERSION_ID,
     definition: CLEANING,
     targets: [],
@@ -110,8 +111,8 @@ function makeExistingRow(
     scheduledTime: "08:00",
     // Default schedule settings (1440 before / 0 after) put availableAt at the
     // start of the Sofia-local day and dueAt at the scheduled instant.
-    availableAt: new Date("2026-08-18T21:00:00Z"),
-    dueAt: new Date("2026-08-19T05:00:00Z"),
+    availableAt: Temporal.Instant.from("2026-08-18T21:00:00Z"),
+    dueAt: Temporal.Instant.from("2026-08-19T05:00:00Z"),
     title: "Wipe counters",
     checkVersionId: VERSION_ID,
     targetId: null,
@@ -119,7 +120,7 @@ function makeExistingRow(
     targetAreaId: null,
     targetAreaName: null,
     resolvedLimits: {},
-    createdAt: new Date("2020-01-01T00:00:00Z"),
+    createdAt: Temporal.Instant.from("2020-01-01T00:00:00Z"),
     ...overrides,
   };
 }
@@ -146,7 +147,7 @@ afterEach(() => {
 describe("reconcileScheduleIds — window and expansion", () => {
   it("materializes exactly the current organization-local date plus the next 13", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T10:00:00Z")); // 13:00 Sofia (summer, UTC+3)
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T10:00:00Z")); // 13:00 Sofia (summer, UTC+3)
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({ scheduledTimes: ["09:00"] }),
@@ -171,7 +172,7 @@ describe("reconcileScheduleIds — window and expansion", () => {
 
   it("expands only matching weekdays, across every scheduled time", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T05:00:00Z")); // 08:00 Sofia, before either slot
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T05:00:00Z")); // 08:00 Sofia, before either slot
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({ weekdays: ["monday"], scheduledTimes: ["09:00", "08:00"] }),
@@ -202,12 +203,12 @@ describe("reconcileScheduleIds — window and expansion", () => {
   it("excludes a slot that was due before the schedule existed, but keeps later ones", async () => {
     // Local now: 2026-08-19T13:00 Sofia — after today's 09:00 slot.
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T10:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T10:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
         scheduledTimes: ["09:00"],
-        createdAt: new Date("2026-08-19T10:00:00Z"), // created just now, this afternoon
+        createdAt: Temporal.Instant.from("2026-08-19T10:00:00Z"), // created just now, this afternoon
       }),
     ]);
 
@@ -230,12 +231,12 @@ describe("reconcileScheduleIds — window and expansion", () => {
 
   it("restores a legitimate missed occurrence when the schedule existed before dueAt (delayed job)", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T10:00:00Z")); // after today's 09:00 slot, Sofia
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T10:00:00Z")); // after today's 09:00 slot, Sofia
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
         scheduledTimes: ["09:00"],
-        createdAt: new Date("2020-01-01T00:00:00Z"), // long-existing schedule
+        createdAt: Temporal.Instant.from("2020-01-01T00:00:00Z"), // long-existing schedule
       }),
     ]);
 
@@ -256,7 +257,7 @@ describe("reconcileScheduleIds — window and expansion", () => {
   it("resolves a DST-gap wall clock to a real instant instead of throwing or dropping the slot", async () => {
     // 2026-03-29 is a Sunday; Sofia springs forward at 03:00 local that day.
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-27T10:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-03-27T10:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({ weekdays: ["sunday"], scheduledTimes: ["03:30"] }),
@@ -269,23 +270,23 @@ describe("reconcileScheduleIds — window and expansion", () => {
 
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
-      dueAt: Date;
+      dueAt: Temporal.Instant;
     }[];
     const gapDayRow = inserted.find(
       (row) => row.occurrenceDate === "2026-03-29",
     );
 
     expect(gapDayRow).toBeDefined();
-    expect(Number.isNaN(gapDayRow!.dueAt.getTime())).toBe(false);
+    expect(Number.isNaN(gapDayRow!.dueAt.epochMilliseconds)).toBe(false);
     // 03:30 local does not exist; matches wallClockToInstant's own resolution directly.
-    expect(gapDayRow!.dueAt.toISOString()).toBe("2026-03-29T01:30:00.000Z");
+    expect(instantToIso(gapDayRow!.dueAt)).toBe("2026-03-29T01:30:00.000Z");
   });
 });
 
 describe("reconcileScheduleIds — completion window derivation", () => {
   it("computes availableAt before the scheduled instant and dueAt after it from the schedule's window", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
@@ -303,19 +304,21 @@ describe("reconcileScheduleIds — completion window derivation", () => {
 
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
-      availableAt: Date;
-      dueAt: Date | null;
+      availableAt: Temporal.Instant;
+      dueAt: Temporal.Instant | null;
     }[];
     const row = inserted.find((r) => r.occurrenceDate === "2026-08-19")!;
 
     // 08:00 Sofia = 05:00Z; 30 minutes before = 04:30Z; 60 minutes after = 06:00Z.
-    expect(row.availableAt.toISOString()).toBe("2026-08-19T04:30:00.000Z");
-    expect(row.dueAt?.toISOString()).toBe("2026-08-19T06:00:00.000Z");
+    expect(instantToIso(row.availableAt)).toBe("2026-08-19T04:30:00.000Z");
+    expect(row.dueAt && instantToIso(row.dueAt)).toBe(
+      "2026-08-19T06:00:00.000Z",
+    );
   });
 
   it("clamps availableAt to the start of the local day instead of opening on the previous date", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T00:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T00:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
@@ -333,17 +336,17 @@ describe("reconcileScheduleIds — completion window derivation", () => {
 
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
-      availableAt: Date;
+      availableAt: Temporal.Instant;
     }[];
     const row = inserted.find((r) => r.occurrenceDate === "2026-08-19")!;
 
     // Start of the Sofia-local day, not 1440 minutes before the 05:00Z scheduled instant.
-    expect(row.availableAt.toISOString()).toBe("2026-08-18T21:00:00.000Z");
+    expect(instantToIso(row.availableAt)).toBe("2026-08-18T21:00:00.000Z");
   });
 
   it("stores a null dueAt for Never overdue instead of a second boolean flag", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
@@ -360,7 +363,7 @@ describe("reconcileScheduleIds — completion window derivation", () => {
 
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0][1] as {
       occurrenceDate: string;
-      dueAt: Date | null;
+      dueAt: Temporal.Instant | null;
     }[];
     const row = inserted.find((r) => r.occurrenceDate === "2026-08-19")!;
 
@@ -371,14 +374,14 @@ describe("reconcileScheduleIds — completion window derivation", () => {
     // Scheduled instant (05:00Z) has already passed; a 120-minute deadline would push
     // dueAt (07:00Z) to still be ahead of "now" (06:00Z) — the slot must still be excluded.
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T06:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T06:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
         weekdays: ["wednesday"],
         scheduledTimes: ["08:00"],
         completionDueAfterMinutes: 120,
-        createdAt: new Date("2026-08-19T06:00:00Z"), // created just now, after 08:00 Sofia
+        createdAt: Temporal.Instant.from("2026-08-19T06:00:00Z"), // created just now, after 08:00 Sofia
       }),
     ]);
 
@@ -400,7 +403,7 @@ describe("reconcileScheduleIds — completion window derivation", () => {
 describe("reconcileScheduleIds — stored-value comparison and protection", () => {
   it("retains an existing occurrence whose stored values still match", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z")); // before the 05:00Z (08:00 Sofia) dueAt
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z")); // before the 05:00Z (08:00 Sofia) dueAt
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({ weekdays: ["wednesday"], scheduledTimes: ["08:00"] }),
@@ -408,7 +411,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     checkOccurrenceRepository.findByScheduleIds.mockResolvedValue([
       makeExistingRow({
         occurrenceDate: "2026-08-19",
-        dueAt: new Date("2026-08-19T05:00:00Z"),
+        dueAt: Temporal.Instant.from("2026-08-19T05:00:00Z"),
       }),
     ]);
 
@@ -427,7 +430,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
 
   it("deletes and recreates an existing occurrence whose stored title changed", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z")); // before the 05:00Z (08:00 Sofia) dueAt
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z")); // before the 05:00Z (08:00 Sofia) dueAt
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
@@ -441,8 +444,8 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
       makeExistingRow({
         id: existingId,
         occurrenceDate: "2026-08-19",
-        availableAt: new Date("2026-08-19T04:30:00Z"), // still ahead of "now" — unprotected
-        dueAt: new Date("2026-08-19T05:00:00Z"),
+        availableAt: Temporal.Instant.from("2026-08-19T04:30:00Z"), // still ahead of "now" — unprotected
+        dueAt: Temporal.Instant.from("2026-08-19T05:00:00Z"),
         title: "Wipe counters",
       }),
     ]);
@@ -461,7 +464,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
 
   it("never touches a recorded occurrence, even with mismatched values and its dueAt already passed", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T10:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T10:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
@@ -475,7 +478,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
       makeExistingRow({
         id: existingId,
         occurrenceDate: "2026-08-19",
-        dueAt: new Date("2026-08-19T05:00:00Z"), // already past
+        dueAt: Temporal.Instant.from("2026-08-19T05:00:00Z"), // already past
         title: "Original",
       }),
     ]);
@@ -496,7 +499,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     // availableAt (08-18T21:00Z) and dueAt (08-19T05:00Z) are both already past "now", but
     // with no record the stale stored title must still be corrected to match the schedule.
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T10:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T10:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
@@ -534,10 +537,10 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
       }),
     ]);
 
-    const availableAt = new Date("2026-08-18T21:00:00Z");
+    const availableAt = Temporal.Instant.from("2026-08-18T21:00:00Z");
 
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(availableAt.getTime() - 1));
+    vi.setSystemTime(availableAt.subtract({ milliseconds: 1 }));
     checkOccurrenceRepository.findByScheduleIds.mockResolvedValue([
       makeExistingRow({ occurrenceDate: "2026-08-19", title: "Original" }),
     ]);
@@ -560,7 +563,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
         title: "Renamed",
       }),
     ]);
-    vi.setSystemTime(new Date(availableAt.getTime() + 1));
+    vi.setSystemTime(availableAt.add({ milliseconds: 1 }));
     checkOccurrenceRepository.findByScheduleIds.mockResolvedValue([
       makeExistingRow({ occurrenceDate: "2026-08-19", title: "Original" }),
     ]);
@@ -574,7 +577,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
 
   it("never touches a protected occurrence with any check_records row, including voided", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T05:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T05:00:00Z"));
 
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
@@ -588,7 +591,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
       makeExistingRow({
         id: existingId,
         occurrenceDate: "2026-08-19",
-        dueAt: new Date("2026-08-19T09:00:00Z"), // still in the future
+        dueAt: Temporal.Instant.from("2026-08-19T09:00:00Z"), // still in the future
         title: "Original",
       }),
     ]);
@@ -607,7 +610,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
 
   it("deletes an occurrence that is no longer desired (slot dropped or schedule archived)", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T05:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T05:00:00Z"));
 
     // Schedule is no longer active for this schedule id, so no sources resolve.
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([]);
@@ -615,8 +618,8 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     checkOccurrenceRepository.findByScheduleIds.mockResolvedValue([
       makeExistingRow({
         id: existingId,
-        availableAt: new Date("2026-08-19T06:00:00Z"), // still ahead of "now" — unprotected
-        dueAt: new Date("2026-08-19T09:00:00Z"),
+        availableAt: Temporal.Instant.from("2026-08-19T06:00:00Z"), // still ahead of "now" — unprotected
+        dueAt: Temporal.Instant.from("2026-08-19T09:00:00Z"),
       }),
     ]);
 
@@ -634,14 +637,14 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
 
   it("keeps a no-longer-desired occurrence that already opened, even without a record", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T05:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T05:00:00Z"));
 
     // Schedule is no longer active for this schedule id, so no sources resolve.
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([]);
     checkOccurrenceRepository.findByScheduleIds.mockResolvedValue([
       makeExistingRow({
-        availableAt: new Date("2026-08-19T04:00:00Z"), // already past "now"
-        dueAt: new Date("2026-08-19T09:00:00Z"),
+        availableAt: Temporal.Instant.from("2026-08-19T04:00:00Z"), // already past "now"
+        dueAt: Temporal.Instant.from("2026-08-19T09:00:00Z"),
       }),
     ]);
 
@@ -688,7 +691,7 @@ describe("reconcileScheduleIds — targets and checks", () => {
 
   it("creates one occurrence per target per slot, each with its own resolved limits", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       fridgeSource(),
     ]);
@@ -725,7 +728,7 @@ describe("reconcileScheduleIds — targets and checks", () => {
 
   it("creates one untargeted occurrence per slot for a schedule with no targets", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource(),
     ]);
@@ -747,7 +750,7 @@ describe("reconcileScheduleIds — targets and checks", () => {
 
   it("keeps a matching occurrence whose stored limits come back in another key order", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     const twoFields: FormDefinition = {
       ...FRIDGE,
       fields: [
@@ -794,7 +797,7 @@ describe("reconcileScheduleIds — targets and checks", () => {
 
   it("replaces an unrecorded occurrence whose target's limits changed", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
         title: "Fridge round",
@@ -827,7 +830,7 @@ describe("reconcileScheduleIds — targets and checks", () => {
 
   it("replaces an unrecorded occurrence when the check has a newer version", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
         weekdays: ["wednesday"],
@@ -848,7 +851,7 @@ describe("reconcileScheduleIds — targets and checks", () => {
 
   it("retires a dropped target's unopened occurrence but keeps the others", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-18T12:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-18T12:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
         title: "Fridge round",
@@ -904,7 +907,7 @@ describe("reconcileScheduleIds — rooms", () => {
 
   it("snapshots the room each target stands in", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       roomSource("Cold store"),
     ]);
@@ -929,7 +932,7 @@ describe("reconcileScheduleIds — rooms", () => {
 
   it("leaves an untargeted occurrence without a room", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource(),
     ]);
@@ -951,7 +954,7 @@ describe("reconcileScheduleIds — rooms", () => {
 
   it("replaces an unrecorded occurrence whose room was renamed", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       roomSource("Cold room"),
     ]);
@@ -976,7 +979,7 @@ describe("reconcileScheduleIds — rooms", () => {
 
   it("replaces an unrecorded occurrence whose target moved to another room", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-19T04:00:00Z"));
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       roomSource("Cold store"),
     ]);

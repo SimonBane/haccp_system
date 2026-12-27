@@ -11,7 +11,7 @@ export function usePausedUntilText() {
   const locale = useLocale();
   const timeZone = useOrgTimeZone();
 
-  return (end: Date, now: Date) => {
+  return (end: Temporal.Instant, now: Temporal.Instant) => {
     const until = pausedUntil(end, { now, timeZone, locale });
     return until.day === "later"
       ? t("later", { date: until.date, time: until.time })

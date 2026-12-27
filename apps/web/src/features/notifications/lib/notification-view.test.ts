@@ -133,20 +133,20 @@ describe("withLocation", () => {
 });
 
 describe("relativeTimeNow", () => {
-  const now = new Date("2026-01-15T10:00:00.000Z");
+  const now = Temporal.Instant.from("2026-01-15T10:00:00.000Z");
 
   it.each([
     ["59 seconds old", "2026-01-15T09:59:01.000Z"],
     ["newer than the last tick", "2026-01-15T10:00:40.000Z"],
   ])("counts from the notification itself when it is %s", (_, createdAt) => {
-    expect(relativeTimeNow(new Date(createdAt), now)).toEqual(
-      new Date(createdAt),
+    expect(relativeTimeNow(Temporal.Instant.from(createdAt), now)).toEqual(
+      Temporal.Instant.from(createdAt),
     );
   });
 
   it("counts from now when it is a minute old", () => {
-    expect(relativeTimeNow(new Date("2026-01-15T09:59:00.000Z"), now)).toEqual(
-      now,
-    );
+    expect(
+      relativeTimeNow(Temporal.Instant.from("2026-01-15T09:59:00.000Z"), now),
+    ).toEqual(now);
   });
 });

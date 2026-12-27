@@ -12,6 +12,8 @@ import {
   RECORD_RESULT,
   RECORD_STATE,
   resolveCorrective,
+  currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import { todayItemKey } from "./today-grouping";
 
@@ -94,14 +96,14 @@ export function applyOptimisticRecord(
   response: TodayResponse | undefined,
   input: RecordMutationInput,
   currentUserId: string,
-  now: Date = new Date(),
+  now: Temporal.Instant = currentInstant(),
 ): TodayResponse | undefined {
   return patchItems(response, input.key, (checkItem) => ({
     ...checkItem,
     ...judge(checkItem, input, response?.checkVersions ?? {}),
     recordState: RECORD_STATE.ACTIVE,
     status: "completed",
-    completedAt: now.toISOString(),
+    completedAt: instantToIso(now),
     completedBy: optimisticUser(currentUserId),
   }));
 }
@@ -110,7 +112,7 @@ export function applyOptimisticRecord(
 export function applyOptimisticVoid(
   response: TodayResponse | undefined,
   key: string,
-  now: Date = new Date(),
+  now: Temporal.Instant = currentInstant(),
 ): TodayResponse | undefined {
   return patchItems(response, key, (checkItem) =>
     checkItem.kind === RECORD_KIND.ON_DEMAND
@@ -121,8 +123,11 @@ export function applyOptimisticVoid(
           recordState: RECORD_STATE.VOIDED,
           status: deriveTodayCheckStatusFromOccurrence({
             recordState: RECORD_STATE.NONE,
-            availableAt: new Date(checkItem.availableAt),
-            dueAt: checkItem.dueAt === null ? null : new Date(checkItem.dueAt),
+            availableAt: Temporal.Instant.from(checkItem.availableAt),
+            dueAt:
+              checkItem.dueAt === null
+                ? null
+                : Temporal.Instant.from(checkItem.dueAt),
             now,
           }),
           completedAt: null,

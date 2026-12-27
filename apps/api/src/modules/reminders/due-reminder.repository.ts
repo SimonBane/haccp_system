@@ -19,6 +19,7 @@ import {
   organizations,
   reminders,
 } from "../../core/db/schema/index.js";
+import { instantToIso } from "@haccp/shared";
 
 export type DueReminderRow = {
   organizationId: string;
@@ -43,13 +44,17 @@ export const dueReminderRepository = {
   /** One row per check and time with something left to do, whose moment is in the range. */
   async findDue(
     db: DbClient,
-    { timeZone, after, until }: { timeZone: string; after: Date; until: Date },
+    {
+      timeZone,
+      after,
+      until,
+    }: { timeZone: string; after: Temporal.Instant; until: Temporal.Instant },
   ): Promise<DueReminderRow[]> {
     const { occurrenceDate, scheduledTime } = checkOccurrences;
     const moment = sql`((${occurrenceDate} + ${scheduledTime}::time) at time zone ${timeZone}) + make_interval(mins => ${reminders.offsetMinutes})`;
-    const from = sql`${after.toISOString()}::timestamptz`;
-    const to = sql`${until.toISOString()}::timestamptz`;
-    const today = sql`${until.toISOString().slice(0, 10)}::date`;
+    const from = sql`${instantToIso(after)}::timestamptz`;
+    const to = sql`${instantToIso(until)}::timestamptz`;
+    const today = sql`${instantToIso(until).slice(0, 10)}::date`;
 
     return db
       .selectDistinct({

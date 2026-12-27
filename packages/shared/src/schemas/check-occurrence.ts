@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAfter, isBefore } from "../lib/instant.js";
 
 export const occurrenceStatusSchema = z.enum([
   "pending",
@@ -13,8 +14,8 @@ export const recordTimelinessSchema = z.enum(["on_time", "late"]);
 export type RecordTimeliness = z.infer<typeof recordTimelinessSchema>;
 
 export type ActiveRecordCandidate = {
-  recordedAt: Date;
-  voidedAt: Date | null;
+  recordedAt: Temporal.Instant;
+  voidedAt: Temporal.Instant | null;
 };
 
 /** A voided record does not satisfy its occurrence — reconciliation still protects the row, but status derivation treats it as absent. */
@@ -30,24 +31,22 @@ export type DerivedOccurrenceState = {
 };
 
 export function deriveOccurrenceState(params: {
-  dueAt: Date;
-  now: Date;
+  dueAt: Temporal.Instant;
+  now: Temporal.Instant;
   record: ActiveRecordCandidate | null;
 }): DerivedOccurrenceState {
   if (!isActiveRecord(params.record)) {
     return {
-      status:
-        params.now.getTime() >= params.dueAt.getTime() ? "missed" : "pending",
+      status: !isBefore(params.now, params.dueAt) ? "missed" : "pending",
       timeliness: null,
     };
   }
 
   return {
     status: "completed",
-    timeliness:
-      params.record.recordedAt.getTime() <= params.dueAt.getTime()
-        ? "on_time"
-        : "late",
+    timeliness: !isAfter(params.record.recordedAt, params.dueAt)
+      ? "on_time"
+      : "late",
   };
 }
 
@@ -56,26 +55,27 @@ export function deriveOccurrenceState(params: {
  * offset) — a schedule never opens on the previous local date, however wide the offset.
  */
 export function computeAvailableAt(params: {
-  scheduledInstant: Date;
-  startOfLocalDay: Date;
+  scheduledInstant: Temporal.Instant;
+  startOfLocalDay: Temporal.Instant;
   completionOpensBeforeMinutes: number;
-}): Date {
-  const candidate =
-    params.scheduledInstant.getTime() -
-    params.completionOpensBeforeMinutes * 60_000;
+}): Temporal.Instant {
+  const candidate = params.scheduledInstant.subtract({
+    minutes: params.completionOpensBeforeMinutes,
+  });
 
-  return new Date(Math.max(params.startOfLocalDay.getTime(), candidate));
+  return isBefore(candidate, params.startOfLocalDay)
+    ? params.startOfLocalDay
+    : candidate;
 }
 
 /** Null completionDueAfterMinutes is the only persisted representation of "Never overdue". */
 export function computeDueAt(params: {
-  scheduledInstant: Date;
+  scheduledInstant: Temporal.Instant;
   completionDueAfterMinutes: number | null;
-}): Date | null {
+}): Temporal.Instant | null {
   if (params.completionDueAfterMinutes === null) return null;
 
-  return new Date(
-    params.scheduledInstant.getTime() +
-      params.completionDueAfterMinutes * 60_000,
-  );
+  return params.scheduledInstant.add({
+    minutes: params.completionDueAfterMinutes,
+  });
 }

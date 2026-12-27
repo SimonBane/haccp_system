@@ -5,6 +5,8 @@ import {
   checkResponseSchema,
   type CheckBase,
   type FormDefinition,
+  currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
@@ -84,7 +86,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
       .where(
         and(
           eq(checkOccurrences.checkScheduleId, checkScheduleId),
-          gt(checkOccurrences.availableAt, new Date()),
+          gt(checkOccurrences.availableAt, currentInstant()),
         ),
       );
     return rows.length;
@@ -502,7 +504,7 @@ describe("checks: one save for a check and its schedules (HTTP)", () => {
         `${mainChecks()}/${world.beta.checks.fridgeCheck.id}`,
         send("PUT", {
           ...fridgeCheck(),
-          base: { updatedAt: new Date().toISOString(), schedules: [] },
+          base: { updatedAt: instantToIso(currentInstant()), schedules: [] },
           schedules: [],
         }),
       );

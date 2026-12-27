@@ -11,6 +11,7 @@ import {
   type TodayOnDemandCheck,
   type TodayOnDemandItem,
   type TodayResponse,
+  currentInstant,
 } from "@haccp/shared";
 import {
   CheckIcon,
@@ -90,7 +91,8 @@ export function TodayView({
   initialData: TodayResponse;
   initialDate: string;
   initialLocationId: string;
-  initialNow: Date;
+  /** ISO text: a Temporal value can't cross from the server to the browser. */
+  initialNow: string;
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
@@ -241,7 +243,7 @@ export function TodayView({
         ...correctiveFields(corrective),
         // Filed under the day being viewed; the record itself keeps when it was really entered.
         entryDate: selectedDate,
-        entryTime: zonedTimeString(new Date(), timeZone),
+        entryTime: zonedTimeString(currentInstant(), timeZone),
       });
       announceRecorded(form.name);
       setSelection(null);

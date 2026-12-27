@@ -1,5 +1,6 @@
 import type { NotificationResponse } from "@haccp/shared";
 import type { Notification } from "../../core/db/schema/notifications.js";
+import { instantToIso } from "@haccp/shared";
 
 export function toNotificationResponse(
   notification: Notification,
@@ -10,7 +11,7 @@ export function toNotificationResponse(
     // jsonb is untyped here; notify() parsed it with the kind's schema before the insert.
     data: notification.data as NotificationResponse["data"],
     locationId: notification.locationId,
-    createdAt: notification.createdAt.toISOString(),
-    readAt: notification.readAt?.toISOString() ?? null,
+    createdAt: instantToIso(notification.createdAt),
+    readAt: notification.readAt ? instantToIso(notification.readAt) : null,
   };
 }

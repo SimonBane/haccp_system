@@ -1,3 +1,4 @@
+import { calendarDay } from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
 import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
@@ -30,11 +31,7 @@ async function activeRange(page: Page): Promise<{ from: string; to: string }> {
 }
 
 function spanInDays(range: { from: string; to: string }): number {
-  return (
-    (Date.parse(`${range.to}T00:00:00Z`) -
-      Date.parse(`${range.from}T00:00:00Z`)) /
-    86_400_000
-  );
+  return calendarDay(range.from).until(calendarDay(range.to)).days;
 }
 
 /** Finds the seeded check by search: its row's place in the list depends on what else the database holds. */

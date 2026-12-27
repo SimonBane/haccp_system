@@ -7,10 +7,11 @@ import {
   wallClockToInstant,
   zonedDateString,
   type WorkingHours,
+  isAfter,
 } from "@haccp/shared";
 
 /** The organization's clock. */
-type Zoned = { now: Date; timeZone: string };
+type Zoned = { now: Temporal.Instant; timeZone: string };
 
 export function customPauseTimes(
   date: string,
@@ -19,8 +20,8 @@ export function customPauseTimes(
   // A phone's date field can be cleared.
   if (!isCalendarDate(date)) return [];
   // Instants, not strings: the autumn change repeats an hour.
-  return HALF_HOURS.filter(
-    (time) => wallClockToInstant(date, time, timeZone) > now,
+  return HALF_HOURS.filter((time) =>
+    isAfter(wallClockToInstant(date, time, timeZone), now),
   );
 }
 

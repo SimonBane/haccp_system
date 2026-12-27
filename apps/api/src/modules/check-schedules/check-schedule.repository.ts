@@ -13,6 +13,7 @@ import {
   withTargetLabel,
   type TargetAreaColumns,
 } from "../targets/target-label.js";
+import { currentInstant } from "@haccp/shared";
 
 type CheckScheduleRow = typeof checkSchedules.$inferSelect;
 
@@ -37,7 +38,7 @@ export type CheckScheduleSourceRow = {
   scheduledTimes: string[];
   completionOpensBeforeMinutes: number;
   completionDueAfterMinutes: number | null;
-  createdAt: Date;
+  createdAt: Temporal.Instant;
   checkVersionId: string;
   definition: FormDefinition;
   targets: ({
@@ -94,7 +95,7 @@ export const checkScheduleRepository = {
     db: DbClient,
     checkId: string,
     locationId: string,
-  ): Promise<{ id: string; updatedAt: Date }[]> {
+  ): Promise<{ id: string; updatedAt: Temporal.Instant }[]> {
     return db
       .select({ id: checkSchedules.id, updatedAt: checkSchedules.updatedAt })
       .from(checkSchedules)
@@ -206,7 +207,7 @@ export const checkScheduleRepository = {
 
     const rows = await db
       .update(checkSchedules)
-      .set({ archivedAt: new Date() })
+      .set({ archivedAt: currentInstant() })
       .where(
         and(
           inArray(checkSchedules.id, checkScheduleIds),

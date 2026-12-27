@@ -8,6 +8,7 @@ import type {
 } from "@tanstack/react-query";
 import { refreshQuery } from "@/lib/api/refresh-query";
 import type { LiveStatus } from "@/lib/live/live-connection";
+import { currentInstant, instantToIso } from "@haccp/shared";
 
 /** How long our own mark-read's ping may take to come back. */
 const OWN_PING_MS = 1_000;
@@ -110,7 +111,7 @@ export async function patchReadInCache(
     return;
   }
 
-  const readAt = new Date().toISOString();
+  const readAt = instantToIso(currentInstant());
   const after = markReadInCache(before, ids, readAt);
   queryClient.setQueryData(queryKey, after);
 
