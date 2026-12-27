@@ -1,16 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import {
   CLEANING_CHECK_NAME,
   FRIDGE_CHECK_NAME,
 } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
+  doneRow,
   ensurePending,
-  expandGroup,
-  findTodayItem,
-  occurrenceRow,
+  openCheck,
   waitForOccurrenceRecord,
 } from "../../support/today.js";
+
+/** Ticks the cleaning check's single row and saves it. */
+async function tick(panel: Locator) {
+  await panel.getByRole("button", { name: "Cleaned", exact: true }).click();
+  await panel.getByTestId("inline-done").click();
+}
 
 test.describe("Today completions", () => {
   test.beforeEach(async ({ page }) => {
@@ -18,87 +23,58 @@ test.describe("Today completions", () => {
   });
 
   test("completing a check survives a reload", async ({ page }) => {
-    const title = CLEANING_CHECK_NAME;
-    // A retry of this same test leaves the check completed from the failed
-    // attempt, collapsing its group — reset it so the row is there to click.
-    const item = await ensurePending(page, title);
-    const target = occurrenceRow(page, item.occurrenceId);
+    const item = await ensurePending(page, CLEANING_CHECK_NAME);
+    const panel = await openCheck(page, item);
 
-    const posted = waitForOccurrenceRecord(page, item.occurrenceId, "POST");
-    await target.getByTestId("today-check-activate").click();
-    expect((await posted).status()).toBe(201);
-    await expect(target).toHaveAttribute("data-completed", "true");
+    // A retry finds the record the failed attempt left, voided by ensurePending.
+    const saved = waitForOccurrenceRecord(page, item.occurrenceId, [
+      "POST",
+      "PUT",
+    ]);
+    await tick(panel);
+    expect([200, 201]).toContain((await saved).status());
+    await expect(doneRow(page, item)).toBeVisible();
 
     // The optimistic patch alone would satisfy the assertion above; only a reload
     // distinguishes a real write, which is the compliance guarantee here.
     await page.reload();
-    await expandGroup(page, item.scheduledTime);
-    await expect(occurrenceRow(page, item.occurrenceId)).toHaveAttribute(
-      "data-completed",
-      "true",
-    );
+    await expect(doneRow(page, item)).toBeVisible();
   });
 
   test("recording a temperature survives a reload", async ({ page }) => {
-    const title = FRIDGE_CHECK_NAME;
-    const item = await ensurePending(page, title);
-    const target = occurrenceRow(page, item.occurrenceId);
+    const item = await ensurePending(page, FRIDGE_CHECK_NAME);
+    const panel = await openCheck(page, item);
 
-    await target.getByTestId("today-check-activate").click();
-
-    const reading = page.getByTestId("measurement-reading");
-    await expect(reading).toBeVisible();
-    const posted = waitForOccurrenceRecord(page, item.occurrenceId, "POST");
-    await reading.fill("2");
-    await page.getByTestId("record-save").click();
-    expect((await posted).status()).toBe(201);
-
-    await expect(target).toHaveAttribute("data-completed", "true");
+    const saved = waitForOccurrenceRecord(page, item.occurrenceId, [
+      "POST",
+      "PUT",
+    ]);
+    await panel.getByRole("textbox").fill("2");
+    await panel.getByTestId("inline-done").click();
+    expect([200, 201]).toContain((await saved).status());
+    await expect(doneRow(page, item)).toBeVisible();
 
     await page.reload();
-    await expandGroup(page, item.scheduledTime);
-    await expect(occurrenceRow(page, item.occurrenceId)).toHaveAttribute(
-      "data-completed",
-      "true",
-    );
+    await expect(doneRow(page, item)).toBeVisible();
   });
 
-  test("Undo voids without a reason, then completion reactivates through PUT", async ({
-    page,
-  }) => {
-    const title = CLEANING_CHECK_NAME;
-    const item = await findTodayItem(page, title);
-    await expandGroup(page, item.scheduledTime);
-    const target = occurrenceRow(page, item.occurrenceId);
-    await expect(target).toBeVisible();
-
-    // Earlier journeys in this file may already have recorded this occurrence.
-    // Unrecorded → POST; voided (after Undo) → PUT. Either yields an active row
-    // so the sheet can be opened.
-    if ((await target.getAttribute("data-completed")) !== "true") {
-      const recorded = waitForOccurrenceRecord(page, item.occurrenceId, [
-        "POST",
-        "PUT",
-      ]);
-      await target.getByTestId("today-check-activate").click();
-      expect([200, 201]).toContain((await recorded).status());
+  test("a voided check is recorded again through PUT", async ({ page }) => {
+    let item = await ensurePending(page, CLEANING_CHECK_NAME);
+    if (item.recordState === "none") {
+      const panel = await openCheck(page, item);
+      const posted = waitForOccurrenceRecord(page, item.occurrenceId, "POST");
+      await tick(panel);
+      expect((await posted).status()).toBe(201);
+      await expect(doneRow(page, item)).toBeVisible();
+      item = await ensurePending(page, CLEANING_CHECK_NAME);
     }
-    await expect(target).toHaveAttribute("data-completed", "true");
+    expect(item.recordState).toBe("voided");
+    await expect(doneRow(page, item)).toBeHidden();
 
-    await target.getByTestId("today-check-activate").click();
-    const sheet = page.getByRole("dialog");
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("textbox")).toHaveCount(0);
-
-    const voided = waitForOccurrenceRecord(page, item.occurrenceId, "DELETE");
-    await sheet.getByRole("button", { name: "Undo" }).click();
-    expect((await voided).status()).toBe(200);
-    await expect(target).not.toHaveAttribute("data-completed", "true");
-    await expect(sheet).toBeHidden();
-
+    const panel = await openCheck(page, item);
     const reactivated = waitForOccurrenceRecord(page, item.occurrenceId, "PUT");
-    await target.getByTestId("today-check-activate").click();
+    await tick(panel);
     expect((await reactivated).status()).toBe(200);
-    await expect(target).toHaveAttribute("data-completed", "true");
+    await expect(doneRow(page, item)).toBeVisible();
   });
 });

@@ -100,15 +100,27 @@ export async function findTodayItem(
   }
 }
 
-/** The row card carries the state; the stretched overlay button is the click target. */
-export function row(page: Page, title: string) {
-  return page.getByTestId("today-check-row").filter({ hasText: title }).first();
+/** Two schedules of one check share a title, so a row is found by its key: schedule, time and version. */
+function rowSelector(item: ScheduledTodayItem): string {
+  const key = `${item.checkScheduleId}|${item.scheduledTime}|${item.checkVersionId}`;
+  return `[data-testid="today-check-row"][data-row-key="${key}"]`;
 }
 
-export function occurrenceRow(page: Page, occurrenceId: string) {
-  return page.locator(
-    `[data-testid="today-check-row"][data-occurrence-key="${occurrenceId}"]`,
-  );
+export function todayRow(page: Page, item: ScheduledTodayItem) {
+  return page.locator(rowSelector(item));
+}
+
+/** A row in the Done card: every check it asks for is recorded. */
+export function doneRow(page: Page, item: ScheduledTodayItem) {
+  return page.getByTestId("today-section-done").locator(rowSelector(item));
+}
+
+/** Opens a row's check in the panel beside the list (desktop is wide enough for it). */
+export async function openCheck(page: Page, item: ScheduledTodayItem) {
+  await todayRow(page, item).click();
+  const panel = page.getByRole("complementary", { name: item.title });
+  await expect(panel).toBeVisible();
+  return panel;
 }
 
 /** A first record is created against its occurrence; edits and voids address the record itself. */
@@ -130,44 +142,33 @@ export function waitForOccurrenceRecord(
 }
 
 /**
- * A fully completed time group collapses, so a row a prior journey completed is
- * absent from the DOM rather than present-and-completed. Reopen it before asserting.
- */
-export async function expandGroup(page: Page, scheduledTime: string) {
-  const group = page
-    .getByTestId("today-time-group")
-    .filter({ has: page.locator(`[data-scheduled-time="${scheduledTime}"]`) })
-    .or(page.locator(`[data-scheduled-time="${scheduledTime}"]`))
-    .first();
-
-  await expect(group).toBeVisible();
-
-  if ((await group.getByTestId("today-check-row").count()) === 0) {
-    await group.getByTestId("today-time-group-toggle").first().click();
-  }
-}
-
-/**
  * The suite runs single-worker against one seeded org (`playwright.config.ts`:
  * `workers: 1`), so completion.spec.ts leaves seeded occurrences completed by
- * the time later specs run. Undo first so a test that needs a pending row
- * isn't at the mercy of file execution order.
+ * the time later specs run. Today has no undo, so void through the API and
+ * reload before a test that needs a pending row.
  */
 export async function ensurePending(
   page: Page,
   title: string,
 ): Promise<ScheduledTodayItem> {
   const item = await findTodayItem(page, title);
-  await expandGroup(page, item.scheduledTime);
-  const target = occurrenceRow(page, item.occurrenceId);
-  await expect(target).toBeVisible();
+  if (item.recordState !== "active" || !item.recordId) return item;
 
-  if ((await target.getAttribute("data-completed")) === "true") {
-    await target.getByTestId("today-check-activate").click();
-    await page.getByRole("button", { name: "Undo" }).click();
-    await expect(target).not.toHaveAttribute("data-completed", "true");
-    await expect(page.getByRole("dialog")).toBeHidden();
+  const api = await apiContext(page);
+  try {
+    const tenant = tenantContextResponseSchema.parse(
+      await json(api, "get", "/tenant/current"),
+    );
+    const location = pickDefaultLocation(tenant.locations);
+    await json(
+      api,
+      "delete",
+      `/locations/${location.id}/today/records/${item.recordId}`,
+    );
+  } finally {
+    await api.dispose();
   }
 
-  return item;
+  await page.reload();
+  return { ...item, recordState: "voided" };
 }

@@ -7,7 +7,7 @@ import {
   createSchedule,
   todayItemForSchedule,
 } from "../../support/schedules.js";
-import { expandGroup, occurrenceRow } from "../../support/today.js";
+import { todayRow } from "../../support/today.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -57,13 +57,9 @@ test.describe("Today — per-occurrence completion windows", () => {
     await api.dispose();
 
     await page.reload();
-    await expandGroup(page, scheduledTime);
-    const target = occurrenceRow(page, item.occurrenceId);
-    await expect(target).toBeVisible();
-    await expect(target).toContainText(/Available at/);
-
-    const button = target.getByTestId("today-check-activate");
-    await expect(button).toBeDisabled();
+    const target = todayRow(page, item);
+    await expect(target).toBeDisabled();
+    await expect(target).toContainText(`Opens at ${scheduledTime}`);
   });
 
   test("mixed windows sharing one scheduled time: only the opened row is clickable", async ({
@@ -100,15 +96,10 @@ test.describe("Today — per-occurrence completion windows", () => {
     await api.dispose();
 
     await page.reload();
-    await expandGroup(page, scheduledTime);
-
-    const openRow = occurrenceRow(page, openItem.occurrenceId);
-    const closedRow = occurrenceRow(page, closedItem.occurrenceId);
-    await expect(openRow).toBeVisible();
-    await expect(closedRow).toBeVisible();
-
-    await expect(openRow.getByTestId("today-check-activate")).toBeEnabled();
-    await expect(closedRow.getByTestId("today-check-activate")).toBeDisabled();
-    await expect(closedRow).toContainText(/Available at/);
+    await expect(todayRow(page, openItem)).toBeEnabled();
+    await expect(todayRow(page, closedItem)).toBeDisabled();
+    await expect(todayRow(page, closedItem)).toContainText(
+      `Opens at ${scheduledTime}`,
+    );
   });
 });
