@@ -2,6 +2,7 @@ import {
   addCalendarDays,
   getWeekdayFromDate,
   checkRecordResponseSchema,
+  startOfLocalDay,
   todayResponseSchema,
   zonedDateString,
   zonedMinutesOfDay,
@@ -10,7 +11,7 @@ import {
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import { targets, checkOccurrences } from "../../src/core/db/schema/index.js";
-import { addSchedule } from "./harness/checks.js";
+import { addSchedule, deleteCheck } from "./harness/checks.js";
 import {
   CLEANING_FIELD_ID,
   FRIDGE_FIELD_ID,
@@ -20,8 +21,8 @@ import {
 import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 
 /**
- * HACCP-15: Today's GET reads check_occurrences + the current check_record — never check_schedules,
- * and targets only to place a check in its room — and never materializes work as a side effect.
+ * HACCP-15: Today's GET reads check_occurrences + the current check_record — check_schedules only to
+ * drop a stopped schedule's undone rows, targets only to place a check in its room — and never materializes.
  */
 describe("Today occurrences (GET)", () => {
   let org: SeededOrg;
@@ -76,7 +77,8 @@ describe("Today occurrences (GET)", () => {
         occurrenceDate,
         scheduledTime,
         availableAt:
-          overrides.availableAt ?? new Date(`${occurrenceDate}T00:00:00Z`),
+          overrides.availableAt ??
+          startOfLocalDay(occurrenceDate, org.timeZone),
         dueAt:
           overrides.dueAt === undefined
             ? new Date(`${occurrenceDate}T${scheduledTime}:00Z`)
@@ -133,7 +135,7 @@ describe("Today occurrences (GET)", () => {
       checkScheduleId: org.annexChecks.cleaning.checkScheduleId,
       occurrenceDate: today(),
       scheduledTime: "10:00",
-      availableAt: new Date(`${today()}T00:00:00Z`),
+      availableAt: startOfLocalDay(today(), org.timeZone),
       dueAt: new Date(`${today()}T10:00:00Z`),
       title: "Annex occurrence",
       checkVersionId: org.annexChecks.cleaning.versionId,
@@ -221,6 +223,27 @@ describe("Today occurrences (GET)", () => {
       category: "temperature",
       version: 1,
     });
+  });
+
+  // Records reads the same version summary, so a field added for a printout reaches every tablet.
+  it("sends no check version field beyond these", async () => {
+    await insertOccurrence({ type: "temperature" });
+
+    const response = await todayGet(org.locations.main.id, today());
+    const { checkVersions } = (await response.json()) as TodayResponse;
+
+    const [version] = Object.values(checkVersions);
+    expect(Object.keys(version).sort()).toEqual([
+      "appliesTo",
+      "category",
+      "checkId",
+      "checkName",
+      "definition",
+      "id",
+      "onDemand",
+      "publishedAt",
+      "version",
+    ]);
   });
 
   it("places each check in its room: the area itself, or the area holding the item", async () => {
@@ -339,6 +362,75 @@ describe("Today occurrences (GET)", () => {
     expect(voided.values).toBeNull();
   });
 
+  describe("after its check is deleted", () => {
+    const opened = () => new Date(Date.now() - 60_000);
+
+    async function record(occurrenceId: string) {
+      return apiRequest(recordPath(org.locations.main.id, occurrenceId), {
+        method: "POST",
+        actor: asEmployee(org),
+        body: JSON.stringify({ values: { [CLEANING_FIELD_ID]: true } }),
+      });
+    }
+
+    async function deleteCleaning() {
+      const response = await deleteCheck(
+        asAdmin(org),
+        org.locations.main.id,
+        org.checks.cleaning.id,
+      );
+      expect(response.status).toBe(204);
+    }
+
+    it("drops its open and undone rows from Today but keeps its completed ones", async () => {
+      const openId = await insertOccurrence({
+        type: "cleaning",
+        scheduledTime: "07:00",
+        availableAt: opened(),
+      });
+      const doneId = await insertOccurrence({
+        type: "cleaning",
+        scheduledTime: "07:30",
+        availableAt: opened(),
+      });
+      const undoneId = await insertOccurrence({
+        type: "cleaning",
+        scheduledTime: "07:45",
+        availableAt: opened(),
+      });
+      expect((await record(doneId)).status).toBe(201);
+      const undone = checkRecordResponseSchema.parse(
+        await (await record(undoneId)).json(),
+      );
+      const undo = await apiRequest(
+        `/locations/${org.locations.main.id}/today/records/${undone.id}`,
+        { method: "DELETE", actor: asEmployee(org) },
+      );
+      expect(undo.status).toBe(200);
+
+      await deleteCleaning();
+
+      const response = await todayGet(org.locations.main.id, today());
+      const ids = flatten(todayResponseSchema.parse(await response.json())).map(
+        (item) => item.occurrenceId,
+      );
+      expect(ids).toContain(doneId);
+      expect(ids).not.toContain(openId);
+      expect(ids).not.toContain(undoneId);
+    });
+
+    it("refuses a new record on a row that was already open", async () => {
+      const openId = await insertOccurrence({
+        type: "cleaning",
+        availableAt: opened(),
+      });
+
+      await deleteCleaning();
+
+      expect((await record(openId)).status).toBe(404);
+    });
+  });
+
   it("shows a schedule creation's reconciled occurrence on an immediate refetch", async () => {
     const weekday = getWeekdayFromDate(today());
 
@@ -439,7 +531,7 @@ describe("Today occurrences (GET)", () => {
     const occurrenceId = await insertOccurrence({
       type: "cleaning",
       occurrenceDate: yesterday,
-      availableAt: new Date(`${yesterday}T00:00:00Z`),
+      availableAt: startOfLocalDay(yesterday, org.timeZone),
       dueAt: null,
     });
 

@@ -30,10 +30,10 @@ export function SubPanel({
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <span
             aria-hidden
-            className="flex size-7 shrink-0 items-center justify-center rounded-lg border bg-card text-primary"
+            className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-lg border bg-card text-primary"
           >
             <Icon className="size-4" />
           </span>

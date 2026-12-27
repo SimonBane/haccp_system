@@ -28,3 +28,12 @@ export function toCheckRows(checks: readonly CheckResponse[]): CheckRow[] {
     mode: checkMode(check, schedules.length),
   }));
 }
+
+/** Matches the check's name anywhere, ignoring case and the spaces around the query. */
+export function filterCheckRows(rows: CheckRow[], query: string): CheckRow[] {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return rows;
+  return rows.filter((row) =>
+    row.check.name.toLocaleLowerCase().includes(needle),
+  );
+}

@@ -642,14 +642,26 @@ describe("new-check defaults", () => {
   });
 
   describe("starterBuilderState", () => {
-    const starter = getStarterChecks("en")[0];
+    const starters = getStarterChecks("en");
+    const temperature = starters.find(
+      (starter) => starter.key === "temperature_check",
+    )!;
+    const cleaning = starters.find((starter) => starter.key === "cleaning")!;
 
-    it("keeps the starter's kind, turns corrective action off, and seeds its answers", () => {
-      const state = starterBuilderState(starter, ".", [
+    it("keeps a starter's own corrective answers on, untouched by the seed", () => {
+      const state = starterBuilderState(temperature, ".", ["Adjusted"]);
+      expect(state.appliesTo).toBe(temperature.appliesTo);
+      expect(state.correctiveAction).toBe(
+        CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL,
+      );
+      expect(state.corrective).toEqual(temperature.definition.corrective);
+    });
+
+    it("leaves a starter without answers off and seeds its category's", () => {
+      const state = starterBuilderState(cleaning, ".", [
         "Adjusted",
         "Discarded",
       ]);
-      expect(state.appliesTo).toBe(starter.appliesTo);
       expect(state.correctiveAction).toBe(CORRECTIVE_ACTION_MODE.OFF);
       expect(state.corrective.answers.map((answer) => answer.label)).toEqual([
         "Adjusted",

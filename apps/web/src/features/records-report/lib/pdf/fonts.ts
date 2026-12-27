@@ -23,7 +23,7 @@ export function pdfFontFile(
 ): string {
   const [pkg, file] =
     script === "math"
-      ? ["noto-sans-math", "noto-sans-math-math-400-normal.woff"]
+      ? ["noto-sans-math", "noto-sans-math-latin-400-normal.woff"]
       : ["noto-sans", `noto-sans-${script}-${weight}-normal.woff`];
   return path.join(process.cwd(), FONTS, pkg, "files", file);
 }

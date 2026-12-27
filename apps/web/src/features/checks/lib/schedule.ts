@@ -1,6 +1,5 @@
 import {
   CHECK_SCHEDULE_ALL_WEEKDAYS,
-  CHECK_SCHEDULE_WEEKDAYS,
   parseScheduledTimeToMinutes,
   sortScheduledTimes,
   type CheckScheduleWeekday,
@@ -11,16 +10,6 @@ const MINUTES_PER_DAY = 1440;
 
 const REPEAT_INTERVALS = [30, 60, 120, 180, 240, 360] as const;
 
-export type DayPreset = "every" | "weekdays" | "weekends";
-
-const WEEKEND_DAYS: CheckScheduleWeekday[] = ["saturday", "sunday"];
-
-const PRESET_DAYS: Record<DayPreset, readonly CheckScheduleWeekday[]> = {
-  every: CHECK_SCHEDULE_ALL_WEEKDAYS,
-  weekdays: CHECK_SCHEDULE_WEEKDAYS,
-  weekends: WEEKEND_DAYS,
-};
-
 export function minutesToTime(minutes: number): string {
   const wrapped =
     ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
@@ -28,35 +17,18 @@ export function minutesToTime(minutes: number): string {
   return `${hours}:${String(wrapped % 60).padStart(2, "0")}`;
 }
 
-export function daysForPreset(preset: DayPreset): CheckScheduleWeekday[] {
-  return [...PRESET_DAYS[preset]];
-}
+/** The builder's days choice; anything short of all seven days is custom. */
+export type DaysMode = "every" | "custom";
 
-export function matchDayPreset(
-  days: readonly CheckScheduleWeekday[],
-): DayPreset | null {
-  const set = new Set(days);
-  for (const preset of ["every", "weekdays", "weekends"] as const) {
-    const expected = PRESET_DAYS[preset];
-    if (set.size === expected.length && expected.every((day) => set.has(day))) {
-      return preset;
-    }
-  }
-  return null;
-}
-
-/** The builder's days choice; weekends and any other set are custom. */
-export type DaysMode = "every" | "weekdays" | "custom";
-
-/** Custom days that make up every day or Monday to Friday read back as that choice. */
 export function daysModeOf(days: readonly CheckScheduleWeekday[]): DaysMode {
-  const preset = matchDayPreset(days);
-  return preset === "every" || preset === "weekdays" ? preset : "custom";
+  return new Set(days).size === CHECK_SCHEDULE_ALL_WEEKDAYS.length
+    ? "every"
+    : "custom";
 }
 
-/** Custom starts empty rather than carrying over the preset picked before it. */
+/** Custom starts empty rather than carrying over every day. */
 export function daysForMode(mode: DaysMode): CheckScheduleWeekday[] {
-  return mode === "custom" ? [] : daysForPreset(mode);
+  return mode === "custom" ? [] : [...CHECK_SCHEDULE_ALL_WEEKDAYS];
 }
 
 /** The gap when 3+ times are evenly spaced by a familiar interval, so a summary can say "every 2 h". */

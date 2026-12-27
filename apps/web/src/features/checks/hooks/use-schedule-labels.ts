@@ -13,8 +13,8 @@ import {
   type WindowLabels,
 } from "@/features/checks/lib/completion-window";
 import {
+  daysModeOf,
   detectRepeatInterval,
-  matchDayPreset,
 } from "@/features/checks/lib/schedule";
 
 /** Locale-aware text for days, durations, windows and time lists, shared by the list, day plan and builder. */
@@ -43,10 +43,7 @@ export function useScheduleLabels() {
       formatDuration(minutes, windowLabels.duration);
 
     const days = (weekdays: readonly CheckScheduleWeekday[]) => {
-      const preset = matchDayPreset(weekdays);
-      if (preset === "every") return t("presets.everyDay");
-      if (preset === "weekdays") return t("presets.weekdays");
-      if (preset === "weekends") return t("presets.weekends");
+      if (daysModeOf(weekdays) === "every") return t("presets.everyDay");
       return sortWeekdays([...weekdays])
         .map((day) => t(`weekdaysShort.${day}`))
         .join(", ");

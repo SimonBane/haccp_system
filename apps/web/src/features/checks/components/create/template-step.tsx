@@ -41,7 +41,7 @@ export function TemplateStep({ onPick }: Props) {
         onClick={() => onPick(null)}
         data-testid="form-template-blank"
       >
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
           <PlusIcon className="size-5" aria-hidden />
         </span>
         <span className="flex flex-1 flex-col">

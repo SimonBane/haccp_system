@@ -1,11 +1,11 @@
-import { sql } from "drizzle-orm";
 import type { Db } from "../../core/db/client.js";
 import { withRedis } from "../../core/redis/client.js";
 import { logger } from "../../lib/logger.js";
+import { healthRepository } from "./health.repository.js";
 
 export const healthService = {
   async getHealth(db: Db) {
-    await db.execute(sql`SELECT 1`);
+    await healthRepository.ping(db);
 
     let redis: "connected" | "disconnected" = "disconnected";
 

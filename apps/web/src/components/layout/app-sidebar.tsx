@@ -1,5 +1,6 @@
 "use client";
 
+import { ORG_ROLE } from "@haccp/shared";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
@@ -15,6 +16,7 @@ import {
   LocationSwitcherSidebarItem,
   useHasLocationSwitcher,
 } from "@/features/tenant/location-picker";
+import { SidebarNotificationBell } from "@/features/notifications/components/notification-bell";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import {
   Sidebar,
@@ -44,7 +46,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { organization } = useTenant();
   const hasLocationSwitcher = useHasLocationSwitcher();
 
-  const isAdmin = orgRole === "org:admin";
+  const isAdmin = orgRole === ORG_ROLE.ADMIN;
 
   const navLabels = useMemo(
     () => ({
@@ -116,6 +118,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {isAdmin ? <NavMain items={adminNav} groupLabel={t("admin")} /> : null}
       </SidebarContent>
       <SidebarFooter>
+        <SidebarNotificationBell />
         <NavUser />
       </SidebarFooter>
     </Sidebar>

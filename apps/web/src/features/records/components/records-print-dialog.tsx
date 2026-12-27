@@ -384,6 +384,7 @@ function DesktopPrintDialog({
                               }
                               aria-label={t("include", { name: journal.name })}
                             />
+                            {/* eslint-disable-next-line no-restricted-syntax -- a whole-row target */}
                             <button
                               type="button"
                               aria-current={current ? "true" : undefined}

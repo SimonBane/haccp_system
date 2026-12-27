@@ -24,3 +24,7 @@ packageExtensions:
     peerDependenciesMeta:
       react-native:
         optional: true
+
+# Vercel type-checks the API without following symlinks, so @types/node finds this only at the root.
+publicHoistPattern:
+  - undici-types

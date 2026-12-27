@@ -1,13 +1,14 @@
-import { bgBG, enUS } from "@clerk/localizations";
+import { bgBG } from "@clerk/localizations";
 import { getLocalizedPath } from "@haccp/shared";
 import type { Locale } from "@/i18n/routing";
 
 const clerkLocalizations = {
   bg: bgBG,
-  en: enUS,
+  // Built into Clerk.
+  en: undefined,
 } as const;
 
-export function getClerkLocalization(locale: Locale): typeof bgBG {
+export function getClerkLocalization(locale: Locale): typeof bgBG | undefined {
   return clerkLocalizations[locale];
 }
 

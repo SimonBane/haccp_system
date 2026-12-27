@@ -313,12 +313,12 @@ export const recordsService = {
 
   async getFilterOptions(
     db: Db,
-    params: { locationId: string; organizationId: string },
+    locationId: string,
   ): Promise<RecordsFilterOptionsResponse> {
     const [checkRows, targetRows, people] = await Promise.all([
-      recordsRepository.findChecksUsedAtLocation(db, params),
-      recordsRepository.findTargetsOfLocation(db, params.locationId),
-      recordsRepository.findRecordersAtLocation(db, params.locationId),
+      recordsRepository.findChecksUsedAtLocation(db, locationId),
+      recordsRepository.findTargetsOfLocation(db, locationId),
+      recordsRepository.findRecordersAtLocation(db, locationId),
     ]);
 
     const toOption = (row: RecordsFilterOptionRow) => ({

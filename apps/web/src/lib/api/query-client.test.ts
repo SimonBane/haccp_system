@@ -1,7 +1,13 @@
+import { InfiniteQueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/env", () => ({
   env: { NEXT_PUBLIC_API_URL: "https://api.example.test" },
+}));
+
+const reportError = vi.hoisted(() => vi.fn());
+vi.mock("./error-reporting", () => ({
+  reportUnexpectedWebError: reportError,
 }));
 
 import { ApiRequestError } from "./api-utils.js";
@@ -80,5 +86,66 @@ describe("query error policy", () => {
       }),
     ).rejects.toBe(error);
     expect(showError).toHaveBeenCalledOnce();
+  });
+
+  async function failRefetch(meta?: { quietRefetch: boolean }) {
+    const showError = vi.fn();
+    const client = createQueryClient({ showError });
+    const error = requestError(500);
+    client.setQueryData(["loaded"], { ok: true });
+
+    await expect(
+      client.fetchQuery({
+        queryKey: ["loaded"],
+        queryFn: async () => Promise.reject(error),
+        staleTime: 0,
+        retry: false,
+        meta,
+      }),
+    ).rejects.toBe(error);
+
+    return { showError, error };
+  }
+
+  it("shows no toast when a quiet query fails to refetch, and still reports it", async () => {
+    const { showError, error } = await failRefetch({ quietRefetch: true });
+
+    expect(showError).not.toHaveBeenCalled();
+    expect(reportError).toHaveBeenCalledWith(error);
+  });
+
+  it("still shows a toast for other queries that fail to refetch", async () => {
+    const { showError, error } = await failRefetch();
+
+    expect(showError).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  it("shows a toast when a quiet query's next page fails, and is quiet again for the refetch after it", async () => {
+    const showError = vi.fn();
+    const client = createQueryClient({ showError });
+    let failing = false;
+    const observer = new InfiniteQueryObserver(client, {
+      queryKey: ["paged"],
+      queryFn: ({ pageParam }) =>
+        failing
+          ? Promise.reject(requestError(500))
+          : Promise.resolve(pageParam),
+      initialPageParam: 1,
+      getNextPageParam: (lastPage) => lastPage + 1,
+      meta: { quietRefetch: true },
+      retry: false,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    await vi.waitFor(() =>
+      expect(observer.getCurrentResult().isSuccess).toBe(true),
+    );
+    failing = true;
+
+    await observer.fetchNextPage();
+    expect(showError).toHaveBeenCalledOnce();
+
+    await observer.refetch();
+    expect(showError).toHaveBeenCalledOnce();
+    unsubscribe();
   });
 });

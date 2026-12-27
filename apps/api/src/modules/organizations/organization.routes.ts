@@ -1,4 +1,4 @@
-import { bearerSecurity } from "../../core/openapi/responses.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   updateOrganizationNameSchema,
@@ -6,7 +6,6 @@ import {
   organizationResponseSchema,
 } from "@haccp/shared";
 import {
-  defineRouteHandler,
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
@@ -28,13 +27,7 @@ const patchCurrentRoute = createRoute({
   tags: ["Organizations"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: updateOrganizationSchema,
-        },
-      },
-    },
+    body: jsonBody(updateOrganizationSchema),
   },
   responses: {
     200: jsonResponse(organizationResponseSchema),
@@ -46,23 +39,20 @@ const patchCurrentRoute = createRoute({
   },
 });
 
-organizationRoutes.openapi(
-  patchCurrentRoute,
-  defineRouteHandler(patchCurrentRoute, async (c) => {
-    const { clerkOrgId } = requireOrgContext(c);
-    const tenant = getTenant(c);
-    const input = c.req.valid("json");
-    const updated = await organizationService.updateSettings(
-      getDb(c),
-      clerkOrgId,
-      tenant.organization,
-      tenant.locations.length,
-      input,
-    );
+organizationRoutes.openapi(patchCurrentRoute, async (c) => {
+  const { clerkOrgId } = requireOrgContext(c);
+  const tenant = getTenant(c);
+  const input = c.req.valid("json");
+  const updated = await organizationService.updateSettings(
+    getDb(c),
+    clerkOrgId,
+    tenant.organization,
+    tenant.locations.length,
+    input,
+  );
 
-    return c.json(updated, 200);
-  }),
-);
+  return c.json(updated, 200);
+});
 
 const patchCurrentNameRoute = createRoute({
   method: "patch",
@@ -70,13 +60,7 @@ const patchCurrentNameRoute = createRoute({
   tags: ["Organizations"],
   security: bearerSecurity,
   request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: updateOrganizationNameSchema,
-        },
-      },
-    },
+    body: jsonBody(updateOrganizationNameSchema),
   },
   responses: {
     200: jsonResponse(organizationResponseSchema),
@@ -87,27 +71,25 @@ const patchCurrentNameRoute = createRoute({
   },
 });
 
-organizationRoutes.openapi(
-  patchCurrentNameRoute,
-  defineRouteHandler(patchCurrentNameRoute, async (c) => {
-    const { clerkOrgId } = requireOrgContext(c);
-    const organization = getCurrentOrganization(c);
-    const input = c.req.valid("json");
-    const updated = await organizationService.updateName(
-      getDb(c),
-      clerkOrgId,
-      organization,
-      input,
-    );
+organizationRoutes.openapi(patchCurrentNameRoute, async (c) => {
+  const { clerkOrgId } = requireOrgContext(c);
+  const organization = getCurrentOrganization(c);
+  const input = c.req.valid("json");
+  const updated = await organizationService.updateName(
+    getDb(c),
+    clerkOrgId,
+    organization,
+    input,
+  );
 
-    return c.json(updated, 200);
-  }),
-);
+  return c.json(updated, 200);
+});
 
 organizationRoutes.put("/current/logo", async (c) => {
   const { clerkOrgId, userId } = requireOrgContext(c);
-  const body = await c.req.parseBody();
-  const file = body.file;
+  // Rejects a form it can't read with a plain TypeError.
+  const body = await c.req.parseBody().catch(() => null);
+  const file = body?.file;
 
   if (!(file instanceof File)) {
     throw new ValidationError("Logo file is required");

@@ -18,9 +18,10 @@ export default async function DashboardPage({
 
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
+  const now = new Date();
   const today = await getToday(
     locationId,
-    zonedDateString(new Date(), tenant.organization.timezone),
+    zonedDateString(now, tenant.organization.timezone),
   );
 
   return (
@@ -29,6 +30,7 @@ export default async function DashboardPage({
         initialData={today}
         initialDate={today.date}
         initialLocationId={locationId}
+        initialNow={now}
       />
     </div>
   );

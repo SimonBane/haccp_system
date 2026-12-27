@@ -2,9 +2,22 @@
 
 import { useUser } from "@clerk/nextjs";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function UserData() {
-  const { user } = useUser();
+  const { isLoaded, user } = useUser();
+
+  if (!isLoaded) {
+    return (
+      <>
+        <Skeleton className="size-8 shrink-0 rounded-full" />
+        <div className="grid flex-1 gap-1.5">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-3 w-32" />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

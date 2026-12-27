@@ -3,10 +3,11 @@ import type {
   RecordValues,
   ResolvedLimits,
 } from "@haccp/shared";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../../core/db/client.js";
 import { targets } from "../../core/db/schema/targets.js";
 import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
+import { checkSchedules } from "../../core/db/schema/check-schedules.js";
 import {
   checkRecordDeviationAnswers,
   checkRecordDeviations,
@@ -115,6 +116,10 @@ export const todayRepository = {
         ...deviationColumns,
       })
       .from(checkOccurrences)
+      .innerJoin(
+        checkSchedules,
+        eq(checkSchedules.id, checkOccurrences.checkScheduleId),
+      )
       .leftJoin(targets, eq(targets.id, checkOccurrences.targetId))
       .leftJoin(parentTargets, eq(parentTargets.id, targets.parentId))
       .leftJoin(
@@ -130,6 +135,11 @@ export const todayRepository = {
         and(
           eq(checkOccurrences.locationId, locationId),
           eq(checkOccurrences.occurrenceDate, date),
+          // A stopped schedule's row stays only as what was done; nothing is left to do on it.
+          or(
+            isNull(checkSchedules.archivedAt),
+            and(isNotNull(checkRecords.id), isNull(checkRecords.voidedAt)),
+          ),
         ),
       );
   },

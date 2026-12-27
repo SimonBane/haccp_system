@@ -5,6 +5,7 @@ import {
   displayName,
   type EmployeeFormValues,
   employeeSubtitle,
+  filterEmployees,
   hasAppAccess,
   initials,
   resolveEmployeeSavePlan,
@@ -344,5 +345,28 @@ describe("buildEmployeeFormSchema", () => {
     });
 
     expect(result.success && result.data.role).toBe(ORG_ROLE.ADMIN);
+  });
+});
+
+describe("filterEmployees", () => {
+  const staff = [
+    employee({ id: "a", firstName: "Иван", lastName: "Петров" }),
+    employee({ id: "b", firstName: "Emil", lastName: "Employee" }),
+    employee({
+      id: "c",
+      firstName: "",
+      lastName: "",
+      email: "nina@example.test",
+    }),
+  ];
+
+  it("matches part of the shown name in any case, Cyrillic and email-only names included", () => {
+    expect(filterEmployees(staff, " ПЕТ ").map((e) => e.id)).toEqual(["a"]);
+    expect(filterEmployees(staff, "emil").map((e) => e.id)).toEqual(["b"]);
+    expect(filterEmployees(staff, "nina@").map((e) => e.id)).toEqual(["c"]);
+  });
+
+  it("keeps everyone for a blank query", () => {
+    expect(filterEmployees(staff, "  ")).toBe(staff);
   });
 });

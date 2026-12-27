@@ -26,7 +26,7 @@ export type TargetActions = {
 };
 
 const ITEM_CLASS =
-  "min-h-10 cursor-pointer gap-3 rounded-lg border-2 border-transparent px-3 md:min-h-10 md:py-2 focus:border-primary/60 data-[variant=destructive]:focus:border-destructive/40";
+  "min-h-10 cursor-pointer gap-3 border-2 border-transparent px-3 md:min-h-10 md:py-2 focus:border-primary/60 data-[variant=destructive]:focus:border-destructive/40";
 
 export function TargetActionsMenu({
   target,
@@ -58,7 +58,7 @@ export function TargetActionsMenu({
           </Button>
         }
       />
-      <DropdownMenuContent align="end" className="min-w-52 rounded-xl p-2">
+      <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuItem
           className={ITEM_CLASS}
           onClick={() => actions.onEdit(target)}

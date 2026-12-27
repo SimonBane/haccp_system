@@ -1,4 +1,5 @@
 import { defaultExclude, defineConfig, mergeConfig } from "vitest/config";
+import { sourceConditions } from "./source.js";
 
 /**
  * Unit suites run against source only.
@@ -27,6 +28,7 @@ export const UNIT_EXCLUDE = [
 export function defineUnitConfig(overrides = {}) {
   return mergeConfig(
     defineConfig({
+      ...sourceConditions,
       test: {
         include: UNIT_INCLUDE,
         exclude: UNIT_EXCLUDE,

@@ -1,5 +1,6 @@
 import {
   checkRecordResponseSchema,
+  startOfLocalDay,
   todayResponseSchema,
   zonedDateString,
   type FormDefinition,
@@ -60,7 +61,7 @@ describe("Check record deviations", () => {
         checkScheduleId: org.schedules.temperature.id,
         occurrenceDate: date,
         scheduledTime: "08:00",
-        availableAt: new Date(`${date}T00:00:00Z`),
+        availableAt: startOfLocalDay(date, org.timeZone),
         dueAt: null,
         title: "Fridge check",
         checkVersionId,

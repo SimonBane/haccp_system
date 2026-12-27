@@ -1,20 +1,20 @@
 "use client";
 
 import type { LocationResponse } from "@haccp/shared";
-import type { Row } from "@tanstack/react-table";
 import { MapPinIcon } from "lucide-react";
 import type { useTranslations } from "next-intl";
 import {
   MobileListBadge,
   MobileListRow,
 } from "@/components/ui/data-table/data-table-mobile-list";
+import type { DataTableRow } from "@/components/ui/data-table/table-features";
 
 type LocationsTranslations = ReturnType<
   typeof useTranslations<"LocationsPage">
 >;
 
 type LocationsMobileRowProps = {
-  row: Row<LocationResponse>;
+  row: DataTableRow<LocationResponse>;
   t: LocationsTranslations;
 };
 

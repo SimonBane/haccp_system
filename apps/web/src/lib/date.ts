@@ -1,9 +1,12 @@
+/** Undoes `calendarDateToLocalDate`: date pickers work in local midnights. */
+/* eslint-disable no-restricted-syntax -- the picker's own zone is the right one here */
 export function localTodayDateFromDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+/* eslint-enable no-restricted-syntax */
 
 /** A "YYYY-MM-DD" calendar date as local midnight, for date pickers; dates stay strings elsewhere. */
 export function calendarDateToLocalDate(date: string): Date {

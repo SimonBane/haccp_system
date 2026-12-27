@@ -8,12 +8,12 @@ import {
 export const NOTES_MAX_LENGTH = CORRECTIVE_ACTION_MAX_LENGTH;
 
 export function savedCorrective(
-  task: Pick<TodayCheckItem, "corrective">,
+  checkItem: Pick<TodayCheckItem, "corrective">,
 ): CorrectiveInput | null {
-  return task.corrective
+  return checkItem.corrective
     ? {
-        answerIds: task.corrective.answers.map((answer) => answer.id),
-        note: task.corrective.note ?? "",
+        answerIds: checkItem.corrective.answers.map((answer) => answer.id),
+        note: checkItem.corrective.note ?? "",
       }
     : null;
 }

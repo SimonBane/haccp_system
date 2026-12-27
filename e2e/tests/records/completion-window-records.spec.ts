@@ -4,9 +4,9 @@ import { ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import { RECORDS_PATH } from "../../support/records.js";
 import {
-  createTask,
+  createSchedule,
   rowByKey,
-  todayItemForTask,
+  todayItemForSchedule,
 } from "../../support/schedules.js";
 
 type Tenant = {
@@ -27,7 +27,7 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
   const tenant = await json<Tenant>(api, "get", "/tenant/current");
   const location =
     tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
-  const taskId = await createTask(api, location.id, {
+  const scheduleId = await createSchedule(api, location.id, {
     checkId: checks.scratchTick,
     // A future scheduled time with the default (start-of-day) opening window is
     // already available now; a null deadline never becomes Missed.
@@ -35,7 +35,7 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
     completionOpensBeforeMinutes: 1440,
     completionDueAfterMinutes: null,
   });
-  const { occurrenceId } = await todayItemForTask(api, taskId);
+  const { occurrenceId } = await todayItemForSchedule(api, scheduleId);
   await api.dispose();
 
   await page.goto(RECORDS_PATH);
@@ -48,6 +48,9 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText("Not recorded yet.")).toBeVisible();
   // No deadline, so the schedule names none and nothing ever closes it as missed.
-  await expect(sheet.getByText("Scheduled", { exact: true })).toBeVisible();
+  // Scoped to the history entry: the details also give the check's type as Scheduled.
+  await expect(
+    sheet.getByRole("listitem").getByText("Scheduled", { exact: true }),
+  ).toBeVisible();
   await expect(sheet.getByText("Closed as missed")).toHaveCount(0);
 });

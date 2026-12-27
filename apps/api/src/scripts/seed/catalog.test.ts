@@ -1,6 +1,6 @@
 import {
   changedParameterFieldIds,
-  checkScheduleTargets,
+  scheduleTargetsIssue,
   formDefinitionSchema,
   itemLimitsSchema,
   scheduledTimeSchema,
@@ -96,7 +96,7 @@ describe("seed catalog", () => {
         expect(schedule.targets.length).toBeGreaterThan(0);
         expect(check?.onDemand).toBe(false);
         expect(
-          checkScheduleTargets(check!.appliesTo, schedule.targets.length),
+          scheduleTargetsIssue(check!.appliesTo, schedule.targets.length),
         ).toBeNull();
         for (const key of schedule.targets)
           expect(targetsByKey.has(key)).toBe(true);
@@ -112,7 +112,7 @@ describe("seed catalog", () => {
       const check = checksByKey.get(plan.check);
       expect(check?.onDemand).toBe(true);
       expect(
-        checkScheduleTargets(check!.appliesTo, plan.targets.length),
+        scheduleTargetsIssue(check!.appliesTo, plan.targets.length),
       ).toBeNull();
       for (const key of plan.targets) expect(targetsByKey.has(key)).toBe(true);
     }

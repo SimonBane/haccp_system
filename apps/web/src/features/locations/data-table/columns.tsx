@@ -1,12 +1,12 @@
 "use client";
 
 import type { LocationResponse } from "@haccp/shared";
-import type { ColumnDef } from "@tanstack/react-table";
 import type { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableRowActions } from "@/components/ui/data-table/data-table-row-actions";
 import type { GetRowActions } from "@/components/ui/data-table/row-action";
+import type { DataTableColumnDef } from "@/components/ui/data-table/table-features";
 
 type LocationsTranslations = ReturnType<
   typeof useTranslations<"LocationsPage">
@@ -20,7 +20,7 @@ type GetColumnsParams = {
 export function getColumns({
   t,
   getRowActions,
-}: GetColumnsParams): ColumnDef<LocationResponse>[] {
+}: GetColumnsParams): DataTableColumnDef<LocationResponse>[] {
   return [
     {
       accessorKey: "name",
@@ -43,7 +43,7 @@ export function getColumns({
         row.original.isDefault ? (
           <Badge variant="secondary">{t("status.default")}</Badge>
         ) : null,
-      sortingFn: (rowA, rowB) =>
+      sortFn: (rowA, rowB) =>
         Number(rowB.original.isDefault) - Number(rowA.original.isDefault),
     },
     {

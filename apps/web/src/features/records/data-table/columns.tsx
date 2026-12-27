@@ -1,11 +1,11 @@
 "use client";
 
 import type { RecordItem, UserSummary } from "@haccp/shared";
-import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
+import type { DataTableColumnDef } from "@/components/ui/data-table/table-features";
 import {
   OutcomeBadge,
   RecordOutcomeBadge,
@@ -55,7 +55,7 @@ export function getRecordsColumns(input: {
   format: RecordFormat;
   onOpen: (item: RecordItem) => void;
   onToggleRoom: (room: RecordsRoom) => void;
-}): ColumnDef<RecordsListRow>[] {
+}): DataTableColumnDef<RecordsListRow>[] {
   const { copy, format, onOpen, onToggleRoom } = input;
 
   const person = (user: UserSummary | null) => (

@@ -965,7 +965,7 @@ export const recordsRepository = {
   /** Checks with a record or an occurrence at the location, archived ones included: old rows still point at them. */
   async findChecksUsedAtLocation(
     db: DbClient,
-    params: { locationId: string; organizationId: string },
+    locationId: string,
   ): Promise<RecordsFilterOptionRow[]> {
     const usedCheckIds = union(
       db
@@ -975,7 +975,7 @@ export const recordsRepository = {
           checkVersions,
           eq(checkVersions.id, checkRecords.checkVersionId),
         )
-        .where(eq(checkRecords.locationId, params.locationId)),
+        .where(eq(checkRecords.locationId, locationId)),
       db
         .select({ checkId: checkVersions.checkId })
         .from(checkOccurrences)
@@ -983,7 +983,7 @@ export const recordsRepository = {
           checkVersions,
           eq(checkVersions.id, checkOccurrences.checkVersionId),
         )
-        .where(eq(checkOccurrences.locationId, params.locationId)),
+        .where(eq(checkOccurrences.locationId, locationId)),
     );
 
     return db
@@ -995,7 +995,7 @@ export const recordsRepository = {
       .from(checks)
       .where(
         and(
-          eq(checks.locationId, params.locationId),
+          eq(checks.locationId, locationId),
           inArray(checks.id, usedCheckIds),
         ),
       )

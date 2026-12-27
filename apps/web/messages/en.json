@@ -77,7 +77,7 @@
           "body": "Add locations, then the equipment and areas your team checks: fridges, freezers, storage and work areas."
         },
         "build": {
-          "title": "Build forms and schedule tasks",
+          "title": "Build forms and schedules",
           "body": "Start from a ready-made form or design your own, then set how often each check repeats and what it applies to."
         },
         "today": {
@@ -96,7 +96,7 @@
       },
       "roles": {
         "title": "Roles that make sense",
-        "body": "Managers configure forms, tasks and people. Team members just see Today. Invite staff by email."
+        "body": "Managers configure checks, schedules and people. Team members just see Today. Invite staff by email."
       },
       "install": {
         "title": "Installs like an app",
@@ -124,7 +124,7 @@
         "print": "Print report",
         "columns": {
           "dateTime": "Date/time",
-          "check": "Task",
+          "check": "Check",
           "timing": "Timing",
           "result": "Result"
         },
@@ -158,7 +158,7 @@
         },
         "ownChecks": {
           "question": "Can I set up the checks from my own HACCP plan?",
-          "answer": "Yes. You create the forms yourself (ticks, temperatures, choices, notes and dates, each with its own limits) and schedule them as recurring tasks for every fridge, area or site."
+          "answer": "Yes. You create the forms yourself (ticks, temperatures, choices, notes and dates, each with its own limits) and schedule them as recurring checks for every fridge, area or site."
         },
         "outOfRange": {
           "question": "What happens when a reading is out of range?",
@@ -216,8 +216,8 @@
       "defaultLocationDeleteForbidden": "Choose another default location before deleting this one.",
       "lastLocationDeleteForbidden": "The last location cannot be deleted.",
       "locationHasDependencies": "This location cannot be deleted while it has equipment, areas, checks or records.",
-      "checkRecordAlreadyExists": "This task was already recorded. The latest saved value is shown.",
-      "targetKindInUse": "This cannot change between equipment and area while tasks check it or items sit inside it.",
+      "checkRecordAlreadyExists": "This check was already recorded. The latest saved value is shown.",
+      "targetKindInUse": "This cannot change between equipment and area while checks include it or items sit inside it.",
       "targetParentNotArea": "Only an area can contain other items.",
       "checkVersionChanged": "This form was updated. Open it again to use the latest version.",
       "checkChanged": "Someone else changed this check while you were editing. Reload the page to see their changes; yours were not saved."
@@ -295,12 +295,12 @@
       "recorded": "{title} recorded"
     },
     "empty": {
-      "title": "No tasks for today",
+      "title": "No checks for today",
       "description": "There is nothing scheduled for this location on the selected day."
     },
     "toasts": {
       "recorded": "Recorded · {title}",
-      "missingCheck": "This task's form could not be loaded. Refresh and try again."
+      "missingCheck": "This check's form could not be loaded. Refresh and try again."
     },
     "room": {
       "wholeRoom": "Whole room"
@@ -484,34 +484,9 @@
     },
     "onboarding": {
       "title": "Start with your rooms",
-      "description": "Add the rooms you keep clean, then the equipment inside them. Checks can then inspect them on a schedule.",
-      "step": "Step {number}",
-      "steps": {
-        "areas": {
-          "title": "Add areas",
-          "hint": "Kitchen, cold store, changing room"
-        },
-        "equipment": {
-          "title": "Add equipment",
-          "hint": "Fridges, tables, slicers, sinks"
-        },
-        "checks": {
-          "title": "Add them to checks",
-          "hint": "A check sets what to inspect and when"
-        }
-      },
-      "quickAdd": "Quick add",
-      "suggestions": {
-        "kitchen": "Kitchen",
-        "coldStorage": "Cold storage",
-        "washingRoom": "Washing room",
-        "changingRoom": "Changing room",
-        "dryStore": "Dry store",
-        "dispatch": "Dispatch"
-      },
-      "added": "{name} was added.",
+      "description": "Add your rooms first, then the equipment in each one.",
       "addArea": "Add area",
-      "addLooseEquipment": "Add equipment without an area"
+      "addEquipment": "Add equipment"
     },
     "addTo": "Add to {name}",
     "range": {
@@ -558,7 +533,7 @@
     "title": "Checks",
     "description": "Build what staff fill in and decide when it's done.",
     "add": "New check",
-    "searchPlaceholder": "Search checks",
+    "searchPlaceholder": "Search",
     "emptyTitle": "No checks yet",
     "emptyDescription": "Start from a ready-made check or build your own.",
     "edit": "Edit",
@@ -660,7 +635,8 @@
           "incomplete": "Add days and times",
           "notScheduled": "Not scheduled",
           "notScheduledAt": "Not scheduled at {location}",
-          "perDayChip": "{count} a day"
+          "perDayChip": "{count} a day",
+          "reminders": "{count, plural, one {# reminder} other {# reminders}}"
         }
       },
       "stopExtras": {
@@ -875,8 +851,6 @@
       "timesMore": "{times} +{count}",
       "presets": {
         "everyDay": "Every day",
-        "weekdays": "Weekdays",
-        "weekends": "Weekends",
         "custom": "Custom"
       },
       "weekdaysShort": {
@@ -924,7 +898,7 @@
       "plan": {
         "dayLabel": "Day",
         "check": "Check",
-        "summary": "{tasks, plural, one {# schedule} other {# schedules}} · {checks, plural, one {# check} other {# checks}}",
+        "summary": "{schedules, plural, one {# schedule} other {# schedules}} · {checks, plural, one {# check} other {# checks}}",
         "rowSub": "{checks, plural, one {# check} other {# checks}} · {window}",
         "empty": "Nothing is scheduled on this day.",
         "legendCheck": "Check",
@@ -945,6 +919,17 @@
           "timeLabel": "Time {number}",
           "removeBlankTime": "Remove time {number}",
           "removeTime": "Remove {time}"
+        },
+        "reminders": {
+          "title": "Reminders",
+          "description": "For everyone, unless it's already done",
+          "descriptionAt": "For everyone at {location}, unless it's already done",
+          "upTo": "Up to {max}",
+          "add": "Add reminder",
+          "before": "{duration} before",
+          "after": "{duration} after",
+          "atTime": "At the check time",
+          "remove": "Remove {reminder}"
         },
         "window": {
           "opens": "Opens",
@@ -1054,7 +1039,7 @@
       "rangeDescription": "Completed, voided and overdue checks show up here.",
       "filteredTitle": "No records match the selected filters"
     },
-    "searchPlaceholder": "Search checks or equipment",
+    "searchPlaceholder": "Search",
     "filters": {
       "check": "Form",
       "target": "Equipment or area",
@@ -1203,7 +1188,7 @@
     "recordCount": "{count, plural, one {# record} other {# records}}",
     "columns": {
       "time": "Time",
-      "check": "Task/monitoring point",
+      "check": "Check/monitoring point",
       "status": "Status",
       "by": "Recorded by",
       "answers": "Answers",
@@ -1307,6 +1292,92 @@
       "logOut": "Log out"
     }
   },
+  "Settings": {
+    "title": "Settings",
+    "close": "Close",
+    "sectionList": "Sections",
+    "sections": {
+      "notifications": "Notifications"
+    },
+    "notifications": {
+      "switch": "Enable notifications",
+      "allDevices": "On all your devices",
+      "thisDevice": "This device"
+    },
+    "workingHours": {
+      "title": "Working hours",
+      "description": "Outside them, notifications wait quietly in the bell.",
+      "any": "Any time",
+      "every": "Every day",
+      "weekdays": "Weekdays",
+      "custom": "Custom",
+      "startLabel": "From",
+      "endLabel": "To",
+      "dayFrom": "{day} from",
+      "dayTo": "{day} to",
+      "rangeSeparator": "to",
+      "none": "None",
+      "midnight": "Midnight",
+      "weekendNote": "You won't receive notifications on Saturday or Sunday."
+    }
+  },
+  "NotificationMenu": {
+    "title": "Notifications",
+    "paused": "Paused",
+    "on": "On",
+    "off": "Off",
+    "pauseLabel": "Pause notifications",
+    "hour": "For 1 hour",
+    "tomorrow": "Until tomorrow at {time}",
+    "custom": "Custom…",
+    "setHours": "Set your working hours",
+    "editHours": "Edit your working hours",
+    "resume": "Resume notifications",
+    "pausedUntil": {
+      "today": "Paused until {time}",
+      "tomorrow": "Paused until tomorrow at {time}",
+      "later": "Paused until {date} at {time}"
+    },
+    "isOff": "Notifications are off",
+    "turnOnInSettings": "Turn them on in Settings",
+    "blocked": "Blocked",
+    "isBlocked": "Notifications are blocked",
+    "onThisDevice": "On this device",
+    "notSaved": "Your change to notifications wasn't saved.",
+    "loading": "Loading"
+  },
+  "CustomPause": {
+    "title": "Pause notifications until",
+    "date": "Date",
+    "time": "Time",
+    "submit": "Pause",
+    "close": "Close",
+    "datePlaceholder": "Choose a date",
+    "dateOutOfRange": "Choose a date from {min} to {max}.",
+    "laterTime": "Choose a later time."
+  },
+  "FirstOpen": {
+    "title": "Turn on notifications?",
+    "description": "We'll remind you about your checks. You can change this any time in Settings.",
+    "turnOn": "Turn on",
+    "notNow": "Not now"
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "bellLabel": "Notifications, {shown} {count, plural, one {unread} other {unread}}",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "showMore": "Show more",
+    "unread": "Unread",
+    "open": "Open",
+    "close": "Close",
+    "push": {
+      "prompt": "Get notified on this device",
+      "turnOn": "Turn on",
+      "installFirst": "To get notifications on this device, add the app to your Home Screen from the Share menu and open it from there.",
+      "blocked": "Notifications are blocked. Allow them for this app in your device or browser settings."
+    }
+  },
   "LocaleSwitcher": {
     "label": "Language",
     "bg": "Български",
@@ -1320,7 +1391,7 @@
     "title": "Locations",
     "description": "Manage sites for your organization and choose which location is the default.",
     "emptyTitle": "No locations yet",
-    "searchPlaceholder": "Search locations",
+    "searchPlaceholder": "Search",
     "add": "Add",
     "addTitle": "Add",
     "addDescription": "Create a new site for your organization.",
@@ -1369,10 +1440,10 @@
   },
   "EmployeesPage": {
     "title": "Employees",
-    "description": "Keep your staff list and choose who can use the app.",
+    "description": "Your staff and who can use the app.",
     "emptyTitle": "No employees yet",
-    "searchPlaceholder": "Search employees",
-    "add": "Add employee",
+    "searchPlaceholder": "Search",
+    "add": "Add",
     "addTitle": "Add employee",
     "addDescription": "Add someone to your staff list. They only need an email if they will use the app.",
     "editTitle": "Edit employee",

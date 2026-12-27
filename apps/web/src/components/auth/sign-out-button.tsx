@@ -1,9 +1,7 @@
 "use client";
 
-import { useClerk } from "@clerk/nextjs";
-import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { getClerkLocalePath } from "@/lib/clerk-localization";
+import { useSignOut } from "@/lib/auth/use-sign-out";
 
 type Props = {
   label: string;
@@ -11,16 +9,13 @@ type Props = {
 };
 
 export function SignOutButton({ label, testId }: Props) {
-  const { signOut } = useClerk();
-  const locale = useLocale();
+  const signOut = useSignOut();
 
   return (
     <Button
       variant="outline"
       data-testid={testId}
-      onClick={() => {
-        void signOut({ redirectUrl: getClerkLocalePath(locale, "/sign-in") });
-      }}
+      onClick={() => void signOut()}
     >
       {label}
     </Button>

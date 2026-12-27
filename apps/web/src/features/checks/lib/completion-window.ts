@@ -16,13 +16,13 @@ export function isStartOfDay(opensBefore: number): boolean {
   return opensBefore >= CHECK_SCHEDULE_COMPLETION_OPENS_BEFORE_DEFAULT_MINUTES;
 }
 
-export function hasWindow(task: {
+export function hasWindow(schedule: {
   completionOpensBeforeMinutes: number;
   completionDueAfterMinutes: number | null;
 }): boolean {
   return !(
-    isStartOfDay(task.completionOpensBeforeMinutes) &&
-    task.completionDueAfterMinutes === null
+    isStartOfDay(schedule.completionOpensBeforeMinutes) &&
+    schedule.completionDueAfterMinutes === null
   );
 }
 
@@ -76,14 +76,14 @@ export function formatWindowRange(
   return labels.range(start, end);
 }
 
-export function windowOf(task: {
+export function windowOf(schedule: {
   completionOpensBeforeMinutes: number;
   completionDueAfterMinutes: number | null;
 }): { opensBefore: number; dueAfter: number | null } | null {
-  return hasWindow(task)
+  return hasWindow(schedule)
     ? {
-        opensBefore: task.completionOpensBeforeMinutes,
-        dueAfter: task.completionDueAfterMinutes,
+        opensBefore: schedule.completionOpensBeforeMinutes,
+        dueAfter: schedule.completionDueAfterMinutes,
       }
     : null;
 }

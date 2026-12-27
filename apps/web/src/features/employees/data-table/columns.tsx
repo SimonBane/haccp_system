@@ -2,11 +2,11 @@
 
 import type { EmployeeResponse } from "@haccp/shared";
 import { requiresLocationAssignments } from "@haccp/shared";
-import type { ColumnDef } from "@tanstack/react-table";
 import type { useTranslations } from "next-intl";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
 import { DataTableRowActions } from "@/components/ui/data-table/data-table-row-actions";
 import type { GetRowActions } from "@/components/ui/data-table/row-action";
+import type { DataTableColumnDef } from "@/components/ui/data-table/table-features";
 import {
   EmployeeIdentity,
   EmployeeLocationsBadges,
@@ -31,7 +31,7 @@ export function getColumns({
   t,
   showLocationsColumn = true,
   getRowActions,
-}: GetColumnsParams): ColumnDef<EmployeeResponse>[] {
+}: GetColumnsParams): DataTableColumnDef<EmployeeResponse>[] {
   return [
     {
       id: "employee",
@@ -80,7 +80,7 @@ export function getColumns({
                 <EmployeeLocationsBadges employee={row.original} />
               </div>
             ),
-          } satisfies ColumnDef<EmployeeResponse>,
+          } satisfies DataTableColumnDef<EmployeeResponse>,
         ]
       : []),
     {

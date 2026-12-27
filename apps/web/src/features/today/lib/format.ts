@@ -14,6 +14,7 @@ export function formatTimeOfDay(
       timeZone,
     }).format(new Date(timestamp));
   } catch {
+    // eslint-disable-next-line no-restricted-syntax -- an unknown zone still shows a time
     return new Intl.DateTimeFormat(locale, {
       hour: "2-digit",
       minute: "2-digit",
@@ -22,9 +23,9 @@ export function formatTimeOfDay(
   }
 }
 
+/** A calendar date has no zone, so it is built and formatted in UTC. */
 function calendarDate(isoDate: string): Date {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
+  return new Date(`${isoDate}T00:00:00Z`);
 }
 
 export type RelativeDay = "today" | "yesterday" | "tomorrow";
@@ -48,15 +49,17 @@ function dayMonthOptions(locale: string): Intl.DateTimeFormatOptions {
 }
 
 export function formatDayMonth(isoDate: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, dayMonthOptions(locale)).format(
-    calendarDate(isoDate),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    ...dayMonthOptions(locale),
+    timeZone: "UTC",
+  }).format(calendarDate(isoDate));
 }
 
 export function formatWeekdayDayMonth(isoDate: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     ...dayMonthOptions(locale),
     weekday: "short",
+    timeZone: "UTC",
   }).format(calendarDate(isoDate));
 }
 
@@ -65,6 +68,7 @@ export function formatShortDate(isoDate: string, locale: string): string {
     weekday: "short",
     day: "numeric",
     month: "short",
+    timeZone: "UTC",
   }).format(calendarDate(isoDate));
 }
 
@@ -73,5 +77,6 @@ export function formatLongDate(isoDate: string, locale: string): string {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   }).format(calendarDate(isoDate));
 }

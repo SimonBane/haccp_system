@@ -85,15 +85,17 @@ export function TodayView({
   initialData,
   initialDate,
   initialLocationId,
+  initialNow,
 }: {
   initialData: TodayResponse;
   initialDate: string;
   initialLocationId: string;
+  initialNow: Date;
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
   const showApiError = useApiErrorToast();
-  const now = useNow();
+  const now = useNow(60_000, initialNow);
   const timeZone = useOrgTimeZone();
   // A sheet over the list until both fit side by side.
   const isMobile = !useSideBySide();
@@ -168,12 +170,12 @@ export function TodayView({
       values: AnswersInput,
       corrective?: CorrectiveInput,
     ) => {
-      const { task } = check;
-      if (task.recordId) {
+      const { checkItem } = check;
+      if (checkItem.recordId) {
         await runUpdate({
           key: check.key,
-          recordId: task.recordId,
-          date: task.date,
+          recordId: checkItem.recordId,
+          date: checkItem.date,
           values,
           ...correctiveFields(corrective),
         });
@@ -182,7 +184,7 @@ export function TodayView({
       await runCreate({
         key: check.key,
         occurrenceId: check.key,
-        date: task.date,
+        date: checkItem.date,
         values,
         ...correctiveFields(corrective),
       });
@@ -383,9 +385,9 @@ export function TodayView({
           <CheckForm
             entryKey={only.key}
             definition={form.definition}
-            limits={only.task.resolvedLimits}
-            initialValues={only.task.values}
-            initialCorrective={savedCorrective(only.task)}
+            limits={only.checkItem.resolvedLimits}
+            initialValues={only.checkItem.values}
+            initialCorrective={savedCorrective(only.checkItem)}
             saveLabel={t("recordDialog.save")}
             disabled={only.status === "upcoming"}
             onSubmit={async (values, corrective) => {
@@ -401,10 +403,13 @@ export function TodayView({
     const entry = activeEntry;
 
     heading = {
-      title: entry.task.title,
+      title: entry.checkItem.title,
       subtitle: [
-        labels.completion(entry.task.completedAt, entry.task.completedBy),
-        checkTargetLabel(entry.task),
+        labels.completion(
+          entry.checkItem.completedAt,
+          entry.checkItem.completedBy,
+        ),
+        checkTargetLabel(entry.checkItem),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -415,15 +420,15 @@ export function TodayView({
       <CheckForm
         entryKey={entry.key}
         definition={entry.form.definition}
-        limits={entry.task.resolvedLimits}
-        initialValues={entry.task.values}
-        initialCorrective={savedCorrective(entry.task)}
+        limits={entry.checkItem.resolvedLimits}
+        initialValues={entry.checkItem.values}
+        initialCorrective={savedCorrective(entry.checkItem)}
         saveLabel={t("recordDialog.save")}
         onSubmit={async (values, corrective) => {
           const saved = await saveOne(
             {
               key: entry.key,
-              task: entry.task,
+              checkItem: entry.checkItem,
               status: "completed",
               isDone: true,
               isDeviation: entry.isDeviation,
@@ -431,7 +436,7 @@ export function TodayView({
             values,
             corrective,
           );
-          if (saved) finish(entry.task.title);
+          if (saved) finish(entry.checkItem.title);
           return saved;
         }}
       />
@@ -561,7 +566,7 @@ export function TodayView({
             {body}
           </CheckPanel>
         ) : isEmpty && !hasPanel ? null : (
-          <div className={cn("min-w-0", PANEL_COLUMN_CLASS)}>
+          <div className={cn("min-w-0 max-xl:hidden", PANEL_COLUMN_CLASS)}>
             <CheckPanel
               mode="card"
               open

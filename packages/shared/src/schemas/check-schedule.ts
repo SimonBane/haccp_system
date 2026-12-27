@@ -31,14 +31,6 @@ export const CHECK_SCHEDULE_ALL_WEEKDAYS: CheckScheduleWeekday[] = [
   "sunday",
 ];
 
-export const CHECK_SCHEDULE_WEEKDAYS: CheckScheduleWeekday[] = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-];
-
 export const CHECK_SCHEDULE_MINUTES = ["00", "15", "30", "45"] as const;
 
 export type CheckScheduleMinute = (typeof CHECK_SCHEDULE_MINUTES)[number];

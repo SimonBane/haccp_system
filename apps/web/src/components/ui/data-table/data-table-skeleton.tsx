@@ -16,7 +16,7 @@ export function DataTableSkeleton({
         <Skeleton className="mt-2 h-4 w-72" />
       </div>
 
-      <div className="space-y-3 rounded-lg bg-sidebar p-4 ring-1 ring-sidebar-border">
+      <div className="space-y-3 rounded-xl bg-sidebar md:rounded-md p-4 ring-1 ring-sidebar-border">
         <div className="flex items-center justify-between">
           <Skeleton className="h-9 w-full max-w-64" />
           <Skeleton className="h-9 w-28" />
@@ -42,7 +42,7 @@ export function DataTableSkeleton({
 
         <div className="space-y-3 md:hidden">
           {rowKeys.map((row) => (
-            <div key={row} className="space-y-3 rounded-lg border p-4">
+            <div key={row} className="space-y-3 rounded-xl border p-4">
               <div className="flex items-start justify-between gap-2">
                 <Skeleton className="h-5 w-40" />
                 <Skeleton className="size-8 shrink-0 rounded-md" />

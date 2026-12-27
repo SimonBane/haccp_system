@@ -40,7 +40,7 @@ export type CheckAppliesTo = z.infer<typeof checkAppliesToSchema>;
 export type ScheduleTargetsIssue = "targets_required" | "targets_not_allowed";
 
 /** A per-item check's schedule needs something to check; a whole-location check's schedule covers nothing. */
-export function checkScheduleTargets(
+export function scheduleTargetsIssue(
   appliesTo: CheckAppliesTo,
   targetCount: number,
 ): ScheduleTargetsIssue | null {

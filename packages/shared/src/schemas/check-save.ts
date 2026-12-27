@@ -4,6 +4,7 @@ import {
   scheduleFieldsSchema,
   checkScheduleResponseSchema,
 } from "./check-schedule.js";
+import { checkRemindersSchema, reminderResponseSchema } from "./reminder.js";
 
 /** A check's schedules at one location; more than this is a sign of a mistake, not a plan. */
 export const CHECK_MAX_SCHEDULES = 10;
@@ -39,12 +40,27 @@ function noScheduleWhenOnDemand(
   }
 }
 
+function remindersNeedSchedule(
+  value: { schedules: unknown[]; reminders?: unknown[] },
+  ctx: z.RefinementCtx,
+) {
+  if (value.reminders?.length && value.schedules.length === 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reminders"],
+      message: "A check with no schedule has no reminders",
+    });
+  }
+}
+
 export const createCheckSchema = checkFieldsSchema
   .extend({
     /** The location's schedules after saving: any it has that are left out stop. */
     schedules: schedulesSchema,
+    reminders: checkRemindersSchema.default([]),
   })
-  .superRefine(noScheduleWhenOnDemand);
+  .superRefine(noScheduleWhenOnDemand)
+  .superRefine(remindersNeedSchedule);
 
 export type CreateCheckInput = z.infer<typeof createCheckSchema>;
 
@@ -58,10 +74,13 @@ export type CheckBase = z.infer<typeof checkBaseSchema>;
 export const updateCheckSchema = checkFieldsSchema
   .extend({
     schedules: schedulesSchema,
+    /** Left out keeps the stored ones, so a tab opened before reminders existed cannot wipe them. */
+    reminders: checkRemindersSchema.optional(),
     /** The check as the draft was opened; a save over someone else's change is refused. */
     base: checkBaseSchema,
   })
-  .superRefine(noScheduleWhenOnDemand);
+  .superRefine(noScheduleWhenOnDemand)
+  .superRefine(remindersNeedSchedule);
 
 export type UpdateCheckInput = z.infer<typeof updateCheckSchema>;
 
@@ -69,6 +88,8 @@ export const checkResponseSchema = z.object({
   check: checkDetailsSchema,
   /** The check's schedules at the location it was saved for. */
   schedules: z.array(checkScheduleResponseSchema),
+  /** Shared by all of its schedules, earliest first. */
+  reminders: z.array(reminderResponseSchema),
 });
 
 export type CheckResponse = z.infer<typeof checkResponseSchema>;

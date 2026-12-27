@@ -8,6 +8,7 @@ import {
   FORM_FIELD_HELP_MAX_LENGTH,
   FORM_FIELD_LABEL_MAX_LENGTH,
   FORM_MAX_FIELDS,
+  MEASUREMENT_PARAMETERS,
   TEXT_ANSWER_MAX_LENGTH,
   checkMeasurementLimits,
   formDefinitionSchema,
@@ -17,9 +18,25 @@ import {
 import {
   CHECK_NAME_MAX_LENGTH,
   checkFieldsSchema,
-  checkScheduleTargets,
+  scheduleTargetsIssue,
   checkCategorySchema,
 } from "./check.js";
+
+describe("MEASUREMENT_PARAMETERS", () => {
+  // Stored readings and limits hold the id and mean its unit: add entries, never edit these.
+  it("keeps every published id and its unit", () => {
+    expect(MEASUREMENT_PARAMETERS).toMatchObject({
+      temperature: { unit: "celsius" },
+      humidity: { unit: "percent" },
+      ph: { unit: "ph" },
+      concentration: { unit: "ppm" },
+      water_activity: { unit: "water_activity" },
+      weight_g: { unit: "grams" },
+      weight_kg: { unit: "kilograms" },
+      duration: { unit: "minutes" },
+    });
+  });
+});
 
 describe("checkCategorySchema", () => {
   it.each(["temperature", "cleaning", "hygiene", "pest_control", "goods_in"])(
@@ -311,15 +328,15 @@ describe("formDefinitionSchema corrective settings", () => {
   });
 });
 
-describe("checkScheduleTargets", () => {
+describe("scheduleTargetsIssue", () => {
   it("needs at least one item for a per-item form", () => {
-    expect(checkScheduleTargets("per_item", 3)).toBeNull();
-    expect(checkScheduleTargets("per_item", 0)).toBe("targets_required");
+    expect(scheduleTargetsIssue("per_item", 3)).toBeNull();
+    expect(scheduleTargetsIssue("per_item", 0)).toBe("targets_required");
   });
 
   it("refuses items on a whole-location form", () => {
-    expect(checkScheduleTargets("location", 0)).toBeNull();
-    expect(checkScheduleTargets("location", 1)).toBe("targets_not_allowed");
+    expect(scheduleTargetsIssue("location", 0)).toBeNull();
+    expect(scheduleTargetsIssue("location", 1)).toBe("targets_not_allowed");
   });
 });
 

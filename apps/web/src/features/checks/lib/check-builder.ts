@@ -182,15 +182,13 @@ export function toBuilderState(
   };
 }
 
+/** A starter keeps its own corrective action; one without answers gets its category's, still off. */
 export function starterBuilderState(
   starter: StarterCheck,
   separator: string,
   seedLabels: readonly string[],
 ): BuilderState {
-  return {
-    ...seedCorrectiveAnswers(toBuilderState(starter, separator), seedLabels),
-    correctiveAction: CORRECTIVE_ACTION_MODE.OFF,
-  };
+  return seedCorrectiveAnswers(toBuilderState(starter, separator), seedLabels);
 }
 
 export function createBuilderField(

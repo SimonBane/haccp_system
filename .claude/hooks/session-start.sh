@@ -26,8 +26,8 @@ pnpm --filter @haccp/shared build
 #
 # These placeholders are enough to boot the API process and serve Swagger in
 # development, but NOT enough to reach a real Postgres/Redis or exercise any
-# authenticated flow — see AGENTS.md and CLAUDE.md's "Environment setup" for
-# what real values are needed and why. This environment's egress policy also
+# authenticated flow — see README.md's "Environment files" for what real values
+# are needed and why. This environment's egress policy also
 # blocks Docker Hub image pulls, so `pnpm docker:up` will not work here;
 # integration testing against a real database needs hosted credentials
 # (Supabase / Redis Cloud) in apps/api/.env.local instead.

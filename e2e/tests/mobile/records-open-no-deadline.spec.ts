@@ -4,9 +4,9 @@ import { ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import { RECORDS_PATH } from "../../support/records.js";
 import {
-  createTask,
+  createSchedule,
   rowByKey,
-  todayItemForTask,
+  todayItemForSchedule,
 } from "../../support/schedules.js";
 
 type Tenant = {
@@ -27,18 +27,28 @@ test("an opened, unrecorded Never-overdue occurrence shows as Open with No deadl
   const tenant = await json<Tenant>(api, "get", "/tenant/current");
   const location =
     tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
-  const taskId = await createTask(api, location.id, {
+  const scheduleId = await createSchedule(api, location.id, {
     checkId: checks.scratchTick,
     scheduledTimes: ["23:59"],
     completionOpensBeforeMinutes: 1440,
     completionDueAfterMinutes: null,
   });
-  const { occurrenceId } = await todayItemForTask(api, taskId);
+  const { occurrenceId } = await todayItemForSchedule(api, scheduleId);
   await api.dispose();
 
   await page.goto(RECORDS_PATH);
+  // The server's table lingers, hidden, until the cards take its place.
+  await expect(page.locator("table")).toHaveCount(0);
   const card = rowByKey(page, occurrenceId);
   await expect(card).toBeVisible();
   await expect(card.getByText("Open", { exact: true })).toBeVisible();
-  await expect(card.getByText("No deadline", { exact: true })).toBeVisible();
+
+  // The list leaves the deadline out; the record's history names none and never closes it.
+  await card.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Not recorded yet.")).toBeVisible();
+  await expect(
+    sheet.getByRole("listitem").getByText("Scheduled", { exact: true }),
+  ).toBeVisible();
+  await expect(sheet.getByText("Closed as missed")).toHaveCount(0);
 });

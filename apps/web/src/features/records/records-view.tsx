@@ -186,7 +186,7 @@ export function RecordsView({
             variant="outline"
             size="icon-lg"
             aria-label={t("printReport")}
-            className="shrink-0 rounded-lg border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
+            className="shrink-0 border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
             onClick={openPrint}
           >
             <PrinterIcon className="size-5" />
@@ -198,9 +198,9 @@ export function RecordsView({
         <div className="flex flex-col gap-4">
           {dateControl}
           {list.isPending ? (
-            <div className="flex flex-col gap-2" aria-busy="true">
-              {Array.from({ length: 6 }, (_, index) => (
-                <Skeleton key={index} className="h-16 w-full" />
+            <div className="flex flex-col gap-4" aria-busy="true">
+              {Array.from({ length: 2 }, (_, index) => (
+                <Skeleton key={index} className="h-56 w-full rounded-xl" />
               ))}
             </div>
           ) : list.isError ? (

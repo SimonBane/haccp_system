@@ -32,7 +32,7 @@ export const CHECK_CATEGORY_ICONS: Record<CheckCategory, LucideIcon> = {
   [CHECK_CATEGORY.GOODS_IN]: TruckIcon,
 };
 
-/** For a task whose form is not loaded, so there is no category to pick from. */
+/** For a check whose form is not loaded, so there is no category to pick from. */
 export const FALLBACK_CHECK_ICON: LucideIcon = ClipboardCheckIcon;
 
 export const FIELD_TYPE_ICONS: Record<FieldType, LucideIcon> = {

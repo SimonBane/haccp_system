@@ -73,7 +73,7 @@ export function CheckPanel({
   return (
     <aside
       aria-label={heading?.title}
-      className="flex flex-col gap-5 rounded-2xl bg-card p-6 shadow-lg ring-1 ring-foreground/10"
+      className="flex flex-col gap-5 rounded-xl bg-card p-6 shadow-lg ring-1 ring-foreground/10"
       data-testid="check-panel"
     >
       {heading ? (

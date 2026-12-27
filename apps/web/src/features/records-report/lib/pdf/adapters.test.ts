@@ -343,7 +343,7 @@ describe("deviationsTable", () => {
     expect(table.columns.map((column) => column.header)).toEqual([
       "Дата",
       "Час",
-      "Задача",
+      "Проверка",
       "Какво",
       "Изпълнил",
     ]);

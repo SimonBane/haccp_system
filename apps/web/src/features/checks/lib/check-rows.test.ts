@@ -1,6 +1,6 @@
 import type { CheckResponse, CheckScheduleResponse } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { checkMode, toCheckRows } from "./check-rows";
+import { checkMode, filterCheckRows, toCheckRows } from "./check-rows";
 
 function schedule(id: string, checkId: string): CheckScheduleResponse {
   return { id, checkId } as CheckScheduleResponse;
@@ -8,10 +8,18 @@ function schedule(id: string, checkId: string): CheckScheduleResponse {
 
 function check(
   id: string,
-  overrides: { onDemand?: boolean; schedules?: CheckScheduleResponse[] } = {},
+  overrides: {
+    onDemand?: boolean;
+    schedules?: CheckScheduleResponse[];
+    name?: string;
+  } = {},
 ): CheckResponse {
   return {
-    check: { id, onDemand: overrides.onDemand ?? false },
+    check: {
+      id,
+      name: overrides.name ?? id,
+      onDemand: overrides.onDemand ?? false,
+    },
     schedules: overrides.schedules ?? [],
   } as CheckResponse;
 }
@@ -57,5 +65,24 @@ describe("toCheckRows", () => {
 
   it("has no notion of other locations", () => {
     expect(toCheckRows([check("a")])[0]).not.toHaveProperty("elsewhereCount");
+  });
+});
+
+describe("filterCheckRows", () => {
+  const rows = toCheckRows([
+    check("a", { name: "Температура в хладилник" }),
+    check("b", { name: "Fridge temperature" }),
+    check("c", { name: "Почистване" }),
+  ]);
+
+  it("matches part of the name in any case, Cyrillic included", () => {
+    expect(
+      filterCheckRows(rows, "  ТЕМПЕРАТУРА ").map((r) => r.check.id),
+    ).toEqual(["a"]);
+    expect(filterCheckRows(rows, "temp").map((r) => r.check.id)).toEqual(["b"]);
+  });
+
+  it("keeps every row for a blank query", () => {
+    expect(filterCheckRows(rows, "   ")).toBe(rows);
   });
 });

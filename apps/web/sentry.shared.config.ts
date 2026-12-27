@@ -36,7 +36,7 @@ const sentryInitOptions: Sentry.NodeOptions = {
 };
 
 export function initSentry(
-  SentrySdk: typeof Sentry,
+  init: typeof Sentry.init,
   dsn: string | undefined,
   options?: Sentry.NodeOptions,
 ): void {
@@ -44,7 +44,7 @@ export function initSentry(
     return;
   }
 
-  SentrySdk.init({
+  init({
     ...sentryInitOptions,
     dsn,
     ...options,

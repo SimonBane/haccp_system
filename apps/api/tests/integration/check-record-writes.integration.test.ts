@@ -1,6 +1,7 @@
 import {
   addCalendarDays,
   checkRecordResponseSchema,
+  startOfLocalDay,
   zonedDateString,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
@@ -74,7 +75,8 @@ describe("Check record writes", () => {
         // the default 1440-minute completion window — a future-dated default occurrence
         // stays closed, a past-dated one is already open.
         availableAt:
-          overrides.availableAt ?? new Date(`${occurrenceDate}T00:00:00Z`),
+          overrides.availableAt ??
+          startOfLocalDay(occurrenceDate, org.timeZone),
         dueAt:
           overrides.dueAt === undefined
             ? new Date(`${occurrenceDate}T08:00:00Z`)

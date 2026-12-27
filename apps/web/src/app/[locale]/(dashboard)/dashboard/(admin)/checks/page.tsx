@@ -21,7 +21,7 @@ export default async function ChecksPage({
   const checks = await listChecks(locationId);
 
   return (
-    <PageContainer width="content">
+    <PageContainer width="content" className="md:pt-10">
       <ChecksManager
         initialChecks={checks.items}
         initialLocationId={locationId}

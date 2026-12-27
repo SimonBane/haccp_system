@@ -8,7 +8,11 @@ import { checkRoutes } from "../modules/checks/check.routes.js";
 import { employeeRoutes } from "../modules/employees/employee.routes.js";
 import { healthRoutes } from "../modules/health/health.routes.js";
 import { locationRoutes } from "../modules/locations/location.routes.js";
+import { notificationJobRoutes } from "../modules/notifications/notification-job.routes.js";
+import { notificationRoutes } from "../modules/notifications/notification.routes.js";
+import { notificationSettingsRoutes } from "../modules/notification-settings/notification-settings.routes.js";
 import { organizationRoutes } from "../modules/organizations/organization.routes.js";
+import { pushSubscriptionRoutes } from "../modules/push-subscriptions/push-subscription.routes.js";
 import { recordsRoutes } from "../modules/records/records.routes.js";
 import { targetRoutes } from "../modules/targets/target.routes.js";
 import { checkOccurrenceRoutes } from "../modules/check-occurrences/check-occurrence.routes.js";
@@ -35,6 +39,7 @@ routes.route("/health", healthRoutes);
 routes.route("/webhooks", clerkWebhookRoutes);
 // Non-Clerk: guarded by its own CRON_SECRET bearer check, not requireAuth.
 routes.route("/internal/check-occurrences", checkOccurrenceRoutes);
+routes.route("/internal/notifications", notificationJobRoutes);
 
 function mountProtected(path: string, moduleRoutes: OpenAPIHono<AppEnv>): void {
   const protectedRouter = new OpenAPIHono<AppEnv>();
@@ -73,6 +78,9 @@ function mountLocationScoped(
 }
 
 mountProtected("/tenant", tenantRoutes);
+mountProtected("/notifications", notificationRoutes);
+mountProtected("/notification-settings", notificationSettingsRoutes);
+mountProtected("/push-subscriptions", pushSubscriptionRoutes);
 mountAdminProtected("/organizations", organizationRoutes);
 mountAdminProtected("/employees", employeeRoutes);
 // Location-scoped routers before admin `/locations`, or Hono runs admin middleware on every `/locations/*` path.

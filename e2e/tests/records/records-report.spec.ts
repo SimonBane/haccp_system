@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { createTask, todayItemForTask } from "../../support/schedules.js";
+import {
+  createSchedule,
+  todayItemForSchedule,
+} from "../../support/schedules.js";
 import { CLEANING_CHECK_NAME, ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
@@ -14,6 +17,8 @@ import {
 
 const CLEANING_TASK = CLEANING_CHECK_NAME;
 const REPORT_PATH = `${LOCALE_PREFIX}/records/print`;
+
+const GRID_PAGE_SIZE = 100;
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
 
@@ -53,9 +58,13 @@ async function openReportFromRecords(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
+let cleaningRecordId: string;
+
 test.beforeEach(async ({ page }) => {
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
-  await ensureSubmittedRecord(page, { title: CLEANING_TASK });
+  cleaningRecordId = await ensureSubmittedRecord(page, {
+    title: CLEANING_TASK,
+  });
 });
 
 test("the print action opens the report for the grid's current selection", async ({
@@ -118,9 +127,11 @@ test("the deviations print lists only failed checks", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Deviations report" }),
   ).toBeVisible();
-  await expect(page.locator("tr[data-report-entry]")).not.toContainText(
-    "Missed",
-  );
+  const entries = page.locator("tr[data-report-entry]");
+  await expect(entries.filter({ hasText: "Missed" })).toHaveCount(0);
+  await expect(
+    page.locator(`tr[data-report-entry][data-row-id="${cleaningRecordId}"]`),
+  ).toHaveCount(0);
 });
 
 test("the report carries a status filter chosen on Records", async ({
@@ -164,7 +175,7 @@ test("the report shows no application chrome and no navigation", async ({
   ).toBeVisible();
 });
 
-test("the report row count matches the Records total for the same filters", async ({
+test("the report lists as many records as Records does for the same filters", async ({
   page,
 }) => {
   await page.goto(RECORDS_PATH);
@@ -175,16 +186,23 @@ test("the report row count matches the Records total for the same filters", asyn
   const locationId = params.get("locationId")!;
 
   const api = await apiContext(page);
-  const grid = await json<{ total: number }>(
-    api,
-    "get",
-    `/locations/${locationId}/records?dateFrom=${params.get("dateFrom")}&dateTo=${params.get("dateTo")}&page=1&pageSize=100`,
-  );
+  // Records pages and totals a room as one row, so count the records inside every page.
+  let recordCount = 0;
+  let pageCount = 1;
+  for (let number = 1; number <= pageCount; number += 1) {
+    const grid = await json<{ total: number; items: unknown[] }>(
+      api,
+      "get",
+      `/locations/${locationId}/records?dateFrom=${params.get("dateFrom")}&dateTo=${params.get("dateTo")}&page=${number}&pageSize=${GRID_PAGE_SIZE}`,
+    );
+    recordCount += grid.items.length;
+    pageCount = Math.ceil(grid.total / GRID_PAGE_SIZE);
+  }
   await api.dispose();
 
   await page.goto(href);
   await expect(reportTable(page)).toBeVisible();
-  await expect(recordRows(page)).toHaveCount(grid.total);
+  await expect(recordRows(page)).toHaveCount(recordCount);
 });
 
 test("every reported row appears exactly once, in a stable order", async ({
@@ -214,13 +232,13 @@ test("an opened no-deadline occurrence prints as Open with no deadline content",
   const locationId = await defaultLocationId(page);
   const api = await apiContext(page);
   const checks = await ensureE2eChecks(api);
-  const taskId = await createTask(api, locationId, {
+  const scheduleId = await createSchedule(api, locationId, {
     checkId: checks.scratchTick,
     scheduledTimes: ["23:59"],
     completionOpensBeforeMinutes: 1440,
     completionDueAfterMinutes: null,
   });
-  const { occurrenceId } = await todayItemForTask(api, taskId);
+  const { occurrenceId } = await todayItemForSchedule(api, scheduleId);
   await api.dispose();
 
   await page.goto(RECORDS_PATH);
@@ -242,7 +260,7 @@ test("a submitted record with no deadline prints as Done, never late", async ({
   const locationId = await defaultLocationId(page);
   const api = await apiContext(page);
   const checks = await ensureE2eChecks(api);
-  const taskId = await createTask(api, locationId, {
+  const scheduleId = await createSchedule(api, locationId, {
     checkId: checks.scratchTick,
     scheduledTimes: ["23:59"],
     completionOpensBeforeMinutes: 1440,
@@ -251,7 +269,7 @@ test("a submitted record with no deadline prints as Done, never late", async ({
   await api.dispose();
 
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
-  const recordId = await ensureSubmittedRecord(page, { taskId });
+  const recordId = await ensureSubmittedRecord(page, { scheduleId });
 
   await page.goto(RECORDS_PATH);
   await openReportFromRecords(page);

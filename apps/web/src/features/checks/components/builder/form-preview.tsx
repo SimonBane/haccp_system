@@ -187,11 +187,7 @@ export function FormPreview({ definition, checkName }: Props) {
             </span>
             {resultBadge}
           </div>
-          <Button
-            type="button"
-            className="h-14 rounded-2xl text-base"
-            onClick={record}
-          >
+          <Button type="button" className="h-14 text-base" onClick={record}>
             {t("record")}
           </Button>
         </div>

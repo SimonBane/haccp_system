@@ -68,7 +68,8 @@ function Row({
         className={cn(
           ROW_BUTTON_CLASS,
           "min-h-15 disabled:opacity-100",
-          selected && "bg-primary/10 hover:bg-primary/10 dark:bg-primary/20",
+          selected &&
+            "xl:bg-primary/10 xl:hover:bg-primary/10 xl:dark:bg-primary/20",
         )}
         onClick={onOpen}
         data-testid="today-check-row"
@@ -260,8 +261,11 @@ export function TodaySections({
           {day.done.map((group) => groupRow(group, "success"))}
           {day.entries.map((entry) => {
             const done = [
-              labels.completion(entry.task.completedAt, entry.task.completedBy),
-              checkTargetLabel(entry.task),
+              labels.completion(
+                entry.checkItem.completedAt,
+                entry.checkItem.completedBy,
+              ),
+              checkTargetLabel(entry.checkItem),
             ]
               .filter(Boolean)
               .join(" · ");
@@ -272,7 +276,7 @@ export function TodaySections({
                 rowKey={entry.key}
                 icon={entry.isDeviation ? CircleAlertIcon : CheckIcon}
                 tone={entry.isDeviation ? "destructive" : "success"}
-                title={entry.task.title}
+                title={entry.checkItem.title}
                 meta={
                   entry.isDeviation
                     ? `${done} · ${t("row.needsAttention")}`

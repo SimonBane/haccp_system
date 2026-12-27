@@ -13,6 +13,8 @@ import { getCheckRowActions } from "./row-actions";
 
 type ChecksDataProps = {
   rows: CheckRow[];
+  /** The page filters rows itself, so an empty list says "no match" rather than "no checks". */
+  searching: boolean;
   categoryLabels: Record<CheckCategory, string>;
   onAdd: () => void;
   onEdit: (row: CheckRow) => void;
@@ -22,6 +24,7 @@ type ChecksDataProps = {
 
 export function ChecksData({
   rows,
+  searching,
   categoryLabels,
   onAdd,
   onEdit,
@@ -57,16 +60,15 @@ export function ChecksData({
     <DataTable
       columns={columns}
       data={rows}
-      enableSearch
-      searchColumn="name"
-      searchPlaceholder={t("searchPlaceholder")}
-      emptyMessage={t("emptyTitle")}
-      emptyDescription={t("emptyDescription")}
-      emptyAction={<DataTableAddButton onClick={onAdd} label={t("add")} />}
-      noResultsMessage={tTable("noResults")}
+      emptyMessage={searching ? tTable("noResults") : t("emptyTitle")}
+      emptyDescription={searching ? undefined : t("emptyDescription")}
+      emptyAction={
+        searching ? undefined : (
+          <DataTableAddButton onClick={onAdd} label={t("add")} />
+        )
+      }
       enablePagination
       pageSize={10}
-      enableColumnVisibility
       getRowId={(row) => row.check.id}
       onRowClick={(row) => onEdit(row.original)}
       renderMobileRow={renderMobileRow}

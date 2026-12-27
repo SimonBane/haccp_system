@@ -317,7 +317,7 @@ export function deviationsTable(
     columns: [
       { key: "date", header: labels.columns.date, kind: "lead", bold: true },
       { key: "time", header: labels.columns.time, kind: "lead", muted: true },
-      { key: "task", header: labels.columns.task, kind: "lead" },
+      { key: "check", header: labels.columns.check, kind: "lead" },
       { key: "failed", header: labels.columns.whatFailed, kind: "field" },
       { key: "by", header: labels.columns.by, kind: "lead", muted: true },
     ],

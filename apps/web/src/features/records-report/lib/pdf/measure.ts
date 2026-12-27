@@ -1,4 +1,5 @@
-import { openSync, type Font } from "fontkit";
+import { readFileSync } from "node:fs";
+import { create, type Font } from "fontkit";
 import {
   PDF_FONT_SCRIPTS,
   PDF_FONT_WEIGHTS,
@@ -13,7 +14,7 @@ function fontsFor(weight: PdfFontWeight): Font[] {
     PDF_FONT_WEIGHTS.map((each) => [
       each,
       PDF_FONT_SCRIPTS.map((script) => {
-        const font = openSync(pdfFontFile(script, each));
+        const font = create(readFileSync(pdfFontFile(script, each)));
         if (!("layout" in font))
           throw new Error(`Not a single font: ${script}`);
         return font;

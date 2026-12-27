@@ -27,6 +27,7 @@ export {
   getLocalizedPath,
   type AppLocale,
 } from "./lib/locale-path.js";
+export { LIVE_EVENT, liveTopic, type LiveEvent } from "./lib/live.js";
 export {
   addCalendarDays,
   addCalendarMonths,
@@ -224,7 +225,7 @@ export {
   CHECK_APPLIES_TO_VALUES,
   CHECK_CATEGORY,
   CHECK_CATEGORY_VALUES,
-  checkScheduleTargets,
+  scheduleTargetsIssue,
   checkFieldsSchema,
   checkAppliesToSchema,
   checkCategorySchema,
@@ -286,7 +287,6 @@ export {
   CHECK_SCHEDULE_TIME_OPTIONS,
   CHECK_SCHEDULE_ALL_WEEKDAYS,
   CHECK_SCHEDULE_MAX_TARGETS,
-  CHECK_SCHEDULE_WEEKDAYS,
   completionDueAfterMinutesSchema,
   completionOpensBeforeMinutesSchema,
   composeScheduledTime,
@@ -328,6 +328,15 @@ export {
   type CreateCheckInput,
   type UpdateCheckInput,
 } from "./schemas/check-save.js";
+export {
+  CHECK_MAX_REMINDERS,
+  REMINDER_OFFSET_LIMIT_MINUTES,
+  checkRemindersSchema,
+  reminderInputSchema,
+  reminderResponseSchema,
+  type ReminderInput,
+  type ReminderResponse,
+} from "./schemas/reminder.js";
 
 export {
   occurrenceStatusSchema,
@@ -454,3 +463,49 @@ export {
   type RecordsReportTooLarge,
   type RecordsSortField,
 } from "./schemas/records.js";
+export {
+  NOTIFICATION_KIND,
+  NOTIFICATION_KIND_VALUES,
+  NOTIFICATION_PARAM,
+  isNotificationKind,
+  notificationPushLifetimeMinutes,
+  parseNotificationData,
+  renderNotification,
+  type NotificationData,
+  type NotificationKind,
+  type PushPayload,
+} from "./lib/notification-kinds.js";
+export {
+  markAllNotificationsReadSchema,
+  notificationListQuerySchema,
+  notificationListResponseSchema,
+  notificationResponseSchema,
+  type NotificationListResponse,
+  type NotificationResponse,
+} from "./schemas/notification.js";
+export {
+  pushSubscriptionInputSchema,
+  pushSubscriptionRemoveSchema,
+  type PushSubscriptionInput,
+} from "./schemas/push-subscription.js";
+export {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  HALF_HOURS,
+  MIDNIGHT,
+  PAUSE_FALLBACK_TIME,
+  notificationSettingsResponseSchema,
+  pauseNotificationsSchema,
+  updateNotificationSettingsSchema,
+  type NotificationSettings,
+  type PauseNotifications,
+  type UpdateNotificationSettings,
+  type WorkingHours,
+  type WorkingRange,
+} from "./schemas/notification-settings.js";
+export {
+  lastPauseDate,
+  pauseEnd,
+  pauseStartTime,
+  quietReason,
+  type QuietReason,
+} from "./lib/notification-quiet.js";

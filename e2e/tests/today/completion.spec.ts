@@ -23,58 +23,58 @@ test.describe("Today completions", () => {
   });
 
   test("completing a check survives a reload", async ({ page }) => {
-    const task = await ensurePending(page, CLEANING_CHECK_NAME);
-    const panel = await openCheck(page, task);
+    const item = await ensurePending(page, CLEANING_CHECK_NAME);
+    const panel = await openCheck(page, item);
 
     // A retry finds the record the failed attempt left, voided by ensurePending.
-    const saved = waitForOccurrenceRecord(page, task.occurrenceId, [
+    const saved = waitForOccurrenceRecord(page, item.occurrenceId, [
       "POST",
       "PUT",
     ]);
     await tick(panel);
     expect([200, 201]).toContain((await saved).status());
-    await expect(doneRow(page, task)).toBeVisible();
+    await expect(doneRow(page, item)).toBeVisible();
 
     // The optimistic patch alone would satisfy the assertion above; only a reload
     // distinguishes a real write, which is the compliance guarantee here.
     await page.reload();
-    await expect(doneRow(page, task)).toBeVisible();
+    await expect(doneRow(page, item)).toBeVisible();
   });
 
   test("recording a temperature survives a reload", async ({ page }) => {
-    const task = await ensurePending(page, FRIDGE_CHECK_NAME);
-    const panel = await openCheck(page, task);
+    const item = await ensurePending(page, FRIDGE_CHECK_NAME);
+    const panel = await openCheck(page, item);
 
-    const saved = waitForOccurrenceRecord(page, task.occurrenceId, [
+    const saved = waitForOccurrenceRecord(page, item.occurrenceId, [
       "POST",
       "PUT",
     ]);
     await panel.getByRole("textbox").fill("2");
     await panel.getByTestId("inline-done").click();
     expect([200, 201]).toContain((await saved).status());
-    await expect(doneRow(page, task)).toBeVisible();
+    await expect(doneRow(page, item)).toBeVisible();
 
     await page.reload();
-    await expect(doneRow(page, task)).toBeVisible();
+    await expect(doneRow(page, item)).toBeVisible();
   });
 
   test("a voided check is recorded again through PUT", async ({ page }) => {
-    let task = await ensurePending(page, CLEANING_CHECK_NAME);
-    if (task.recordState === "none") {
-      const panel = await openCheck(page, task);
-      const posted = waitForOccurrenceRecord(page, task.occurrenceId, "POST");
+    let item = await ensurePending(page, CLEANING_CHECK_NAME);
+    if (item.recordState === "none") {
+      const panel = await openCheck(page, item);
+      const posted = waitForOccurrenceRecord(page, item.occurrenceId, "POST");
       await tick(panel);
       expect((await posted).status()).toBe(201);
-      await expect(doneRow(page, task)).toBeVisible();
-      task = await ensurePending(page, CLEANING_CHECK_NAME);
+      await expect(doneRow(page, item)).toBeVisible();
+      item = await ensurePending(page, CLEANING_CHECK_NAME);
     }
-    expect(task.recordState).toBe("voided");
-    await expect(doneRow(page, task)).toBeHidden();
+    expect(item.recordState).toBe("voided");
+    await expect(doneRow(page, item)).toBeHidden();
 
-    const panel = await openCheck(page, task);
-    const reactivated = waitForOccurrenceRecord(page, task.occurrenceId, "PUT");
+    const panel = await openCheck(page, item);
+    const reactivated = waitForOccurrenceRecord(page, item.occurrenceId, "PUT");
     await tick(panel);
     expect((await reactivated).status()).toBe(200);
-    await expect(doneRow(page, task)).toBeVisible();
+    await expect(doneRow(page, item)).toBeVisible();
   });
 });

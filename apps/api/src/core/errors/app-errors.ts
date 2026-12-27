@@ -12,8 +12,9 @@ export class AppError extends Error {
     public readonly statusCode: number,
     message: string,
     public readonly details?: unknown,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "AppError";
   }
 
@@ -80,9 +81,15 @@ export class ForbiddenError extends AppError {
 export class InternalError extends AppError {
   constructor(
     message = "An unexpected error occurred",
-    options?: AppErrorOptions,
+    options?: AppErrorOptions & ErrorOptions,
   ) {
-    super(options?.code ?? API_ERROR_CODE.INTERNAL, 500, message);
+    super(
+      options?.code ?? API_ERROR_CODE.INTERNAL,
+      500,
+      message,
+      undefined,
+      options,
+    );
     this.name = "InternalError";
   }
 }

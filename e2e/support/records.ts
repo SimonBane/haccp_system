@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { apiContext, json } from "./api.js";
 import { CLEANING_ANSWERS } from "./checks.js";
 import { fetchTodayItems } from "./today.js";
-import { todayItemForTask } from "./schedules.js";
+import { todayItemForSchedule } from "./schedules.js";
 import { LOCALE_PREFIX } from "./env.js";
 
 export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
@@ -15,20 +15,20 @@ export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
 /** Only for schedules of a tick check: the record is a single required tick. Returns the record id. */
 export async function ensureSubmittedRecord(
   page: Page,
-  task: { title: string } | { taskId: string },
+  which: { title: string } | { scheduleId: string },
 ): Promise<string> {
   const api = await apiContext(page);
 
   try {
     const item =
-      "taskId" in task
-        ? await todayItemForTask(api, task.taskId)
+      "scheduleId" in which
+        ? await todayItemForSchedule(api, which.scheduleId)
         : (await fetchTodayItems(api)).find(
-            (entry) => entry.title === task.title,
+            (entry) => entry.title === which.title,
           );
     expect(
       item,
-      `Today has no check for ${JSON.stringify(task)}`,
+      `Today has no check for ${JSON.stringify(which)}`,
     ).toBeDefined();
 
     if (item!.recordState === "active" && item!.recordId) {
@@ -92,24 +92,32 @@ export async function openDateRange(page: Page): Promise<void> {
 
 /** The shared Filters menu: each filter is a submenu of checkable options. */
 export function filtersMenu(page: Page) {
-  return page.getByRole("button", { name: "Filter" });
+  // Exact, or it also matches the Clear filters button an active filter adds.
+  return page.getByRole("button", { name: "Filter", exact: true });
 }
 
-/** Opens the Filters menu, toggles one option of one filter by its label, and closes it. */
+/** Opens the Filters menu, toggles one option of one filter (its first, unless named), and closes it. */
 export async function toggleFilterOption(
   page: Page,
   filter: string,
-  option: string,
+  option?: string,
 ): Promise<void> {
   await filtersMenu(page).click();
   await page.getByRole("menuitem", { name: filter }).hover();
-  await page.getByRole("menuitemcheckbox", { name: option }).click();
+  const options = page.getByRole("menuitemcheckbox");
+  await (
+    option === undefined
+      ? options.first()
+      : page.getByRole("menuitemcheckbox", { name: option })
+  ).click();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
+  // A closing menu is still clickable, so reopening it at once would hit the old options.
+  await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
 export function recordsSearch(page: Page) {
-  return page.getByPlaceholder("Search checks or equipment");
+  return page.getByPlaceholder("Search", { exact: true });
 }
 
 export type PrintLayout = "journals" | "list" | "deviations";
@@ -117,7 +125,10 @@ export type PrintLayout = "journals" | "list" | "deviations";
 /** The print action opens a dialog with nothing ticked; selecting all gives Print the journal pack link. */
 export async function printLink(page: Page) {
   await page.getByRole("button", { name: "Print report" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Print report" });
+  // A phone titles the same dialog "Print journals".
+  const dialog = page.getByRole("dialog", {
+    name: /^Print (report|journals)$/,
+  });
   // Print stays disabled, with no link, until the journal list has loaded.
   await expect(dialog.getByRole("checkbox").first()).toBeVisible();
   await dialog.getByRole("button", { name: "Select all" }).click();

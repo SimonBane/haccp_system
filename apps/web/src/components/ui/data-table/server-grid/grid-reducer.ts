@@ -1,4 +1,5 @@
 import { SORT_ORDER } from "@haccp/shared";
+import type { RowSelectionState } from "@tanstack/react-table";
 import type { GridDefaultSort, GridFilterState, GridSortState } from "./types";
 import { clampPageIndex } from "./grid-pagination";
 
@@ -10,7 +11,7 @@ export type ServerGridState = {
   search: string;
   sorting: GridSortState;
   filters: GridFilterState;
-  rowSelection: Record<string, boolean>;
+  rowSelection: RowSelectionState;
 };
 
 export type ServerGridInit = {
@@ -27,7 +28,7 @@ export type ServerGridAction =
   | { type: "setSorting"; sorting: GridSortState }
   | { type: "setFilter"; key: string; values: string[] }
   | { type: "clearFilters" }
-  | { type: "setRowSelection"; rowSelection: Record<string, boolean> }
+  | { type: "setRowSelection"; rowSelection: RowSelectionState }
   | { type: "clearSelection" }
   | { type: "resetScope"; init: ServerGridInit }
   | { type: "clampToLastPage"; total: number };
@@ -50,7 +51,7 @@ export function initialServerGridState(init: ServerGridInit): ServerGridState {
   };
 }
 
-const NO_SELECTION: Record<string, boolean> = {};
+const NO_SELECTION: RowSelectionState = {};
 
 function withoutSelection(state: ServerGridState): ServerGridState {
   return Object.keys(state.rowSelection).length === 0
@@ -185,11 +186,9 @@ export function hasActiveGridQuery(state: ServerGridState): boolean {
 }
 
 export function selectedRowIds(
-  rowSelection: Record<string, boolean>,
+  rowSelection: RowSelectionState,
   pageRowIds: readonly string[],
 ): string[] {
   const onPage = new Set(pageRowIds);
-  return Object.keys(rowSelection).filter(
-    (id) => rowSelection[id] && onPage.has(id),
-  );
+  return Object.keys(rowSelection).filter((id) => onPage.has(id));
 }

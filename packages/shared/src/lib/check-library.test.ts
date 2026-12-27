@@ -27,11 +27,41 @@ describe("getStarterChecks", () => {
 
   it("names checks in the requested language", () => {
     expect(
-      getStarterChecks("bg").find((s) => s.key === "fridge_check")?.name,
-    ).toBe("Проверка на температурата в хладилник");
+      getStarterChecks("bg").find((s) => s.key === "temperature_check")?.name,
+    ).toBe("Проверка на температурата");
     expect(
-      getStarterChecks("en").find((s) => s.key === "fridge_check")?.name,
-    ).toBe("Fridge temperature check");
+      getStarterChecks("en").find((s) => s.key === "temperature_check")?.name,
+    ).toBe("Temperature check");
+  });
+
+  it("offers one temperature starter: a single reading with four corrective answers, several allowed, no note", () => {
+    const temperature = getStarterChecks("en").filter(
+      (s) => s.category === "temperature",
+    );
+    expect(temperature.map((s) => s.key)).toEqual(["temperature_check"]);
+
+    const { definition } = temperature[0];
+    expect(definition.fields.map((f) => [f.id, f.label])).toEqual([
+      ["temperature", "Temperature"],
+    ]);
+    expect(definition.correctiveAction).toBe("required_on_fail");
+    expect(definition.corrective).toEqual({
+      answers: [
+        { id: "moved_product", label: "Moved product" },
+        { id: "adjusted_thermostat", label: "Adjusted thermostat" },
+        { id: "notified_manager", label: "Notified manager" },
+        { id: "called_service", label: "Called service" },
+      ],
+      multiple: true,
+      allowNote: false,
+    });
+  });
+
+  it("keeps corrective action off on the other starters", () => {
+    for (const starter of getStarterChecks("en")) {
+      if (starter.key === "temperature_check") continue;
+      expect(starter.definition.correctiveAction).toBe("off");
+    }
   });
 
   it("describes every starter", () => {

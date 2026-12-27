@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useShellSlotRef } from "@/components/layout/shell-slots";
+import { TopBarNotificationBell } from "@/features/notifications/components/notification-bell";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export function MobileTopBar() {
@@ -17,7 +18,8 @@ export function MobileTopBar() {
   const actionsRef = useShellSlotRef("actions");
 
   if (!isMobile) {
-    return null;
+    // The server can't tell a phone: this keeps the bar's place until the browser can.
+    return <div className="h-[calc(3.5rem+1px)] shrink-0 border-b md:hidden" />;
   }
 
   return (
@@ -26,7 +28,7 @@ export function MobileTopBar() {
         <Button
           variant="outline"
           size="icon-lg"
-          className="size-11 shrink-0 rounded-lg border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
+          className="size-11 shrink-0 border-sidebar-border bg-transparent text-foreground shadow-none hover:bg-transparent"
           aria-label={t("openNav")}
           onClick={toggleSidebar}
         >
@@ -45,9 +47,10 @@ export function MobileTopBar() {
           <div ref={centerRef} className="flex shrink-0 items-center gap-1.5" />
         </div>
 
+        <TopBarNotificationBell />
         <div
           ref={actionsRef}
-          className="flex min-w-10 shrink-0 items-center justify-end gap-1"
+          className="flex shrink-0 items-center justify-end gap-1 empty:hidden"
         />
       </div>
     </header>

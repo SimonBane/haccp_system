@@ -188,7 +188,7 @@ export function ItemChecklist({
         )}
         {range ? (
           <span
-            className={cn(limitChipClass("own"), "h-6 rounded-md px-2 text-xs")}
+            className={cn(limitChipClass("own"), "h-6 px-2 text-xs")}
             title={t("ownRange", { limits: range })}
           >
             {range}

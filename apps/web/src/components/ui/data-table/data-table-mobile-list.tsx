@@ -22,7 +22,7 @@ export function MobileList({
       className={cn(
         variant === "card"
           ? "flex flex-col gap-2"
-          : "overflow-hidden rounded-xl bg-card ring-1 ring-border",
+          : "overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10",
         className,
       )}
     >
@@ -69,7 +69,7 @@ export function MobileListRow({
       data-variant={variant}
       className={cn(
         "flex items-stretch bg-card transition-colors active:bg-muted/60",
-        isCard ? "rounded-xl border border-border p-4" : "ps-4",
+        isCard ? "rounded-xl p-4 shadow-xs ring-1 ring-foreground/10" : "ps-4",
         className,
       )}
     >

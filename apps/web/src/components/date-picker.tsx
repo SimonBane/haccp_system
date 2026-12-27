@@ -19,9 +19,16 @@ import {
 import { cn } from "@/lib/utils";
 
 type DatePickerProps = {
-  id?: string;
+  id: string;
+  /** The label's own id: the button is named by it and by the date it shows. */
+  labelId: string;
   /** "YYYY-MM-DD", or "" when nothing is picked. */
   value: string;
+  /** "YYYY-MM-DD" bounds. A phone's own wheel may let other dates through. */
+  min?: string;
+  max?: string;
+  /** "YYYY-MM-DD" to mark as today, in place of the device's day. */
+  today?: string;
   onChange: (value: string) => void;
   placeholder: string;
   invalid?: boolean;
@@ -32,7 +39,11 @@ type DatePickerProps = {
 /** The shared Calendar on desktop; phones keep their own date wheel, which suits touch better. */
 export function DatePicker({
   id,
+  labelId,
   value,
+  min,
+  max,
+  today,
   onChange,
   placeholder,
   invalid,
@@ -48,6 +59,8 @@ export function DatePicker({
         id={id}
         type="date"
         value={value}
+        min={min}
+        max={max}
         aria-invalid={invalid}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -67,6 +80,7 @@ export function DatePicker({
             id={id}
             type="button"
             variant="outline"
+            aria-labelledby={`${labelId} ${id}`}
             aria-invalid={invalid}
             className={cn(
               "h-(--control-h) w-full justify-start font-normal tabular-nums",
@@ -84,6 +98,11 @@ export function DatePicker({
           autoFocus
           defaultMonth={selected}
           selected={selected}
+          today={today ? calendarDateToLocalDate(today) : undefined}
+          disabled={[
+            ...(min ? [{ before: calendarDateToLocalDate(min) }] : []),
+            ...(max ? [{ after: calendarDateToLocalDate(max) }] : []),
+          ]}
           onSelect={(date) => {
             if (date) pick(localTodayDateFromDate(date));
           }}

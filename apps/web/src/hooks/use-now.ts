@@ -2,16 +2,28 @@
 
 import { useEffect, useState } from "react";
 
-export function useNow(intervalMs = 60_000): Date {
-  const [now, setNow] = useState(() => new Date());
+/**
+ * A null interval stops the clock. Text drawn on the server needs `initialNow`, the server's
+ * time: the browser's first render must repeat it.
+ */
+export function useNow(
+  intervalMs: number | null = 60_000,
+  initialNow?: Date,
+): Date {
+  const [now, setNow] = useState(() => initialNow ?? new Date());
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setNow(new Date());
-    }, intervalMs);
+    if (intervalMs === null) return;
 
-    return () => window.clearInterval(intervalId);
-  }, [intervalMs]);
+    const tick = () => setNow(new Date());
+    const firstTickId = initialNow ? window.setTimeout(tick) : undefined;
+    const intervalId = window.setInterval(tick, intervalMs);
+
+    return () => {
+      window.clearTimeout(firstTickId);
+      window.clearInterval(intervalId);
+    };
+  }, [intervalMs, initialNow]);
 
   return now;
 }

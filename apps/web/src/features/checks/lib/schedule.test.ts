@@ -1,11 +1,10 @@
+import { CHECK_SCHEDULE_ALL_WEEKDAYS } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   buildTimeline,
   daysForMode,
-  daysForPreset,
   daysModeOf,
   detectRepeatInterval,
-  matchDayPreset,
   minutesToTime,
   opensAt,
   overdueAt,
@@ -25,21 +24,9 @@ describe("detectRepeatInterval", () => {
   });
 });
 
-describe("day presets", () => {
-  it("matches the presets regardless of order", () => {
-    expect(matchDayPreset(daysForPreset("every"))).toBe("every");
-    expect(
-      matchDayPreset(["friday", "monday", "tuesday", "wednesday", "thursday"]),
-    ).toBe("weekdays");
-    expect(matchDayPreset(["sunday", "saturday"])).toBe("weekends");
-    expect(matchDayPreset(["monday"])).toBeNull();
-  });
-});
-
 describe("daysForMode", () => {
-  it("gives a preset its days", () => {
-    expect(daysForMode("every")).toEqual(daysForPreset("every"));
-    expect(daysForMode("weekdays")).toEqual(daysForPreset("weekdays"));
+  it("gives every day all seven", () => {
+    expect(daysForMode("every")).toEqual(CHECK_SCHEDULE_ALL_WEEKDAYS);
   });
 
   it("starts custom with no days picked", () => {
@@ -48,29 +35,17 @@ describe("daysForMode", () => {
 });
 
 describe("daysModeOf", () => {
-  it("reads all seven custom days as every day", () => {
-    expect(
-      daysModeOf([
-        "sunday",
-        "saturday",
-        "friday",
-        "thursday",
-        "wednesday",
-        "tuesday",
-        "monday",
-      ]),
-    ).toBe("every");
+  it("reads all seven days as every day, in any order", () => {
+    expect(daysModeOf([...CHECK_SCHEDULE_ALL_WEEKDAYS].reverse())).toBe(
+      "every",
+    );
   });
 
-  it("reads Monday to Friday as weekdays", () => {
+  it("reads anything less as custom, Monday to Friday included", () => {
     expect(
-      daysModeOf(["friday", "monday", "tuesday", "wednesday", "thursday"]),
-    ).toBe("weekdays");
-  });
-
-  it("reads weekends, single days and no days as custom", () => {
+      daysModeOf(["monday", "tuesday", "wednesday", "thursday", "friday"]),
+    ).toBe("custom");
     expect(daysModeOf(["saturday", "sunday"])).toBe("custom");
-    expect(daysModeOf(["monday", "wednesday"])).toBe("custom");
     expect(daysModeOf([])).toBe("custom");
   });
 });

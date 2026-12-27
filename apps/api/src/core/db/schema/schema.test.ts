@@ -61,28 +61,6 @@ describe("schema", () => {
     );
   });
 
-  it("keeps no key that ties a check to the organization alone", () => {
-    const all = [
-      "checks",
-      "check_versions",
-      "check_schedules",
-      "check_occurrences",
-      "check_records",
-    ].flatMap(keyNames);
-
-    for (const replaced of [
-      "checks_organization_id_name_active_unique",
-      "checks_id_organization_id_unique",
-      "check_versions_check_organization_fk",
-      "check_versions_id_organization_id_unique",
-      "check_schedules_check_organization_fk",
-      "check_occurrences_check_version_organization_fk",
-      "check_records_check_version_organization_fk",
-    ]) {
-      expect(all).not.toContain(replaced);
-    }
-  });
-
   it.each([
     "checks",
     "check_versions",
@@ -99,5 +77,58 @@ describe("schema", () => {
     expect(columns).toContain("location_id");
     expect(columns).not.toContain("organization_id");
     expect(keyNames(tableName).join(" ")).not.toContain("organization");
+  });
+
+  it("pins a reminder to its check's location and that location's organization", () => {
+    expect(keyNames("reminders")).toEqual(
+      expect.arrayContaining([
+        "reminders_check_location_fk",
+        "reminders_location_organization_fk",
+        "reminders_check_id_offset_minutes_unique",
+      ]),
+    );
+  });
+
+  it("pins a notification to its recipient's and its location's organization", () => {
+    expect(keyNames("notifications")).toEqual(
+      expect.arrayContaining([
+        "notifications_membership_organization_fk",
+        "notifications_location_organization_fk",
+        "notifications_membership_id_dedupe_key_unique",
+        "notifications_membership_id_created_at_id_idx",
+        "notifications_membership_id_unread_idx",
+        "notifications_location_id_organization_id_idx",
+      ]),
+    );
+  });
+
+  it("keeps one row per browser, found by its owner", () => {
+    expect(keyNames("push_subscriptions")).toEqual(
+      expect.arrayContaining([
+        "push_subscriptions_endpoint_unique",
+        "push_subscriptions_user_id_idx",
+      ]),
+    );
+  });
+
+  it("keeps a person's working hours under their notification settings", () => {
+    expect(keyNames("notification_settings")).toContain(
+      "notification_settings_user_id_users_id_fk",
+    );
+    expect(keyNames("notification_working_hours")).toContain(
+      "notification_working_hours_settings_fk",
+    );
+  });
+
+  it("keeps one delivery per notification and device, found when it is due", () => {
+    expect(keyNames("notification_deliveries")).toEqual(
+      expect.arrayContaining([
+        "notification_deliveries_notification_fk",
+        "notification_deliveries_push_subscription_fk",
+        "notification_deliveries_notification_id_subscription_id_unique",
+        "notification_deliveries_push_subscription_id_idx",
+        "notification_deliveries_next_attempt_at_waiting_idx",
+      ]),
+    );
   });
 });

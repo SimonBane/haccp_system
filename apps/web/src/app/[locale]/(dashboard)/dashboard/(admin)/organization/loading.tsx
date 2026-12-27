@@ -9,7 +9,10 @@ export default function OrganizationLoading() {
         <Skeleton className="mt-2 h-4 w-72" />
       </div>
       {[0, 1, 2].map((section) => (
-        <div key={section} className="space-y-4 rounded-lg border p-6">
+        <div
+          key={section}
+          className="space-y-4 rounded-xl bg-card p-6 shadow-xs ring-1 ring-foreground/10"
+        >
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-4 w-64" />
           <Skeleton className="h-9 w-full max-w-sm" />
