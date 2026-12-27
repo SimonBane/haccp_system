@@ -137,13 +137,16 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // Upstream shadcn chart: Recharts types its tooltip payloads as `any`.
-    files: ["src/components/ui/chart.tsx"],
+    files: ["instrumentation-client.ts"],
     rules: {
-      "@typescript-eslint/no-unsafe-argument": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/restrict-template-expressions": "off",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportNamespaceSpecifier",
+          message:
+            "Import by name: passing the whole SDK on ships its unused parts, about 100 KB, to every page.",
+        },
+      ],
     },
   },
   {
