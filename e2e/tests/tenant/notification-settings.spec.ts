@@ -49,7 +49,7 @@ async function choose(page: Page, picker: Locator, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-// The three journeys change one person's settings.
+// The journeys change one person's settings.
 test.describe.configure({ mode: "default" });
 
 test.describe("Notification settings", () => {
@@ -178,5 +178,36 @@ test.describe("Notification settings", () => {
       .click();
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(enabled).not.toBeChecked();
+  });
+
+  test("while off, the bell keeps its list and can turn them back on", async ({
+    page,
+  }) => {
+    const api = await apiContext(page);
+    try {
+      await json(api, "patch", SETTINGS_PATH, { enabled: false });
+    } finally {
+      await api.dispose();
+    }
+    const bell = page.getByRole("dialog", { name: "Notifications" });
+    const enable = bell.getByRole("switch", { name: "Enable notifications" });
+    const list = bell
+      .getByRole("listitem")
+      .or(bell.getByText("No notifications yet"))
+      .first();
+    await page.goto(DASHBOARD);
+
+    await page.getByRole("button", { name: /^Notifications.*, Off$/ }).click();
+    await expect(list).toBeVisible();
+    await expect(enable).not.toBeChecked();
+    const saved = page.waitForResponse((response) => isCall(response, "PATCH"));
+    await enable.click();
+    const { enabled } = (await (await saved).json()) as NotificationSettings;
+    expect(enabled).toBe(true);
+    await expect(enable).toBeHidden();
+    await expect(list).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(bell).toBeHidden();
   });
 });
