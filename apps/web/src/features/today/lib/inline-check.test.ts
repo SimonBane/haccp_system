@@ -68,6 +68,7 @@ function definition(fields: FormField[]): FormDefinition {
 
 const EARLIER = "2026-01-15T06:05:00.000Z";
 const LATER = "2026-01-15T07:10:00.000Z";
+const LATEST = "2026-01-15T07:20:00.000Z";
 
 function check(
   key: string,
@@ -291,6 +292,79 @@ describe("inlineRows", () => {
     expect(row).toMatchObject({ hasDraft: false, isReady: false });
   });
 
+  it("holds back one clashing row of twelve and leaves the other eleven ready", () => {
+    const keys = Array.from({ length: 12 }, (_, index) => `item-${index}`);
+    const open = keys.map((key) => check(key, form));
+    const drafts = Object.fromEntries(
+      open.map((item) => [item.key, held(item, reading(1, "2"))]),
+    );
+    const theirs = check("item-4", form, { temp: 3.5 }, LATER);
+    const result = rows(
+      open.map((item) => (item.key === theirs.key ? theirs : item)),
+      drafts,
+    );
+
+    expect(
+      result.filter((row) => row.clash !== null).map((row) => row.check.key),
+    ).toEqual(["item-4"]);
+    expect(result[4]).toMatchObject({
+      value: reading(1, "2"),
+      hasDraft: true,
+      isReady: false,
+      clash: savedRecord(theirs.checkItem),
+      differing: ["temp"],
+    });
+    expect(result.filter((row) => row.isReady)).toHaveLength(11);
+  });
+
+  it("follows their newest record, and stops asking when it equals mine", () => {
+    const mine = { a: held(check("a", form), reading(1, "2")) };
+    const [first] = rows([check("a", form, { temp: 3.5 }, LATER)], mine);
+    const [newest] = rows([check("a", form, { temp: 3 }, LATEST)], mine);
+    const [equal] = rows([check("a", form, { temp: 2 }, LATEST)], mine);
+
+    expect(first?.clash).toMatchObject({
+      recordedAt: LATER,
+      values: { temp: { value: 3.5 } },
+    });
+    expect(newest?.clash).toMatchObject({
+      recordedAt: LATEST,
+      values: { temp: { value: 3 } },
+    });
+    expect(equal).toMatchObject({
+      clash: null,
+      differing: [],
+      isReady: false,
+      hasDraft: false,
+    });
+  });
+
+  it("stops asking when their record is undone", () => {
+    const mine = { a: held(check("a", form), reading(1, "2")) };
+    const [asking] = rows([check("a", form, { temp: 3.5 }, LATER)], mine);
+    const [undone] = rows([check("a", form)], mine);
+
+    expect(asking?.isReady).toBe(false);
+    expect(undone).toMatchObject({
+      clash: null,
+      value: reading(1, "2"),
+      isReady: true,
+    });
+  });
+
+  it("keeps the chosen action on a clashing row, and doesn't call it ready", () => {
+    const [row] = rows([check("a", form, { temp: 3.5 }, LATER)], {
+      a: held(check("a", form), reading(1, "7"), { note: "Door open" }),
+    });
+
+    expect(row).toMatchObject({
+      fails: true,
+      hasDraft: true,
+      isReady: false,
+      note: "Door open",
+    });
+  });
+
   it("keeps a row as typed while it is being saved", () => {
     // Already marked as recorded, before the API has answered.
     const marked = check("a", form, { temp: 7 }, LATER);
@@ -426,6 +500,23 @@ describe("isListDone", () => {
     expect(isListDone(rows({ a: true, b: true, c: false }), ["a"], ["a"])).toBe(
       false,
     );
+  });
+
+  it("waits for a row that still clashes", () => {
+    const form = definition([temperature]);
+    const clashing = inlineRows(
+      form,
+      temperature,
+      [
+        check("a", form, { temp: 2 }, LATER),
+        check("b", form, { temp: 3.5 }, LATER),
+      ],
+      { b: held(check("b", form), reading(1, "2")) },
+      ",",
+      new Set(),
+    );
+
+    expect(isListDone(clashing, ["a"], ["a"])).toBe(false);
   });
 
   it("is done once everything sent was saved and nothing else is typed", () => {

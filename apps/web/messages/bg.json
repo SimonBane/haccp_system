@@ -344,6 +344,17 @@
       "savedAction": "Предприето: {action}",
       "notePlaceholder": "Добавете бележка"
     },
+    "clash": {
+      "theirsAnswer": "{name} записа {answer} {when}.",
+      "theirs": "{name} записа това {when}.",
+      "yoursAnswer": "Вие записахте {answer} {when}.",
+      "yours": "Вие записахте това {when}.",
+      "colleague": "Колега",
+      "at": "в {time}",
+      "onAt": "на {date} в {time}",
+      "keep": "Запазване на този запис",
+      "replace": "Замяна с моя"
+    },
     "items": {
       "anyOrder": "Отворете който и да е елемент, за да го попълните. Редът е по ваш избор.",
       "saveNext": "Запиши и напред"

@@ -43,8 +43,12 @@ export type InlineRow = {
   /** Differs from what was saved when typing began. */
   hasDraft: boolean;
   isSaving: boolean;
+  /** Another record that the person must choose about first. */
+  clash: SavedRecord | null;
+  /** The fields that `clash` answers differently. */
+  differing: string[];
   isEmpty: boolean;
-  /** Changed, complete and valid: Done would save it. */
+  /** Changed, complete, valid and not clashing: Done would save it. */
   isReady: boolean;
   /** Changed but not something the server would take, such as "4," mid-typing. */
   issue: DraftIssue | null;
@@ -189,8 +193,12 @@ export function inlineRows(
       note: held?.note ?? "",
       hasDraft,
       isSaving,
+      clash: view.clash,
+      differing: view.clash
+        ? differingFields(form, view.shown, view.clash)
+        : [],
       isEmpty,
-      isReady: hasDraft && !isEmpty && issue === null,
+      isReady: hasDraft && !isEmpty && issue === null && view.clash === null,
       issue: hasDraft ? issue : null,
       fails,
     };

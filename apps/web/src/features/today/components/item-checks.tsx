@@ -14,9 +14,10 @@ import {
 import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import { primaryMeasurement } from "@/features/checks/lib/answer-summary";
 import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
+import { decimalSeparator } from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
 import type { HeldAnswers } from "../lib/held-answers";
-import { afterSaving, firstOpen } from "../lib/item-order";
+import { afterSaving, clashingKeys, firstOpen } from "../lib/item-order";
 import type { TodayGroup } from "../lib/today-day";
 import { HeldCheckForm } from "./held-check-form";
 import { StatusTile } from "./status-tile";
@@ -25,26 +26,43 @@ type Props = {
   group: TodayGroup;
   form: CheckVersionSummary;
   answers: HeldAnswers;
+  currentUserId: string;
+  todayDate: string;
   onComplete: () => void;
 };
 
 /** Several items sharing a longer form: each opens on its own, in whatever order suits the walk round. */
-export function ItemChecks({ group, form, answers, onComplete }: Props) {
+export function ItemChecks({
+  group,
+  form,
+  answers,
+  currentUserId,
+  todayDate,
+  onComplete,
+}: Props) {
   const t = useTranslations("TodayPage");
   const format = useAnswerFormat();
-  const [openKey, setOpenKey] = useState<string | null>(() => firstOpen(group));
+  const clashing = clashingKeys(
+    group,
+    form.definition,
+    decimalSeparator(format.locale),
+    answers,
+  );
+  const [openKey, setOpenKey] = useState<string | null>(() =>
+    firstOpen(group, clashing),
+  );
 
   // Read once a save has ended: colleagues may have filled in items meanwhile.
-  const newest = useRef({ group, saving: answers.saving });
+  const newest = useRef({ group, saving: answers.saving, clashing });
   useEffect(() => {
-    newest.current = { group, saving: answers.saving };
+    newest.current = { group, saving: answers.saving, clashing };
   });
 
   function handleSaved(savedKey: string) {
     const latest = newest.current;
     const { next, isComplete, saving } = afterSaving(
       latest.group,
-      latest.saving,
+      latest,
       savedKey,
     );
     newest.current = { ...latest, saving };
@@ -74,7 +92,7 @@ export function ItemChecks({ group, form, answers, onComplete }: Props) {
             checkItem.area && checkItem.area.id !== checkItem.targetId
               ? checkItem.area.name
               : null;
-          const hasNext = firstOpen(group, check.key) !== null;
+          const hasNext = firstOpen(group, clashing, check.key) !== null;
 
           return (
             <AccordionItem
@@ -122,6 +140,8 @@ export function ItemChecks({ group, form, answers, onComplete }: Props) {
                   check={check}
                   definition={form.definition}
                   answers={answers}
+                  currentUserId={currentUserId}
+                  todayDate={todayDate}
                   saveLabel={
                     hasNext ? t("items.saveNext") : t("recordDialog.save")
                   }

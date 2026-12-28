@@ -344,6 +344,17 @@
       "savedAction": "Action taken: {action}",
       "notePlaceholder": "Add a note"
     },
+    "clash": {
+      "theirsAnswer": "{name} recorded {answer} {when}.",
+      "theirs": "{name} recorded this {when}.",
+      "yoursAnswer": "You recorded {answer} {when}.",
+      "yours": "You recorded this {when}.",
+      "colleague": "A colleague",
+      "at": "at {time}",
+      "onAt": "on {date} at {time}",
+      "keep": "Keep this record",
+      "replace": "Replace with mine"
+    },
     "items": {
       "anyOrder": "Open any item to fill it in. The order is up to you.",
       "saveNext": "Save and next"

@@ -3,7 +3,7 @@
 import type { FormDefinition } from "@haccp/shared";
 import { useLocale } from "next-intl";
 import { decimalSeparator } from "@/features/checks/lib/measurement";
-import { entryView, savedRecord } from "../lib/entry-draft";
+import { differingFields, entryView, savedRecord } from "../lib/entry-draft";
 import type { HeldAnswers } from "../lib/held-answers";
 import { shownFailure } from "../lib/save-round";
 import type { TodayCheck } from "../lib/today-day";
@@ -15,6 +15,8 @@ type Props = {
   check: TodayCheck;
   definition: FormDefinition;
   answers: HeldAnswers;
+  currentUserId: string;
+  todayDate: string;
   saveLabel: string;
   disabled?: boolean;
   onSaved: () => void;
@@ -26,6 +28,8 @@ export function HeldCheckForm({
   check,
   definition,
   answers,
+  currentUserId,
+  todayDate,
   saveLabel,
   disabled,
   onSaved,
@@ -50,6 +54,16 @@ export function HeldCheckForm({
       isTyped={view.isTyped}
       isSaving={isSaving}
       error={shownFailure(answers.failures, check)}
+      clash={
+        view.clash
+          ? {
+              checkItem,
+              differing: differingFields(form, view.shown, view.clash),
+              currentUserId,
+              todayDate,
+            }
+          : null
+      }
       saveLabel={saveLabel}
       disabled={disabled}
       onChange={(draft) => answers.hold(groupKey, [{ check, draft }])}

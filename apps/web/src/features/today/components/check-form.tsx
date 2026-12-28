@@ -2,7 +2,7 @@
 
 import type { AnswersInput, CorrectiveInput } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import type { FormEvent, ReactNode } from "react";
+import type { ComponentProps, FormEvent, ReactNode } from "react";
 import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { AnswerFields } from "@/features/checks/components/answer-fields";
@@ -10,6 +10,7 @@ import { useRecordEntry } from "../hooks/use-record-entry";
 import type { EntryDraft, FormContext } from "../lib/entry-draft";
 import { focusLeft } from "../lib/focus-left";
 import { CorrectivePanel } from "./corrective-panel";
+import { CLASH_REGION_CLASS, RecordClash } from "./record-clash";
 
 type Props = {
   /** Unique per check. Also the form's `key`, so the next check starts without this one's errors. */
@@ -19,6 +20,11 @@ type Props = {
   isTyped: boolean;
   isSaving: boolean;
   error: Error | null;
+  /** Another record the person must choose about; the choice takes Save's place. */
+  clash?: Pick<
+    ComponentProps<typeof RecordClash>,
+    "checkItem" | "differing" | "currentUserId" | "todayDate"
+  > | null;
   saveLabel: string;
   disabled?: boolean;
   /** Sits beside Save, e.g. a way back out of an unsaved entry. */
@@ -38,6 +44,7 @@ export function CheckForm({
   isTyped,
   isSaving,
   error,
+  clash = null,
   saveLabel,
   disabled = false,
   secondary,
@@ -53,6 +60,8 @@ export function CheckForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Enter in a field also submits, and must not replace the other record.
+    if (clash) return;
     entry.pressPrimary();
   }
 
@@ -106,16 +115,30 @@ export function CheckForm({
             <SaveError error={error} />
           </div>
         ) : null}
-        <Button
-          type="submit"
-          disabled={disabled}
-          isLoading={isSaving}
-          className="max-xl:h-12 max-xl:flex-1"
-          data-testid="record-save"
-        >
-          {entry.showCorrective ? t("recordDialog.saveDeviation") : saveLabel}
-        </Button>
-        {isTyped && onReset ? (
+        <div aria-live="polite" className={CLASH_REGION_CLASS}>
+          {clash ? (
+            <RecordClash
+              {...clash}
+              definition={form.definition}
+              isSaving={isSaving}
+              canReplace={!disabled}
+              onKeep={handleReset}
+              onReplace={entry.pressPrimary}
+            />
+          ) : null}
+        </div>
+        {clash ? null : (
+          <Button
+            type="submit"
+            disabled={disabled}
+            isLoading={isSaving}
+            className="max-xl:h-12 max-xl:flex-1"
+            data-testid="record-save"
+          >
+            {entry.showCorrective ? t("recordDialog.saveDeviation") : saveLabel}
+          </Button>
+        )}
+        {isTyped && onReset && !clash ? (
           <Button
             variant="ghost"
             disabled={isSaving}

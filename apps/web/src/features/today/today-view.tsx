@@ -324,6 +324,8 @@ export function TodayView({
             form={form}
             field={field}
             answers={answers}
+            currentUserId={currentUserId}
+            todayDate={todayDate}
             onComplete={() => finish(group.key, group.title)}
           />
         );
@@ -334,6 +336,8 @@ export function TodayView({
             group={group}
             form={form}
             answers={answers}
+            currentUserId={currentUserId}
+            todayDate={todayDate}
             onComplete={() => finish(group.key, group.title)}
           />
         );
@@ -344,6 +348,8 @@ export function TodayView({
             check={only}
             definition={form.definition}
             answers={answers}
+            currentUserId={currentUserId}
+            todayDate={todayDate}
             saveLabel={t("recordDialog.save")}
             disabled={only.status === "upcoming"}
             onSaved={() => finish(group.key, group.title)}
@@ -380,6 +386,8 @@ export function TodayView({
         }}
         definition={entry.form.definition}
         answers={answers}
+        currentUserId={currentUserId}
+        todayDate={todayDate}
         saveLabel={t("recordDialog.save")}
         onSaved={() => finish(entry.key, entry.checkItem.title)}
       />

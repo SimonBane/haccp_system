@@ -2,7 +2,7 @@
 
 import type { TodayCheckItem } from "@haccp/shared";
 import { useLocale, useTranslations } from "next-intl";
-import { formatTimeOfDay } from "../lib/format";
+import { formatDayMonth, formatTimeOfDay, recordedDay } from "../lib/format";
 import type { CheckWindow, TodayGroup } from "../lib/today-day";
 
 /** The wording a check row and its open panel share, so the two never disagree. */
@@ -26,6 +26,15 @@ export function useTodayLabels(currentUserId: string, timeZone: string) {
     ]
       .filter(Boolean)
       .join(" · ");
+  }
+
+  /** As it stands in a sentence: the time, and the date unless it was today. */
+  function recordedWhen(recordedAt: string, todayDate: string): string {
+    const time = formatTimeOfDay(recordedAt, locale, timeZone);
+    const day = recordedDay(recordedAt, todayDate, timeZone);
+    return day
+      ? t("clash.onAt", { date: formatDayMonth(day, locale), time })
+      : t("clash.at", { time });
   }
 
   /** The completion window when the check has one, otherwise just its time. */
@@ -53,5 +62,5 @@ export function useTodayLabels(currentUserId: string, timeZone: string) {
         });
   }
 
-  return { completion, when, progress };
+  return { who, completion, recordedWhen, when, progress };
 }
