@@ -686,6 +686,20 @@ describe("Check record writes", () => {
       expect((await stored(first.id)).readings).toEqual(["3.0000"]);
     });
 
+    it("refuses a time seen that is finer than the API writes", async () => {
+      const occurrenceId = await insertOccurrence({ type: "temperature" });
+      const first = await submit(occurrenceId, reading(3));
+
+      // Ten decimals: one more than Temporal can read.
+      const response = await edit(asEmployee(org), first.id, {
+        ...reading(2),
+        seenRecordedAt: first.recordedAt.replace("Z", "0000000Z"),
+      });
+
+      expect(response.status).toBe(400);
+      expect((await stored(first.id)).readings).toEqual(["3.0000"]);
+    });
+
     it("leaves one winner of two corrections at the same moment", async () => {
       const occurrenceId = await insertOccurrence({ type: "temperature" });
       const first = await submit(occurrenceId, reading(3));

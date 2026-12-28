@@ -28,7 +28,7 @@ const recordAnswersSchema = z.object({
 
 export const checkRecordInputSchema = recordAnswersSchema.extend({
   /** The `recordedAt` the person saw; an active record saved since is not replaced. */
-  seenRecordedAt: z.iso.datetime().nullable().optional(),
+  seenRecordedAt: z.iso.datetime({ precision: 3 }).nullable().optional(),
 });
 
 export type CheckRecordInput = z.infer<typeof checkRecordInputSchema>;

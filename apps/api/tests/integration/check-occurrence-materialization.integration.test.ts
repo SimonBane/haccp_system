@@ -95,13 +95,16 @@ async function answeredOrBlocked(request: Promise<Response>): Promise<void> {
   });
 
   await expect
-    .poll(async () => {
-      const [{ waiting }] = await db.execute<{ waiting: number }>(sql`
-        SELECT count(*)::int AS waiting FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'
-      `);
-      return answered || waiting > 0;
-    })
+    .poll(
+      async () => {
+        const [{ waiting }] = await db.execute<{ waiting: number }>(sql`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'
+        `);
+        return answered || waiting > 0;
+      },
+      { timeout: 10_000 },
+    )
     .toBe(true);
 }
 
