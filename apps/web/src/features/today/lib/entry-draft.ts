@@ -205,23 +205,24 @@ export function draftState(
   return isSame ? "superseded" : "clash";
 }
 
+/** A held draft stays shown whatever its state: swapping it would change the text mid-typing. */
 export function entryView(
   form: FormContext,
   held: HeldDraft | undefined,
   current: SavedRecord | null,
   isSaving: boolean,
 ): { shown: EntryDraft; isTyped: boolean; clash: SavedRecord | null } {
-  const state = held ? draftState(form, held, current) : null;
-  if (!held || (state === "superseded" && !isSaving)) {
+  if (!held) {
     return {
       shown: draftFromRecord(form, current),
       isTyped: false,
       clash: null,
     };
   }
+  const state = draftState(form, held, current);
   return {
     shown: held,
-    isTyped: isTyped(form, held),
+    isTyped: (isSaving || state !== "superseded") && isTyped(form, held),
     clash: state === "clash" && !isSaving ? current : null,
   };
 }
@@ -237,7 +238,7 @@ function checksByKey(day: TodayDay) {
   ]);
 }
 
-/** For when data arrives, not for typing: a reading may only pass through a colleague's. */
+/** Runs when data arrives or focus leaves the form or list; on typing it would swap the text. */
 export function settleDrafts(
   drafts: HeldDrafts,
   day: TodayDay,

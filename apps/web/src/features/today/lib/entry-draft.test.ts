@@ -7,6 +7,7 @@ import {
   type TodayResponse,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
+import { sanitizeMeasurementDraft } from "@/features/checks/lib/measurement";
 import {
   differingFields,
   draftFromRecord,
@@ -322,6 +323,90 @@ describe("differingFields", () => {
   });
 });
 
+const EVERY_TYPE: FormContext = {
+  definition: {
+    correctiveAction: "required_on_fail",
+    fields: [
+      reading,
+      { id: "cleaned", type: "checkbox", label: "Cleaned", required: false },
+      {
+        id: "result",
+        type: "choice",
+        label: "Result",
+        required: false,
+        multiple: false,
+        options: [
+          { id: "ok", label: "OK", fails: false },
+          { id: "bad", label: "Bad", fails: true },
+        ],
+      },
+      {
+        id: "issues",
+        type: "choice",
+        label: "Issues",
+        required: false,
+        multiple: true,
+        options: [
+          { id: "frost", label: "Frost", fails: false },
+          { id: "smell", label: "Smell", fails: false },
+        ],
+      },
+      {
+        id: "comment",
+        type: "text",
+        label: "Comment",
+        required: false,
+        multiline: false,
+      },
+      { id: "use_by", type: "date", label: "Use-by", required: false },
+    ],
+  },
+  limits,
+  separator: ",",
+};
+
+describe("saved answers", () => {
+  it.each<[string, AnswersInput]>([
+    ["nothing entered", {}],
+    [
+      "everything entered",
+      {
+        temp: 3.5,
+        cleaned: true,
+        result: "bad",
+        issues: ["smell", "frost"],
+        comment: "Door closed",
+        use_by: "2026-02-01",
+      },
+    ],
+    ["a zero reading and an unticked box", { temp: 0, cleaned: false }],
+    ["a negative reading", { temp: -18.5 }],
+  ])("never differ from their own draft: %s", (_name, answers) => {
+    const saved = record(EVERY_TYPE, answers);
+    const draft = draftFromRecord(EVERY_TYPE, saved);
+
+    expect(differingFields(EVERY_TYPE, draft, saved)).toEqual([]);
+  });
+
+  it("count an unticked box and an empty date as nothing entered", () => {
+    const saved = record(EVERY_TYPE, { cleaned: false, use_by: null });
+    const { values } = draftFromRecord(EVERY_TYPE, null);
+
+    expect(values.cleaned).toEqual({ type: "checkbox", value: false });
+    expect(values.use_by).toEqual({ type: "date", value: "" });
+    expect(
+      differingFields(EVERY_TYPE, { values, answerIds: [], note: "" }, saved),
+    ).toEqual([]);
+    expect(
+      differingFields(
+        EVERY_TYPE,
+        held(EVERY_TYPE, null, { cleaned: true, use_by: "2026-02-01" }),
+        saved,
+      ),
+    ).toEqual(["cleaned", "use_by"]);
+  });
+});
+
 const SCOPE = "site|2026-01-15";
 const OTHER_VERSION = "v2";
 
@@ -560,15 +645,60 @@ describe("entryView", () => {
     expect(view.shown.values).toEqual(mine.values);
   });
 
-  it("shows their answers once superseded", () => {
-    const expected = {
-      shown: draftFromRecord(one, theirs),
+  it("shows their answers once the draft is settled", () => {
+    const mine = typing("3,5");
+    const item = checkItem("a", { temp: 3.5 });
+
+    expect(entryView(one, mine, savedRecord(item), false)).toEqual({
+      shown: mine,
       isTyped: false,
       clash: null,
-    };
+    });
 
-    expect(entryView(one, typing("3,5"), theirs, false)).toEqual(expected);
-    expect(entryView(one, undefined, theirs, false)).toEqual(expected);
+    const { drafts } = settle({ a: mine }, today([item]));
+
+    expect(entryView(one, drafts.a, savedRecord(item), false)).toEqual({
+      shown: draftFromRecord(one, savedRecord(item)),
+      isTyped: false,
+      clash: null,
+    });
+  });
+
+  it("leaves the field alone while typing passes through their answer", () => {
+    const scale: FormContext = {
+      definition: {
+        correctiveAction: "required_on_fail",
+        fields: [{ ...reading, parameter: "weight_kg", unit: "kilograms" }],
+      },
+      limits,
+      separator: ",",
+    };
+    const theirs = record(scale, { temp: 3 });
+    let mine = held(scale, null, { temp: 3 });
+
+    for (const key of [",", "0", "5"]) {
+      const shown = entryView(scale, mine, theirs, false).shown.values.temp;
+      if (shown?.type !== "measurement") throw new Error("No reading shown");
+      const digits = sanitizeMeasurementDraft(
+        shown.digits + key,
+        ",",
+        "kilograms",
+      );
+      mine = {
+        ...mine,
+        values: { temp: { type: "measurement", sign: 1, digits } },
+      };
+    }
+
+    expect(mine.values.temp).toMatchObject({ digits: "3,05" });
+    expect(entryView(scale, mine, theirs, false).clash).toBe(theirs);
+  });
+
+  it("leaves an emptied field empty", () => {
+    const view = entryView(one, typing(""), theirs, false);
+
+    expect(view.shown.values.temp).toMatchObject({ digits: "" });
+    expect(view).toMatchObject({ isTyped: false, clash: null });
   });
 
   it("never shows a clash while saving", () => {
