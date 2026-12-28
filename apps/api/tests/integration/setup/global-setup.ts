@@ -3,6 +3,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
+import { waitForOtherRuns } from "../harness/run-lock.js";
 import { TEST_DATABASE_URL, TEST_REDIS_URL } from "../harness/test-env.js";
 import {
   INTEGRATION_WORKERS,
@@ -21,7 +22,7 @@ const migrationsFolder = resolve(
  * The programmatic migrator, not drizzle-kit: drizzle.config.ts loads .env.local
  * and would point the CLI at the developer's own database.
  */
-export default async function setup(): Promise<void> {
+export default async function setup(): Promise<() => Promise<void>> {
   const url = new URL(TEST_DATABASE_URL);
   const databaseName = decodeURIComponent(url.pathname.slice(1));
 
@@ -42,6 +43,25 @@ export default async function setup(): Promise<void> {
   const adminUrl = new URL(url);
   adminUrl.pathname = "/postgres";
 
+  // Holds the lock until teardown, so it must never be recycled.
+  const lock = postgres(adminUrl.toString(), { max: 1, max_lifetime: null });
+
+  try {
+    await waitForOtherRuns(lock);
+    await createDatabases(url, databaseName, adminUrl);
+  } catch (error) {
+    await lock.end({ timeout: 5 });
+    throw error;
+  }
+
+  return () => lock.end({ timeout: 5 });
+}
+
+async function createDatabases(
+  url: URL,
+  databaseName: string,
+  adminUrl: URL,
+): Promise<void> {
   // onnotice: migrations emit expected "identifier will be truncated" notices.
   const admin = postgres(adminUrl.toString(), { max: 1, onnotice: () => {} });
 
