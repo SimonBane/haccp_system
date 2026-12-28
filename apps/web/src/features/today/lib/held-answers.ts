@@ -23,13 +23,21 @@ export type HeldAnswers = {
   save: (saves: CheckSave[]) => Promise<string[]>;
 };
 
-/** `lostKey` is the check or entry whose typed answers have nowhere to go any more. */
-export type HeldState = { drafts: HeldDrafts; lostKey: string | null };
+/** `lostKeys` are the checks and entries whose typed answers have nowhere to go any more. */
+export type HeldState = { drafts: HeldDrafts; lostKeys: readonly string[] };
+
+type DraftPlace = { scope: string; groupKey: string };
+
+export function hasDraftIn(drafts: HeldDrafts, place: DraftPlace): boolean {
+  return Object.values(drafts).some(
+    (held) => held.scope === place.scope && held.groupKey === place.groupKey,
+  );
+}
 
 /** A check already held keeps its base: the record typing began from. */
 export function holdDrafts(
   drafts: HeldDrafts,
-  place: { scope: string; groupKey: string },
+  place: DraftPlace,
   changes: readonly DraftChange[],
 ): HeldDrafts {
   const next = { ...drafts };
@@ -53,8 +61,7 @@ export function settleHeld(
   options: Parameters<typeof settleDrafts>[2],
 ): HeldState {
   const { drafts, lostIn } = settleDrafts(state.drafts, day, options);
-  const lostKey = lostIn[0] ?? state.lostKey;
-  return drafts === state.drafts && lostKey === state.lostKey
+  return drafts === state.drafts
     ? state
-    : { drafts, lostKey };
+    : { drafts, lostKeys: [...state.lostKeys, ...lostIn] };
 }

@@ -32,13 +32,14 @@ export function useHeldDrafts({
   /** Keeps the base of a draft that is already held. */
   hold: (groupKey: string, changes: DraftChange[]) => void;
   forget: (keys: readonly string[]) => void;
-  lostKey: string | null;
+  /** The checks and entries on screen that typed answers were lost from. */
+  lostKeys: readonly string[];
   clearLost: () => void;
   /** The focus left a form or a list row. */
   settle: () => void;
 } {
   const separator = decimalSeparator(useLocale());
-  const [state, setState] = useState<HeldState>({ drafts: {}, lostKey: null });
+  const [state, setState] = useState<HeldState>({ drafts: {}, lostKeys: [] });
 
   // Settled during render, so new data never shows next to a draft it has overtaken.
   // Not on `day`: the clock rebuilds it every minute.
@@ -49,9 +50,9 @@ export function useHeldDrafts({
       settledFor.saving !== saving ||
       settledFor.scope !== scope)
   ) {
-    // `lostKey` is the same on every day, so another day must not show this one's loss.
+    // A check has the same key on every day, so another day must not show this one's loss.
     const start =
-      settledFor.scope === scope ? state : { ...state, lostKey: null };
+      settledFor.scope === scope ? state : { ...state, lostKeys: [] };
     setSettledFor({ response, saving, scope });
     setState(settleHeld(start, day, { scope, saving, separator }));
   }
@@ -68,8 +69,8 @@ export function useHeldDrafts({
         ...current,
         drafts: omitKeys(current.drafts, keys),
       })),
-    lostKey: state.lostKey,
-    clearLost: () => setState((current) => ({ ...current, lostKey: null })),
+    lostKeys: state.lostKeys,
+    clearLost: () => setState((current) => ({ ...current, lostKeys: [] })),
     settle: () => {
       if (!day) return;
       setState((current) =>

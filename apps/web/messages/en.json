@@ -334,6 +334,7 @@
       "completed": "Completed · {when}",
       "completedBadge": "Completed",
       "empty": "Select a check from the list.",
+      "changed": "This check was changed. Open it again to continue.",
       "back": "Back"
     },
     "inline": {

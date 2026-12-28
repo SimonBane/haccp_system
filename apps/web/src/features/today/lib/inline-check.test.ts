@@ -379,11 +379,11 @@ describe("a failing row with a saved action", () => {
     ).toBeNull();
     expect(
       settleHeld(
-        { drafts: { a: draft }, lostKey: null },
+        { drafts: { a: draft }, lostKeys: [] },
         day as unknown as TodayDay,
         { scope: draft.scope, saving: new Set(), separator: "," },
       ),
-    ).toEqual({ drafts: {}, lostKey: null });
+    ).toEqual({ drafts: {}, lostKeys: [] });
   });
 
   it("starts another failing reading without the saved action", () => {

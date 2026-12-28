@@ -1,7 +1,12 @@
 import type { TodayCheckItem } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import type { EntryDraft } from "./entry-draft";
-import { holdDrafts, settleHeld, type HeldState } from "./held-answers";
+import {
+  hasDraftIn,
+  holdDrafts,
+  settleHeld,
+  type HeldState,
+} from "./held-answers";
 import type { TodayCheck, TodayDay } from "./today-day";
 
 const FIRST = "2026-01-15T05:10:00.000Z";
@@ -73,6 +78,20 @@ describe("holdDrafts", () => {
   });
 });
 
+describe("hasDraftIn", () => {
+  it("counts only this check's drafts, on this day", () => {
+    const drafts = holdDrafts({}, place, [
+      { check: check("a", null), draft: draft("typed") },
+    ]);
+
+    expect(hasDraftIn(drafts, place)).toBe(true);
+    expect(hasDraftIn(drafts, { ...place, groupKey: "other" })).toBe(false);
+    expect(hasDraftIn(drafts, { ...place, scope: "site|2026-01-16" })).toBe(
+      false,
+    );
+  });
+});
+
 describe("settleHeld", () => {
   const empty: TodayDay = {
     date: "2026-01-15",
@@ -101,14 +120,25 @@ describe("settleHeld", () => {
         },
       },
     ]),
-    lostKey: null,
+    lostKeys: [],
   };
 
   it("remembers where typed answers were lost until told otherwise", () => {
     const lost = settleHeld(typed, empty, options);
 
-    expect(lost).toEqual({ drafts: {}, lostKey: "group" });
+    expect(lost).toEqual({ drafts: {}, lostKeys: ["group"] });
     expect(settleHeld(lost, empty, options)).toBe(lost);
+  });
+
+  it("remembers every check that lost answers in one reload", () => {
+    const drafts = holdDrafts(typed.drafts, { ...place, groupKey: "other" }, [
+      { check: check("b", null), draft: typed.drafts.a ?? draft("") },
+    ]);
+
+    expect(settleHeld({ ...typed, drafts }, empty, options).lostKeys).toEqual([
+      "group",
+      "other",
+    ]);
   });
 
   it("returns the same state when there is nothing to settle", () => {

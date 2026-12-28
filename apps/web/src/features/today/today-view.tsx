@@ -56,31 +56,21 @@ import { useTodaySaves } from "./hooks/use-today-saves";
 import { formatLongDate } from "./lib/format";
 import { correctiveFields } from "./lib/corrective-action";
 import { tapFeedback } from "./lib/haptics";
-import type { HeldAnswers } from "./lib/held-answers";
+import { hasDraftIn, type HeldAnswers } from "./lib/held-answers";
 import { inlineField } from "./lib/inline-check";
+import {
+  pinnedSelection,
+  selectionExists,
+  type Selection,
+} from "./lib/panel-selection";
 import { asError } from "./lib/save-round";
 import {
   buildTodayDay,
   checkShape,
   findGroup,
-  type TodayDay,
   type TodayEntry,
   type TodayGroup,
 } from "./lib/today-day";
-
-type Selection =
-  | { type: "group"; key: string }
-  | { type: "entry"; key: string }
-  | { type: "log" };
-
-/** What opens beside the list on a wide screen before anything is picked. */
-function defaultSelection(day: TodayDay): Selection | null {
-  const group =
-    day.todo[0] ?? day.later.find((item) => !item.isLocked) ?? day.done[0];
-  if (group) return { type: "group", key: group.key };
-  const [entry] = day.entries;
-  return entry ? { type: "entry", key: entry.key } : null;
-}
 
 export function TodayView({
   initialData,
@@ -107,19 +97,15 @@ export function TodayView({
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lastSelection, setLastSelection] = useState<Selection | null>(null);
+  // What a wide screen opened by itself.
+  const [pinned, setPinned] = useState<Selection | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
   // Latched so the sheet still has its content while it slides away.
   if (selection && selection !== lastSelection) setLastSelection(selection);
 
-  // Reset during render: another day or location must not open with this one's check.
   const scope = `${locationId}|${selectedDate}`;
   const [resetFor, setResetFor] = useState(scope);
-  if (resetFor !== scope) {
-    setResetFor(scope);
-    setSelection(null);
-    setLastSelection(null);
-  }
 
   const {
     data: response,
@@ -157,12 +143,32 @@ export function TodayView({
     date: selectedDate,
     currentUserId,
   });
-  const { drafts, hold, forget, settle } = useHeldDrafts({
+  const { drafts, hold, forget, lostKeys, clearLost, settle } = useHeldDrafts({
     day,
     response,
     scope,
     saving,
   });
+
+  // Reset during render: another day or location must not open with this one's check.
+  if (resetFor !== scope) {
+    setResetFor(scope);
+    setSelection(null);
+    setLastSelection(null);
+    setPinned(null);
+  } else if (day && !isMobile && !selection) {
+    const next = pinnedSelection(day, pinned);
+    if (next !== pinned) setPinned(next);
+    // Typed in, it counts as picked, so the person is told if it goes.
+    else if (
+      next &&
+      next.type !== "log" &&
+      hasDraftIn(drafts, { scope, groupKey: next.key })
+    ) {
+      setSelection(next);
+    }
+  }
+
   const answers: HeldAnswers = {
     drafts,
     saving,
@@ -182,6 +188,12 @@ export function TodayView({
   const announceRecorded = (title: string) => {
     setAnnouncement(t("a11y.recorded", { title }));
     toast.success(t("toasts.recorded", { title }));
+  };
+
+  const pick = (next: Selection) => {
+    clearLost();
+    setPinned(null);
+    setSelection(next);
   };
 
   const closePanel = () => setSelection(null);
@@ -229,9 +241,14 @@ export function TodayView({
   const onDemandChecks = response?.onDemand.checks ?? [];
   const canLog = day !== null && !day.isFuture && onDemandChecks.length > 0;
 
-  const shown = isMobile
-    ? (selection ?? lastSelection)
-    : (selection ?? (day ? defaultSelection(day) : null));
+  const shown = selection ?? (isMobile ? lastSelection : pinned);
+  const changed =
+    day &&
+    shown &&
+    shown.type !== "log" &&
+    (lostKeys.includes(shown.key) || !selectionExists(day, shown))
+      ? shown
+      : null;
 
   let activeGroup: TodayGroup | null = null;
   let activeEntry: TodayEntry | null = null;
@@ -245,7 +262,14 @@ export function TodayView({
   let heading: PanelHeading | null = null;
   let body: ReactNode = null;
 
-  if (activeGroup) {
+  if (changed) {
+    heading = { title: changed.title, icon: CircleAlertIcon, tone: "muted" };
+    body = (
+      <Alert>
+        <AlertDescription>{t("panel.changed")}</AlertDescription>
+      </Alert>
+    );
+  } else if (activeGroup) {
     const group = activeGroup;
     const form = group.form;
     const CategoryIcon = form
@@ -401,7 +425,7 @@ export function TodayView({
         deviations: day?.deviationCount ?? 0,
       }}
       onDateChange={setSelectedDate}
-      onLogEntry={canLog ? () => setSelection({ type: "log" }) : undefined}
+      onLogEntry={canLog ? () => pick({ type: "log" }) : undefined}
     />
   );
 
@@ -460,10 +484,14 @@ export function TodayView({
               currentUserId={currentUserId}
               timeZone={timeZone}
               onOpenGroup={(group) =>
-                setSelection({ type: "group", key: group.key })
+                pick({ type: "group", key: group.key, title: group.title })
               }
               onOpenEntry={(entry) =>
-                setSelection({ type: "entry", key: entry.key })
+                pick({
+                  type: "entry",
+                  key: entry.key,
+                  title: entry.checkItem.title,
+                })
               }
             />
           )}
