@@ -14,12 +14,8 @@ import {
 } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  useState,
-  type Dispatch,
-  type KeyboardEvent,
-  type SetStateAction,
-} from "react";
+import { useState, type KeyboardEvent } from "react";
+import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,27 +41,24 @@ import {
   measurementVerdict,
 } from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
-import { whilePending } from "@/lib/while-pending";
 import { useInlineDraft } from "../hooks/use-inline-draft";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
+import { focusLeft } from "../lib/focus-left";
+import type { HeldAnswers } from "../lib/held-answers";
 import {
   inlineAnswers,
   inlineOptions,
   isOptionSelected,
-  type InlineDrafts,
   type InlineRow,
 } from "../lib/inline-check";
-import type { CheckSave } from "../lib/save-round";
+import { firstFailure } from "../lib/save-round";
 import { groupChecksByArea, type TodayGroup } from "../lib/today-day";
 
 type Props = {
   group: TodayGroup;
   form: CheckVersionSummary;
   field: FormField;
-  drafts: InlineDrafts;
-  setDrafts: Dispatch<SetStateAction<InlineDrafts>>;
-  /** Resolves with the keys of the checks that were saved. */
-  onSaveAll: (saves: CheckSave[]) => Promise<string[]>;
+  answers: HeldAnswers;
   onComplete: () => void;
 };
 
@@ -84,24 +77,20 @@ export function InlineCheck({
   group,
   form,
   field,
-  drafts,
-  setDrafts,
-  onSaveAll,
+  answers,
   onComplete,
 }: Props) {
   const t = useTranslations("TodayPage");
   const tChecks = useTranslations("Checks");
   const format = useAnswerFormat();
   const separator = decimalSeparator(format.locale);
-  const [isSaving, setIsSaving] = useState(false);
   const [showIssues, setShowIssues] = useState(false);
   const draft = useInlineDraft({
     group,
     definition: form.definition,
     field,
     separator,
-    drafts,
-    setDrafts,
+    answers,
   });
 
   const options = inlineOptions(field);
@@ -117,7 +106,8 @@ export function InlineCheck({
     CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL;
 
   const byKey = new Map(draft.rows.map((row) => [row.check.key, row]));
-  const ready = draft.rows.filter((row) => row.isReady);
+  const isSaving = draft.rows.some((row) => row.isSaving);
+  const ready = draft.rows.filter((row) => row.isReady && !row.isSaving);
   const invalid = draft.rows.filter((row) => row.issue !== null);
   const unanswered = draft.rows.filter((row) => row.isEmpty).length;
   const hasDrafts = draft.rows.some((row) => row.hasDraft);
@@ -129,7 +119,9 @@ export function InlineCheck({
   );
   const isLocked = group.isLocked;
   const showCompleteAll = draft.canCompleteAll && unanswered > 0;
-  const showDone = !showCompleteAll && (ready.length > 0 || invalid.length > 0);
+  const showDone =
+    !showCompleteAll && (isSaving || ready.length > 0 || invalid.length > 0);
+  const error = firstFailure(answers.failures, group.checks);
 
   const areas = groupChecksByArea(group.checks, {
     wholeRoom: t("room.wholeRoom"),
@@ -153,19 +145,15 @@ export function InlineCheck({
       document.getElementById(controlId(firstInvalid.check.key))?.focus();
       return;
     }
-    await whilePending(setIsSaving, async () => {
-      const saved = await onSaveAll(
-        ready.map((row) => ({
-          check: row.check,
-          values: inlineAnswers(form.definition, field, row.value),
-          corrective:
-            row.fails && asksForAction ? correctiveOf(row) : undefined,
-        })),
-      );
-      draft.forget(saved);
-      setShowIssues(false);
-      if (saved.length === ready.length) onComplete();
-    });
+    const saved = await answers.save(
+      ready.map((row) => ({
+        check: row.check,
+        values: inlineAnswers(form.definition, field, row.value),
+        corrective: row.fails && asksForAction ? correctiveOf(row) : undefined,
+      })),
+    );
+    setShowIssues(false);
+    if (saved.length === ready.length) onComplete();
   }
 
   function handleReset() {
@@ -176,7 +164,7 @@ export function InlineCheck({
   function control(row: InlineRow, label: string) {
     const { check, value } = row;
     const id = controlId(check.key);
-    const disabled = isLocked || isSaving;
+    const disabled = isLocked || row.isSaving;
     const enterKeyHint =
       order.indexOf(check.key) < order.length - 1 ? "next" : "done";
     const invalidShown = showIssues && row.issue !== null;
@@ -348,6 +336,9 @@ export function InlineCheck({
                   key={check.key}
                   className="flex flex-col gap-2.5 px-4 py-2.5"
                   data-testid="inline-row"
+                  onBlur={(event) => {
+                    if (focusLeft(event)) answers.settle();
+                  }}
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span className="min-w-0 flex-[1_1_10rem]">{label}</span>
@@ -372,7 +363,7 @@ export function InlineCheck({
                           answers={corrective.answers}
                           multiple={corrective.multiple}
                           selected={row.answerIds}
-                          disabled={isSaving}
+                          disabled={row.isSaving}
                           onToggle={(answerId) =>
                             draft.toggleAnswer(check.key, answerId)
                           }
@@ -382,7 +373,7 @@ export function InlineCheck({
                         <Input
                           value={row.note}
                           maxLength={NOTES_MAX_LENGTH}
-                          disabled={isSaving}
+                          disabled={row.isSaving}
                           aria-label={t("recordDialog.notesLabel")}
                           placeholder={t("inline.notePlaceholder")}
                           onChange={(event) =>
@@ -405,8 +396,13 @@ export function InlineCheck({
         </section>
       ))}
 
-      {showCompleteAll || showDone || hasDrafts ? (
+      {showCompleteAll || showDone || hasDrafts || error ? (
         <div className="flex flex-wrap gap-2 max-xl:sticky max-xl:mt-auto max-xl:bottom-0 max-xl:-mx-4 max-xl:border-t max-xl:bg-popover max-xl:px-4 max-xl:pt-3 max-xl:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          {error ? (
+            <div className="basis-full text-sm">
+              <SaveError error={error} />
+            </div>
+          ) : null}
           {showCompleteAll ? (
             <Button
               variant="outline"

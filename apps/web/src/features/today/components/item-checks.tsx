@@ -1,14 +1,10 @@
 "use client";
 
-import type {
-  AnswersInput,
-  CorrectiveInput,
-  CheckVersionSummary,
-} from "@haccp/shared";
+import type { CheckVersionSummary } from "@haccp/shared";
 import { checkTargetLabel } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -19,40 +15,40 @@ import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import { primaryMeasurement } from "@/features/checks/lib/answer-summary";
 import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import { cn } from "@/lib/utils";
-import { savedCorrective } from "../lib/corrective-action";
-import type { TodayCheck, TodayGroup } from "../lib/today-day";
-import { CheckForm } from "./check-form";
+import type { HeldAnswers } from "../lib/held-answers";
+import { afterSaving, firstOpen } from "../lib/item-order";
+import type { TodayGroup } from "../lib/today-day";
+import { HeldCheckForm } from "./held-check-form";
 import { StatusTile } from "./status-tile";
 
 type Props = {
   group: TodayGroup;
   form: CheckVersionSummary;
-  onSave: (
-    check: TodayCheck,
-    values: AnswersInput,
-    corrective?: CorrectiveInput,
-  ) => Promise<boolean>;
+  answers: HeldAnswers;
   onComplete: () => void;
 };
 
-function firstOpen(group: TodayGroup, except?: string): string | null {
-  return (
-    group.checks.find((check) => !check.isDone && check.key !== except)?.key ??
-    null
-  );
-}
-
 /** Several items sharing a longer form: each opens on its own, in whatever order suits the walk round. */
-export function ItemChecks({ group, form, onSave, onComplete }: Props) {
+export function ItemChecks({ group, form, answers, onComplete }: Props) {
   const t = useTranslations("TodayPage");
   const format = useAnswerFormat();
   const [openKey, setOpenKey] = useState<string | null>(() => firstOpen(group));
 
-  // Reset during render so another check opens on its own first unfilled item.
-  const [resetFor, setResetFor] = useState(group.key);
-  if (resetFor !== group.key) {
-    setResetFor(group.key);
-    setOpenKey(firstOpen(group));
+  // Read once a save has ended: colleagues may have filled in items meanwhile.
+  const newest = useRef({ group, saving: answers.saving });
+  useEffect(() => {
+    newest.current = { group, saving: answers.saving };
+  });
+
+  function handleSaved(savedKey: string) {
+    const { next, isComplete } = afterSaving(
+      newest.current.group,
+      newest.current.saving,
+      savedKey,
+    );
+    // Another item opened during the save stays open.
+    setOpenKey((current) => (current === savedKey ? next : current));
+    if (isComplete) onComplete();
   }
 
   const CategoryIcon = CHECK_CATEGORY_ICONS[form.category];
@@ -76,7 +72,7 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
             checkItem.area && checkItem.area.id !== checkItem.targetId
               ? checkItem.area.name
               : null;
-          const next = firstOpen(group, check.key);
+          const hasNext = firstOpen(group, check.key) !== null;
 
           return (
             <AccordionItem
@@ -119,24 +115,16 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
                 ) : null}
               </AccordionTrigger>
               <AccordionContent className="px-4 pt-3 pb-5">
-                <CheckForm
-                  entryKey={check.key}
+                <HeldCheckForm
+                  groupKey={group.key}
+                  check={check}
                   definition={form.definition}
-                  limits={checkItem.resolvedLimits}
-                  initialValues={checkItem.values}
-                  initialCorrective={savedCorrective(checkItem)}
+                  answers={answers}
                   saveLabel={
-                    next ? t("items.saveNext") : t("recordDialog.save")
+                    hasNext ? t("items.saveNext") : t("recordDialog.save")
                   }
                   disabled={check.status === "upcoming"}
-                  onSubmit={async (values, corrective) => {
-                    const saved = await onSave(check, values, corrective);
-                    if (saved) {
-                      setOpenKey(next);
-                      if (!next) onComplete();
-                    }
-                    return saved;
-                  }}
+                  onSaved={() => handleSaved(check.key)}
                 />
               </AccordionContent>
             </AccordionItem>

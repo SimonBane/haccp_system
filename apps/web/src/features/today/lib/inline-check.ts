@@ -5,14 +5,23 @@ import {
   type FormField,
 } from "@haccp/shared";
 import {
-  createAnswerDraft,
   draftToAnswers,
   evaluateAnswerDraft,
   validateAnswerDraft,
   type DraftIssue,
   type FieldDraft,
 } from "@/features/checks/lib/answer-draft";
-import { isEmptyDraft } from "./entry-draft";
+import {
+  draftFromRecord,
+  entryView,
+  isEmptyDraft,
+  savedRecord,
+  type EntryDraft,
+  type FormContext,
+  type HeldDraft,
+  type HeldDrafts,
+  type SavedRecord,
+} from "./entry-draft";
 import type { TodayCheck } from "./today-day";
 
 /** More buttons than this no longer fit beside the item's name on a phone, so a single choice becomes a select. */
@@ -23,23 +32,15 @@ export const TICK_OPTION_ID = "tick";
 
 export type InlineOption = { id: string; label: string; fails: boolean };
 
-/** What the user has changed on a row and not saved yet. */
-type InlineDraft = {
-  value: FieldDraft;
-  answerIds: string[];
-  note: string;
-};
-
-/** Keyed by check, so switching to another check and back keeps what was typed. */
-export type InlineDrafts = Record<string, InlineDraft>;
-
 export type InlineRow = {
   check: TodayCheck;
   /** The draft when there is one, else what is saved. */
   value: FieldDraft;
   answerIds: string[];
   note: string;
+  /** Differs from what was saved when typing began. */
   hasDraft: boolean;
+  isSaving: boolean;
   isEmpty: boolean;
   /** Changed, complete and valid: Done would save it. */
   isReady: boolean;
@@ -114,18 +115,12 @@ export function toggleOption(
   };
 }
 
-export function savedDraft(
-  definition: FormDefinition,
+function savedValue(
+  form: FormContext,
   field: FormField,
-  check: TodayCheck,
-  separator: string,
+  record: SavedRecord | null,
 ): FieldDraft {
-  const saved = createAnswerDraft(
-    definition,
-    check.checkItem.resolvedLimits,
-    check.checkItem.values,
-    separator,
-  )[field.id];
+  const saved = draftFromRecord(form, record).values[field.id];
   if (!saved) throw new Error(`No draft for field ${field.id}`);
   return saved;
 }
@@ -156,59 +151,91 @@ export function inlineRows(
   definition: FormDefinition,
   field: FormField,
   checks: readonly TodayCheck[],
-  drafts: InlineDrafts,
+  drafts: HeldDrafts,
   separator: string,
+  saving: ReadonlySet<string>,
 ): InlineRow[] {
   return checks.map((check) => {
-    const own = drafts[check.key];
-    const saved = savedDraft(definition, field, check, separator);
-    const value = own?.value ?? saved;
+    const form = {
+      definition,
+      limits: check.checkItem.resolvedLimits,
+      separator,
+    };
+    const held = drafts[check.key];
+    const current = savedRecord(check.checkItem);
+    const isSaving = saving.has(check.key);
+    const view = entryView(form, held, current, isSaving);
+    const value =
+      view.shown.values[field.id] ?? savedValue(form, field, current);
     const isEmpty = isEmptyDraft(value);
     const issue = isEmpty
       ? null
       : (validateAnswerDraft(definition, { [field.id]: value })[field.id] ??
         null);
-    const isChanged =
-      own !== undefined && !sameAnswer(definition, field, own.value, saved);
+    // A row starts without the saved action, so only another answer counts as a change.
+    const hasDraft =
+      held !== undefined &&
+      view.isTyped &&
+      !sameAnswer(definition, field, value, savedValue(form, field, held.base));
     const fails =
       !isEmpty &&
       issue === null &&
-      evaluateAnswerDraft(definition, check.checkItem.resolvedLimits, {
+      evaluateAnswerDraft(definition, form.limits, {
         [field.id]: value,
       }).failedFieldIds.includes(field.id);
 
     return {
       check,
       value,
-      answerIds: own?.answerIds ?? [],
-      note: own?.note ?? "",
-      hasDraft: own !== undefined,
+      answerIds: held?.answerIds ?? [],
+      note: held?.note ?? "",
+      hasDraft,
+      isSaving,
       isEmpty,
-      isReady: isChanged && !isEmpty && issue === null,
-      issue: isChanged ? issue : null,
+      isReady: hasDraft && !isEmpty && issue === null,
+      issue: hasDraft ? issue : null,
       fails,
     };
   });
 }
 
-/** Store a row's new value, dropping the draft once it is back to what is saved. */
+function sameText(a: FieldDraft, b: FieldDraft): boolean {
+  if (a.type === FIELD_TYPE.MEASUREMENT || b.type === FIELD_TYPE.MEASUREMENT) {
+    return (
+      a.type === b.type &&
+      "digits" in a &&
+      "digits" in b &&
+      a.sign === b.sign &&
+      a.digits === b.digits
+    );
+  }
+  return a.value === b.value;
+}
+
+/** The row's next draft, or null once it can show what is saved again. */
 export function withValue(
-  drafts: InlineDrafts,
-  key: string,
+  form: FormContext,
+  field: FormField,
+  check: TodayCheck,
+  held: HeldDraft | undefined,
   next: FieldDraft,
-  sameAsSaved: boolean,
-): InlineDrafts {
-  const { [key]: own, ...rest } = drafts;
+): EntryDraft | null {
+  const current = savedRecord(check.checkItem);
+  const base = held ? held.base : current;
+  const before = savedValue(form, field, base);
+
   // An emptied tap row shows what is saved again; an emptied input stays empty so it can be retyped.
   const isTap =
     next.type === FIELD_TYPE.CHECKBOX || next.type === FIELD_TYPE.CHOICE;
-  if (sameAsSaved || (isTap && isEmptyDraft(next))) return rest;
+  const isBack = isTap
+    ? isEmptyDraft(next) || sameAnswer(form.definition, field, next, before)
+    : // Only the very same text: "3,0" may be on its way to "3,05".
+      base?.recordedAt === current?.recordedAt && sameText(next, before);
+  if (isBack) return null;
+
   return {
-    ...rest,
-    [key]: {
-      value: next,
-      answerIds: own?.answerIds ?? [],
-      note: own?.note ?? "",
-    },
+    values: { [field.id]: next },
+    answerIds: held?.answerIds ?? [],
+    note: held?.note ?? "",
   };
 }

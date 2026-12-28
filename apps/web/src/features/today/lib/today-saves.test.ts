@@ -12,7 +12,14 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@/lib/api/query-keys";
 import { applyOptimisticRecord } from "./optimistic";
-import { isSavingToday, reloadToday, todaySaveOptions } from "./today-saves";
+import {
+  isSavingToday,
+  pendingSaves,
+  reloadToday,
+  savedKeyOf,
+  savingKeys,
+  todaySaveOptions,
+} from "./today-saves";
 
 const LOCATION = "site";
 const DATE = "2026-01-15";
@@ -369,5 +376,32 @@ describe("reloadToday", () => {
     await reload;
     expect(reads).toHaveLength(3);
     expect(doneKeys()).toEqual(["a", "b"]);
+  });
+});
+
+describe("savingKeys", () => {
+  const nothing: ReadonlySet<string> = new Set();
+
+  it("includes a save this page didn't start, and drops it when it ends", async () => {
+    const { client, sends, save, saveEntry } = await loaded();
+    const pending = () =>
+      client.getMutationCache().findAll(pendingSaves(LOCATION)).map(savedKeyOf);
+
+    await save("a", "b");
+    await saveEntry();
+    expect([...savingKeys(nothing, nothing, pending())]).toEqual(["a", "b"]);
+
+    sends[0]?.answer(record("a"));
+    await settled();
+    expect([...savingKeys(nothing, nothing, pending())]).toEqual(["b"]);
+  });
+
+  it("stays the same object until its contents change", () => {
+    const sending = savingKeys(nothing, new Set(["a"]), []);
+
+    expect(savingKeys(sending, new Set(["a"]), ["a", null])).toBe(sending);
+    expect(savingKeys(sending, nothing, ["a"])).toBe(sending);
+    expect([...savingKeys(sending, nothing, ["b"])]).toEqual(["b"]);
+    expect(savingKeys(nothing, new Set(), [null])).toBe(nothing);
   });
 });

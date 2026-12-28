@@ -8,103 +8,55 @@ import {
   resolveCorrective,
   type AnswersInput,
   type CorrectiveInput,
-  type FormDefinition,
-  type RecordValues,
-  type ResolvedLimits,
 } from "@haccp/shared";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
-  createAnswerDraft,
   draftToAnswers,
   evaluateAnswerDraft,
   validateAnswerDraft,
-  type AnswerDraft,
   type FieldDraft,
 } from "@/features/checks/lib/answer-draft";
 import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
 import { correctiveNoteShown } from "@/features/checks/lib/check-builder";
-import { decimalSeparator } from "@/features/checks/lib/measurement";
-import { whilePending } from "@/lib/while-pending";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
-
-const EMPTY_DEFINITION: FormDefinition = {
-  fields: [],
-  correctiveAction: CORRECTIVE_ACTION_MODE.OPTIONAL,
-};
+import type { EntryDraft, FormContext } from "../lib/entry-draft";
 
 type Params = {
-  /** Changes when another check takes the form's place, which resets it. */
-  entryKey: string;
-  definition: FormDefinition | null;
-  limits: ResolvedLimits;
-  /** An edit starts from the saved answers; a new record from blanks. */
-  initialValues: RecordValues | null;
-  initialCorrective: CorrectiveInput | null;
-  onSubmit: (
-    values: AnswersInput,
-    corrective?: CorrectiveInput,
-  ) => Promise<boolean>;
+  form: FormContext;
+  shown: EntryDraft;
+  onChange: (next: EntryDraft) => void;
+  onSubmit: (values: AnswersInput, corrective?: CorrectiveInput) => void;
 };
 
-/** Entry as plain state: react-hook-form's reset cannot run during render, which moving to the next check needs. */
-export function useRecordEntry({
-  entryKey,
-  definition: maybeDefinition,
-  limits,
-  initialValues,
-  initialCorrective,
-  onSubmit,
-}: Params) {
+/** The steps of filling in a form. The answers themselves are the caller's. */
+export function useRecordEntry({ form, shown, onChange, onSubmit }: Params) {
   const t = useTranslations("TodayPage.recordDialog");
-  const locale = useLocale();
-  const separator = decimalSeparator(locale);
-  const definition = maybeDefinition ?? EMPTY_DEFINITION;
-
-  const freshDraft = () =>
-    createAnswerDraft(definition, limits, initialValues, separator);
-
-  const [draft, setDraft] = useState<AnswerDraft>(freshDraft);
+  const { definition, limits } = form;
   const settings = correctiveSettings(definition);
   const noteShown = correctiveNoteShown(settings);
-  const [askedForAction, setAskedForAction] = useState(
-    initialCorrective !== null,
-  );
-  const [answerIds, setAnswerIds] = useState<string[]>(() => [
-    ...(initialCorrective?.answerIds ?? []),
-  ]);
-  const [notes, setNotes] = useState(initialCorrective?.note ?? "");
+  const [askedForAction, setAskedForAction] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Reset during render so the next check never flashes the answers just saved.
-  const [resetFor, setResetFor] = useState(entryKey);
-  if (resetFor !== entryKey) {
-    setResetFor(entryKey);
-    setDraft(freshDraft());
-    setAskedForAction(initialCorrective !== null);
-    setAnswerIds([...(initialCorrective?.answerIds ?? [])]);
-    setNotes(initialCorrective?.note ?? "");
-    setShowErrors(false);
-  }
-
-  const issues = validateAnswerDraft(definition, draft);
-  const evaluated = evaluateAnswerDraft(definition, limits, draft);
+  const issues = validateAnswerDraft(definition, shown.values);
+  const evaluated = evaluateAnswerDraft(definition, limits, shown.values);
   const hasIssues = Object.keys(issues).length > 0;
   const isFailing = evaluated.result === RECORD_RESULT.FAIL;
   const asksForAction = asksForCorrectiveAction(definition);
-  const showCorrective = askedForAction && isFailing && asksForAction;
+  const hasAction = shown.answerIds.length > 0 || shown.note !== "";
+  const showCorrective =
+    (askedForAction || hasAction) && isFailing && asksForAction;
   const correctiveRequired =
     definition.correctiveAction === CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL;
 
   // A note typed before the form stopped taking one is not sent: the server would refuse it.
   const corrective: CorrectiveInput = {
-    answerIds,
-    note: noteShown ? notes : "",
+    answerIds: shown.answerIds,
+    note: noteShown ? shown.note : "",
   };
 
   const notesError =
-    noteShown && notes.length > NOTES_MAX_LENGTH
+    noteShown && shown.note.length > NOTES_MAX_LENGTH
       ? t("validation.notesMax")
       : null;
 
@@ -114,21 +66,21 @@ export function useRecordEntry({
       : null;
 
   function changeField(fieldId: string, next: FieldDraft) {
-    setDraft((current) => ({ ...current, [fieldId]: next }));
+    onChange({ ...shown, values: { ...shown.values, [fieldId]: next } });
   }
 
-  async function submit(sent?: CorrectiveInput) {
-    await whilePending(setIsSubmitting, () =>
-      onSubmit(draftToAnswers(definition, draft), sent),
-    );
+  function changeAction(next: Partial<Pick<EntryDraft, "answerIds" | "note">>) {
+    // Taking back the only action must not take the panel away.
+    setAskedForAction(true);
+    onChange({ ...shown, ...next });
   }
 
-  async function pressPrimary() {
+  function pressPrimary() {
     setShowErrors(true);
     if (hasIssues) return;
 
     if (!isFailing || !asksForAction) {
-      await submit();
+      onSubmit(draftToAnswers(definition, shown.values));
       return;
     }
 
@@ -140,30 +92,28 @@ export function useRecordEntry({
 
     if (notesError || correctiveError) return;
 
-    await submit(corrective);
-  }
-
-  function toggleAnswer(answerId: string) {
-    setAnswerIds((current) =>
-      toggleCorrectiveAnswer(current, answerId, settings.multiple),
-    );
+    onSubmit(draftToAnswers(definition, shown.values), corrective);
   }
 
   return {
-    draft,
     changeField,
-    separator,
-    evaluated,
-    isFailing,
     showCorrective,
     correctiveRequired,
     correctiveSettings: settings,
-    answerIds,
-    toggleAnswer,
-    notes,
-    setNotes,
-    isSubmitting,
+    toggleAnswer: (answerId: string) =>
+      changeAction({
+        answerIds: toggleCorrectiveAnswer(
+          shown.answerIds,
+          answerId,
+          settings.multiple,
+        ),
+      }),
+    setNotes: (note: string) => changeAction({ note }),
     pressPrimary,
+    startOver: () => {
+      setShowErrors(false);
+      setAskedForAction(false);
+    },
     issues: showErrors ? issues : {},
     notesError: showErrors ? notesError : null,
     correctiveError: showErrors ? correctiveError : null,

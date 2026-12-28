@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useRef } from "react";
+import { SaveError } from "@/components/save-error";
 import { Switch } from "@/components/ui/switch";
-import { SaveError } from "@/features/notification-settings/components/save-error";
 import { useNotificationSettings } from "@/features/notification-settings/hooks/use-notification-settings";
 import { useNotificationSettingsMutations } from "@/features/notification-settings/hooks/use-notification-settings-mutations";
 import { cn } from "@/lib/utils";

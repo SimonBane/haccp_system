@@ -1,0 +1,80 @@
+"use client";
+
+import type { TodayResponse } from "@haccp/shared";
+import { useLocale } from "next-intl";
+import { useState } from "react";
+import { decimalSeparator } from "@/features/checks/lib/measurement";
+import type { HeldDrafts } from "../lib/entry-draft";
+import {
+  holdDrafts,
+  settleHeld,
+  type DraftChange,
+  type HeldState,
+} from "../lib/held-answers";
+import { omitKeys } from "../lib/omit-keys";
+import type { TodayDay } from "../lib/today-day";
+
+/** Typed answers, held by the page so that closing a form, or another day, doesn't lose them. */
+export function useHeldDrafts({
+  day,
+  response,
+  scope,
+  saving,
+}: {
+  /** Null until the selected day has loaded. */
+  day: TodayDay | null;
+  response: TodayResponse | undefined;
+  /** The location and day on screen. */
+  scope: string;
+  saving: ReadonlySet<string>;
+}): {
+  drafts: HeldDrafts;
+  /** Keeps the base of a draft that is already held. */
+  hold: (groupKey: string, changes: DraftChange[]) => void;
+  forget: (keys: readonly string[]) => void;
+  lostKey: string | null;
+  clearLost: () => void;
+  /** The focus left a form or a list row. */
+  settle: () => void;
+} {
+  const separator = decimalSeparator(useLocale());
+  const [state, setState] = useState<HeldState>({ drafts: {}, lostKey: null });
+
+  // Settled during render, so new data never shows next to a draft it has overtaken.
+  // Not on `day`: the clock rebuilds it every minute.
+  const [settledFor, setSettledFor] = useState({ response, saving, scope });
+  if (
+    day &&
+    (settledFor.response !== response ||
+      settledFor.saving !== saving ||
+      settledFor.scope !== scope)
+  ) {
+    // `lostKey` is the same on every day, so another day must not show this one's loss.
+    const start =
+      settledFor.scope === scope ? state : { ...state, lostKey: null };
+    setSettledFor({ response, saving, scope });
+    setState(settleHeld(start, day, { scope, saving, separator }));
+  }
+
+  return {
+    drafts: state.drafts,
+    hold: (groupKey, changes) =>
+      setState((current) => ({
+        ...current,
+        drafts: holdDrafts(current.drafts, { scope, groupKey }, changes),
+      })),
+    forget: (keys) =>
+      setState((current) => ({
+        ...current,
+        drafts: omitKeys(current.drafts, keys),
+      })),
+    lostKey: state.lostKey,
+    clearLost: () => setState((current) => ({ ...current, lostKey: null })),
+    settle: () => {
+      if (!day) return;
+      setState((current) =>
+        settleHeld(current, day, { scope, saving, separator }),
+      );
+    },
+  };
+}

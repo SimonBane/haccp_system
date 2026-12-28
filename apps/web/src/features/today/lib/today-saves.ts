@@ -1,5 +1,10 @@
 import type { CheckRecordResponse, TodayResponse } from "@haccp/shared";
-import type { QueryClient, UseMutationOptions } from "@tanstack/react-query";
+import type {
+  Mutation,
+  MutationFilters,
+  QueryClient,
+  UseMutationOptions,
+} from "@tanstack/react-query";
 import { queryKeys } from "@/lib/api/query-keys";
 import { withSaveLimit } from "@/lib/api/save-limit";
 import { applyServerRecord, restoreItem } from "./optimistic";
@@ -16,16 +21,37 @@ export function isSavingToday(
   );
 }
 
+export function pendingSaves(locationId: string): MutationFilters {
+  return { mutationKey: queryKeys.todaySaves(locationId), status: "pending" };
+}
+
+/** Null for a new "Anytime" entry. */
+export function savedKeyOf(mutation: Mutation): string | null {
+  const variables = mutation.state.variables as
+    { key: string | null } | undefined;
+  return variables?.key ?? null;
+}
+
+/** The checks being saved: by this page, or by one left before its save ended. Returns `previous` while they stay the same. */
+export function savingKeys(
+  previous: ReadonlySet<string>,
+  sending: ReadonlySet<string>,
+  pending: readonly (string | null)[],
+): ReadonlySet<string> {
+  const keys = new Set(sending);
+  for (const key of pending) if (key !== null) keys.add(key);
+  const isSame =
+    keys.size === previous.size && [...keys].every((key) => previous.has(key));
+  return isSame ? previous : keys;
+}
+
 /** Saves that end at the same moment all still count as pending, so counting can't tell which is last. */
 const settledSaves = new WeakSet<object>();
 
 function othersUnderWay(queryClient: QueryClient, locationId: string): boolean {
   return queryClient
     .getMutationCache()
-    .findAll({
-      mutationKey: queryKeys.todaySaves(locationId),
-      status: "pending",
-    })
+    .findAll(pendingSaves(locationId))
     .some(({ state: { context } }) => {
       const save = context as SaveContext | undefined;
       return !save || !settledSaves.has(save);

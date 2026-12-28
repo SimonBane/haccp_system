@@ -1,7 +1,12 @@
 import { API_ERROR_CODE, type TodayCheckItem } from "@haccp/shared";
 import { describe, expect, it, vi } from "vitest";
 import { ApiRequestError } from "@/lib/api/api-utils";
-import { runSaves, shownFailure, type CheckSave } from "./save-round";
+import {
+  firstFailure,
+  runSaves,
+  shownFailure,
+  type CheckSave,
+} from "./save-round";
 import type { TodayCheck } from "./today-day";
 
 const SEEN_AT = "2026-01-15T05:10:00.000Z";
@@ -152,5 +157,22 @@ describe("shownFailure", () => {
     expect(shownFailure(failures, check("a", SEEN_AT))).toBe(error);
     expect(shownFailure(failures, check("a", LATER))).toBeNull();
     expect(shownFailure(failures, check("b", SEEN_AT))).toBeNull();
+  });
+});
+
+describe("firstFailure", () => {
+  it("is the first in the order of the rows, past those no longer shown", () => {
+    const first = new Error("first");
+    const second = new Error("second");
+    const failures = {
+      c: { error: second, recordedAt: null },
+      b: { error: first, recordedAt: null },
+      a: { error: new Error("gone"), recordedAt: null },
+    };
+
+    expect(
+      firstFailure(failures, [check("a", LATER), check("b"), check("c")]),
+    ).toBe(first);
+    expect(firstFailure(failures, [check("d")])).toBeNull();
   });
 });

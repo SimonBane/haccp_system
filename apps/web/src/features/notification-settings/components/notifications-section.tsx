@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useRef } from "react";
 import { ApiQueryError } from "@/components/api-query-error";
+import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -11,7 +12,7 @@ import { PUSH_ROW_TEXT } from "@/features/notifications/components/push-row";
 import { cn } from "@/lib/utils";
 import { useNotificationSettings } from "../hooks/use-notification-settings";
 import { useNotificationSettingsMutations } from "../hooks/use-notification-settings-mutations";
-import { MissedSaveError, SaveError } from "./save-error";
+import { MissedSaveError } from "./save-error";
 import { WorkingHoursField } from "./working-hours-field";
 
 function EnabledRow({ enabled }: { enabled: boolean }) {

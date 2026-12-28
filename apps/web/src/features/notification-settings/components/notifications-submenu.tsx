@@ -3,6 +3,7 @@
 import { BellIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { SaveError } from "@/components/save-error";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -28,7 +29,7 @@ import {
   type NotificationMenuState,
 } from "../lib/notification-menu";
 import { useCustomPause } from "./custom-pause-provider";
-import { MissedSaveError, SaveError } from "./save-error";
+import { MissedSaveError } from "./save-error";
 
 function TwoLineItem({
   title,

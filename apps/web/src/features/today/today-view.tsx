@@ -2,7 +2,6 @@
 
 import {
   addCalendarDays,
-  API_ERROR_CODE,
   checkTargetLabel,
   zonedDateString,
   zonedTimeString,
@@ -35,36 +34,35 @@ import {
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useNow } from "@/hooks/use-now";
-import { ApiRequestError } from "@/lib/api-utils";
 import { cn } from "@/lib/utils";
-import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
-import { CheckForm } from "./components/check-form";
 import {
   CheckPanel,
   PANEL_COLUMN_CLASS,
   type PanelHeading,
 } from "./components/check-panel";
+import { HeldCheckForm } from "./components/held-check-form";
 import { ItemChecks } from "./components/item-checks";
 import { LogEntryPanel } from "./components/log-entry-panel";
 import { InlineCheck } from "./components/inline-check";
 import { TodayEmptyState } from "./components/today-empty-state";
 import { TodayHeader } from "./components/today-header";
 import { TodaySections } from "./components/today-sections";
+import { useHeldDrafts } from "./hooks/use-held-drafts";
 import { useSideBySide } from "./hooks/use-side-by-side";
 import { useTodayLabels } from "./hooks/use-today-labels";
 import { useTodayMutations } from "./hooks/use-today-mutations";
 import { useTodayQuery } from "./hooks/use-today-query";
+import { useTodaySaves } from "./hooks/use-today-saves";
 import { formatLongDate } from "./lib/format";
-import { correctiveFields, savedCorrective } from "./lib/corrective-action";
-import { savedRecord } from "./lib/entry-draft";
+import { correctiveFields } from "./lib/corrective-action";
 import { tapFeedback } from "./lib/haptics";
-import { inlineField, type InlineDrafts } from "./lib/inline-check";
-import type { CheckSave } from "./lib/save-round";
+import type { HeldAnswers } from "./lib/held-answers";
+import { inlineField } from "./lib/inline-check";
+import { asError } from "./lib/save-round";
 import {
   buildTodayDay,
   checkShape,
   findGroup,
-  type TodayCheck,
   type TodayDay,
   type TodayEntry,
   type TodayGroup,
@@ -98,7 +96,6 @@ export function TodayView({
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
-  const showApiError = useApiErrorToast();
   const now = useNow(60_000, initialNow);
   const timeZone = useOrgTimeZone();
   // A sheet over the list until both fit side by side.
@@ -111,7 +108,6 @@ export function TodayView({
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lastSelection, setLastSelection] = useState<Selection | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [inlineDrafts, setInlineDrafts] = useState<InlineDrafts>({});
 
   // Latched so the sheet still has its content while it slides away.
   if (selection && selection !== lastSelection) setLastSelection(selection);
@@ -140,12 +136,9 @@ export function TodayView({
   });
 
   const currentUserId = response?.currentUserId ?? initialData.currentUserId;
-  const { createRecord, updateRecord, createEntry } =
-    useTodayMutations(currentUserId);
+  const { createEntry } = useTodayMutations(currentUserId);
   const labels = useTodayLabels(currentUserId, timeZone);
 
-  const runCreate = createRecord.mutateAsync;
-  const runUpdate = updateRecord.mutateAsync;
   const runCreateEntry = createEntry.mutateAsync;
 
   // A response for another day is only the placeholder while the right one loads.
@@ -160,62 +153,30 @@ export function TodayView({
     yesterdayOpen = built.total - built.doneCount;
   }
 
-  /** A voided check reactivates its existing record; only an unrecorded one is created. */
-  const saveCheck = async (
-    check: TodayCheck,
-    values: AnswersInput,
-    corrective?: CorrectiveInput,
-  ) => {
-    const { checkItem } = check;
-    const seenRecordedAt = savedRecord(checkItem)?.recordedAt ?? null;
-    if (checkItem.recordId) {
-      await runUpdate({
-        key: check.key,
-        recordId: checkItem.recordId,
-        date: checkItem.date,
-        seenRecordedAt,
-        values,
-        ...correctiveFields(corrective),
-      });
-      return;
-    }
-    await runCreate({
-      key: check.key,
-      occurrenceId: check.key,
-      date: checkItem.date,
-      seenRecordedAt,
-      values,
-      ...correctiveFields(corrective),
-    });
-  };
-
-  const saveOne = async (
-    check: TodayCheck,
-    values: AnswersInput,
-    corrective?: CorrectiveInput,
-  ): Promise<boolean> => {
-    tapFeedback();
-    try {
-      await saveCheck(check, values, corrective);
-      return true;
-    } catch (saveError) {
-      showApiError(saveError);
-      return false;
-    }
-  };
-
-  /** One toast for the whole batch: twelve failed rows should not stack twelve errors. */
-  const saveAll = async (saves: CheckSave[]): Promise<string[]> => {
-    tapFeedback();
-    const results = await Promise.allSettled(
-      saves.map((save) => saveCheck(save.check, save.values, save.corrective)),
-    );
-    const failed = results.find((result) => result.status === "rejected");
-    if (failed?.status === "rejected") showApiError(failed.reason);
-
-    return saves
-      .filter((_save, index) => results[index]?.status === "fulfilled")
-      .map((save) => save.check.key);
+  const { saving, failures, save, dismiss } = useTodaySaves({
+    date: selectedDate,
+    currentUserId,
+  });
+  const { drafts, hold, forget, settle } = useHeldDrafts({
+    day,
+    response,
+    scope,
+    saving,
+  });
+  const answers: HeldAnswers = {
+    drafts,
+    saving,
+    failures,
+    hold,
+    reset: (keys) => {
+      forget(keys);
+      dismiss(keys);
+    },
+    settle,
+    save: async (saves) => {
+      tapFeedback();
+      return save(saves, forget);
+    },
   };
 
   const announceRecorded = (title: string) => {
@@ -226,9 +187,13 @@ export function TodayView({
   const closePanel = () => setSelection(null);
 
   /** On a phone the check closes once it is done; beside the list it stays to show the result. */
-  const finish = (title: string) => {
+  const finish = (key: string, title: string) => {
     announceRecorded(title);
-    if (isMobile) setSelection(null);
+    if (!isMobile) return;
+    // Another check opened during the save stays open.
+    setSelection((current) =>
+      current && current.type !== "log" && current.key === key ? null : current,
+    );
   };
 
   const handleCreateEntry = async (
@@ -236,8 +201,9 @@ export function TodayView({
     item: TodayOnDemandItem | null,
     values: AnswersInput,
     corrective?: CorrectiveInput,
-  ): Promise<boolean> => {
+  ): Promise<Error | null> => {
     tapFeedback();
+    const opened = selection;
     const targetId = item?.targetId ?? null;
     try {
       await runCreateEntry({
@@ -253,18 +219,10 @@ export function TodayView({
         entryTime: zonedTimeString(currentInstant(), timeZone),
       });
       announceRecorded(form.name);
-      setSelection(null);
-      return true;
+      setSelection((current) => (current === opened ? null : current));
+      return null;
     } catch (createError) {
-      showApiError(createError);
-      if (
-        createError instanceof ApiRequestError &&
-        createError.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
-      ) {
-        // The answers no longer fit the form; the reload after the save brings the fresh one.
-        setSelection(null);
-      }
-      return false;
+      return asError(createError);
     }
   };
 
@@ -337,39 +295,34 @@ export function TodayView({
       if (shape === "inline" && field) {
         body = (
           <InlineCheck
+            key={group.key}
             group={group}
             form={form}
             field={field}
-            drafts={inlineDrafts}
-            setDrafts={setInlineDrafts}
-            onSaveAll={saveAll}
-            onComplete={() => finish(group.title)}
+            answers={answers}
+            onComplete={() => finish(group.key, group.title)}
           />
         );
       } else if (shape === "items") {
         body = (
           <ItemChecks
+            key={group.key}
             group={group}
             form={form}
-            onSave={saveOne}
-            onComplete={() => finish(group.title)}
+            answers={answers}
+            onComplete={() => finish(group.key, group.title)}
           />
         );
       } else if (only) {
         body = (
-          <CheckForm
-            entryKey={only.key}
+          <HeldCheckForm
+            groupKey={group.key}
+            check={only}
             definition={form.definition}
-            limits={only.checkItem.resolvedLimits}
-            initialValues={only.checkItem.values}
-            initialCorrective={savedCorrective(only.checkItem)}
+            answers={answers}
             saveLabel={t("recordDialog.save")}
             disabled={only.status === "upcoming"}
-            onSubmit={async (values, corrective) => {
-              const saved = await saveOne(only, values, corrective);
-              if (saved) finish(group.title);
-              return saved;
-            }}
+            onSaved={() => finish(group.key, group.title)}
           />
         );
       }
@@ -392,28 +345,19 @@ export function TodayView({
       tone: entry.isDeviation ? "destructive" : "success",
     };
     body = entry.form ? (
-      <CheckForm
-        entryKey={entry.key}
-        definition={entry.form.definition}
-        limits={entry.checkItem.resolvedLimits}
-        initialValues={entry.checkItem.values}
-        initialCorrective={savedCorrective(entry.checkItem)}
-        saveLabel={t("recordDialog.save")}
-        onSubmit={async (values, corrective) => {
-          const saved = await saveOne(
-            {
-              key: entry.key,
-              checkItem: entry.checkItem,
-              status: "completed",
-              isDone: true,
-              isDeviation: entry.isDeviation,
-            },
-            values,
-            corrective,
-          );
-          if (saved) finish(entry.checkItem.title);
-          return saved;
+      <HeldCheckForm
+        groupKey={entry.key}
+        check={{
+          key: entry.key,
+          checkItem: entry.checkItem,
+          status: "completed",
+          isDone: true,
+          isDeviation: entry.isDeviation,
         }}
+        definition={entry.form.definition}
+        answers={answers}
+        saveLabel={t("recordDialog.save")}
+        onSaved={() => finish(entry.key, entry.checkItem.title)}
       />
     ) : (
       <Alert>
@@ -439,6 +383,7 @@ export function TodayView({
                 date: formatLongDate(selectedDate, locale),
               })
         }
+        isSaving={createEntry.isPending}
         onCreate={handleCreateEntry}
       />
     );

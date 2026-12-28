@@ -20,7 +20,7 @@ function recordedAtOf(check: TodayCheck): string | null {
   return savedRecord(check.checkItem)?.recordedAt ?? null;
 }
 
-function asError(reason: unknown): Error {
+export function asError(reason: unknown): Error {
   return reason instanceof Error
     ? reason
     : new Error("The save failed", { cause: reason });
@@ -88,4 +88,16 @@ export function shownFailure(
   return failure && failure.recordedAt === recordedAtOf(check)
     ? failure.error
     : null;
+}
+
+/** A list shows one error for all its rows. */
+export function firstFailure(
+  failures: Record<string, SaveFailure>,
+  checks: readonly TodayCheck[],
+): Error | null {
+  for (const check of checks) {
+    const error = shownFailure(failures, check);
+    if (error) return error;
+  }
+  return null;
 }
