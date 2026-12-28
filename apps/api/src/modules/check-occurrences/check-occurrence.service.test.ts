@@ -18,6 +18,7 @@ const checkOccurrenceRepository = vi.hoisted(() => ({
   findRecordedOccurrenceIds: vi.fn(),
   insertMany: vi.fn(),
   updateDetails: vi.fn(),
+  lockByIds: vi.fn(),
   deleteByIds: vi.fn(),
 }));
 
@@ -134,6 +135,9 @@ function defaultRepos(): void {
   );
   checkOccurrenceRepository.insertMany.mockResolvedValue([]);
   checkOccurrenceRepository.updateDetails.mockResolvedValue(undefined);
+  checkOccurrenceRepository.lockByIds.mockImplementation(
+    (_db: unknown, ids: string[]) => Promise.resolve(ids),
+  );
   checkOccurrenceRepository.deleteByIds.mockResolvedValue(undefined);
 }
 
@@ -424,6 +428,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
 
     expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
     expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.lockByIds).not.toHaveBeenCalled();
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0]?.[1] as
       { occurrenceDate: string }[] | undefined;
     expect(
@@ -632,6 +637,49 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
     expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
     expect(summary.replaced).toBe(0);
+  });
+
+  it("locks the rows before updating them, then skips any deleted or recorded meanwhile", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
+    checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
+      makeSource({ title: "Renamed" }),
+    ]);
+    const [kept, recorded, gone] = [
+      "00000000-0000-4000-8000-0000000000x6",
+      "00000000-0000-4000-8000-0000000000x7",
+      "00000000-0000-4000-8000-0000000000x8",
+    ];
+    checkOccurrenceRepository.findByScheduleIds.mockResolvedValue([
+      makeExistingRow({ id: kept, occurrenceDate: "2026-08-19" }),
+      makeExistingRow({ id: recorded, occurrenceDate: "2026-08-20" }),
+      makeExistingRow({ id: gone, occurrenceDate: "2026-08-21" }),
+    ]);
+    checkOccurrenceRepository.lockByIds.mockResolvedValue([kept, recorded]);
+    checkOccurrenceRepository.findRecordedOccurrenceIds
+      .mockResolvedValueOnce(new Set())
+      .mockResolvedValueOnce(new Set([recorded]));
+
+    const summary = await checkOccurrenceService.reconcileScheduleIds(db, {
+      scheduleIds: [SCHEDULE_ID],
+      timeZone: TZ,
+    });
+
+    const { lockByIds, findRecordedOccurrenceIds, updateDetails } =
+      checkOccurrenceRepository;
+    expect(lockByIds).toHaveBeenCalledWith(db, [kept, recorded, gone]);
+    expect(findRecordedOccurrenceIds).toHaveBeenLastCalledWith(db, [
+      kept,
+      recorded,
+    ]);
+    expect(updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({ occurrenceDate: "2026-08-19" }),
+    ]);
+    // A read taken before the lock could miss a record still being inserted.
+    expect(lockByIds.mock.invocationCallOrder[0]).toBeLessThan(
+      findRecordedOccurrenceIds.mock.invocationCallOrder[1],
+    );
+    expect(summary.updated).toBe(1);
   });
 
   it("deletes an occurrence that is no longer desired (slot dropped or schedule archived)", async () => {
@@ -890,6 +938,7 @@ describe("reconcileScheduleIds — targets and checks", () => {
       ]),
     );
     expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.lockByIds).not.toHaveBeenCalled();
     expect(summary).toMatchObject({ updated: 0, replaced: 1 });
   });
 

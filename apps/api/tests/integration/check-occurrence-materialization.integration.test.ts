@@ -6,9 +6,9 @@ import {
   zonedMinutesOfDay,
   currentInstant,
 } from "@haccp/shared";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "../../src/core/db/client.js";
+import { db, type DbClient } from "../../src/core/db/client.js";
 import {
   checkOccurrences,
   checkRecords,
@@ -72,9 +72,9 @@ async function findOccurrence(
 async function recordOccurrence(
   world: SeededOrg,
   occurrence: { id: string; checkVersionId: string },
-  options: { voided?: boolean } = {},
+  options: { voided?: boolean; client?: DbClient } = {},
 ): Promise<void> {
-  await db.insert(checkRecords).values({
+  await (options.client ?? db).insert(checkRecords).values({
     ...(await recordContextFor(db, occurrence.id)),
     values: {},
     result: "not_evaluated",
@@ -85,6 +85,24 @@ async function recordOccurrence(
       ? { voidedAt: currentInstant(), voidedByUserId: world.admin.userId }
       : {}),
   });
+}
+
+/** Settles once `request` is answered, or a query of this database is stuck behind a lock. */
+async function answeredOrBlocked(request: Promise<Response>): Promise<void> {
+  let answered = false;
+  void request.then(() => {
+    answered = true;
+  });
+
+  await expect
+    .poll(async () => {
+      const [{ waiting }] = await db.execute<{ waiting: number }>(sql`
+        SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+      `);
+      return answered || waiting > 0;
+    })
+    .toBe(true);
 }
 
 /** Saves the cleaning check with its one schedule changed by `overrides`. */
@@ -466,6 +484,45 @@ describe("Check occurrence materialization — configuration writes", () => {
     expect(record.targetName).toBe("Fridge 1 (relabeled)");
   });
 
+  it("leaves an occurrence alone when its record is saved while a rename runs", async () => {
+    await materialize();
+    const slot = (date: string) =>
+      findOccurrence(world.schedules.temperature.id, date, "08:00");
+    const futureDate = addCalendarDays(todayLocal(), 2);
+    const beingRecorded = await slot(todayLocal());
+    const unrecorded = await slot(futureDate);
+
+    let rename: Promise<Response> | undefined;
+    await db.transaction(async (tx) => {
+      await recordOccurrence(world, beingRecorded, { client: tx });
+      rename = apiRequest(
+        `/locations/${world.locations.main.id}/targets/${world.targets.fridge.id}`,
+        {
+          method: "PATCH",
+          actor: asAdmin(world),
+          body: JSON.stringify({
+            name: "Fridge 1 (relabeled)",
+            kind: "equipment",
+            limits: { temperature: { min: -2, max: 6 } },
+          }),
+        },
+      );
+      await answeredOrBlocked(rename);
+    });
+    expect((await rename!).status).toBe(200);
+
+    expect(await slot(todayLocal())).toMatchObject({
+      id: beingRecorded.id,
+      targetName: "Fridge 1",
+      resolvedLimits: { [FRIDGE_FIELD_ID]: { min: 0, max: 5 } },
+    });
+    expect(await slot(futureDate)).toMatchObject({
+      id: unrecorded.id,
+      targetName: "Fridge 1 (relabeled)",
+      resolvedLimits: { [FRIDGE_FIELD_ID]: { min: -2, max: 6 } },
+    });
+  });
+
   it("lets one schedule check a room, its components and equipment, labelling components with the room and snapshotting each item's room", async () => {
     const actor = asAdmin(world);
     const targetsPath = `/locations/${world.locations.main.id}/targets`;
@@ -564,6 +621,26 @@ describe("Check occurrence materialization — configuration writes", () => {
       ["Main kitchen", "Slicer"],
       ["Main kitchen", "Walls"],
     ]);
+
+    const slicerRow = async () =>
+      (await upcoming()).find((row) => row.targetName === "Slicer");
+    const beforeMove = await slicerRow();
+    const moved = await apiRequest(`${targetsPath}/${slicer.id}`, {
+      method: "PATCH",
+      actor,
+      body: JSON.stringify({
+        name: "Slicer",
+        kind: "equipment",
+        parentId: bar.id,
+      }),
+    });
+    expect(moved.status).toBe(200);
+
+    expect(await slicerRow()).toMatchObject({
+      id: beforeMove!.id,
+      targetAreaId: bar.id,
+      targetAreaName: "Bar",
+    });
   });
 
   it("materializes one occurrence per target per slot, with each target's limits", async () => {

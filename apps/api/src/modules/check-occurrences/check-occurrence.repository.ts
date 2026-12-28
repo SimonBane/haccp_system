@@ -37,6 +37,20 @@ export const checkOccurrenceRepository = {
     );
   },
 
+  /** Holds the rows until commit, waiting out any record being inserted; returns those still there. */
+  async lockByIds(db: DbClient, ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+
+    const rows = await db
+      .select({ id: checkOccurrences.id })
+      .from(checkOccurrences)
+      .where(inArray(checkOccurrences.id, ids))
+      .orderBy(checkOccurrences.id)
+      .for("update");
+
+    return rows.map((row) => row.id);
+  },
+
   async insertMany(
     db: DbClient,
     rows: NewCheckOccurrenceRow[],
