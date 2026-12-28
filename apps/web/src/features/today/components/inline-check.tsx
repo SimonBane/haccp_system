@@ -8,7 +8,6 @@ import {
   FIELD_TYPE,
   resolveCorrective,
   TEXT_ANSWER_MAX_LENGTH,
-  type AnswersInput,
   type CorrectiveInput,
   type FormField,
   type CheckVersionSummary,
@@ -56,17 +55,8 @@ import {
   type InlineDrafts,
   type InlineRow,
 } from "../lib/inline-check";
-import {
-  groupChecksByArea,
-  type TodayCheck,
-  type TodayGroup,
-} from "../lib/today-day";
-
-export type CheckSave = {
-  check: TodayCheck;
-  values: AnswersInput;
-  corrective?: CorrectiveInput;
-};
+import type { CheckSave } from "../lib/save-round";
+import { groupChecksByArea, type TodayGroup } from "../lib/today-day";
 
 type Props = {
   group: TodayGroup;

@@ -46,7 +46,7 @@ import {
 } from "./components/check-panel";
 import { ItemChecks } from "./components/item-checks";
 import { LogEntryPanel } from "./components/log-entry-panel";
-import { InlineCheck, type CheckSave } from "./components/inline-check";
+import { InlineCheck } from "./components/inline-check";
 import { TodayEmptyState } from "./components/today-empty-state";
 import { TodayHeader } from "./components/today-header";
 import { TodaySections } from "./components/today-sections";
@@ -56,8 +56,10 @@ import { useTodayMutations } from "./hooks/use-today-mutations";
 import { useTodayQuery } from "./hooks/use-today-query";
 import { formatLongDate } from "./lib/format";
 import { correctiveFields, savedCorrective } from "./lib/corrective-action";
+import { savedRecord } from "./lib/entry-draft";
 import { tapFeedback } from "./lib/haptics";
 import { inlineField, type InlineDrafts } from "./lib/inline-check";
+import type { CheckSave } from "./lib/save-round";
 import {
   buildTodayDay,
   checkShape,
@@ -165,11 +167,13 @@ export function TodayView({
     corrective?: CorrectiveInput,
   ) => {
     const { checkItem } = check;
+    const seenRecordedAt = savedRecord(checkItem)?.recordedAt ?? null;
     if (checkItem.recordId) {
       await runUpdate({
         key: check.key,
         recordId: checkItem.recordId,
         date: checkItem.date,
+        seenRecordedAt,
         values,
         ...correctiveFields(corrective),
       });
@@ -179,6 +183,7 @@ export function TodayView({
       key: check.key,
       occurrenceId: check.key,
       date: checkItem.date,
+      seenRecordedAt,
       values,
       ...correctiveFields(corrective),
     });
@@ -236,6 +241,8 @@ export function TodayView({
     const targetId = item?.targetId ?? null;
     try {
       await runCreateEntry({
+        key: null,
+        date: selectedDate,
         checkId: form.checkId,
         checkVersionId: form.checkVersionId,
         targetId,
@@ -254,9 +261,8 @@ export function TodayView({
         createError instanceof ApiRequestError &&
         createError.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
       ) {
-        // The answers no longer fit the form; start again from the fresh one.
+        // The answers no longer fit the form; the reload after the save brings the fresh one.
         setSelection(null);
-        void refetch();
       }
       return false;
     }
