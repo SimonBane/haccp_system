@@ -8,9 +8,9 @@ import {
 import type { Dispatch, SetStateAction } from "react";
 import type { FieldDraft } from "@/features/checks/lib/answer-draft";
 import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
+import { isEmptyDraft } from "../lib/entry-draft";
 import {
   inlineRows,
-  isEmptyDraft,
   passingDraft,
   sameAnswer,
   savedDraft,

@@ -12,6 +12,7 @@ import {
   type DraftIssue,
   type FieldDraft,
 } from "@/features/checks/lib/answer-draft";
+import { isEmptyDraft } from "./entry-draft";
 import type { TodayCheck } from "./today-day";
 
 /** More buttons than this no longer fit beside the item's name on a phone, so a single choice becomes a select. */
@@ -111,19 +112,6 @@ export function toggleOption(
         ? [...selected, optionId]
         : [optionId],
   };
-}
-
-export function isEmptyDraft(value: FieldDraft): boolean {
-  switch (value.type) {
-    case FIELD_TYPE.CHECKBOX:
-      return !value.value;
-    case FIELD_TYPE.MEASUREMENT:
-      return value.digits === "";
-    case FIELD_TYPE.CHOICE:
-      return value.value.length === 0;
-    default:
-      return value.value.trim() === "";
-  }
 }
 
 export function savedDraft(
