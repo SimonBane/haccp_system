@@ -122,7 +122,6 @@ export function InlineCheck({
   const ready = draft.rows.filter((row) => row.isReady && !row.isSaving);
   const invalid = draft.rows.filter((row) => row.issue !== null && !row.clash);
   const unanswered = draft.rows.filter((row) => row.isEmpty).length;
-  // A clashing row has its own way back to what is saved.
   const canReset = draft.rows.some((row) => row.hasDraft && !row.clash);
   const missesAction = (row: InlineRow) =>
     row.fails &&

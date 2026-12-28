@@ -14,6 +14,7 @@ import {
   draftState,
   entryView,
   isTyped,
+  isUneditedTheirs,
   savedRecord,
   settleDrafts,
   type EntryDraft,
@@ -667,6 +668,7 @@ describe("entryView", () => {
       shown: mine,
       isTyped: false,
       clash: null,
+      isSuperseded: true,
     });
 
     const { drafts } = settle({ a: mine }, today([item]));
@@ -675,6 +677,7 @@ describe("entryView", () => {
       shown: draftFromRecord(one, savedRecord(item)),
       isTyped: false,
       clash: null,
+      isSuperseded: false,
     });
   });
 
@@ -722,5 +725,76 @@ describe("entryView", () => {
       expect(view).toMatchObject({ isTyped: true, clash: null });
       expect(view.shown.values).toEqual(mine.values);
     }
+  });
+
+  it("gives way to their record once I correct mine to the same answer", () => {
+    const before = typing("4,1");
+    const after = typing("3,5");
+
+    expect(entryView(one, before, theirs, false)).toMatchObject({
+      clash: theirs,
+      isSuperseded: false,
+    });
+    expect(entryView(one, after, theirs, false)).toMatchObject({
+      clash: null,
+      isSuperseded: true,
+    });
+  });
+
+  it("gives way to their record once I untick my only corrective action", () => {
+    const optional: FormContext = {
+      ...one,
+      definition: { ...ONE_READING, correctiveAction: "optional" },
+    };
+    const failed = record(
+      optional,
+      { temp: 7 },
+      { corrective: { answerIds: ["a_moved"], note: "" } },
+    );
+    const mine = (answerIds: string[]) =>
+      held(optional, null, { temp: 7 }, { answerIds });
+
+    expect(
+      entryView(optional, mine(["a_called"]), failed, false),
+    ).toMatchObject({ clash: failed, isSuperseded: false });
+    expect(entryView(optional, mine([]), failed, false)).toMatchObject({
+      clash: null,
+      isSuperseded: true,
+    });
+  });
+
+  it("doesn't give way to the record I started from, or to none", () => {
+    for (const digits of ["4,1", "3,5"]) {
+      expect(
+        entryView(one, typing(digits, theirs), theirs, false).isSuperseded,
+      ).toBe(false);
+      expect(
+        entryView(one, typing(digits, theirs), null, false).isSuperseded,
+      ).toBe(false);
+    }
+    expect(entryView(one, typing("3,5"), null, false).isSuperseded).toBe(false);
+  });
+
+  it("doesn't give way while saving", () => {
+    expect(entryView(one, typing("3,5"), theirs, true).isSuperseded).toBe(
+      false,
+    );
+  });
+});
+
+describe("isUneditedTheirs", () => {
+  const maria = { id: "maria", firstName: "Maria", lastName: "Petrova" };
+  const theirs = checkItem("a", { temp: 3.5 }, [], { completedBy: maria });
+
+  it("is a colleague's record that I haven't edited", () => {
+    expect(isUneditedTheirs(undefined, theirs, "me")).toBe(true);
+    expect(
+      isUneditedTheirs(typing("3,6", savedRecord(theirs)), theirs, "me"),
+    ).toBe(false);
+  });
+
+  it("is not my own record, nor an unfilled check", () => {
+    expect(isUneditedTheirs(undefined, theirs, "maria")).toBe(false);
+    expect(isUneditedTheirs(undefined, checkItem("a"), "me")).toBe(false);
   });
 });

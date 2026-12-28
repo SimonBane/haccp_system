@@ -1,7 +1,7 @@
 import type { FormDefinition } from "@haccp/shared";
 import { entryView, savedRecord } from "./entry-draft";
 import type { HeldAnswers } from "./held-answers";
-import type { TodayGroup } from "./today-day";
+import type { TodayCheck, TodayGroup } from "./today-day";
 
 /** The items where the person must choose between two records. */
 export function clashingKeys(
@@ -18,7 +18,14 @@ export function clashingKeys(
   return new Set(clashing.map((check) => check.key));
 }
 
-/** The first item without a record, or with a choice still open. */
+/** Without a record, or with a choice still open. */
+function isUnfinished(
+  check: TodayCheck,
+  clashing: ReadonlySet<string>,
+): boolean {
+  return !check.isDone || clashing.has(check.key);
+}
+
 export function firstOpen(
   group: TodayGroup,
   clashing: ReadonlySet<string>,
@@ -26,7 +33,7 @@ export function firstOpen(
 ): string | null {
   return (
     group.checks.find(
-      ({ key, isDone }) => (!isDone || clashing.has(key)) && key !== except,
+      (check) => isUnfinished(check, clashing) && check.key !== except,
     )?.key ?? null
   );
 }
@@ -49,10 +56,10 @@ export function afterSaving(
   return {
     next:
       others.find(
-        ({ key, isDone }) => (!isDone || clashing.has(key)) && !saving.has(key),
+        (check) => isUnfinished(check, clashing) && !saving.has(check.key),
       )?.key ?? null,
     isComplete: others.every(
-      ({ key, isDone }) => isDone && !saving.has(key) && !clashing.has(key),
+      (check) => !isUnfinished(check, clashing) && !saving.has(check.key),
     ),
     saving: new Set([...saving].filter((key) => key !== savedKey)),
   };

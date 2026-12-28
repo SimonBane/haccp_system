@@ -1,16 +1,12 @@
 "use client";
 
-import {
-  correctiveText,
-  type FormDefinition,
-  type TodayCheckItem,
-} from "@haccp/shared";
+import type { FormDefinition, TodayCheckItem } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
-import { describeAnswers } from "@/features/checks/lib/answer-summary";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useTodayLabels } from "../hooks/use-today-labels";
+import { clashSummary } from "../lib/clash-summary";
 
 /** Goes on an `aria-live` box that is always in the page: empty, it takes no room in the layout. */
 export const CLASH_REGION_CLASS = "basis-full empty:absolute";
@@ -23,7 +19,8 @@ type Props = {
   differing: string[];
   currentUserId: string;
   todayDate: string;
-  isSaving: boolean;
+  /** Other rows of the list are being saved. */
+  isSaving?: boolean;
   canReplace: boolean;
   onKeep: () => void;
   onReplace: () => void;
@@ -36,7 +33,7 @@ export function RecordClash({
   differing,
   currentUserId,
   todayDate,
-  isSaving,
+  isSaving = false,
   canReplace,
   onKeep,
   onReplace,
@@ -45,33 +42,17 @@ export function RecordClash({
   const format = useAnswerFormat();
   const labels = useTodayLabels(currentUserId, useOrgTimeZone());
 
-  const { completedAt, completedBy, corrective, values } = checkItem;
+  const { completedAt } = checkItem;
   if (completedAt === null) return null;
 
-  const when = labels.recordedWhen(completedAt, todayDate);
-  const isMine = completedBy?.id === currentUserId;
-  const name = labels.who(completedBy) || t("clash.colleague");
-
-  const lines = describeAnswers(definition, values ?? {}, format.answers);
-  const answer = definition.fields.length === 1 ? lines[0]?.text : undefined;
-  const listed =
-    answer === undefined
-      ? lines.filter((line) => differing.includes(line.fieldId))
-      : [];
-  const action =
-    correctiveText(corrective) ??
-    (differing.length === 0 ? format.answers.empty : null);
-
-  let sentence: string;
-  if (answer === undefined) {
-    sentence = isMine
-      ? t("clash.yours", { when })
-      : t("clash.theirs", { name, when });
-  } else {
-    sentence = isMine
-      ? t("clash.yoursAnswer", { answer, when })
-      : t("clash.theirsAnswer", { name, answer, when });
-  }
+  const { sentence, name, answer, lines, action } = clashSummary({
+    checkItem,
+    definition,
+    differing,
+    currentUserId,
+    name: labels.who(checkItem.completedBy),
+    format: format.answers,
+  });
 
   return (
     <div
@@ -80,8 +61,14 @@ export function RecordClash({
     >
       {/* Capped on a phone, where it sits over the fields. */}
       <div className="flex flex-col gap-1 wrap-anywhere tabular-nums max-xl:max-h-[30dvh] max-xl:overflow-y-auto">
-        <p className="font-medium">{sentence}</p>
-        {listed.map((line) => (
+        <p className="font-medium">
+          {t(`clash.${sentence}`, {
+            name: name ?? t("clash.colleague"),
+            answer,
+            when: labels.recordedWhen(completedAt, todayDate),
+          })}
+        </p>
+        {lines.map((line) => (
           <p key={line.fieldId}>
             <span className="text-muted-foreground">{line.label}:</span>{" "}
             {line.text}

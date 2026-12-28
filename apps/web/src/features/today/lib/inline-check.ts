@@ -205,6 +205,11 @@ export function inlineRows(
   });
 }
 
+/** What Reset drops. A clashing row has its own way back. */
+export function resettableKeys(rows: readonly InlineRow[]): string[] {
+  return rows.filter((row) => !row.clash).map((row) => row.check.key);
+}
+
 /** Whether Done may close the list: all that was sent is saved, and no other row has something typed in it. */
 export function isListDone(
   rows: readonly InlineRow[],

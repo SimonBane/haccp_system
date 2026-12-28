@@ -211,12 +211,19 @@ export function entryView(
   held: HeldDraft | undefined,
   current: SavedRecord | null,
   isSaving: boolean,
-): { shown: EntryDraft; isTyped: boolean; clash: SavedRecord | null } {
+): {
+  shown: EntryDraft;
+  isTyped: boolean;
+  clash: SavedRecord | null;
+  /** A later record already has these answers: saving would only put another name on it. */
+  isSuperseded: boolean;
+} {
   if (!held) {
     return {
       shown: draftFromRecord(form, current),
       isTyped: false,
       clash: null,
+      isSuperseded: false,
     };
   }
   const state = draftState(form, held, current);
@@ -224,7 +231,21 @@ export function entryView(
     shown: held,
     isTyped: (isSaving || state !== "superseded") && isTyped(form, held),
     clash: state === "clash" && !isSaving ? current : null,
+    isSuperseded: state === "superseded" && current !== null && !isSaving,
   };
+}
+
+/** A colleague's record as it was saved, for example once a superseded draft has been dropped. */
+export function isUneditedTheirs(
+  held: HeldDraft | undefined,
+  checkItem: TodayCheckItem,
+  currentUserId: string,
+): boolean {
+  return (
+    !held &&
+    savedRecord(checkItem) !== null &&
+    checkItem.completedBy?.id !== currentUserId
+  );
 }
 
 function checksByKey(day: TodayDay) {

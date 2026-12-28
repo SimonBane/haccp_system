@@ -3,7 +3,12 @@
 import type { FormDefinition } from "@haccp/shared";
 import { useLocale } from "next-intl";
 import { decimalSeparator } from "@/features/checks/lib/measurement";
-import { differingFields, entryView, savedRecord } from "../lib/entry-draft";
+import {
+  differingFields,
+  entryView,
+  isUneditedTheirs,
+  savedRecord,
+} from "../lib/entry-draft";
 import type { HeldAnswers } from "../lib/held-answers";
 import { shownFailure } from "../lib/save-round";
 import type { TodayCheck } from "../lib/today-day";
@@ -20,6 +25,8 @@ type Props = {
   saveLabel: string;
   disabled?: boolean;
   onSaved: () => void;
+  /** Save was pressed, but a colleague had already recorded the same: nothing was sent. */
+  onTheirsShown?: () => void;
 };
 
 /** A check's form with the answers the page holds for it. */
@@ -33,17 +40,19 @@ export function HeldCheckForm({
   saveLabel,
   disabled,
   onSaved,
+  onTheirsShown,
 }: Props) {
   const separator = decimalSeparator(useLocale());
   const { key, checkItem } = check;
   const form = { definition, limits: checkItem.resolvedLimits, separator };
   const isSaving = answers.saving.has(key);
-  const view = entryView(
-    form,
-    answers.drafts[key],
-    savedRecord(checkItem),
-    isSaving,
-  );
+  const held = answers.drafts[key];
+  const view = entryView(form, held, savedRecord(checkItem), isSaving);
+
+  function showTheirs() {
+    answers.reset([key]);
+    onTheirsShown?.();
+  }
 
   return (
     <CheckForm
@@ -69,7 +78,13 @@ export function HeldCheckForm({
       onChange={(draft) => answers.hold(groupKey, [{ check, draft }])}
       onReset={() => answers.reset([key])}
       onLeave={answers.settle}
+      onShowTheirs={view.isSuperseded ? showTheirs : undefined}
       onSubmit={async (values, corrective) => {
+        // Here and not at the press, so an action can still be added to their failed record.
+        if (isUneditedTheirs(held, checkItem, currentUserId)) {
+          showTheirs();
+          return;
+        }
         const saved = await answers.save([{ check, values, corrective }]);
         if (saved.length > 0) onSaved();
       }}

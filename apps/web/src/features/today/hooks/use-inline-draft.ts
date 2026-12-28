@@ -16,6 +16,7 @@ import type { HeldAnswers } from "../lib/held-answers";
 import {
   inlineRows,
   passingDraft,
+  resettableKeys,
   toggleOption,
   withAction,
   withValue,
@@ -111,7 +112,7 @@ export function useInlineDraft({
   }
 
   function reset() {
-    resetKeys(group.checks.map((check) => check.key));
+    resetKeys(resettableKeys(rows));
   }
 
   return {

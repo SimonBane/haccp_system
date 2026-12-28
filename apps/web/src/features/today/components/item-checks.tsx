@@ -71,6 +71,16 @@ export function ItemChecks({
     if (isComplete) onComplete();
   }
 
+  /** Nothing was saved, so without an unfinished item this one stays open. */
+  function handleTheirsShown(key: string) {
+    const { next } = afterSaving(
+      group,
+      { saving: answers.saving, clashing },
+      key,
+    );
+    setOpenKey(next ?? key);
+  }
+
   const CategoryIcon = CHECK_CATEGORY_ICONS[form.category];
 
   return (
@@ -147,6 +157,7 @@ export function ItemChecks({
                   }
                   disabled={check.status === "upcoming"}
                   onSaved={() => handleSaved(check.key)}
+                  onTheirsShown={() => handleTheirsShown(check.key)}
                 />
               </AccordionContent>
             </AccordionItem>

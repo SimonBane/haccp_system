@@ -33,6 +33,8 @@ type Props = {
   onReset?: () => void;
   /** The focus left the whole form. */
   onLeave?: () => void;
+  /** Set while another record already has these answers: Save then shows it and sends nothing. */
+  onShowTheirs?: () => void;
   onSubmit: (values: AnswersInput, corrective?: CorrectiveInput) => void;
 };
 
@@ -51,6 +53,7 @@ export function CheckForm({
   onChange,
   onReset,
   onLeave,
+  onShowTheirs,
   onSubmit,
 }: Props) {
   const t = useTranslations("TodayPage");
@@ -62,6 +65,11 @@ export function CheckForm({
     event.preventDefault();
     // Enter in a field also submits, and must not replace the other record.
     if (clash) return;
+    if (onShowTheirs) {
+      entry.startOver();
+      onShowTheirs();
+      return;
+    }
     entry.pressPrimary();
   }
 
@@ -120,7 +128,6 @@ export function CheckForm({
             <RecordClash
               {...clash}
               definition={form.definition}
-              isSaving={isSaving}
               canReplace={!disabled}
               onKeep={handleReset}
               onReplace={entry.pressPrimary}

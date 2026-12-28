@@ -23,6 +23,7 @@ import {
   inlineRows,
   isListDone,
   passingDraft,
+  resettableKeys,
   sameAnswer,
   TICK_OPTION_ID,
   toggleOption,
@@ -526,6 +527,28 @@ describe("isListDone", () => {
       true,
     );
     expect(isListDone(rows({ a: true, b: true }), sent, ["a"])).toBe(false);
+  });
+});
+
+describe("resettableKeys", () => {
+  it("leaves out clashing rows, which have their own way back", () => {
+    const form = definition([temperature]);
+    const open = [check("a", form), check("b", form), check("c", form)];
+    const result = inlineRows(
+      form,
+      temperature,
+      open.map((item) =>
+        item.key === "b" ? check("b", form, { temp: 3.5 }, LATER) : item,
+      ),
+      {
+        a: held(check("a", form), reading(1, "2")),
+        b: held(check("b", form), reading(1, "2")),
+      },
+      ",",
+      new Set(),
+    );
+
+    expect(resettableKeys(result)).toEqual(["a", "c"]);
   });
 });
 
