@@ -59,25 +59,25 @@ export function RecordClash({
       className="flex flex-col gap-3 rounded-lg border bg-muted/50 p-3 text-sm"
       data-testid="record-clash"
     >
-      {/* Capped on a phone, where it sits over the fields. */}
+      {/* Capped on a phone, where it sits over the fields. Not <p>: an accordion spreads those. */}
       <div className="flex flex-col gap-1 wrap-anywhere tabular-nums max-xl:max-h-[30dvh] max-xl:overflow-y-auto">
-        <p className="font-medium">
+        <div className="font-medium">
           {t(`clash.${sentence}`, {
             name: name ?? t("clash.colleague"),
             answer,
             when: labels.recordedWhen(completedAt, todayDate),
           })}
-        </p>
+        </div>
         {lines.map((line) => (
-          <p key={line.fieldId}>
+          <div key={line.fieldId}>
             <span className="text-muted-foreground">{line.label}:</span>{" "}
             {line.text}
-          </p>
+          </div>
         ))}
         {action ? (
-          <p className="text-muted-foreground">
+          <div className="text-muted-foreground">
             {t("inline.savedAction", { action })}
-          </p>
+          </div>
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">

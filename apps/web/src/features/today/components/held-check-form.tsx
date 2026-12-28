@@ -79,9 +79,10 @@ export function HeldCheckForm({
       onReset={() => answers.reset([key])}
       onLeave={answers.settle}
       onShowTheirs={view.isSuperseded ? showTheirs : undefined}
-      onSubmit={async (values, corrective) => {
+      onSubmit={async (values, corrective, startOver) => {
         // Here and not at the press, so an action can still be added to their failed record.
-        if (isUneditedTheirs(held, checkItem, currentUserId)) {
+        if (isUneditedTheirs(form, held, checkItem, currentUserId)) {
+          startOver();
           showTheirs();
           return;
         }

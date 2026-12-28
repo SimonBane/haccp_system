@@ -215,7 +215,7 @@ export function entryView(
   shown: EntryDraft;
   isTyped: boolean;
   clash: SavedRecord | null;
-  /** A later record already has these answers: saving would only put another name on it. */
+  /** A later record has the same answers, or mine were typed back: Save has nothing to add. */
   isSuperseded: boolean;
 } {
   if (!held) {
@@ -235,14 +235,15 @@ export function entryView(
   };
 }
 
-/** A colleague's record as it was saved, for example once a superseded draft has been dropped. */
+/** A colleague's record as it was saved: nothing typed, or typed back again. */
 export function isUneditedTheirs(
+  form: FormContext,
   held: HeldDraft | undefined,
   checkItem: TodayCheckItem,
   currentUserId: string,
 ): boolean {
   return (
-    !held &&
+    !(held && isTyped(form, held)) &&
     savedRecord(checkItem) !== null &&
     checkItem.completedBy?.id !== currentUserId
   );
@@ -263,9 +264,15 @@ function checksByKey(day: TodayDay) {
 export function settleDrafts(
   drafts: HeldDrafts,
   day: TodayDay,
-  options: { scope: string; saving: ReadonlySet<string>; separator: string },
+  options: {
+    scope: string;
+    saving: ReadonlySet<string>;
+    /** The check being typed in. */
+    typingIn: string | null;
+    separator: string;
+  },
 ): { drafts: HeldDrafts; lostIn: string[] } {
-  const { scope, saving, separator } = options;
+  const { scope, saving, typingIn, separator } = options;
   const checks = checksByKey(day);
   const removed = new Set<string>();
   const lostIn = new Set<string>();
@@ -283,6 +290,8 @@ export function settleDrafts(
         limits: check.checkItem.resolvedLimits,
         separator,
       };
+      // Dropped, "3" on the way to "3,8" would go on as an edit of their record.
+      if (key === typingIn && isTyped(form, held)) continue;
       const current = savedRecord(check.checkItem);
       if (draftState(form, held, current) === "superseded") removed.add(key);
     }

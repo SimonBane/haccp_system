@@ -23,8 +23,13 @@ export type HeldAnswers = {
   save: (saves: CheckSave[]) => Promise<string[]>;
 };
 
-/** `lostKeys` are the checks and entries whose typed answers have nowhere to go any more. */
-export type HeldState = { drafts: HeldDrafts; lostKeys: readonly string[] };
+export type HeldState = {
+  drafts: HeldDrafts;
+  /** The check last typed in, until the focus leaves it. */
+  typingIn: string | null;
+  /** The checks and entries whose typed answers have nowhere to go any more. */
+  lostKeys: readonly string[];
+};
 
 type DraftPlace = { scope: string; groupKey: string };
 
@@ -36,14 +41,14 @@ export function hasDraftIn(drafts: HeldDrafts, place: DraftPlace): boolean {
 
 /** A check already held keeps its base: the record typing began from. */
 export function holdDrafts(
-  drafts: HeldDrafts,
+  state: HeldState,
   place: DraftPlace,
   changes: readonly DraftChange[],
-): HeldDrafts {
-  const next = { ...drafts };
+): HeldState {
+  const drafts = { ...state.drafts };
   for (const { check, draft } of changes) {
-    const held = drafts[check.key];
-    next[check.key] = {
+    const held = state.drafts[check.key];
+    drafts[check.key] = {
       values: draft.values,
       answerIds: draft.answerIds,
       note: draft.note,
@@ -51,17 +56,35 @@ export function holdDrafts(
       base: held ? held.base : savedRecord(check.checkItem),
     };
   }
-  return next;
+  // "Complete all" changes several at once, and is not typing.
+  const [only, ...others] = changes;
+  const typingIn = only && others.length === 0 ? only.check.key : null;
+  return { ...state, drafts, typingIn };
 }
 
-/** Returns `state` itself when nothing changes, since it also runs during render. */
+type SettleOptions = Omit<Parameters<typeof settleDrafts>[2], "typingIn">;
+
+/** For new data. Returns `state` itself when nothing changes, since it runs during render. */
 export function settleHeld(
   state: HeldState,
   day: TodayDay,
-  options: Parameters<typeof settleDrafts>[2],
+  options: SettleOptions,
 ): HeldState {
-  const { drafts, lostIn } = settleDrafts(state.drafts, day, options);
+  const { drafts, lostIn } = settleDrafts(state.drafts, day, {
+    ...options,
+    typingIn: state.typingIn,
+  });
   return drafts === state.drafts
     ? state
-    : { drafts, lostKeys: [...state.lostKeys, ...lostIn] };
+    : { ...state, drafts, lostKeys: [...state.lostKeys, ...lostIn] };
+}
+
+/** For when the focus leaves a form or a list row. `day` is null while it loads. */
+export function leaveHeld(
+  state: HeldState,
+  day: TodayDay | null,
+  options: SettleOptions,
+): HeldState {
+  const left = state.typingIn === null ? state : { ...state, typingIn: null };
+  return day ? settleHeld(left, day, options) : left;
 }

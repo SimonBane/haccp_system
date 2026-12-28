@@ -24,7 +24,6 @@ import {
   isListDone,
   passingDraft,
   resettableKeys,
-  sameAnswer,
   TICK_OPTION_ID,
   toggleOption,
   withAction,
@@ -454,11 +453,11 @@ describe("a failing row with a saved action", () => {
     ).toBeNull();
     expect(
       settleHeld(
-        { drafts: { a: draft }, lostKeys: [] },
+        { drafts: { a: draft }, typingIn: null, lostKeys: [] },
         day as unknown as TodayDay,
         { scope: draft.scope, saving: new Set(), separator: "," },
       ),
-    ).toEqual({ drafts: {}, lostKeys: [] });
+    ).toEqual({ drafts: {}, typingIn: null, lostKeys: [] });
   });
 
   it("starts another failing reading without the saved action", () => {
@@ -552,22 +551,6 @@ describe("resettableKeys", () => {
   });
 });
 
-describe("sameAnswer", () => {
-  const form = definition([temperature]);
-
-  it("tells a minus or a trailing comma apart from an empty field", () => {
-    expect(sameAnswer(form, temperature, reading(1, "-"), reading(1, ""))).toBe(
-      false,
-    );
-    expect(
-      sameAnswer(form, temperature, reading(1, "4,"), reading(1, "")),
-    ).toBe(false);
-    expect(
-      sameAnswer(form, temperature, reading(1, "-3"), reading(-1, "3")),
-    ).toBe(true);
-  });
-});
-
 describe("withValue", () => {
   const form = definition([temperature]);
   const context: FormContext = {
@@ -631,6 +614,39 @@ describe("withValue", () => {
         undefined,
         { type: "choice", value: [] },
       ),
+    ).toBeNull();
+  });
+
+  it("drops a tap that chooses what is saved again, in any order", () => {
+    const several: ChoiceField = { ...result, multiple: true };
+    const taps = definition([several]);
+    const both = check("a", taps, { result: ["clean", "dirty"] });
+    const tap = (...value: string[]) =>
+      withValue(
+        { definition: taps, limits: {}, separator: "," },
+        several,
+        both,
+        undefined,
+        { type: "choice", value },
+      );
+
+    expect(tap("clean", "dirty")).toBeNull();
+    expect(tap("clean")?.values).toEqual({
+      result: { type: "choice", value: ["clean"] },
+    });
+  });
+
+  it("tells a minus or a trailing comma apart from an empty field", () => {
+    const open = check("a", form);
+
+    for (const digits of ["-", "4,"]) {
+      expect(
+        withValue(context, temperature, open, undefined, reading(1, digits))
+          ?.values,
+      ).toEqual({ temp: reading(1, digits) });
+    }
+    expect(
+      withValue(context, temperature, open, undefined, reading(1, "")),
     ).toBeNull();
   });
 

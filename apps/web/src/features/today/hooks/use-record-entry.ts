@@ -26,8 +26,15 @@ type Params = {
   form: FormContext;
   shown: EntryDraft;
   onChange: (next: EntryDraft) => void;
-  onSubmit: (values: AnswersInput, corrective?: CorrectiveInput) => void;
+  onSubmit: SubmitEntry;
 };
+
+/** `startOver` closes the corrective action step, for when nothing is sent after all. */
+export type SubmitEntry = (
+  values: AnswersInput,
+  corrective: CorrectiveInput | undefined,
+  startOver: () => void,
+) => void;
 
 /** The steps of filling in a form. The answers themselves are the caller's. */
 export function useRecordEntry({ form, shown, onChange, onSubmit }: Params) {
@@ -75,12 +82,17 @@ export function useRecordEntry({ form, shown, onChange, onSubmit }: Params) {
     onChange({ ...shown, ...next });
   }
 
+  function startOver() {
+    setShowErrors(false);
+    setAskedForAction(false);
+  }
+
   function pressPrimary() {
     setShowErrors(true);
     if (hasIssues) return;
 
     if (!isFailing || !asksForAction) {
-      onSubmit(draftToAnswers(definition, shown.values));
+      onSubmit(draftToAnswers(definition, shown.values), undefined, startOver);
       return;
     }
 
@@ -92,7 +104,7 @@ export function useRecordEntry({ form, shown, onChange, onSubmit }: Params) {
 
     if (notesError || correctiveError) return;
 
-    onSubmit(draftToAnswers(definition, shown.values), corrective);
+    onSubmit(draftToAnswers(definition, shown.values), corrective, startOver);
   }
 
   return {
@@ -110,10 +122,7 @@ export function useRecordEntry({ form, shown, onChange, onSubmit }: Params) {
       }),
     setNotes: (note: string) => changeAction({ note }),
     pressPrimary,
-    startOver: () => {
-      setShowErrors(false);
-      setAskedForAction(false);
-    },
+    startOver,
     issues: showErrors ? issues : {},
     notesError: showErrors ? notesError : null,
     correctiveError: showErrors ? correctiveError : null,

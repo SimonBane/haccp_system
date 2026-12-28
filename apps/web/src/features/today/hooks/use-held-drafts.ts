@@ -7,6 +7,7 @@ import { decimalSeparator } from "@/features/checks/lib/measurement";
 import type { HeldDrafts } from "../lib/entry-draft";
 import {
   holdDrafts,
+  leaveHeld,
   settleHeld,
   type DraftChange,
   type HeldState,
@@ -39,7 +40,11 @@ export function useHeldDrafts({
   settle: () => void;
 } {
   const separator = decimalSeparator(useLocale());
-  const [state, setState] = useState<HeldState>({ drafts: {}, lostKeys: [] });
+  const [state, setState] = useState<HeldState>({
+    drafts: {},
+    typingIn: null,
+    lostKeys: [],
+  });
 
   // Settled during render, so new data never shows next to a draft it has overtaken.
   // Not on `day`: the clock rebuilds it every minute.
@@ -52,7 +57,9 @@ export function useHeldDrafts({
   ) {
     // A check has the same key on every day, so another day must not show this one's loss.
     const start =
-      settledFor.scope === scope ? state : { ...state, lostKeys: [] };
+      settledFor.scope === scope
+        ? state
+        : { ...state, typingIn: null, lostKeys: [] };
     setSettledFor({ response, saving, scope });
     setState(settleHeld(start, day, { scope, saving, separator }));
   }
@@ -60,10 +67,7 @@ export function useHeldDrafts({
   return {
     drafts: state.drafts,
     hold: (groupKey, changes) =>
-      setState((current) => ({
-        ...current,
-        drafts: holdDrafts(current.drafts, { scope, groupKey }, changes),
-      })),
+      setState((current) => holdDrafts(current, { scope, groupKey }, changes)),
     forget: (keys) =>
       setState((current) => ({
         ...current,
@@ -71,11 +75,9 @@ export function useHeldDrafts({
       })),
     lostKeys: state.lostKeys,
     clearLost: () => setState((current) => ({ ...current, lostKeys: [] })),
-    settle: () => {
-      if (!day) return;
+    settle: () =>
       setState((current) =>
-        settleHeld(current, day, { scope, saving, separator }),
-      );
-    },
+        leaveHeld(current, day, { scope, saving, separator }),
+      ),
   };
 }

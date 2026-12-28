@@ -1,12 +1,11 @@
 "use client";
 
-import type { AnswersInput, CorrectiveInput } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import type { ComponentProps, FormEvent, ReactNode } from "react";
 import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { AnswerFields } from "@/features/checks/components/answer-fields";
-import { useRecordEntry } from "../hooks/use-record-entry";
+import { useRecordEntry, type SubmitEntry } from "../hooks/use-record-entry";
 import type { EntryDraft, FormContext } from "../lib/entry-draft";
 import { focusLeft } from "../lib/focus-left";
 import { CorrectivePanel } from "./corrective-panel";
@@ -17,7 +16,8 @@ type Props = {
   entryKey: string;
   form: FormContext;
   shown: EntryDraft;
-  isTyped: boolean;
+  /** Shows Reset, where there is an `onReset`. */
+  isTyped?: boolean;
   isSaving: boolean;
   error: Error | null;
   /** Another record the person must choose about; the choice takes Save's place. */
@@ -33,9 +33,9 @@ type Props = {
   onReset?: () => void;
   /** The focus left the whole form. */
   onLeave?: () => void;
-  /** Set while another record already has these answers: Save then shows it and sends nothing. */
+  /** Set while a later record leaves nothing here to save: Save then shows it and sends nothing. */
   onShowTheirs?: () => void;
-  onSubmit: (values: AnswersInput, corrective?: CorrectiveInput) => void;
+  onSubmit: SubmitEntry;
 };
 
 /** One check's whole form: every field on its own row, then what was done if it fails. */
@@ -43,7 +43,7 @@ export function CheckForm({
   entryKey,
   form,
   shown,
-  isTyped,
+  isTyped = false,
   isSaving,
   error,
   clash = null,

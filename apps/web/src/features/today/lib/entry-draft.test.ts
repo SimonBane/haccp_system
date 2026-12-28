@@ -512,6 +512,7 @@ function settle(
   return settleDrafts(drafts, day, {
     scope: SCOPE,
     saving: new Set(saving),
+    typingIn: null,
     separator: ",",
   });
 }
@@ -787,14 +788,42 @@ describe("isUneditedTheirs", () => {
   const theirs = checkItem("a", { temp: 3.5 }, [], { completedBy: maria });
 
   it("is a colleague's record that I haven't edited", () => {
-    expect(isUneditedTheirs(undefined, theirs, "me")).toBe(true);
+    expect(isUneditedTheirs(one, undefined, theirs, "me")).toBe(true);
     expect(
-      isUneditedTheirs(typing("3,6", savedRecord(theirs)), theirs, "me"),
+      isUneditedTheirs(one, typing("3,6", savedRecord(theirs)), theirs, "me"),
+    ).toBe(false);
+  });
+
+  it("is still theirs once I have typed their answer back", () => {
+    for (const digits of ["3,5", "3,50"]) {
+      expect(
+        isUneditedTheirs(
+          one,
+          typing(digits, savedRecord(theirs)),
+          theirs,
+          "me",
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("is no longer theirs with a corrective action added", () => {
+    const failed = checkItem("a", { temp: 9 }, [], { completedBy: maria });
+    const base = savedRecord(failed);
+
+    expect(isUneditedTheirs(one, held(one, base), failed, "me")).toBe(true);
+    expect(
+      isUneditedTheirs(
+        one,
+        held(one, base, {}, { answerIds: ["a_moved"] }),
+        failed,
+        "me",
+      ),
     ).toBe(false);
   });
 
   it("is not my own record, nor an unfilled check", () => {
-    expect(isUneditedTheirs(undefined, theirs, "maria")).toBe(false);
-    expect(isUneditedTheirs(undefined, checkItem("a"), "me")).toBe(false);
+    expect(isUneditedTheirs(one, undefined, theirs, "maria")).toBe(false);
+    expect(isUneditedTheirs(one, undefined, checkItem("a"), "me")).toBe(false);
   });
 });
