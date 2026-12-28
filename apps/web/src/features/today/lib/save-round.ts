@@ -44,10 +44,16 @@ export async function runSaves(
     send: (save: CheckSave) => Promise<unknown>;
     reload: () => Promise<void>;
   },
-): Promise<{ savedKeys: string[]; failures: Record<string, SaveFailure> }> {
+): Promise<{
+  savedKeys: string[];
+  failures: Record<string, SaveFailure>;
+  /** The first that failed or was refused, for when no form is left to show it. */
+  error: Error | null;
+}> {
   const savedKeys: string[] = [];
   const failures: Record<string, SaveFailure> = {};
   const refused: TodayCheck[] = [];
+  let firstError: Error | null = null;
 
   const fail = (check: TodayCheck, error: Error) => {
     failures[check.key] = { error, recordedAt: recordedAtOf(check) };
@@ -63,6 +69,7 @@ export async function runSaves(
       continue;
     }
     const error = asError(result.reason);
+    firstError ??= error;
     if (isRefusal(error)) refused.push(check);
     else fail(check, error);
   }
@@ -76,7 +83,7 @@ export async function runSaves(
     }
   }
 
-  return { savedKeys, failures };
+  return { savedKeys, failures, error: firstError };
 }
 
 /** Null once the check's record is another one: the server had saved it, or a colleague did. */

@@ -7,15 +7,20 @@ import {
 } from "@haccp/shared";
 import type { FieldDraft } from "@/features/checks/lib/answer-draft";
 import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
-import { isEmptyDraft, type EntryDraft } from "../lib/entry-draft";
+import {
+  isEmptyDraft,
+  type EntryDraft,
+  type FormContext,
+} from "../lib/entry-draft";
 import type { HeldAnswers } from "../lib/held-answers";
 import {
   inlineRows,
   passingDraft,
   toggleOption,
+  withAction,
   withValue,
 } from "../lib/inline-check";
-import type { TodayGroup } from "../lib/today-day";
+import type { TodayCheck, TodayGroup } from "../lib/today-day";
 
 type Params = {
   group: TodayGroup;
@@ -44,15 +49,16 @@ export function useInlineDraft({
   );
   const checkByKey = new Map(group.checks.map((check) => [check.key, check]));
 
+  const formOf = (check: TodayCheck): FormContext => ({
+    definition,
+    limits: check.checkItem.resolvedLimits,
+    separator,
+  });
+
   function change(key: string, next: FieldDraft) {
     const check = checkByKey.get(key);
     if (!check) return;
-    const form = {
-      definition,
-      limits: check.checkItem.resolvedLimits,
-      separator,
-    };
-    const draft = withValue(form, field, check, drafts[key], next);
+    const draft = withValue(formOf(check), field, check, drafts[key], next);
     if (draft) hold(group.key, [{ check, draft }]);
     else resetKeys([key]);
   }
@@ -69,7 +75,8 @@ export function useInlineDraft({
   ) {
     const check = checkByKey.get(key);
     const own = drafts[key];
-    if (check && own) hold(group.key, [{ check, draft: { ...own, ...next } }]);
+    if (!check || !own) return;
+    hold(group.key, [{ check, draft: withAction(formOf(check), own, next) }]);
   }
 
   const { multiple } = correctiveSettings(definition);

@@ -32,7 +32,7 @@ export function savedKeyOf(mutation: Mutation): string | null {
   return variables?.key ?? null;
 }
 
-/** The checks being saved: by this page, or by one left before its save ended. Returns `previous` while they stay the same. */
+/** Returns `previous` while its contents stay the same, since a new object makes the drafts settle. */
 export function savingKeys(
   previous: ReadonlySet<string>,
   sending: ReadonlySet<string>,

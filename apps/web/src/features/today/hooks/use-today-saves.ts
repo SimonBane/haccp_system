@@ -3,11 +3,13 @@
 import { useMutationState } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "@/features/tenant/tenant-provider";
+import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { correctiveFields } from "../lib/corrective-action";
 import { savedRecord } from "../lib/entry-draft";
 import { omitKeys } from "../lib/omit-keys";
 import { runSaves, type CheckSave, type SaveFailure } from "../lib/save-round";
 import { pendingSaves, savedKeyOf, savingKeys } from "../lib/today-saves";
+import { useMountedRef } from "./use-mounted-ref";
 import { useTodayMutations } from "./use-today-mutations";
 
 const NO_KEYS: ReadonlySet<string> = new Set();
@@ -30,6 +32,8 @@ export function useTodaySaves({
   dismiss: (keys: readonly string[]) => void;
 } {
   const { locationId } = useLocation();
+  const showApiError = useApiErrorToast();
+  const mountedRef = useMountedRef();
   const { createRecord, updateRecord, reloadDay } =
     useTodayMutations(currentUserId);
   const runCreate = createRecord.mutateAsync;
@@ -84,6 +88,8 @@ export function useTodaySaves({
     );
     setFailures((current) => ({ ...current, ...round.failures }));
     onSaved(round.savedKeys);
+    // Today was left, and the form that would show it with it.
+    if (round.error && !mountedRef.current) showApiError(round.error);
     return round.savedKeys;
   };
 

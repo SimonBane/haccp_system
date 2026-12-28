@@ -89,6 +89,10 @@ describe("runSaves", () => {
 
     expect(round.savedKeys).toEqual(keys.filter((key) => key !== "row-5"));
     expect(round.failures).toEqual({});
+    // With no form left to show the colleague's record, this is what to tell.
+    expect(round.error).toMatchObject({
+      code: API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS,
+    });
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -100,7 +104,7 @@ describe("runSaves", () => {
       reload: () => Promise.reject(down),
     });
 
-    expect(round).toEqual({
+    expect(round).toMatchObject({
       savedKeys: ["b"],
       failures: { a: { error: down, recordedAt: SEEN_AT } },
     });
@@ -118,12 +122,22 @@ describe("runSaves", () => {
 
     expect(round).toEqual({
       savedKeys: ["c"],
+      error: first,
       failures: {
         a: { error: first, recordedAt: null },
         b: { error: second, recordedAt: SEEN_AT },
       },
     });
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("has no error when everything was saved", async () => {
+    const round = await runSaves(saves(check("a")), {
+      send: sending({}),
+      reload: async () => {},
+    });
+
+    expect(round).toEqual({ savedKeys: ["a"], failures: {}, error: null });
   });
 
   it("doesn't reject when a save throws before it is sent", async () => {

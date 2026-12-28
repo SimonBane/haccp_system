@@ -12,9 +12,11 @@ import {
   type FieldDraft,
 } from "@/features/checks/lib/answer-draft";
 import {
+  differingFields,
   draftFromRecord,
   entryView,
   isEmptyDraft,
+  isTyped,
   savedRecord,
   type EntryDraft,
   type FormContext,
@@ -172,11 +174,7 @@ export function inlineRows(
       ? null
       : (validateAnswerDraft(definition, { [field.id]: value })[field.id] ??
         null);
-    // A row starts without the saved action, so only another answer counts as a change.
-    const hasDraft =
-      held !== undefined &&
-      view.isTyped &&
-      !sameAnswer(definition, field, value, savedValue(form, field, held.base));
+    const hasDraft = view.isTyped;
     const fails =
       !isEmpty &&
       issue === null &&
@@ -199,6 +197,18 @@ export function inlineRows(
   });
 }
 
+/** Whether Done may close the list: all that was sent is saved, and no other row has something typed in it. */
+export function isListDone(
+  rows: readonly InlineRow[],
+  sent: readonly string[],
+  saved: readonly string[],
+): boolean {
+  return (
+    saved.length === sent.length &&
+    rows.every((row) => !row.hasDraft || sent.includes(row.check.key))
+  );
+}
+
 function sameText(a: FieldDraft, b: FieldDraft): boolean {
   if (a.type === FIELD_TYPE.MEASUREMENT || b.type === FIELD_TYPE.MEASUREMENT) {
     return (
@@ -210,6 +220,39 @@ function sameText(a: FieldDraft, b: FieldDraft): boolean {
     );
   }
   return a.value === b.value;
+}
+
+/** With the saved answer and no action chosen, a row holds the saved action, so that it doesn't count as typed. */
+function rowDraft(
+  form: FormContext,
+  base: SavedRecord | null,
+  draft: EntryDraft,
+): EntryDraft {
+  const isAsSaved =
+    base !== null &&
+    draft.answerIds.length === 0 &&
+    draft.note.trim() === "" &&
+    differingFields(form, draft, base).length === 0;
+  if (!isAsSaved) return draft;
+  return {
+    ...draft,
+    answerIds: [...(base.corrective?.answerIds ?? [])],
+    note: base.corrective?.note ?? "",
+  };
+}
+
+/** The row's draft with another action chosen. */
+export function withAction(
+  form: FormContext,
+  held: HeldDraft,
+  next: Partial<Pick<EntryDraft, "answerIds" | "note">>,
+): EntryDraft {
+  return rowDraft(form, held.base, {
+    values: held.values,
+    answerIds: held.answerIds,
+    note: held.note,
+    ...next,
+  });
 }
 
 /** The row's next draft, or null once it can show what is saved again. */
@@ -233,9 +276,11 @@ export function withValue(
       base?.recordedAt === current?.recordedAt && sameText(next, before);
   if (isBack) return null;
 
-  return {
+  // An untyped row may hold the saved action, which another answer must not take over.
+  const chosen = held && isTyped(form, held) ? held : null;
+  return rowDraft(form, base, {
     values: { [field.id]: next },
-    answerIds: held?.answerIds ?? [],
-    note: held?.note ?? "",
-  };
+    answerIds: chosen?.answerIds ?? [],
+    note: chosen?.note ?? "",
+  });
 }

@@ -13,6 +13,7 @@ import {
   draftFromRecord,
   draftState,
   entryView,
+  isTyped,
   savedRecord,
   settleDrafts,
   type EntryDraft,
@@ -220,6 +221,19 @@ describe("draftState", () => {
     expect(
       draftState(one, { ...mine, answerIds: ["a_moved"], note: " " }, theirs),
     ).toBe("superseded");
+  });
+
+  it("counts a saved action taken back in a longer form as typed", () => {
+    const base = record(
+      longer,
+      { temp: 9 },
+      { corrective: { answerIds: ["a_moved"], note: "" } },
+    );
+
+    expect(isTyped(longer, held(longer, base))).toBe(false);
+    expect(isTyped(longer, held(longer, base, {}, { answerIds: [] }))).toBe(
+      true,
+    );
   });
 
   it("ignores an action left over from a reading that no longer fails", () => {

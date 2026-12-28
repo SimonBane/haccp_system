@@ -14,7 +14,7 @@ import {
 } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +48,7 @@ import type { HeldAnswers } from "../lib/held-answers";
 import {
   inlineAnswers,
   inlineOptions,
+  isListDone,
   isOptionSelected,
   type InlineRow,
 } from "../lib/inline-check";
@@ -91,6 +92,12 @@ export function InlineCheck({
     field,
     separator,
     answers,
+  });
+
+  // Read once a save has ended: the other rows can be typed into meanwhile.
+  const newestRows = useRef(draft.rows);
+  useEffect(() => {
+    newestRows.current = draft.rows;
   });
 
   const options = inlineOptions(field);
@@ -153,7 +160,8 @@ export function InlineCheck({
       })),
     );
     setShowIssues(false);
-    if (saved.length === ready.length) onComplete();
+    const sent = ready.map((row) => row.check.key);
+    if (isListDone(newestRows.current, sent, saved)) onComplete();
   }
 
   function handleReset() {

@@ -41,11 +41,13 @@ export function ItemChecks({ group, form, answers, onComplete }: Props) {
   });
 
   function handleSaved(savedKey: string) {
-    const { next, isComplete } = afterSaving(
-      newest.current.group,
-      newest.current.saving,
+    const latest = newest.current;
+    const { next, isComplete, saving } = afterSaving(
+      latest.group,
+      latest.saving,
       savedKey,
     );
+    newest.current = { ...latest, saving };
     // Another item opened during the save stays open.
     setOpenKey((current) => (current === savedKey ? next : current));
     if (isComplete) onComplete();

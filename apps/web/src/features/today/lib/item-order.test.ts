@@ -25,11 +25,11 @@ describe("afterSaving", () => {
   it("goes to the next unfilled item", () => {
     expect(
       afterSaving(group({ a: false, b: true, c: false }), none, "a"),
-    ).toEqual({ next: "c", isComplete: false });
+    ).toMatchObject({ next: "c", isComplete: false });
   });
 
   it("is complete once every other item has a record", () => {
-    expect(afterSaving(group({ a: false, b: true }), none, "a")).toEqual({
+    expect(afterSaving(group({ a: false, b: true }), none, "a")).toMatchObject({
       next: null,
       isComplete: true,
     });
@@ -39,6 +39,14 @@ describe("afterSaving", () => {
     // Marked as done before the API has answered, so it may still fail.
     expect(
       afterSaving(group({ a: true, b: true }), new Set(["a", "b"]), "a"),
-    ).toEqual({ next: null, isComplete: false });
+    ).toMatchObject({ next: null, isComplete: false });
+  });
+
+  it("is complete at the second of two saves that end together", () => {
+    const items = group({ a: true, b: true });
+    const first = afterSaving(items, new Set(["a", "b"]), "a");
+
+    // Nothing has been drawn in between, so the group is the same.
+    expect(afterSaving(items, first.saving, "b").isComplete).toBe(true);
   });
 });

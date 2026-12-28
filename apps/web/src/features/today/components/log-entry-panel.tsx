@@ -21,6 +21,8 @@ import {
 } from "@/features/checks/lib/category-icon";
 import { decimalSeparator } from "@/features/checks/lib/measurement";
 import { ApiRequestError } from "@/lib/api/api-utils";
+import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { useMountedRef } from "../hooks/use-mounted-ref";
 import { draftFromRecord, type EntryDraft } from "../lib/entry-draft";
 import { CheckForm } from "./check-form";
 import { ROW_BUTTON_CLASS, StatusTile } from "./status-tile";
@@ -59,6 +61,8 @@ export function LogEntryPanel({
   const [draft, setDraft] = useState<EntryDraft | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const separator = decimalSeparator(useLocale());
+  const showApiError = useApiErrorToast();
+  const mountedRef = useMountedRef();
 
   const chosen = forms.find((item) => item.checkId === checkId) ?? null;
   const target = items.find((item) => item.targetId === targetId) ?? null;
@@ -86,7 +90,15 @@ export function LogEntryPanel({
   ) {
     setError(null);
     const failure = await onCreate(form, target, values, corrective);
-    if (!failure) return;
+    if (!failure) {
+      // This panel may still be open: "Log an entry" can be pressed during the save.
+      choose(null, null);
+      return;
+    }
+    if (!mountedRef.current) {
+      showApiError(failure);
+      return;
+    }
     if (
       failure instanceof ApiRequestError &&
       failure.code === API_ERROR_CODE.CHECK_VERSION_CHANGED

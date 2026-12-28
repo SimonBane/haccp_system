@@ -10,23 +10,28 @@ import {
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
+  entryView,
   savedRecord,
   type FormContext,
   type HeldDraft,
   type HeldDrafts,
 } from "./entry-draft";
+import { settleHeld } from "./held-answers";
 import {
   inlineField,
   inlineOptions,
   inlineRows,
+  isListDone,
   passingDraft,
   sameAnswer,
   TICK_OPTION_ID,
   toggleOption,
+  withAction,
   withValue,
+  type InlineRow,
 } from "./inline-check";
 import type { FieldDraft } from "@/features/checks/lib/answer-draft";
-import type { TodayCheck } from "./today-day";
+import type { TodayCheck, TodayDay, TodayGroup } from "./today-day";
 
 const tick: CheckboxField = {
   id: "cleaned",
@@ -246,17 +251,6 @@ describe("inlineRows", () => {
     });
   });
 
-  it("doesn't offer to save a failing reading written another way", () => {
-    const saved = check("a", form, { temp: 7 });
-    saved.checkItem.corrective = {
-      answers: [{ id: "a_moved", label: "Moved stock" }],
-      note: null,
-    };
-    const [row] = rows([saved], { a: held(saved, reading(1, "7,0")) });
-
-    expect(row).toMatchObject({ hasDraft: false, isReady: false, fails: true });
-  });
-
   it("shows a colleague's reading on a row I haven't touched", () => {
     const mine = check("a", form);
     const [, before] = rows([mine, check("b", form)], {
@@ -312,6 +306,135 @@ describe("inlineRows", () => {
       note: "Door open",
     });
     expect(other?.isSaving).toBe(false);
+  });
+});
+
+describe("a failing row with a saved action", () => {
+  const form = definition([temperature]);
+  const saved = failing("a", 7, EARLIER);
+  const context: FormContext = {
+    definition: form,
+    limits: { temp: temperature.limits },
+    separator: ",",
+  };
+
+  function failing(key: string, temp: number, at: string): TodayCheck {
+    const row = check(key, form, { temp }, at);
+    row.checkItem.corrective = {
+      answers: [{ id: "a_moved", label: "Moved stock" }],
+      note: null,
+    };
+    return row;
+  }
+
+  /** Types each text in turn, as the page would hold it. */
+  function type(...texts: string[]): HeldDraft {
+    let typed: HeldDraft | undefined;
+    for (const text of texts) {
+      const next = withValue(
+        context,
+        temperature,
+        saved,
+        typed,
+        reading(1, text),
+      );
+      typed = next ? held(saved, reading(1, text), next) : undefined;
+    }
+    if (!typed) throw new Error("Nothing is held");
+    return typed;
+  }
+
+  function row(onScreen: TodayCheck, draft: HeldDraft) {
+    return inlineRows(
+      form,
+      temperature,
+      [onScreen],
+      { a: draft },
+      ",",
+      new Set(),
+    )[0];
+  }
+
+  it("has nothing to save when the same reading is written another way", () => {
+    expect(row(saved, type("7,0"))).toMatchObject({
+      value: reading(1, "7,0"),
+      hasDraft: false,
+      isReady: false,
+      fails: true,
+    });
+  });
+
+  it("gives way to a colleague's correction once written that way", () => {
+    const corrected = check("a", form, { temp: 3 }, LATER);
+    const draft = type("7,", "7,0");
+    const group = {
+      key: "group",
+      form: { definition: form },
+      checks: [corrected],
+    } as unknown as TodayGroup;
+    const day = { todo: [], later: [], done: [group], entries: [] };
+
+    expect(
+      entryView(context, draft, savedRecord(corrected.checkItem), false).clash,
+    ).toBeNull();
+    expect(
+      settleHeld(
+        { drafts: { a: draft }, lostKey: null },
+        day as unknown as TodayDay,
+        { scope: draft.scope, saving: new Set(), separator: "," },
+      ),
+    ).toEqual({ drafts: {}, lostKey: null });
+  });
+
+  it("starts another failing reading without the saved action", () => {
+    expect(type("8")).toMatchObject({ answerIds: [], note: "" });
+    expect(type("7,", "7,0", "7,05")).toMatchObject({
+      answerIds: [],
+      note: "",
+    });
+    expect(row(saved, type("7,0", "8"))?.isReady).toBe(true);
+  });
+
+  it("counts another action on the same reading, until it is taken back", () => {
+    const chosen = withAction(context, type("8"), { answerIds: ["a_called"] });
+    const back = withValue(
+      context,
+      temperature,
+      saved,
+      held(saved, reading(1, "8"), chosen),
+      reading(1, "7,0"),
+    );
+    const same = held(saved, reading(1, "7,0"), back ?? {});
+
+    expect(row(saved, same)).toMatchObject({
+      hasDraft: true,
+      answerIds: ["a_called"],
+    });
+    expect(
+      row(saved, { ...same, ...withAction(context, same, { answerIds: [] }) }),
+    ).toMatchObject({ hasDraft: false, isReady: false });
+  });
+});
+
+describe("isListDone", () => {
+  const rows = (typed: Record<string, boolean>) =>
+    Object.entries(typed).map(
+      ([key, hasDraft]) => ({ check: { key }, hasDraft }) as InlineRow,
+    );
+
+  it("waits for a row typed into while the others were being saved", () => {
+    expect(isListDone(rows({ a: true, b: true, c: false }), ["a"], ["a"])).toBe(
+      false,
+    );
+  });
+
+  it("is done once everything sent was saved and nothing else is typed", () => {
+    const sent = ["a", "b"];
+
+    expect(isListDone(rows({ a: true, b: true, c: false }), sent, sent)).toBe(
+      true,
+    );
+    expect(isListDone(rows({ a: true, b: true }), sent, ["a"])).toBe(false);
   });
 });
 
