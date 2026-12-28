@@ -208,7 +208,6 @@ export function LogEntryPanel({
           entryKey={entryKey}
           form={context}
           shown={draft ?? draftFromRecord(context, null)}
-          isTyped={draft !== null}
           isSaving={isSaving}
           error={error}
           saveLabel={t("save")}

@@ -4,7 +4,9 @@ import {
   type CorrectiveInput,
 } from "@haccp/shared";
 import { ApiRequestError } from "@/lib/api/api-utils";
+import { correctiveFields } from "./corrective-action";
 import { savedRecord } from "./entry-draft";
+import type { RecordMutationInput } from "./optimistic";
 import type { TodayCheck } from "./today-day";
 
 export type CheckSave = {
@@ -18,6 +20,36 @@ export type SaveFailure = { error: Error; recordedAt: string | null };
 
 function recordedAtOf(check: TodayCheck): string | null {
   return savedRecord(check.checkItem)?.recordedAt ?? null;
+}
+
+export type CreateRecordInput = RecordMutationInput & {
+  occurrenceId: string;
+  date: string;
+};
+export type UpdateRecordInput = RecordMutationInput & {
+  recordId: string;
+  date: string;
+};
+
+/** An undone record is updated, which brings it back; only a check without one gets a new record. */
+export function saveRequest({
+  check,
+  values,
+  corrective,
+}: CheckSave):
+  | { method: "POST"; input: CreateRecordInput }
+  | { method: "PUT"; input: UpdateRecordInput } {
+  const { key, checkItem } = check;
+  const input = {
+    key,
+    date: checkItem.date,
+    seenRecordedAt: recordedAtOf(check),
+    values,
+    ...correctiveFields(corrective),
+  };
+  return checkItem.recordId
+    ? { method: "PUT", input: { ...input, recordId: checkItem.recordId } }
+    : { method: "POST", input: { ...input, occurrenceId: key } };
 }
 
 export function asError(reason: unknown): Error {

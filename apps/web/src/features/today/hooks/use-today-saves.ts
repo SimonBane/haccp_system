@@ -4,10 +4,13 @@ import { useMutationState } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
-import { correctiveFields } from "../lib/corrective-action";
-import { savedRecord } from "../lib/entry-draft";
 import { omitKeys } from "../lib/omit-keys";
-import { runSaves, type CheckSave, type SaveFailure } from "../lib/save-round";
+import {
+  runSaves,
+  saveRequest,
+  type CheckSave,
+  type SaveFailure,
+} from "../lib/save-round";
 import { pendingSaves, savedKeyOf, savingKeys } from "../lib/today-saves";
 import { useMountedRef } from "./use-mounted-ref";
 import { useTodayMutations } from "./use-today-mutations";
@@ -30,11 +33,13 @@ export function useTodaySaves({
     onSaved: (keys: string[]) => void,
   ) => Promise<string[]>;
   dismiss: (keys: readonly string[]) => void;
+  /** Saves a new "Anytime" entry. */
+  createEntry: ReturnType<typeof useTodayMutations>["createEntry"];
 } {
   const { locationId } = useLocation();
   const showApiError = useApiErrorToast();
   const mountedRef = useMountedRef();
-  const { createRecord, updateRecord, reloadDay } =
+  const { createRecord, updateRecord, createEntry, reloadDay } =
     useTodayMutations(currentUserId);
   const runCreate = createRecord.mutateAsync;
   const runUpdate = updateRecord.mutateAsync;
@@ -51,19 +56,11 @@ export function useTodaySaves({
   const saving = savingKeys(lastSaving, sending, pending);
   if (saving !== lastSaving) setLastSaving(saving);
 
-  /** A voided check reactivates its existing record; only an unrecorded one is created. */
-  const send = async ({ check, values, corrective }: CheckSave) => {
-    const { key, checkItem } = check;
-    const input = {
-      key,
-      date: checkItem.date,
-      seenRecordedAt: savedRecord(checkItem)?.recordedAt ?? null,
-      values,
-      ...correctiveFields(corrective),
-    };
-    return checkItem.recordId
-      ? runUpdate({ ...input, recordId: checkItem.recordId })
-      : runCreate({ ...input, occurrenceId: key });
+  const send = async (item: CheckSave) => {
+    const request = saveRequest(item);
+    return request.method === "PUT"
+      ? runUpdate(request.input)
+      : runCreate(request.input);
   };
 
   const dismiss = (keys: readonly string[]) =>
@@ -93,5 +90,5 @@ export function useTodaySaves({
     return round.savedKeys;
   };
 
-  return { saving, failures, save, dismiss };
+  return { saving, failures, save, dismiss, createEntry };
 }

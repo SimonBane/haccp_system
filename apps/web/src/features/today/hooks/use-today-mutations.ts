@@ -11,17 +11,9 @@ import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { locationScopedPath } from "@/lib/api/paths";
 import { applyOptimisticRecord, applyOptimisticVoid } from "../lib/optimistic";
-import type { RecordMutationInput } from "../lib/optimistic";
+import type { CreateRecordInput, UpdateRecordInput } from "../lib/save-round";
 import { reloadToday, todaySaveOptions } from "../lib/today-saves";
 
-type CreateRecordInput = RecordMutationInput & {
-  occurrenceId: string;
-  date: string;
-};
-type UpdateRecordInput = RecordMutationInput & {
-  recordId: string;
-  date: string;
-};
 type VoidRecordInput = { key: string; recordId: string; date: string };
 type CreateEntryInput = OnDemandRecordInput & {
   key: null;

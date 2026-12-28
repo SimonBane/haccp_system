@@ -50,7 +50,6 @@ import { TodaySections } from "./components/today-sections";
 import { useHeldDrafts } from "./hooks/use-held-drafts";
 import { useSideBySide } from "./hooks/use-side-by-side";
 import { useTodayLabels } from "./hooks/use-today-labels";
-import { useTodayMutations } from "./hooks/use-today-mutations";
 import { useTodayQuery } from "./hooks/use-today-query";
 import { useTodaySaves } from "./hooks/use-today-saves";
 import { formatLongDate } from "./lib/format";
@@ -122,10 +121,7 @@ export function TodayView({
   });
 
   const currentUserId = response?.currentUserId ?? initialData.currentUserId;
-  const { createEntry } = useTodayMutations(currentUserId);
   const labels = useTodayLabels(currentUserId, timeZone);
-
-  const runCreateEntry = createEntry.mutateAsync;
 
   // A response for another day is only the placeholder while the right one loads.
   const day =
@@ -139,10 +135,11 @@ export function TodayView({
     yesterdayOpen = built.total - built.doneCount;
   }
 
-  const { saving, failures, save, dismiss } = useTodaySaves({
+  const { saving, failures, save, dismiss, createEntry } = useTodaySaves({
     date: selectedDate,
     currentUserId,
   });
+  const runCreateEntry = createEntry.mutateAsync;
   const { drafts, hold, forget, lostKeys, clearLost, settle } = useHeldDrafts({
     day,
     response,

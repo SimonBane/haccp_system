@@ -4,6 +4,7 @@ import { ApiRequestError } from "@/lib/api/api-utils";
 import {
   firstFailure,
   runSaves,
+  saveRequest,
   shownFailure,
   type CheckSave,
 } from "./save-round";
@@ -188,5 +189,54 @@ describe("firstFailure", () => {
       firstFailure(failures, [check("a", LATER), check("b"), check("c")]),
     ).toBe(first);
     expect(firstFailure(failures, [check("d")])).toBeNull();
+  });
+});
+
+describe("saveRequest", () => {
+  const request = (overrides: Partial<TodayCheckItem>) =>
+    saveRequest({
+      check: { ...check("a"), checkItem: checkItem("a", overrides) },
+      values: { cleaned: true },
+      corrective: { answerIds: ["moved"], note: " Door open " },
+    });
+  const sent = {
+    key: "a",
+    date: "2026-01-15",
+    values: { cleaned: true },
+    correctiveAnswerIds: ["moved"],
+    correctiveNote: "Door open",
+  };
+
+  it("creates the first record, having seen none", () => {
+    expect(request({})).toEqual({
+      method: "POST",
+      input: { ...sent, occurrenceId: "a", seenRecordedAt: null },
+    });
+  });
+
+  it("updates an active record, saying which one was seen", () => {
+    expect(
+      request({
+        recordId: "record",
+        recordState: "active",
+        completedAt: SEEN_AT,
+      }),
+    ).toEqual({
+      method: "PUT",
+      input: { ...sent, recordId: "record", seenRecordedAt: SEEN_AT },
+    });
+  });
+
+  it("updates an undone record, having seen none", () => {
+    expect(
+      request({
+        recordId: "record",
+        recordState: "voided",
+        completedAt: SEEN_AT,
+      }),
+    ).toEqual({
+      method: "PUT",
+      input: { ...sent, recordId: "record", seenRecordedAt: null },
+    });
   });
 });

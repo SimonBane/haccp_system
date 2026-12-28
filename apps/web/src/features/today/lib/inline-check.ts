@@ -139,17 +139,15 @@ export function inlineAnswers(
   return draftToAnswers(definition, { [field.id]: value });
 }
 
-export function sameAnswer(
+function sameAnswer(
   definition: FormDefinition,
   field: FormField,
   a: FieldDraft,
   b: FieldDraft,
 ): boolean {
-  // "-" or "4," sends the same null as an empty field, but is not the same as one.
   return (
-    isEmptyDraft(a) === isEmptyDraft(b) &&
     JSON.stringify(inlineAnswers(definition, field, a)) ===
-      JSON.stringify(inlineAnswers(definition, field, b))
+    JSON.stringify(inlineAnswers(definition, field, b))
   );
 }
 
