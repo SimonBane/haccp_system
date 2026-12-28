@@ -34,6 +34,7 @@ const MATERIALIZATION_WINDOW_DAYS = 14;
 export type ReconcileSummary = {
   processed: number;
   created: number;
+  updated: number;
   replaced: number;
   deleted: number;
 };
@@ -221,7 +222,7 @@ async function reconcileScheduleIds(
   const { scheduleIds, timeZone } = params;
 
   if (scheduleIds.length === 0) {
-    return { processed: 0, created: 0, replaced: 0, deleted: 0 };
+    return { processed: 0, created: 0, updated: 0, replaced: 0, deleted: 0 };
   }
 
   if (!isValidTimeZone(timeZone)) {
@@ -250,6 +251,7 @@ async function reconcileScheduleIds(
 
   const toDeleteIds: string[] = [];
   const newInserts: DesiredOccurrence[] = [];
+  const detailUpdates: DesiredOccurrence[] = [];
   const replaceInserts: DesiredOccurrence[] = [];
 
   for (const existingRow of existing) {
@@ -270,14 +272,19 @@ async function reconcileScheduleIds(
     }
 
     if (isRecorded) {
-      // A record (voided or not) locks the occurrence in permanently — never replaced.
+      // A record (voided or not) locks the occurrence in permanently — never changed.
       desired.delete(key);
       continue;
     }
 
     if (!matchesDesired(existingRow, desiredRow)) {
-      toDeleteIds.push(existingRow.id);
-      replaceInserts.push(desiredRow);
+      // Only a new version replaces the row: somebody may have it open, and saves by its id.
+      if (existingRow.checkVersionId === desiredRow.checkVersionId) {
+        detailUpdates.push(desiredRow);
+      } else {
+        toDeleteIds.push(existingRow.id);
+        replaceInserts.push(desiredRow);
+      }
     }
 
     desired.delete(key);
@@ -291,6 +298,13 @@ async function reconcileScheduleIds(
     await checkOccurrenceRepository.deleteByIds(db, toDeleteIds);
   }
 
+  if (detailUpdates.length > 0) {
+    await checkOccurrenceRepository.updateDetails(
+      db,
+      detailUpdates.map(toInsertRow),
+    );
+  }
+
   const toInsert = [...replaceInserts, ...newInserts];
   if (toInsert.length > 0) {
     await checkOccurrenceRepository.insertMany(db, toInsert.map(toInsertRow));
@@ -299,6 +313,7 @@ async function reconcileScheduleIds(
   return {
     processed: sources.length,
     created: newInserts.length,
+    updated: detailUpdates.length,
     replaced: replaceInserts.length,
     deleted: toDeleteIds.length - replaceInserts.length,
   };
@@ -336,7 +351,7 @@ export const checkOccurrenceService = {
     scheduleIds: string[],
   ): Promise<ReconcileSummary> {
     if (scheduleIds.length === 0) {
-      return { processed: 0, created: 0, replaced: 0, deleted: 0 };
+      return { processed: 0, created: 0, updated: 0, replaced: 0, deleted: 0 };
     }
 
     const org = await locationRepository.findOrganizationContextByLocationId(
@@ -376,6 +391,7 @@ export const checkOccurrenceService = {
       organizations: orgs.length,
       processed: 0,
       created: 0,
+      updated: 0,
       replaced: 0,
       deleted: 0,
     };
@@ -392,6 +408,7 @@ export const checkOccurrenceService = {
 
         totals.processed += summary.processed;
         totals.created += summary.created;
+        totals.updated += summary.updated;
         totals.replaced += summary.replaced;
         totals.deleted += summary.deleted;
       } catch (error) {
