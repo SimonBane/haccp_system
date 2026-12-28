@@ -4,6 +4,7 @@ import {
   startOfLocalDay,
   zonedDateString,
   currentInstant,
+  type CheckRecordResponse,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import { db } from "../../src/core/db/client.js";
 import {
   checkVersions,
   checkOccurrences,
+  checkRecordDeviations,
   checkRecordReadings,
   checkRecords,
 } from "../../src/core/db/schema/index.js";
@@ -23,7 +25,12 @@ import {
   type SeededOrg,
   type TwoTenantWorld,
 } from "./harness/fixtures.js";
-import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
+import {
+  apiRequest,
+  asAdmin,
+  asEmployee,
+  type Actor,
+} from "./harness/request.js";
 
 /**
  * HACCP-13: the check-records service owns first submission, edit/reactivation
@@ -109,13 +116,48 @@ describe("Check record writes", () => {
     return `/locations/${locationId}/today/records/${recordId}`;
   }
 
-  async function submit(occurrenceId: string, body: unknown): Promise<string> {
+  async function submit(
+    occurrenceId: string,
+    body: unknown,
+  ): Promise<CheckRecordResponse> {
     const response = await apiRequest(
       recordPath(org.locations.main.id, occurrenceId),
       { method: "POST", actor: asEmployee(org), body: JSON.stringify(body) },
     );
     expect(response.status).toBe(201);
-    return checkRecordResponseSchema.parse(await response.json()).id;
+    return checkRecordResponseSchema.parse(await response.json());
+  }
+
+  async function edit(
+    actor: Actor,
+    recordId: string,
+    body: unknown,
+  ): Promise<Response> {
+    return apiRequest(recordWritePath(org.locations.main.id, recordId), {
+      method: "PUT",
+      actor,
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function stored(recordId: string) {
+    const [record] = await db
+      .select()
+      .from(checkRecords)
+      .where(eq(checkRecords.id, recordId));
+    const readings = await db
+      .select()
+      .from(checkRecordReadings)
+      .where(eq(checkRecordReadings.checkRecordId, recordId));
+    const deviations = await db
+      .select()
+      .from(checkRecordDeviations)
+      .where(eq(checkRecordDeviations.checkRecordId, recordId));
+    return {
+      record,
+      readings: readings.map((row) => row.value),
+      notes: deviations.map((row) => row.note),
+    };
   }
 
   describe("POST — first submission", () => {
@@ -517,16 +559,15 @@ describe("Check record writes", () => {
 
     it("replaces the answers, readings and attribution on an active record", async () => {
       const occurrenceId = await insertOccurrence({ type: "temperature" });
-      const recordId = await submit(occurrenceId, reading(3));
-
-      const response = await apiRequest(
-        recordWritePath(org.locations.main.id, recordId),
-        {
-          method: "PUT",
-          actor: asAdmin(org),
-          body: JSON.stringify(reading(12, "Moved stock")),
-        },
+      const { id: recordId, recordedAt } = await submit(
+        occurrenceId,
+        reading(3),
       );
+
+      const response = await edit(asAdmin(org), recordId, {
+        ...reading(12, "Moved stock"),
+        seenRecordedAt: recordedAt,
+      });
 
       expect(response.status).toBe(200);
       const body = checkRecordResponseSchema.parse(await response.json());
@@ -546,7 +587,7 @@ describe("Check record writes", () => {
 
     it("reactivates a voided record and clears void attribution", async () => {
       const occurrenceId = await insertOccurrence({ type: "cleaning" });
-      const recordId = await submit(occurrenceId, CLEANED);
+      const { id: recordId } = await submit(occurrenceId, CLEANED);
       await apiRequest(recordWritePath(org.locations.main.id, recordId), {
         method: "DELETE",
         actor: asEmployee(org),
@@ -570,7 +611,7 @@ describe("Check record writes", () => {
 
     it("reactivates a voided reading with new answers", async () => {
       const occurrenceId = await insertOccurrence({ type: "temperature" });
-      const recordId = await submit(occurrenceId, reading(3));
+      const { id: recordId } = await submit(occurrenceId, reading(3));
       await apiRequest(recordWritePath(org.locations.main.id, recordId), {
         method: "DELETE",
         actor: asEmployee(org),
@@ -590,6 +631,141 @@ describe("Check record writes", () => {
       expect(body.active).toBe(true);
       expect(body.voidedAt).toBeNull();
       expect(body.values[FRIDGE_FIELD_ID]).toMatchObject({ value: 2 });
+    });
+  });
+
+  describe("a record the person hasn't seen", () => {
+    it("corrects the record the person had seen", async () => {
+      const occurrenceId = await insertOccurrence({ type: "temperature" });
+      const first = await submit(occurrenceId, reading(3));
+
+      const response = await edit(asAdmin(org), first.id, {
+        ...reading(2),
+        seenRecordedAt: first.recordedAt,
+      });
+
+      expect(response.status).toBe(200);
+      expect((await stored(first.id)).readings).toEqual(["2.0000"]);
+    });
+
+    it("refuses a correction based on an older record, and changes nothing", async () => {
+      const occurrenceId = await insertOccurrence({ type: "temperature" });
+      const first = await submit(occurrenceId, reading(3));
+      const second = await edit(asAdmin(org), first.id, {
+        ...reading(12, "Moved stock"),
+        seenRecordedAt: first.recordedAt,
+      });
+      expect(second.status).toBe(200);
+
+      const late = await edit(asEmployee(org), first.id, {
+        ...reading(2),
+        seenRecordedAt: first.recordedAt,
+      });
+
+      expect(late.status).toBe(409);
+      expect(await late.json()).toMatchObject({
+        error: "CHECK_RECORD_ALREADY_EXISTS",
+      });
+      const after = await stored(first.id);
+      expect(after.record.values[FRIDGE_FIELD_ID]).toMatchObject({ value: 12 });
+      expect(after.record.recordedByUserId).toBe(org.admin.userId);
+      expect(after.readings).toEqual(["12.0000"]);
+      expect(after.notes).toEqual(["Moved stock"]);
+    });
+
+    it("treats a save that doesn't say what it saw as none seen", async () => {
+      const occurrenceId = await insertOccurrence({ type: "temperature" });
+      const first = await submit(occurrenceId, reading(3));
+
+      const response = await edit(asEmployee(org), first.id, reading(2));
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        error: "CHECK_RECORD_ALREADY_EXISTS",
+      });
+      expect((await stored(first.id)).readings).toEqual(["3.0000"]);
+    });
+
+    it("leaves one winner of two corrections at the same moment", async () => {
+      const occurrenceId = await insertOccurrence({ type: "temperature" });
+      const first = await submit(occurrenceId, reading(3));
+      const seenRecordedAt = first.recordedAt;
+
+      const responses = await Promise.all([
+        edit(asAdmin(org), first.id, { ...reading(1), seenRecordedAt }),
+        edit(asEmployee(org), first.id, { ...reading(2), seenRecordedAt }),
+      ]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        200, 409,
+      ]);
+      const winner = responses.findIndex((response) => response.status === 200);
+      const after = await stored(first.id);
+      expect(after.record.values[FRIDGE_FIELD_ID]).toMatchObject({
+        value: winner + 1,
+      });
+      expect(after.readings).toEqual([`${winner + 1}.0000`]);
+    });
+
+    it("leaves one winner of two first records at the same moment", async () => {
+      const occurrenceId = await insertOccurrence({ type: "temperature" });
+      const record = (actor: Actor, value: number) =>
+        apiRequest(recordPath(org.locations.main.id, occurrenceId), {
+          method: "POST",
+          actor,
+          body: JSON.stringify(reading(value)),
+        });
+
+      const responses = await Promise.all([
+        record(asAdmin(org), 1),
+        record(asEmployee(org), 2),
+      ]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        201, 409,
+      ]);
+      const loser = responses.find((response) => response.status === 409);
+      expect(await loser?.json()).toMatchObject({
+        error: "CHECK_RECORD_ALREADY_EXISTS",
+      });
+      const rows = await db
+        .select()
+        .from(checkRecords)
+        .where(eq(checkRecords.occurrenceId, occurrenceId));
+      expect(rows).toHaveLength(1);
+    });
+
+    it("records over an undone record, whatever was seen", async () => {
+      const occurrenceId = await insertOccurrence({ type: "temperature" });
+      const first = await submit(occurrenceId, reading(12, "Moved stock"));
+      const undo = () =>
+        apiRequest(recordWritePath(org.locations.main.id, first.id), {
+          method: "DELETE",
+          actor: asEmployee(org),
+        });
+      expect((await undo()).status).toBe(200);
+
+      const again = await submit(occurrenceId, {
+        ...reading(3),
+        seenRecordedAt: null,
+      });
+
+      expect(again).toMatchObject({
+        id: first.id,
+        active: true,
+        voidedAt: null,
+        corrective: null,
+      });
+      const after = await stored(first.id);
+      expect(after.readings).toEqual(["3.0000"]);
+      expect(after.notes).toEqual([]);
+
+      expect((await undo()).status).toBe(200);
+      const edited = await edit(asAdmin(org), first.id, {
+        ...reading(2),
+        seenRecordedAt: "2000-01-01T00:00:00.000Z",
+      });
+      expect(edited.status).toBe(200);
     });
   });
 
@@ -632,7 +808,7 @@ describe("Check record writes", () => {
 
     it("accepts no reason payload", async () => {
       const occurrenceId = await insertOccurrence({ type: "cleaning" });
-      const recordId = await submit(occurrenceId, CLEANED);
+      const { id: recordId } = await submit(occurrenceId, CLEANED);
 
       const response = await apiRequest(
         recordWritePath(org.locations.main.id, recordId),
@@ -644,7 +820,7 @@ describe("Check record writes", () => {
 
     it("404s a repeated void of an already-voided record", async () => {
       const occurrenceId = await insertOccurrence({ type: "cleaning" });
-      const recordId = await submit(occurrenceId, CLEANED);
+      const { id: recordId } = await submit(occurrenceId, CLEANED);
       await apiRequest(recordWritePath(org.locations.main.id, recordId), {
         method: "DELETE",
         actor: asEmployee(org),
@@ -660,7 +836,7 @@ describe("Check record writes", () => {
 
     it("404s a void addressed to another location", async () => {
       const occurrenceId = await insertOccurrence({ type: "cleaning" });
-      const recordId = await submit(occurrenceId, CLEANED);
+      const { id: recordId } = await submit(occurrenceId, CLEANED);
 
       const response = await apiRequest(
         recordWritePath(org.locations.annex.id, recordId),
