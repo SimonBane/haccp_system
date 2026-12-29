@@ -1,13 +1,12 @@
 "use client";
 
 import type { TodayResponse } from "@haccp/shared";
-import { todayResponseSchema } from "@haccp/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
-import { locationScopedPath } from "@/lib/api/paths";
 import { useLiveStatus } from "@/lib/live/live-provider";
+import { readToday } from "../lib/read-today";
 import { todayBackupInterval } from "../lib/today-reloads";
 import { isSavingToday } from "../lib/today-saves";
 
@@ -34,11 +33,8 @@ export function useTodayQuery(date: string, options?: UseTodayQueryOptions) {
 
   return useQuery({
     queryKey: queryKeys.today(locationId, date),
-    queryFn: () =>
-      fetchJson(
-        `${locationScopedPath(locationId, "today")}?date=${encodeURIComponent(date)}`,
-        todayResponseSchema,
-      ),
+    // Without TanStack's signal: consuming it would change what cancelling and unmounting do.
+    queryFn: () => readToday(fetchJson, locationId, date),
     initialData,
     meta: { quietRefetch: true },
     enabled: options?.enabled ?? true,

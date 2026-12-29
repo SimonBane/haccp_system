@@ -1,4 +1,8 @@
-import { environmentManager, isServer } from "@tanstack/react-query";
+import {
+  environmentManager,
+  isServer,
+  onlineManager,
+} from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@/lib/api/query-keys";
 import {
@@ -20,6 +24,10 @@ const changed = (locationId = LOCATION, date = DATE) => ({
 });
 
 describe("onTodayMessage", () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
   it("reloads the day on screen at once", async () => {
     const { client, reads, doneKeys } = await loaded();
 
@@ -80,6 +88,36 @@ describe("onTodayMessage", () => {
 
     hidden.setOptions({ ...hidden.options, enabled: true });
     expect(reads).toHaveLength(2);
+  });
+
+  it("marks a day whose screen was left, and reloads it on the way back", async () => {
+    const { client, observer, reads, send } = await loaded();
+    observer.destroy();
+
+    await onTodayMessage(client, LOCATION, changed());
+    expect(reads).toHaveLength(1);
+
+    watchDay(client, queryKeys.today(LOCATION, DATE), send);
+    expect(reads).toHaveLength(2);
+  });
+
+  it("makes one more after a reload that waited for the connection", async () => {
+    const { client, reads } = await loaded();
+    client.mount();
+    onlineManager.setOnline(false);
+    void client.refetchQueries({ queryKey: queryKeys.today(LOCATION, DATE) });
+    void onTodayMessage(client, LOCATION, changed());
+    await settled();
+    expect(reads).toHaveLength(1);
+
+    onlineManager.setOnline(true);
+    await settled();
+    expect(reads).toHaveLength(2);
+
+    reads[1]?.answer(day());
+    await settled();
+    expect(reads).toHaveLength(3);
+    client.unmount();
   });
 
   it("reloads nothing while a save is under way, then once", async () => {
