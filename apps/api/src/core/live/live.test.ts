@@ -23,7 +23,7 @@ async function loadLive(env: Record<string, string | undefined> = {}) {
   for (const [name, value] of Object.entries(configured)) {
     vi.stubEnv(name, value);
   }
-  const { publishLive } = await import("./live.js");
+  const { isLiveConfigured, publishLive, sendLive } = await import("./live.js");
   const { transactionWithEffects } = await import("../db/after-commit.js");
   const { settleBackground } = await import("../background.js");
   const { logger } = await import("../../lib/logger.js");
@@ -45,6 +45,8 @@ async function loadLive(env: Record<string, string | undefined> = {}) {
     warn,
     error,
     commit,
+    isLiveConfigured,
+    sendLive,
     publish: (clerkUserIds: (string | null)[]) =>
       commit([LIVE_EVENT.NOTIFICATIONS, clerkUserIds]),
     async rollBack(clerkUserIds: string[]) {
@@ -65,10 +67,14 @@ function sent(request = 0) {
   return { url, init, body };
 }
 
-const message = (clerkUserId: string, event = "notifications") => ({
+const message = (
+  clerkUserId: string,
+  event = "notifications",
+  payload: object = {},
+) => ({
   topic: `user:${clerkUserId}`,
   event,
-  payload: {},
+  payload,
   private: true,
 });
 
@@ -150,12 +156,10 @@ describe("publishLive", () => {
 
   it("gives one person a message per event, in the same request", async () => {
     const live = await loadLive();
-    // There is only one event so far.
-    const other = "today" as LiveEvent;
 
     await live.commit(
       [LIVE_EVENT.NOTIFICATIONS, ["user_a"]],
-      [other, ["user_a"]],
+      [LIVE_EVENT.TODAY, ["user_a"]],
       [LIVE_EVENT.NOTIFICATIONS, ["user_a"]],
     );
 
@@ -254,5 +258,38 @@ describe("publishLive", () => {
       { events: ["notifications"], reason: "TypeError" },
       "Live message not sent",
     );
+  });
+});
+
+describe("sendLive", () => {
+  const change = { locationId: "a-location", date: "2026-08-19" };
+
+  it("sends the payload it is given", async () => {
+    const live = await loadLive();
+
+    await live.sendLive(
+      LIVE_EVENT.TODAY,
+      ["user_a", null, "user_a", "user_b"],
+      change,
+    );
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(sent().body).toStrictEqual({
+      messages: [
+        message("user_a", "today", change),
+        message("user_b", "today", change),
+      ],
+    });
+  });
+
+  it("sends nothing without a Supabase address or key", async () => {
+    for (const name of ["SUPABASE_URL", "SUPABASE_SECRET_KEY"]) {
+      const live = await loadLive({ [name]: undefined });
+
+      expect(live.isLiveConfigured()).toBe(false);
+      await live.sendLive(LIVE_EVENT.TODAY, ["user_a"], change);
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

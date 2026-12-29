@@ -19,6 +19,10 @@ import {
   currentInstant,
   isBefore,
 } from "@haccp/shared";
+import {
+  transactionWithEffects,
+  type EffectTransaction,
+} from "../../core/db/after-commit.js";
 import type { Db, DbClient } from "../../core/db/client.js";
 import type {
   CheckRecord,
@@ -43,8 +47,10 @@ import {
   toCheckRecordResponse,
 } from "./check-record.mapper.js";
 import { checkRecordRepository } from "./check-record.repository.js";
+import { publishTodayChanged } from "./today-changed.js";
 
 type ActorScope = {
+  organizationId: string;
   locationId: string;
   actorUserId: string;
 };
@@ -127,14 +133,28 @@ function unseenRecordError(): ConflictError {
   });
 }
 
+function tellTodayChanged(
+  tx: EffectTransaction,
+  db: Db,
+  organizationId: string,
+  record: CheckRecord,
+): void {
+  publishTodayChanged(tx, db, {
+    organizationId,
+    locationId: record.locationId,
+    date: record.entryDate,
+  });
+}
+
 /** Writes a record with its readings and deviation, or none of them. */
 async function writeWithReadings(
   db: Db,
+  organizationId: string,
   write: (tx: DbClient) => Promise<CheckRecord>,
   definition: FormDefinition,
   deviation: RecordCorrective | null,
 ): Promise<CheckRecordResponse> {
-  return db.transaction(async (tx) => {
+  return transactionWithEffects(db, async (tx) => {
     const record = await write(tx);
 
     await checkRecordRepository.replaceReadings(
@@ -156,6 +176,7 @@ async function writeWithReadings(
       deviation ? toDeviationRows(record.id, deviation) : null,
     );
 
+    tellTodayChanged(tx, db, organizationId, record);
     return toCheckRecordResponse(record, deviation);
   });
 }
@@ -203,6 +224,7 @@ export const checkRecordService = {
     try {
       return await writeWithReadings(
         db,
+        scope.organizationId,
         async (tx) => {
           const record =
             (await checkRecordRepository.insertRecord(tx, values)) ??
@@ -316,6 +338,7 @@ export const checkRecordService = {
     try {
       return await writeWithReadings(
         db,
+        scope.organizationId,
         async (tx) => {
           const record = await checkRecordRepository.insertRecord(tx, values);
 
@@ -363,6 +386,7 @@ export const checkRecordService = {
 
     return writeWithReadings(
       db,
+      scope.organizationId,
       async (tx) => {
         const updated = await checkRecordRepository.updateRecordAnswers(
           tx,
@@ -397,16 +421,19 @@ export const checkRecordService = {
       throw new NotFoundError("Check record not found");
     }
 
-    const voided = await checkRecordRepository.voidActiveRecord(
-      db,
-      found.record.id,
-      { voidedAt: currentInstant(), voidedByUserId: scope.actorUserId },
-    );
+    return transactionWithEffects(db, async (tx) => {
+      const voided = await checkRecordRepository.voidActiveRecord(
+        tx,
+        found.record.id,
+        { voidedAt: currentInstant(), voidedByUserId: scope.actorUserId },
+      );
 
-    if (!voided) {
-      throw new NotFoundError("Check record not found");
-    }
+      if (!voided) {
+        throw new NotFoundError("Check record not found");
+      }
 
-    return toCheckRecordResponse(voided);
+      tellTodayChanged(tx, db, scope.organizationId, voided);
+      return toCheckRecordResponse(voided);
+    });
   },
 };

@@ -18,27 +18,38 @@ function reasonFor(error: unknown): string {
   return typeof code === "string" ? code : error.name;
 }
 
+function liveProject() {
+  const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: secretKey } = env;
+  return url && secretKey ? { url, secretKey } : null;
+}
+
+export function isLiveConfigured(): boolean {
+  return liveProject() !== null;
+}
+
 // Never throws and is never retried: the open app also refetches every few minutes.
-async function broadcast(
-  projectUrl: string,
-  secretKey: string,
-  batch: Batch,
-): Promise<void> {
+async function broadcast(batch: Batch, payload: object): Promise<void> {
+  const project = liveProject();
+  if (!project) return;
+
   const warn = (reason: string) =>
     logger.warn({ events: [...batch.keys()], reason }, "Live message not sent");
 
   try {
     const response = await fetch(
-      `${projectUrl.replace(/\/+$/, "")}/realtime/v1/api/broadcast`,
+      `${project.url.replace(/\/+$/, "")}/realtime/v1/api/broadcast`,
       {
         method: "POST",
-        headers: { apikey: secretKey, "Content-Type": "application/json" },
+        headers: {
+          apikey: project.secretKey,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           messages: [...batch].flatMap(([event, clerkUserIds]) =>
             [...clerkUserIds].map((clerkUserId) => ({
               topic: liveTopic(clerkUserId),
               event,
-              payload: {},
+              payload,
               private: true,
             })),
           ),
@@ -54,22 +65,30 @@ async function broadcast(
   }
 }
 
+/** Never throws. One request for everyone. */
+export function sendLive(
+  event: LiveEvent,
+  clerkUserIds: (string | null)[],
+  payload: object,
+): Promise<void> {
+  const people = new Set(clerkUserIds.filter((id) => id !== null));
+  if (people.size === 0) return Promise.resolve();
+  return broadcast(new Map([[event, people]]), payload);
+}
+
 /** Tells these people's open apps, once the transaction commits, that something changed. */
 export function publishLive(
   tx: EffectTransaction,
   event: LiveEvent,
   clerkUserIds: (string | null)[],
 ): void {
-  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = env;
   const people = clerkUserIds.filter((id) => id !== null);
-  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY || people.length === 0) return;
+  if (!isLiveConfigured() || people.length === 0) return;
 
   let batch = batches.get(tx);
   if (!batch) {
     const collected: Batch = new Map();
-    afterCommit(tx, "publish live messages", () =>
-      broadcast(SUPABASE_URL, SUPABASE_SECRET_KEY, collected),
-    );
+    afterCommit(tx, "publish live messages", () => broadcast(collected, {}));
     batches.set(tx, collected);
     batch = collected;
   }
