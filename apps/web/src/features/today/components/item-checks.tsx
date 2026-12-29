@@ -1,58 +1,85 @@
 "use client";
 
-import type {
-  AnswersInput,
-  CorrectiveInput,
-  CheckVersionSummary,
-} from "@haccp/shared";
+import type { CheckVersionSummary } from "@haccp/shared";
 import { checkTargetLabel } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import { primaryMeasurement } from "@/features/checks/lib/answer-summary";
 import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
+import { decimalSeparator } from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
-import { savedCorrective } from "../lib/corrective-action";
-import type { TodayCheck, TodayGroup } from "../lib/today-day";
-import { CheckForm } from "./check-form";
+import type { HeldAnswers } from "../lib/held-answers";
+import { afterSaving, clashingKeys, firstOpen } from "../lib/item-order";
+import type { TodayGroup } from "../lib/today-day";
+import { HeldCheckForm } from "./held-check-form";
 import { StatusTile } from "./status-tile";
 
 type Props = {
   group: TodayGroup;
   form: CheckVersionSummary;
-  onSave: (
-    check: TodayCheck,
-    values: AnswersInput,
-    corrective?: CorrectiveInput,
-  ) => Promise<boolean>;
+  answers: HeldAnswers;
+  currentUserId: string;
+  todayDate: string;
   onComplete: () => void;
 };
 
-function firstOpen(group: TodayGroup, except?: string): string | null {
-  return (
-    group.checks.find((check) => !check.isDone && check.key !== except)?.key ??
-    null
-  );
-}
-
 /** Several items sharing a longer form: each opens on its own, in whatever order suits the walk round. */
-export function ItemChecks({ group, form, onSave, onComplete }: Props) {
+export function ItemChecks({
+  group,
+  form,
+  answers,
+  currentUserId,
+  todayDate,
+  onComplete,
+}: Props) {
   const t = useTranslations("TodayPage");
   const format = useAnswerFormat();
-  const [openKey, setOpenKey] = useState<string | null>(() => firstOpen(group));
+  const clashing = clashingKeys(
+    group,
+    form.definition,
+    decimalSeparator(format.locale),
+    answers,
+  );
+  const [openKey, setOpenKey] = useState<string | null>(() =>
+    firstOpen(group, clashing),
+  );
 
-  // Reset during render so another check opens on its own first unfilled item.
-  const [resetFor, setResetFor] = useState(group.key);
-  if (resetFor !== group.key) {
-    setResetFor(group.key);
-    setOpenKey(firstOpen(group));
+  // Read once a save has ended: colleagues may have filled in items meanwhile.
+  const newest = useRef({ group, saving: answers.saving, clashing });
+  useEffect(() => {
+    newest.current = { group, saving: answers.saving, clashing };
+  });
+
+  function handleSaved(savedKey: string) {
+    const latest = newest.current;
+    const { next, isComplete, saving } = afterSaving(
+      latest.group,
+      latest,
+      savedKey,
+    );
+    newest.current = { ...latest, saving };
+    // Another item opened during the save stays open.
+    setOpenKey((current) => (current === savedKey ? next : current));
+    if (isComplete) onComplete();
+  }
+
+  /** Nothing was saved, so without an unfinished item this one stays open. */
+  function handleTheirsShown(key: string) {
+    const { next } = afterSaving(
+      group,
+      { saving: answers.saving, clashing },
+      key,
+    );
+    setOpenKey(next ?? key);
   }
 
   const CategoryIcon = CHECK_CATEGORY_ICONS[form.category];
@@ -76,7 +103,7 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
             checkItem.area && checkItem.area.id !== checkItem.targetId
               ? checkItem.area.name
               : null;
-          const next = firstOpen(group, check.key);
+          const hasNext = firstOpen(group, clashing, check.key) !== null;
 
           return (
             <AccordionItem
@@ -107,6 +134,11 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
                     </span>
                   ) : null}
                 </span>
+                {!isOpen && clashing.has(check.key) ? (
+                  <Badge variant="warning" data-testid="clash-waiting">
+                    {t("clash.choose")}
+                  </Badge>
+                ) : null}
                 {check.isDone && reading ? (
                   <span
                     className={cn(
@@ -119,24 +151,19 @@ export function ItemChecks({ group, form, onSave, onComplete }: Props) {
                 ) : null}
               </AccordionTrigger>
               <AccordionContent className="px-4 pt-3 pb-5">
-                <CheckForm
-                  entryKey={check.key}
+                <HeldCheckForm
+                  groupKey={group.key}
+                  check={check}
                   definition={form.definition}
-                  limits={checkItem.resolvedLimits}
-                  initialValues={checkItem.values}
-                  initialCorrective={savedCorrective(checkItem)}
+                  answers={answers}
+                  currentUserId={currentUserId}
+                  todayDate={todayDate}
                   saveLabel={
-                    next ? t("items.saveNext") : t("recordDialog.save")
+                    hasNext ? t("items.saveNext") : t("recordDialog.save")
                   }
                   disabled={check.status === "upcoming"}
-                  onSubmit={async (values, corrective) => {
-                    const saved = await onSave(check, values, corrective);
-                    if (saved) {
-                      setOpenKey(next);
-                      if (!next) onComplete();
-                    }
-                    return saved;
-                  }}
+                  onSaved={() => handleSaved(check.key)}
+                  onTheirsShown={() => handleTheirsShown(check.key)}
                 />
               </AccordionContent>
             </AccordionItem>

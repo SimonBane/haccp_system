@@ -14,6 +14,7 @@ const materializeResponseSchema = z.object({
   organizations: z.number(),
   processed: z.number(),
   created: z.number(),
+  updated: z.number(),
   replaced: z.number(),
   deleted: z.number(),
 });

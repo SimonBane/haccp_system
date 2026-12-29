@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  API_ERROR_CODE,
   CHECK_APPLIES_TO,
   resolveLimits,
   type AnswersInput,
@@ -10,13 +11,19 @@ import {
   type TodayOnDemandItem,
 } from "@haccp/shared";
 import { ChevronRightIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import {
   FALLBACK_CHECK_ICON,
   CHECK_CATEGORY_ICONS,
 } from "@/features/checks/lib/category-icon";
+import { decimalSeparator } from "@/features/checks/lib/measurement";
+import { ApiRequestError } from "@/lib/api/api-utils";
+import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { useMountedRef } from "../hooks/use-mounted-ref";
+import { draftFromRecord, type EntryDraft } from "../lib/entry-draft";
 import { CheckForm } from "./check-form";
 import { ROW_BUTTON_CLASS, StatusTile } from "./status-tile";
 
@@ -27,12 +34,15 @@ type Props = {
   checkVersions: CheckVersionSummaryMap;
   /** Tells staff which day and time the entry will be filed under. */
   savedNote: string;
+  /** Held by the page, so a panel opened again during a save can't send a second entry. */
+  isSaving: boolean;
+  /** Resolves with what went wrong, or null once the entry is saved. */
   onCreate: (
     form: TodayOnDemandCheck,
     item: TodayOnDemandItem | null,
     values: AnswersInput,
     corrective?: CorrectiveInput,
-  ) => Promise<boolean>;
+  ) => Promise<Error | null>;
 };
 
 /** Picks the form, then the item for a per-item form, then fills it in. */
@@ -41,12 +51,18 @@ export function LogEntryPanel({
   items,
   checkVersions,
   savedNote,
+  isSaving,
   onCreate,
 }: Props) {
   const t = useTranslations("TodayPage.logEntry");
   const tChecks = useTranslations("Checks");
   const [checkId, setCheckId] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<EntryDraft | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const separator = decimalSeparator(useLocale());
+  const showApiError = useApiErrorToast();
+  const mountedRef = useMountedRef();
 
   const chosen = forms.find((item) => item.checkId === checkId) ?? null;
   const target = items.find((item) => item.targetId === targetId) ?? null;
@@ -55,15 +71,53 @@ export function LogEntryPanel({
     : null;
   const needsTarget = chosen?.appliesTo === CHECK_APPLIES_TO.PER_ITEM;
 
+  /** Another form or item starts blank. */
+  function choose(nextCheckId: string | null, nextTargetId: string | null) {
+    setCheckId(nextCheckId);
+    setTargetId(nextTargetId);
+    setDraft(null);
+    setError(null);
+  }
+
   function back() {
-    if (target) setTargetId(null);
-    else setCheckId(null);
+    choose(target ? checkId : null, null);
+  }
+
+  async function submit(
+    form: TodayOnDemandCheck,
+    values: AnswersInput,
+    corrective?: CorrectiveInput,
+  ) {
+    setError(null);
+    const failure = await onCreate(form, target, values, corrective);
+    if (!failure) {
+      // This panel may still be open: "Log an entry" can be pressed during the save.
+      choose(null, null);
+      return;
+    }
+    if (!mountedRef.current) {
+      showApiError(failure);
+      return;
+    }
+    if (
+      failure instanceof ApiRequestError &&
+      failure.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
+    ) {
+      // The answers no longer fit; the reload after the save brings the new form.
+      choose(null, null);
+    }
+    setError(failure);
   }
 
   if (!chosen) {
     return (
       <div className="flex flex-col gap-4" data-testid="log-entry-panel">
         <p className="text-sm text-muted-foreground">{t("description")}</p>
+        {error ? (
+          <div className="text-sm">
+            <SaveError error={error} />
+          </div>
+        ) : null}
         <ul className="divide-y overflow-hidden rounded-lg ring-1 ring-foreground/10">
           {forms.map((item) => {
             const itemForm = checkVersions[item.checkVersionId];
@@ -76,10 +130,7 @@ export function LogEntryPanel({
                 <Button
                   variant="ghost"
                   className={ROW_BUTTON_CLASS}
-                  onClick={() => {
-                    setTargetId(null);
-                    setCheckId(item.checkId);
-                  }}
+                  onClick={() => choose(item.checkId, null)}
                 >
                   <StatusTile icon={Icon} tone="primary" />
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -115,7 +166,7 @@ export function LogEntryPanel({
               <Button
                 variant="ghost"
                 className={ROW_BUTTON_CLASS}
-                onClick={() => setTargetId(item.targetId)}
+                onClick={() => choose(chosen.checkId, item.targetId)}
               >
                 <span className="min-w-0 flex-1 font-medium">
                   {item.targetName}
@@ -134,6 +185,15 @@ export function LogEntryPanel({
     );
   }
 
+  const entryKey = `log-${chosen.checkId}-${target?.targetId ?? "none"}`;
+  const context = version
+    ? {
+        definition: version.definition,
+        limits: resolveLimits(version.definition, target?.limits),
+        separator,
+      }
+    : null;
+
   return (
     <div className="flex flex-col gap-4" data-testid="log-entry-panel">
       <div>
@@ -142,21 +202,28 @@ export function LogEntryPanel({
         </h3>
         <p className="text-sm text-muted-foreground">{savedNote}</p>
       </div>
-      {version ? (
+      {context ? (
         <CheckForm
-          entryKey={`log-${chosen.checkId}-${target?.targetId ?? "none"}`}
-          definition={version.definition}
-          limits={resolveLimits(version.definition, target?.limits)}
-          initialValues={null}
-          initialCorrective={null}
+          key={entryKey}
+          entryKey={entryKey}
+          form={context}
+          shown={draft ?? draftFromRecord(context, null)}
+          isSaving={isSaving}
+          error={error}
           saveLabel={t("save")}
           secondary={
-            <Button variant="outline" className="max-xl:h-12" onClick={back}>
+            <Button
+              variant="outline"
+              disabled={isSaving}
+              className="max-xl:h-12"
+              onClick={back}
+            >
               {t("back")}
             </Button>
           }
+          onChange={setDraft}
           onSubmit={(values, corrective) =>
-            onCreate(chosen, target, values, corrective)
+            void submit(chosen, values, corrective)
           }
         />
       ) : null}

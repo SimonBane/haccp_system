@@ -2,6 +2,8 @@ export const queryKeys = {
   today: (locationId: string, date: string) =>
     ["today", locationId, date] as const,
   todayByLocation: (locationId: string) => ["today", locationId] as const,
+  /** A mutation key: every save on Today, so reloads can wait for them. */
+  todaySaves: (locationId: string) => ["today", locationId, "saves"] as const,
   targets: (locationId: string) => ["targets", locationId] as const,
   checks: (locationId: string) => ["checks", locationId] as const,
   /** Invalidation root: covers every cached range, page, sort and filter variant. */

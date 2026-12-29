@@ -2,7 +2,6 @@
 
 import {
   addCalendarDays,
-  API_ERROR_CODE,
   checkTargetLabel,
   zonedDateString,
   zonedTimeString,
@@ -35,52 +34,42 @@ import {
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useNow } from "@/hooks/use-now";
-import { ApiRequestError } from "@/lib/api-utils";
 import { cn } from "@/lib/utils";
-import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
-import { CheckForm } from "./components/check-form";
 import {
   CheckPanel,
   PANEL_COLUMN_CLASS,
   type PanelHeading,
 } from "./components/check-panel";
+import { HeldCheckForm } from "./components/held-check-form";
 import { ItemChecks } from "./components/item-checks";
 import { LogEntryPanel } from "./components/log-entry-panel";
-import { InlineCheck, type CheckSave } from "./components/inline-check";
+import { InlineCheck } from "./components/inline-check";
 import { TodayEmptyState } from "./components/today-empty-state";
 import { TodayHeader } from "./components/today-header";
 import { TodaySections } from "./components/today-sections";
+import { useHeldDrafts } from "./hooks/use-held-drafts";
 import { useSideBySide } from "./hooks/use-side-by-side";
 import { useTodayLabels } from "./hooks/use-today-labels";
-import { useTodayMutations } from "./hooks/use-today-mutations";
 import { useTodayQuery } from "./hooks/use-today-query";
+import { useTodaySaves } from "./hooks/use-today-saves";
 import { formatLongDate } from "./lib/format";
-import { correctiveFields, savedCorrective } from "./lib/corrective-action";
+import { correctiveFields } from "./lib/corrective-action";
 import { tapFeedback } from "./lib/haptics";
-import { inlineField, type InlineDrafts } from "./lib/inline-check";
+import { hasDraftIn, type HeldAnswers } from "./lib/held-answers";
+import { inlineField } from "./lib/inline-check";
+import {
+  pinnedSelection,
+  selectionExists,
+  type Selection,
+} from "./lib/panel-selection";
+import { asError } from "./lib/save-round";
 import {
   buildTodayDay,
   checkShape,
   findGroup,
-  type TodayCheck,
-  type TodayDay,
   type TodayEntry,
   type TodayGroup,
 } from "./lib/today-day";
-
-type Selection =
-  | { type: "group"; key: string }
-  | { type: "entry"; key: string }
-  | { type: "log" };
-
-/** What opens beside the list on a wide screen before anything is picked. */
-function defaultSelection(day: TodayDay): Selection | null {
-  const group =
-    day.todo[0] ?? day.later.find((item) => !item.isLocked) ?? day.done[0];
-  if (group) return { type: "group", key: group.key };
-  const [entry] = day.entries;
-  return entry ? { type: "entry", key: entry.key } : null;
-}
 
 export function TodayView({
   initialData,
@@ -96,7 +85,6 @@ export function TodayView({
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
-  const showApiError = useApiErrorToast();
   const now = useNow(60_000, initialNow);
   const timeZone = useOrgTimeZone();
   // A sheet over the list until both fit side by side.
@@ -108,20 +96,15 @@ export function TodayView({
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lastSelection, setLastSelection] = useState<Selection | null>(null);
+  // What a wide screen opened by itself.
+  const [pinned, setPinned] = useState<Selection | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [inlineDrafts, setInlineDrafts] = useState<InlineDrafts>({});
 
   // Latched so the sheet still has its content while it slides away.
   if (selection && selection !== lastSelection) setLastSelection(selection);
 
-  // Reset during render: another day or location must not open with this one's check.
   const scope = `${locationId}|${selectedDate}`;
   const [resetFor, setResetFor] = useState(scope);
-  if (resetFor !== scope) {
-    setResetFor(scope);
-    setSelection(null);
-    setLastSelection(null);
-  }
 
   const {
     data: response,
@@ -138,13 +121,7 @@ export function TodayView({
   });
 
   const currentUserId = response?.currentUserId ?? initialData.currentUserId;
-  const { createRecord, updateRecord, createEntry } =
-    useTodayMutations(currentUserId);
   const labels = useTodayLabels(currentUserId, timeZone);
-
-  const runCreate = createRecord.mutateAsync;
-  const runUpdate = updateRecord.mutateAsync;
-  const runCreateEntry = createEntry.mutateAsync;
 
   // A response for another day is only the placeholder while the right one loads.
   const day =
@@ -158,59 +135,49 @@ export function TodayView({
     yesterdayOpen = built.total - built.doneCount;
   }
 
-  /** A voided check reactivates its existing record; only an unrecorded one is created. */
-  const saveCheck = async (
-    check: TodayCheck,
-    values: AnswersInput,
-    corrective?: CorrectiveInput,
-  ) => {
-    const { checkItem } = check;
-    if (checkItem.recordId) {
-      await runUpdate({
-        key: check.key,
-        recordId: checkItem.recordId,
-        date: checkItem.date,
-        values,
-        ...correctiveFields(corrective),
-      });
-      return;
+  const { saving, failures, save, dismiss, createEntry } = useTodaySaves({
+    date: selectedDate,
+    currentUserId,
+  });
+  const runCreateEntry = createEntry.mutateAsync;
+  const { drafts, typingIn, hold, forget, lostKeys, clearLost, settle } =
+    useHeldDrafts({ day, response, scope, saving });
+
+  // Reset during render: another day or location must not open with this one's check.
+  if (resetFor !== scope) {
+    setResetFor(scope);
+    setSelection(null);
+    setLastSelection(null);
+    setPinned(null);
+  } else if (day && !isMobile && !selection) {
+    const next = pinnedSelection(day, pinned);
+    if (next !== pinned) setPinned(next);
+    // Typed in, it counts as picked, so the person is told if it goes.
+    else if (
+      next &&
+      next.type !== "log" &&
+      hasDraftIn(drafts, { scope, groupKey: next.key })
+    ) {
+      setSelection(next);
     }
-    await runCreate({
-      key: check.key,
-      occurrenceId: check.key,
-      date: checkItem.date,
-      values,
-      ...correctiveFields(corrective),
-    });
-  };
+  }
 
-  const saveOne = async (
-    check: TodayCheck,
-    values: AnswersInput,
-    corrective?: CorrectiveInput,
-  ): Promise<boolean> => {
-    tapFeedback();
-    try {
-      await saveCheck(check, values, corrective);
-      return true;
-    } catch (saveError) {
-      showApiError(saveError);
-      return false;
-    }
-  };
-
-  /** One toast for the whole batch: twelve failed rows should not stack twelve errors. */
-  const saveAll = async (saves: CheckSave[]): Promise<string[]> => {
-    tapFeedback();
-    const results = await Promise.allSettled(
-      saves.map((save) => saveCheck(save.check, save.values, save.corrective)),
-    );
-    const failed = results.find((result) => result.status === "rejected");
-    if (failed?.status === "rejected") showApiError(failed.reason);
-
-    return saves
-      .filter((_save, index) => results[index]?.status === "fulfilled")
-      .map((save) => save.check.key);
+  const answers: HeldAnswers = {
+    drafts,
+    typingIn,
+    saving,
+    failures,
+    hold,
+    reset: (keys) => {
+      forget(keys);
+      dismiss(keys);
+    },
+    settle,
+    save: async (saves) => {
+      tapFeedback();
+      settle();
+      return save(saves, forget);
+    },
   };
 
   const announceRecorded = (title: string) => {
@@ -218,12 +185,22 @@ export function TodayView({
     toast.success(t("toasts.recorded", { title }));
   };
 
+  const pick = (next: Selection) => {
+    clearLost();
+    setPinned(null);
+    setSelection(next);
+  };
+
   const closePanel = () => setSelection(null);
 
   /** On a phone the check closes once it is done; beside the list it stays to show the result. */
-  const finish = (title: string) => {
+  const finish = (key: string, title: string) => {
     announceRecorded(title);
-    if (isMobile) setSelection(null);
+    if (!isMobile) return;
+    // Another check opened during the save stays open.
+    setSelection((current) =>
+      current && current.type !== "log" && current.key === key ? null : current,
+    );
   };
 
   const handleCreateEntry = async (
@@ -231,11 +208,14 @@ export function TodayView({
     item: TodayOnDemandItem | null,
     values: AnswersInput,
     corrective?: CorrectiveInput,
-  ): Promise<boolean> => {
+  ): Promise<Error | null> => {
     tapFeedback();
+    const opened = selection;
     const targetId = item?.targetId ?? null;
     try {
       await runCreateEntry({
+        key: null,
+        date: selectedDate,
         checkId: form.checkId,
         checkVersionId: form.checkVersionId,
         targetId,
@@ -246,28 +226,24 @@ export function TodayView({
         entryTime: zonedTimeString(currentInstant(), timeZone),
       });
       announceRecorded(form.name);
-      setSelection(null);
-      return true;
+      setSelection((current) => (current === opened ? null : current));
+      return null;
     } catch (createError) {
-      showApiError(createError);
-      if (
-        createError instanceof ApiRequestError &&
-        createError.code === API_ERROR_CODE.CHECK_VERSION_CHANGED
-      ) {
-        // The answers no longer fit the form; start again from the fresh one.
-        setSelection(null);
-        void refetch();
-      }
-      return false;
+      return asError(createError);
     }
   };
 
   const onDemandChecks = response?.onDemand.checks ?? [];
   const canLog = day !== null && !day.isFuture && onDemandChecks.length > 0;
 
-  const shown = isMobile
-    ? (selection ?? lastSelection)
-    : (selection ?? (day ? defaultSelection(day) : null));
+  const shown = selection ?? (isMobile ? lastSelection : pinned);
+  const changed =
+    day &&
+    shown &&
+    shown.type !== "log" &&
+    (lostKeys.includes(shown.key) || !selectionExists(day, shown))
+      ? shown
+      : null;
 
   let activeGroup: TodayGroup | null = null;
   let activeEntry: TodayEntry | null = null;
@@ -281,7 +257,14 @@ export function TodayView({
   let heading: PanelHeading | null = null;
   let body: ReactNode = null;
 
-  if (activeGroup) {
+  if (changed) {
+    heading = { title: changed.title, icon: CircleAlertIcon, tone: "muted" };
+    body = (
+      <Alert>
+        <AlertDescription>{t("panel.changed")}</AlertDescription>
+      </Alert>
+    );
+  } else if (activeGroup) {
     const group = activeGroup;
     const form = group.form;
     const CategoryIcon = form
@@ -331,39 +314,40 @@ export function TodayView({
       if (shape === "inline" && field) {
         body = (
           <InlineCheck
+            key={group.key}
             group={group}
             form={form}
             field={field}
-            drafts={inlineDrafts}
-            setDrafts={setInlineDrafts}
-            onSaveAll={saveAll}
-            onComplete={() => finish(group.title)}
+            answers={answers}
+            currentUserId={currentUserId}
+            todayDate={todayDate}
+            onComplete={() => finish(group.key, group.title)}
           />
         );
       } else if (shape === "items") {
         body = (
           <ItemChecks
+            key={group.key}
             group={group}
             form={form}
-            onSave={saveOne}
-            onComplete={() => finish(group.title)}
+            answers={answers}
+            currentUserId={currentUserId}
+            todayDate={todayDate}
+            onComplete={() => finish(group.key, group.title)}
           />
         );
       } else if (only) {
         body = (
-          <CheckForm
-            entryKey={only.key}
+          <HeldCheckForm
+            groupKey={group.key}
+            check={only}
             definition={form.definition}
-            limits={only.checkItem.resolvedLimits}
-            initialValues={only.checkItem.values}
-            initialCorrective={savedCorrective(only.checkItem)}
+            answers={answers}
+            currentUserId={currentUserId}
+            todayDate={todayDate}
             saveLabel={t("recordDialog.save")}
             disabled={only.status === "upcoming"}
-            onSubmit={async (values, corrective) => {
-              const saved = await saveOne(only, values, corrective);
-              if (saved) finish(group.title);
-              return saved;
-            }}
+            onSaved={() => finish(group.key, group.title)}
           />
         );
       }
@@ -386,28 +370,21 @@ export function TodayView({
       tone: entry.isDeviation ? "destructive" : "success",
     };
     body = entry.form ? (
-      <CheckForm
-        entryKey={entry.key}
-        definition={entry.form.definition}
-        limits={entry.checkItem.resolvedLimits}
-        initialValues={entry.checkItem.values}
-        initialCorrective={savedCorrective(entry.checkItem)}
-        saveLabel={t("recordDialog.save")}
-        onSubmit={async (values, corrective) => {
-          const saved = await saveOne(
-            {
-              key: entry.key,
-              checkItem: entry.checkItem,
-              status: "completed",
-              isDone: true,
-              isDeviation: entry.isDeviation,
-            },
-            values,
-            corrective,
-          );
-          if (saved) finish(entry.checkItem.title);
-          return saved;
+      <HeldCheckForm
+        groupKey={entry.key}
+        check={{
+          key: entry.key,
+          checkItem: entry.checkItem,
+          status: "completed",
+          isDone: true,
+          isDeviation: entry.isDeviation,
         }}
+        definition={entry.form.definition}
+        answers={answers}
+        currentUserId={currentUserId}
+        todayDate={todayDate}
+        saveLabel={t("recordDialog.save")}
+        onSaved={() => finish(entry.key, entry.checkItem.title)}
       />
     ) : (
       <Alert>
@@ -433,6 +410,7 @@ export function TodayView({
                 date: formatLongDate(selectedDate, locale),
               })
         }
+        isSaving={createEntry.isPending}
         onCreate={handleCreateEntry}
       />
     );
@@ -450,7 +428,7 @@ export function TodayView({
         deviations: day?.deviationCount ?? 0,
       }}
       onDateChange={setSelectedDate}
-      onLogEntry={canLog ? () => setSelection({ type: "log" }) : undefined}
+      onLogEntry={canLog ? () => pick({ type: "log" }) : undefined}
     />
   );
 
@@ -509,10 +487,14 @@ export function TodayView({
               currentUserId={currentUserId}
               timeZone={timeZone}
               onOpenGroup={(group) =>
-                setSelection({ type: "group", key: group.key })
+                pick({ type: "group", key: group.key, title: group.title })
               }
               onOpenEntry={(entry) =>
-                setSelection({ type: "entry", key: entry.key })
+                pick({
+                  type: "entry",
+                  key: entry.key,
+                  title: entry.checkItem.title,
+                })
               }
             />
           )}

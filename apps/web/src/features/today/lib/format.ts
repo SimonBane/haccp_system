@@ -1,4 +1,4 @@
-import { addCalendarDays } from "@haccp/shared";
+import { addCalendarDays, zonedDateString } from "@haccp/shared";
 import { calendarDateToUtcMilliseconds } from "@/lib/date";
 
 /** `completedAt` is a UTC instant — render it in the site's zone, not the browser's. */
@@ -22,6 +22,16 @@ export function formatTimeOfDay(
       hourCycle: "h23",
     }).format(Temporal.Instant.from(timestamp).epochMilliseconds);
   }
+}
+
+/** The day of a record in the organization's zone, or null when that is today. */
+export function recordedDay(
+  recordedAt: string,
+  todayDate: string,
+  timeZone: string,
+): string | null {
+  const day = zonedDateString(Temporal.Instant.from(recordedAt), timeZone);
+  return day === todayDate ? null : day;
 }
 
 export type RelativeDay = "today" | "yesterday" | "tomorrow";

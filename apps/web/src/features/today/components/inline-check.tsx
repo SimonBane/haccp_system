@@ -8,19 +8,14 @@ import {
   FIELD_TYPE,
   resolveCorrective,
   TEXT_ANSWER_MAX_LENGTH,
-  type AnswersInput,
   type CorrectiveInput,
   type FormField,
   type CheckVersionSummary,
 } from "@haccp/shared";
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  useState,
-  type Dispatch,
-  type KeyboardEvent,
-  type SetStateAction,
-} from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -46,36 +41,30 @@ import {
   measurementVerdict,
 } from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
-import { whilePending } from "@/lib/while-pending";
+import { useClashDisplay } from "../hooks/use-clash-display";
 import { useInlineDraft } from "../hooks/use-inline-draft";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
+import { focusLeft } from "../lib/focus-left";
+import type { HeldAnswers } from "../lib/held-answers";
 import {
   inlineAnswers,
   inlineOptions,
+  isListDone,
   isOptionSelected,
-  type InlineDrafts,
   type InlineRow,
 } from "../lib/inline-check";
-import {
-  groupChecksByArea,
-  type TodayCheck,
-  type TodayGroup,
-} from "../lib/today-day";
-
-export type CheckSave = {
-  check: TodayCheck;
-  values: AnswersInput;
-  corrective?: CorrectiveInput;
-};
+import { firstFailure } from "../lib/save-round";
+import { groupChecksByArea, type TodayGroup } from "../lib/today-day";
+import { InlineClashes, type ClashingRow } from "./inline-clashes";
+import { CLASH_REGION_CLASS, ClashNote } from "./record-clash";
 
 type Props = {
   group: TodayGroup;
   form: CheckVersionSummary;
   field: FormField;
-  drafts: InlineDrafts;
-  setDrafts: Dispatch<SetStateAction<InlineDrafts>>;
-  /** Resolves with the keys of the checks that were saved. */
-  onSaveAll: (saves: CheckSave[]) => Promise<string[]>;
+  answers: HeldAnswers;
+  currentUserId: string;
+  todayDate: string;
   onComplete: () => void;
 };
 
@@ -94,24 +83,32 @@ export function InlineCheck({
   group,
   form,
   field,
-  drafts,
-  setDrafts,
-  onSaveAll,
+  answers,
+  currentUserId,
+  todayDate,
   onComplete,
 }: Props) {
   const t = useTranslations("TodayPage");
   const tChecks = useTranslations("Checks");
   const format = useAnswerFormat();
   const separator = decimalSeparator(format.locale);
-  const [isSaving, setIsSaving] = useState(false);
   const [showIssues, setShowIssues] = useState(false);
   const draft = useInlineDraft({
     group,
     definition: form.definition,
     field,
     separator,
-    drafts,
-    setDrafts,
+    answers,
+  });
+
+  const { displayOf, putAside, askAgain } = useClashDisplay();
+  const list = useRef<HTMLDivElement>(null);
+  const footer = useRef<HTMLDivElement>(null);
+
+  // Read once a save has ended: the other rows can be typed into meanwhile.
+  const newestRows = useRef(draft.rows);
+  useEffect(() => {
+    newestRows.current = draft.rows;
   });
 
   const options = inlineOptions(field);
@@ -127,25 +124,42 @@ export function InlineCheck({
     CORRECTIVE_ACTION_MODE.REQUIRED_ON_FAIL;
 
   const byKey = new Map(draft.rows.map((row) => [row.check.key, row]));
-  const ready = draft.rows.filter((row) => row.isReady);
-  const invalid = draft.rows.filter((row) => row.issue !== null);
+  const isSaving = draft.rows.some((row) => row.isSaving);
+  const ready = draft.rows.filter((row) => row.isReady && !row.isSaving);
+  const invalid = draft.rows.filter((row) => row.issue !== null && !row.clash);
   const unanswered = draft.rows.filter((row) => row.isEmpty).length;
-  const hasDrafts = draft.rows.some((row) => row.hasDraft);
-  const missesAction = ready.some(
-    (row) =>
-      row.fails &&
-      resolveCorrective(form.definition, correctiveOf(row)).issue ===
-        "required",
-  );
+  const canReset = draft.rows.some((row) => row.hasDraft && !row.clash);
+  const missesAction = (row: InlineRow) =>
+    row.fails &&
+    resolveCorrective(form.definition, correctiveOf(row)).issue === "required";
   const isLocked = group.isLocked;
   const showCompleteAll = draft.canCompleteAll && unanswered > 0;
-  const showDone = !showCompleteAll && (ready.length > 0 || invalid.length > 0);
+  const showDone =
+    !showCompleteAll && (isSaving || ready.length > 0 || invalid.length > 0);
+  const error = firstFailure(answers.failures, group.checks);
 
   const areas = groupChecksByArea(group.checks, {
     wholeRoom: t("room.wholeRoom"),
     fallback: group.title,
   });
-  const order = areas.flatMap((area) => area.rows.map((row) => row.check.key));
+  const labels = new Map(
+    areas.flatMap((area) =>
+      area.rows.map(({ check, label }) => [check.key, label]),
+    ),
+  );
+  const order = [...labels.keys()];
+
+  const clashing = order.flatMap((key): ClashingRow[] => {
+    const row = byKey.get(key);
+    return row?.clash ? [{ ...row, clash: row.clash }] : [];
+  });
+  const clashingKeys = clashing.map((row) => row.check.key);
+  const isTyping = answers.typingIn !== null && byKey.has(answers.typingIn);
+  // One that was put aside comes along when another is asked about.
+  const isAsking = clashing.some(
+    (row) =>
+      displayOf(row.check.key, row.clash, isSaving || isTyping) === "popup",
+  );
 
   /** Enter moves down the list, so a round of readings never needs the mouse. */
   function handleEnter(event: KeyboardEvent<HTMLInputElement>, key: string) {
@@ -156,6 +170,19 @@ export function InlineCheck({
     else event.currentTarget.blur();
   }
 
+  /** Resolves with whether nothing is left to save or to choose. */
+  async function saveRows(rows: InlineRow[]): Promise<boolean> {
+    const saved = await answers.save(
+      rows.map((row) => ({
+        check: row.check,
+        values: inlineAnswers(form.definition, field, row.value),
+        corrective: row.fails && asksForAction ? correctiveOf(row) : undefined,
+      })),
+    );
+    const sent = rows.map((row) => row.check.key);
+    return isListDone(newestRows.current, sent, saved);
+  }
+
   async function handleDone() {
     const [firstInvalid] = invalid;
     if (firstInvalid) {
@@ -163,19 +190,38 @@ export function InlineCheck({
       document.getElementById(controlId(firstInvalid.check.key))?.focus();
       return;
     }
-    await whilePending(setIsSaving, async () => {
-      const saved = await onSaveAll(
-        ready.map((row) => ({
-          check: row.check,
-          values: inlineAnswers(form.definition, field, row.value),
-          corrective:
-            row.fails && asksForAction ? correctiveOf(row) : undefined,
-        })),
-      );
-      draft.forget(saved);
-      setShowIssues(false);
-      if (saved.length === ready.length) onComplete();
-    });
+    const isDone = await saveRows(ready);
+    setShowIssues(false);
+    if (isDone) onComplete();
+  }
+
+  /** Unlike Done, it says nothing about the rows that are still empty. */
+  async function settleClashes({
+    kept,
+    replaced,
+  }: {
+    kept: string[];
+    replaced: string[];
+  }) {
+    if (kept.length > 0) answers.reset(kept);
+    const mine = clashing.filter((row) => replaced.includes(row.check.key));
+    const savable = mine.filter((row) => !row.issue && !missesAction(row));
+    if (savable.length < mine.length) setShowIssues(true);
+    if (savable.length === 0) return;
+
+    const isDone = await saveRows(savable);
+    if (
+      isDone &&
+      savable.length === mine.length &&
+      newestRows.current.every(({ check }) => check.isDone)
+    ) {
+      onComplete();
+    }
+  }
+
+  function handleChooseAgain() {
+    answers.settle();
+    askAgain(clashingKeys);
   }
 
   function handleReset() {
@@ -186,7 +232,7 @@ export function InlineCheck({
   function control(row: InlineRow, label: string) {
     const { check, value } = row;
     const id = controlId(check.key);
-    const disabled = isLocked || isSaving;
+    const disabled = isLocked || row.isSaving;
     const enterKeyHint =
       order.indexOf(check.key) < order.length - 1 ? "next" : "done";
     const invalidShown = showIssues && row.issue !== null;
@@ -339,7 +385,10 @@ export function InlineCheck({
 
   return (
     <div
-      className="flex flex-col gap-5 max-xl:flex-1"
+      ref={list}
+      // Takes the focus back from the popup about a clash.
+      tabIndex={-1}
+      className="flex flex-col gap-5 outline-none max-xl:flex-1"
       data-testid="inline-check"
     >
       {areas.map((area) => (
@@ -358,6 +407,9 @@ export function InlineCheck({
                   key={check.key}
                   className="flex flex-col gap-2.5 px-4 py-2.5"
                   data-testid="inline-row"
+                  onBlur={(event) => {
+                    if (focusLeft(event)) answers.settle();
+                  }}
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span className="min-w-0 flex-[1_1_10rem]">{label}</span>
@@ -370,7 +422,13 @@ export function InlineCheck({
                     </p>
                   ) : null}
 
-                  {row.fails && row.isReady && asksForAction ? (
+                  {showIssues && row.clash && missesAction(row) ? (
+                    <p className="text-xs text-destructive">
+                      {t("recordDialog.validation.correctiveRequired")}
+                    </p>
+                  ) : null}
+
+                  {row.fails && row.hasDraft && asksForAction ? (
                     <div className="flex flex-col gap-2 pb-1">
                       <span className="text-sm font-medium">
                         {correctiveRequired
@@ -382,7 +440,7 @@ export function InlineCheck({
                           answers={corrective.answers}
                           multiple={corrective.multiple}
                           selected={row.answerIds}
-                          disabled={isSaving}
+                          disabled={row.isSaving}
                           onToggle={(answerId) =>
                             draft.toggleAnswer(check.key, answerId)
                           }
@@ -392,7 +450,7 @@ export function InlineCheck({
                         <Input
                           value={row.note}
                           maxLength={NOTES_MAX_LENGTH}
-                          disabled={isSaving}
+                          disabled={row.isSaving}
                           aria-label={t("recordDialog.notesLabel")}
                           placeholder={t("inline.notePlaceholder")}
                           onChange={(event) =>
@@ -408,6 +466,18 @@ export function InlineCheck({
                       {t("inline.savedAction", { action: savedAction })}
                     </p>
                   ) : null}
+
+                  <div aria-live="polite" className={CLASH_REGION_CLASS}>
+                    {row.clash ? (
+                      <ClashNote
+                        checkItem={check.checkItem}
+                        definition={form.definition}
+                        differing={row.differing}
+                        currentUserId={currentUserId}
+                        todayDate={todayDate}
+                      />
+                    ) : null}
+                  </div>
                 </li>
               );
             })}
@@ -415,8 +485,42 @@ export function InlineCheck({
         </section>
       ))}
 
-      {showCompleteAll || showDone || hasDrafts ? (
-        <div className="flex flex-wrap gap-2 max-xl:sticky max-xl:mt-auto max-xl:bottom-0 max-xl:-mx-4 max-xl:border-t max-xl:bg-popover max-xl:px-4 max-xl:pt-3 max-xl:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      {isAsking ? (
+        <InlineClashes
+          rows={clashing}
+          definition={form.definition}
+          field={field}
+          labelOf={(key) => labels.get(key) ?? group.title}
+          correctiveOf={correctiveOf}
+          isLocked={isLocked}
+          currentUserId={currentUserId}
+          todayDate={todayDate}
+          onReturnFocus={() => {
+            list.current?.focus({ preventScroll: true });
+            // Its buttons and any error, while something is left to do.
+            footer.current?.scrollIntoView({ block: "nearest" });
+          }}
+          onSettle={(choice) => void settleClashes(choice)}
+          onPutAside={() => {
+            for (const { check, clash } of clashing) putAside(check.key, clash);
+          }}
+        />
+      ) : null}
+
+      {showCompleteAll ||
+      showDone ||
+      canReset ||
+      error ||
+      clashing.length > 0 ? (
+        <div
+          ref={footer}
+          className="flex flex-wrap gap-2 max-xl:sticky max-xl:mt-auto max-xl:bottom-0 max-xl:-mx-4 max-xl:border-t max-xl:bg-popover max-xl:px-4 max-xl:pt-3 max-xl:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        >
+          {error ? (
+            <div className="basis-full text-sm">
+              <SaveError error={error} />
+            </div>
+          ) : null}
           {showCompleteAll ? (
             <Button
               variant="outline"
@@ -430,7 +534,7 @@ export function InlineCheck({
           ) : null}
           {showDone ? (
             <Button
-              disabled={isLocked || missesAction}
+              disabled={isLocked || ready.some(missesAction)}
               isLoading={isSaving}
               className="max-xl:h-12 max-xl:flex-1"
               onClick={() => void handleDone()}
@@ -440,7 +544,18 @@ export function InlineCheck({
               {t("inline.done")}
             </Button>
           ) : null}
-          {hasDrafts ? (
+          {clashing.length > 0 ? (
+            <Button
+              variant={showDone ? "outline" : "default"}
+              disabled={isSaving}
+              className="max-xl:h-12 max-xl:flex-1"
+              onClick={handleChooseAgain}
+              data-testid="clash-choose"
+            >
+              {t("clash.chooseCount", { count: clashing.length })}
+            </Button>
+          ) : null}
+          {canReset ? (
             <Button
               variant="ghost"
               disabled={isSaving}

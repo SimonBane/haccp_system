@@ -127,8 +127,12 @@ function echoWrites() {
       Promise.resolve(makeRecordRow(values)),
   );
   checkRecordRepository.updateRecordAnswers.mockImplementation(
-    (_tx: unknown, _id: string, values: Record<string, unknown>) =>
-      Promise.resolve(makeRecordRow(values)),
+    (
+      _tx: unknown,
+      _target: unknown,
+      _seen: unknown,
+      values: Record<string, unknown>,
+    ) => Promise.resolve(makeRecordRow(values)),
   );
 }
 
@@ -407,7 +411,8 @@ describe("create", () => {
     checkRecordRepository.findOccurrenceForRecording.mockResolvedValue(
       makeOccurrence(),
     );
-    checkRecordRepository.insertRecord.mockRejectedValue({ code: "23505" });
+    checkRecordRepository.insertRecord.mockResolvedValue(null);
+    checkRecordRepository.updateRecordAnswers.mockResolvedValue(null);
 
     const error = await checkRecordService
       .create(fakeDb(), SCOPE, { values: { temperature: 3 } })
@@ -417,6 +422,8 @@ describe("create", () => {
     expect(error).toMatchObject({
       code: API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS,
     });
+    expect(checkRecordRepository.replaceReadings).not.toHaveBeenCalled();
+    expect(checkRecordRepository.replaceDeviation).not.toHaveBeenCalled();
   });
 });
 
@@ -591,7 +598,8 @@ describe("update", () => {
 
     expect(checkRecordRepository.updateRecordAnswers).toHaveBeenCalledWith(
       "tx",
-      RECORD_ID,
+      { recordId: RECORD_ID },
+      null,
       expect.objectContaining({
         result: "fail",
         recordedAt: NOW,
@@ -604,6 +612,28 @@ describe("update", () => {
       RECORD_ID,
       [expect.objectContaining({ value: "9", fails: true })],
     );
+  });
+
+  it("refuses an unseen record before touching its readings and deviation", async () => {
+    checkRecordRepository.findRecordForWrite.mockResolvedValue(found());
+    checkRecordRepository.updateRecordAnswers.mockResolvedValue(null);
+
+    await expect(
+      checkRecordService.update(fakeDb(), WRITE_SCOPE, {
+        values: { temperature: 3 },
+        seenRecordedAt: "2026-08-19T11:00:00.000Z",
+      }),
+    ).rejects.toMatchObject({
+      code: API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS,
+    });
+    expect(checkRecordRepository.updateRecordAnswers).toHaveBeenCalledWith(
+      "tx",
+      { recordId: RECORD_ID },
+      Temporal.Instant.from("2026-08-19T11:00:00Z"),
+      expect.anything(),
+    );
+    expect(checkRecordRepository.replaceReadings).not.toHaveBeenCalled();
+    expect(checkRecordRepository.replaceDeviation).not.toHaveBeenCalled();
   });
 
   it("reactivates a voided record", async () => {

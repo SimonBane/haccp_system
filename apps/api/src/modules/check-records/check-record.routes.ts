@@ -88,6 +88,7 @@ const updateRecordRoute = createRoute({
     401: errorResponse("Unauthorized"),
     403: errorResponse("Forbidden"),
     404: errorResponse("Not found"),
+    409: errorResponse("Conflict"),
   },
 });
 

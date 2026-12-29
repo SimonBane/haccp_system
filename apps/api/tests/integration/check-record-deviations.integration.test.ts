@@ -154,6 +154,7 @@ describe("Check record deviations", () => {
 
     const updated = await write("PUT", `records/${record.id}`, {
       values: { [FRIDGE_FIELD_ID]: 3 },
+      seenRecordedAt: record.recordedAt,
     });
 
     expect(updated.status).toBe(200);

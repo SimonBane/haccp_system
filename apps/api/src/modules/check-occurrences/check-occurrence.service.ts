@@ -34,6 +34,7 @@ const MATERIALIZATION_WINDOW_DAYS = 14;
 export type ReconcileSummary = {
   processed: number;
   created: number;
+  updated: number;
   replaced: number;
   deleted: number;
 };
@@ -207,6 +208,31 @@ function toInsertRow(row: DesiredOccurrence): NewCheckOccurrenceRow {
 }
 
 /**
+ * Rewrites the rows that are still unrecorded, keyed by id, and counts them. Unlike a delete,
+ * an update isn't stopped by a record's foreign key, so lock first and only then look again.
+ */
+async function updateUnrecorded(
+  db: DbClient,
+  updates: Map<string, DesiredOccurrence>,
+): Promise<number> {
+  if (updates.size === 0) return 0;
+
+  const lockedIds = await checkOccurrenceRepository.lockByIds(db, [
+    ...updates.keys(),
+  ]);
+  const recordedIds = await checkOccurrenceRepository.findRecordedOccurrenceIds(
+    db,
+    lockedIds,
+  );
+  const rows = lockedIds
+    .filter((id) => !recordedIds.has(id))
+    .map((id) => toInsertRow(updates.get(id)!));
+
+  await checkOccurrenceRepository.updateDetails(db, rows);
+  return rows.length;
+}
+
+/**
  * The reconciliation engine. Callable directly so future coordination (chunking,
  * leases, queues) can wrap it without changing occurrence identity.
  *
@@ -221,7 +247,7 @@ async function reconcileScheduleIds(
   const { scheduleIds, timeZone } = params;
 
   if (scheduleIds.length === 0) {
-    return { processed: 0, created: 0, replaced: 0, deleted: 0 };
+    return { processed: 0, created: 0, updated: 0, replaced: 0, deleted: 0 };
   }
 
   if (!isValidTimeZone(timeZone)) {
@@ -250,6 +276,7 @@ async function reconcileScheduleIds(
 
   const toDeleteIds: string[] = [];
   const newInserts: DesiredOccurrence[] = [];
+  const detailUpdates = new Map<string, DesiredOccurrence>();
   const replaceInserts: DesiredOccurrence[] = [];
 
   for (const existingRow of existing) {
@@ -270,14 +297,19 @@ async function reconcileScheduleIds(
     }
 
     if (isRecorded) {
-      // A record (voided or not) locks the occurrence in permanently — never replaced.
+      // A record (voided or not) locks the occurrence in permanently — never changed.
       desired.delete(key);
       continue;
     }
 
     if (!matchesDesired(existingRow, desiredRow)) {
-      toDeleteIds.push(existingRow.id);
-      replaceInserts.push(desiredRow);
+      // Only a new version replaces the row: somebody may have it open, and saves by its id.
+      if (existingRow.checkVersionId === desiredRow.checkVersionId) {
+        detailUpdates.set(existingRow.id, desiredRow);
+      } else {
+        toDeleteIds.push(existingRow.id);
+        replaceInserts.push(desiredRow);
+      }
     }
 
     desired.delete(key);
@@ -291,6 +323,8 @@ async function reconcileScheduleIds(
     await checkOccurrenceRepository.deleteByIds(db, toDeleteIds);
   }
 
+  const updated = await updateUnrecorded(db, detailUpdates);
+
   const toInsert = [...replaceInserts, ...newInserts];
   if (toInsert.length > 0) {
     await checkOccurrenceRepository.insertMany(db, toInsert.map(toInsertRow));
@@ -299,6 +333,7 @@ async function reconcileScheduleIds(
   return {
     processed: sources.length,
     created: newInserts.length,
+    updated,
     replaced: replaceInserts.length,
     deleted: toDeleteIds.length - replaceInserts.length,
   };
@@ -336,7 +371,7 @@ export const checkOccurrenceService = {
     scheduleIds: string[],
   ): Promise<ReconcileSummary> {
     if (scheduleIds.length === 0) {
-      return { processed: 0, created: 0, replaced: 0, deleted: 0 };
+      return { processed: 0, created: 0, updated: 0, replaced: 0, deleted: 0 };
     }
 
     const org = await locationRepository.findOrganizationContextByLocationId(
@@ -376,6 +411,7 @@ export const checkOccurrenceService = {
       organizations: orgs.length,
       processed: 0,
       created: 0,
+      updated: 0,
       replaced: 0,
       deleted: 0,
     };
@@ -392,6 +428,7 @@ export const checkOccurrenceService = {
 
         totals.processed += summary.processed;
         totals.created += summary.created;
+        totals.updated += summary.updated;
         totals.replaced += summary.replaced;
         totals.deleted += summary.deleted;
       } catch (error) {

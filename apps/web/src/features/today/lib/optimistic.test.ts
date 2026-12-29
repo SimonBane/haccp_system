@@ -1,10 +1,16 @@
 import type {
+  CheckRecordResponse,
   FormDefinition,
   TodayResponse,
   TodayCheckItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import { applyOptimisticRecord, applyOptimisticVoid } from "./optimistic";
+import {
+  applyOptimisticRecord,
+  applyOptimisticVoid,
+  applyServerRecord,
+  restoreItem,
+} from "./optimistic";
 import type { RecordMutationInput } from "./optimistic";
 import { instantToIso } from "@haccp/shared";
 
@@ -432,5 +438,83 @@ describe("on-demand entries", () => {
 
     expect(after?.onDemand.entries).toEqual([]);
     expect(after?.sections.morning[0]).toBe(before.sections.morning[0]);
+  });
+});
+
+describe("applyServerRecord", () => {
+  const saved: CheckRecordResponse = {
+    id: "00000000-0000-4000-8000-0000000rec1",
+    kind: "scheduled",
+    occurrenceId: OCCURRENCE_A,
+    checkScheduleId: TEMPLATE_A,
+    checkVersionId: CLEANING_VERSION,
+    entryDate: DATE,
+    entryTime: "07:00",
+    active: true,
+    createdAt: "2026-01-15T09:58:00.000Z",
+    createdByUserId: USER,
+    recordedAt: "2026-01-15T09:59:00.000Z",
+    recordedByUserId: USER,
+    voidedAt: null,
+    voidedByUserId: null,
+    result: "fail",
+    values: { cleaned: { type: "checkbox", value: true } },
+    corrective: { answers: [], note: "Cleaned again" },
+  };
+
+  it("replaces the device's guess with what the server saved", () => {
+    const marked = applyOptimisticRecord(
+      response({ morning: [checkItem()] }),
+      ordinaryInput(OCCURRENCE_A),
+      USER,
+      NOW,
+    );
+    const after = applyServerRecord(marked, OCCURRENCE_A, saved);
+
+    expect(after?.sections.morning[0]).toEqual({
+      ...marked?.sections.morning[0],
+      recordId: saved.id,
+      completedAt: saved.recordedAt,
+      result: saved.result,
+      values: saved.values,
+      corrective: saved.corrective,
+    });
+  });
+
+  it("leaves an undone check without a completion time", () => {
+    const undone = applyOptimisticVoid(
+      response({ morning: [checkItem({ recordState: "active" })] }),
+      OCCURRENCE_A,
+      NOW,
+    );
+
+    expect(
+      applyServerRecord(undone, OCCURRENCE_A, { ...saved, active: false }),
+    ).toBe(undone);
+  });
+});
+
+describe("restoreItem", () => {
+  it("puts back one item and keeps the marks of the others", () => {
+    const before = response({
+      morning: [checkItem(), checkItem({ occurrenceId: OCCURRENCE_B })],
+    });
+    const marked = [OCCURRENCE_A, OCCURRENCE_B].reduce<
+      TodayResponse | undefined
+    >(
+      (day, key) => applyOptimisticRecord(day, ordinaryInput(key), USER, NOW),
+      before,
+    );
+    const after = restoreItem(marked, OCCURRENCE_A, before);
+
+    expect(after?.sections.morning[0]).toBe(before.sections.morning[0]);
+    expect(after?.sections.morning[1]).toBe(marked?.sections.morning[1]);
+  });
+
+  it("changes nothing when the item wasn't there before", () => {
+    const now = response({ morning: [checkItem()] });
+
+    expect(restoreItem(now, OCCURRENCE_A, undefined)).toBe(now);
+    expect(restoreItem(now, OCCURRENCE_A, response({}))).toBe(now);
   });
 });

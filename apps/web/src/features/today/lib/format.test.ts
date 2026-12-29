@@ -3,6 +3,7 @@ import {
   formatDayMonth,
   formatShortDate,
   formatWeekdayDayMonth,
+  recordedDay,
   relativeDay,
 } from "./format";
 
@@ -47,5 +48,23 @@ describe("formatShortDate", () => {
   it("abbreviates weekday and month, which Bulgarian prints as digits", () => {
     expect(formatShortDate("2026-11-23", "en")).toBe("Mon, Nov 23");
     expect(formatShortDate("2026-11-23", "bg")).toBe("пн, 23.11");
+  });
+});
+
+describe("recordedDay", () => {
+  const lateEvening = "2026-11-22T22:30:00.000Z";
+
+  it("is null when the record's day in the organization's zone is today", () => {
+    expect(recordedDay(lateEvening, "2026-11-23", "Europe/Sofia")).toBeNull();
+    expect(recordedDay(lateEvening, "2026-11-22", "UTC")).toBeNull();
+  });
+
+  it("names the day in the organization's zone when it isn't today", () => {
+    expect(recordedDay(lateEvening, "2026-11-22", "Europe/Sofia")).toBe(
+      "2026-11-23",
+    );
+    expect(recordedDay(lateEvening, "2026-11-24", "Europe/Sofia")).toBe(
+      "2026-11-23",
+    );
   });
 });

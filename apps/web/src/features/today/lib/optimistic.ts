@@ -1,6 +1,7 @@
 import type {
   CheckVersionSummaryMap,
   CheckRecordInput,
+  CheckRecordResponse,
   TodayResponse,
   TodayCheckItem,
 } from "@haccp/shared";
@@ -15,7 +16,7 @@ import {
   currentInstant,
   instantToIso,
 } from "@haccp/shared";
-import { todayItemKey } from "./today-grouping";
+import { flatTodayChecks, todayItemKey } from "./today-grouping";
 
 /** Cache patches that return the same reference on a no-op so React Query does not notify. */
 
@@ -134,4 +135,36 @@ export function applyOptimisticVoid(
           completedBy: null,
         },
   );
+}
+
+/** Replaces the device's guess, whose clock must never be sent as the time seen. */
+export function applyServerRecord(
+  response: TodayResponse | undefined,
+  key: string,
+  record: CheckRecordResponse,
+): TodayResponse | undefined {
+  // The answer to an undo: its item has no record to show.
+  if (!record.active) return response;
+  return patchItems(response, key, (checkItem) => ({
+    ...checkItem,
+    recordId: record.id,
+    completedAt: record.recordedAt,
+    result: record.result,
+    values: record.values,
+    corrective: record.corrective,
+  }));
+}
+
+/** Puts back one item as it was, so the marks of other saves stay. */
+export function restoreItem(
+  response: TodayResponse | undefined,
+  key: string,
+  previous: TodayResponse | undefined,
+): TodayResponse | undefined {
+  if (!previous) return response;
+  const before = [
+    ...flatTodayChecks(previous),
+    ...previous.onDemand.entries,
+  ].find((item) => todayItemKey(item) === key);
+  return before ? patchItems(response, key, () => before) : response;
 }

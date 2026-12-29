@@ -9,6 +9,7 @@ import {
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { Fragment, useId, useReducer, useRef } from "react";
+import { SaveError } from "@/components/save-error";
 import {
   Select,
   SelectContent,
@@ -32,7 +33,6 @@ import {
   startChoice,
   type HoursMode,
 } from "../lib/working-hours";
-import { SaveError } from "./save-error";
 
 const MODES: HoursMode[] = ["any", "every", "weekdays", "custom"];
 const NONE = "none";

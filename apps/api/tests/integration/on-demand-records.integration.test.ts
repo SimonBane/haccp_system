@@ -346,7 +346,10 @@ describe("on-demand records", () => {
       const edited = await apiRequest(path, {
         method: "PUT",
         actor: asEmployee(org),
-        body: JSON.stringify({ values: { [FRIDGE_FIELD_ID]: 1 } }),
+        body: JSON.stringify({
+          values: { [FRIDGE_FIELD_ID]: 1 },
+          seenRecordedAt: created.recordedAt,
+        }),
       });
       expect(edited.status).toBe(200);
       expect(
