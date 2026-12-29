@@ -4,9 +4,10 @@ import type { TodayResponse } from "@haccp/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { pageLoadedAt } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
 import { useLiveStatus } from "@/lib/live/live-provider";
-import { pageLoadedAt, readToday } from "../lib/read-today";
+import { readToday } from "../lib/read-today";
 import { todayRefetchOptions } from "../lib/today-reloads";
 
 type UseTodayQueryOptions = {

@@ -6,7 +6,7 @@ import { useLocation } from "@/features/tenant/tenant-provider";
 import { useLiveEvent } from "@/lib/live/live-provider";
 import { onTodayMessage } from "../lib/today-reloads";
 
-/** Mounted on every dashboard page, so a day loaded earlier hears of saves while Today is closed. */
+/** Mounted on every dashboard page, so Records hears of saves too, and a day loaded earlier does while Today is closed. */
 export function TodayReloads() {
   const { locationId } = useLocation();
   const queryClient = useQueryClient();

@@ -2,8 +2,8 @@ import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import { locationResourceParamSchema } from "@haccp/shared";
 import type { z } from "zod";
 import type { Db } from "../db/client.js";
-import { getDb, getCurrentLocation } from "../../lib/context.js";
-import type { AppEnv } from "../../types.js";
+import { getDb, getLocationScope } from "../../lib/context.js";
+import type { AppEnv, LocationScope } from "../../types.js";
 import {
   errorResponse,
   jsonBody,
@@ -27,19 +27,19 @@ type AdminCrudService<
   TList extends z.ZodType,
   TItem extends z.ZodType,
 > = {
-  list: (db: Db, locationId: string) => Promise<z.output<TList>>;
+  list: (db: Db, scope: LocationScope) => Promise<z.output<TList>>;
   create: (
     db: Db,
-    locationId: string,
+    scope: LocationScope,
     input: z.output<TCreate>,
   ) => Promise<z.output<TItem>>;
   update: (
     db: Db,
-    locationId: string,
+    scope: LocationScope,
     id: string,
     input: z.output<TUpdate>,
   ) => Promise<z.output<TItem>>;
-  delete: (db: Db, locationId: string, id: string) => Promise<void>;
+  delete: (db: Db, scope: LocationScope, id: string) => Promise<void>;
 };
 
 export function registerAdminCrudRoutes<
@@ -123,25 +123,26 @@ export function registerAdminCrudRoutes<
   });
 
   options.router.openapi(listRoute, async (c) => {
-    const { id: locationId } = getCurrentLocation(c);
-    const result = await options.service.list(getDb(c), locationId);
+    const result = await options.service.list(getDb(c), getLocationScope(c));
     return c.json(result, 200);
   });
 
   options.router.openapi(createRouteDef, async (c) => {
-    const { id: locationId } = getCurrentLocation(c);
     const input = validated<z.output<TCreate>>(c, "json");
-    const created = await options.service.create(getDb(c), locationId, input);
+    const created = await options.service.create(
+      getDb(c),
+      getLocationScope(c),
+      input,
+    );
     return c.json(created, 201);
   });
 
   options.router.openapi(updateRouteDef, async (c) => {
-    const { id: locationId } = getCurrentLocation(c);
     const { id } = validated<{ id: string }>(c, "param");
     const input = validated<z.output<TUpdate>>(c, "json");
     const updated = await options.service.update(
       getDb(c),
-      locationId,
+      getLocationScope(c),
       id,
       input,
     );
@@ -149,9 +150,8 @@ export function registerAdminCrudRoutes<
   });
 
   options.router.openapi(deleteRouteDef, async (c) => {
-    const { id: locationId } = getCurrentLocation(c);
     const { id } = validated<{ id: string }>(c, "param");
-    await options.service.delete(getDb(c), locationId, id);
+    await options.service.delete(getDb(c), getLocationScope(c), id);
     return c.body(null, 204);
   });
 }

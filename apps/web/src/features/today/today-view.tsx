@@ -235,7 +235,8 @@ export function TodayView({
   };
 
   const onDemandChecks = response?.onDemand.checks ?? [];
-  const canLog = day !== null && !day.isFuture && onDemandChecks.length > 0;
+  const isLoggable = day !== null && !day.isFuture;
+  const canLog = isLoggable && onDemandChecks.length > 0;
 
   const shown = selection ?? (isMobile ? lastSelection : pinned);
   const changed =
@@ -253,7 +254,8 @@ export function TodayView({
   } else if (day && shown?.type === "entry") {
     activeEntry = day.entries.find((entry) => entry.key === shown.key) ?? null;
   }
-  const isLogging = shown?.type === "log" && canLog;
+  // Even without forms: the panel says so when the last one is removed while it is open.
+  const isLogging = shown?.type === "log" && isLoggable;
 
   let heading: PanelHeading | null = null;
   let body: ReactNode = null;

@@ -237,7 +237,7 @@ function JournalsStatus({
     );
   }
 
-  if (journals.isError) {
+  if (journals.isLoadingError) {
     return (
       <div className="p-4">
         <Alert variant="destructive">

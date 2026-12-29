@@ -1,6 +1,10 @@
 "use client";
 
-import type { RecordItem, RecordsListResponse } from "@haccp/shared";
+import type {
+  CheckVersionSummary,
+  RecordItem,
+  RecordsListResponse,
+} from "@haccp/shared";
 import { PrinterIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -31,6 +35,7 @@ import {
   isSameRecordsRange,
   recordsRangeError,
 } from "@/features/records/lib/date-range";
+import { findOpenRow } from "@/features/records/lib/record-view";
 import {
   buildRecordsFilterDefinitions,
   RECORDS_FACET_KEYS,
@@ -43,6 +48,8 @@ type RecordsViewProps = {
   initialPage: RecordsListResponse;
   initialLocationId: string;
   initialRange: RecordsDateRange;
+  /** ISO text: a Temporal value can't cross from the server to the browser. */
+  initialNow: string;
   today: string;
 };
 
@@ -50,6 +57,7 @@ export function RecordsView({
   initialPage,
   initialLocationId,
   initialRange,
+  initialNow,
   today,
 }: RecordsViewProps) {
   const t = useTranslations("RecordsPage");
@@ -71,6 +79,7 @@ export function RecordsView({
     initialPage,
     initialLocationId,
     initialRange,
+    initialNow,
     range,
     enabled: !isMobile,
   });
@@ -78,6 +87,7 @@ export function RecordsView({
     initialPage,
     initialLocationId,
     initialRange,
+    initialNow,
     range,
     enabled: isMobile,
   });
@@ -92,16 +102,12 @@ export function RecordsView({
         checkVersions: grid.checkVersions,
         datasetKey: grid.datasetKey,
       };
-  const format = useRecordFormat({
-    checkVersions: active.checkVersions,
-    today,
-  });
-
   const [printOpen, setPrintOpen] = useState(false);
   const openPrint = () => setPrintOpen(true);
 
   const [detail, setDetail] = useState<{
     item: RecordItem;
+    checkVersion: CheckVersionSummary | null;
     datasetKey: string;
     open: boolean;
   } | null>(null);
@@ -109,7 +115,30 @@ export function RecordsView({
   const detailOpen =
     detail !== null && detail.open && detail.datasetKey === active.datasetKey;
   const openDetail = (item: RecordItem) =>
-    setDetail({ item, datasetKey: active.datasetKey, open: true });
+    setDetail({
+      item,
+      checkVersion: active.checkVersions[item.checkVersionId] ?? null,
+      datasetKey: active.datasetKey,
+      open: true,
+    });
+  // The open record follows its row, and stays as last seen once a reload moves it off the page.
+  const openRow = detail ? findOpenRow(active.items, detail.item) : null;
+  if (detail && openRow && openRow !== detail.item) {
+    setDetail({
+      ...detail,
+      item: openRow,
+      checkVersion: active.checkVersions[openRow.checkVersionId] ?? null,
+    });
+  }
+  const format = useRecordFormat({
+    checkVersions: detail?.checkVersion
+      ? {
+          [detail.item.checkVersionId]: detail.checkVersion,
+          ...active.checkVersions,
+        }
+      : active.checkVersions,
+    today,
+  });
   // Only `open` is cleared — dropping the item would cut the exit transition short.
   const closeDetail = () =>
     setDetail((current) => (current ? { ...current, open: false } : current));
@@ -261,11 +290,7 @@ export function RecordsView({
         item={detail?.item ?? null}
         siblings={active.items}
         onNavigate={openDetail}
-        checkVersion={
-          detail
-            ? (active.checkVersions[detail.item.checkVersionId] ?? null)
-            : null
-        }
+        checkVersion={detail?.checkVersion ?? null}
         format={format}
         locationName={multipleLocations ? selectedLocation.name : null}
       />

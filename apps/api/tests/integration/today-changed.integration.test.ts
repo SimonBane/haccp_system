@@ -15,6 +15,7 @@ import { db } from "../../src/core/db/client.js";
 import { checkRecords, checks } from "../../src/core/db/schema/index.js";
 import { recipientRepository } from "../../src/modules/memberships/recipient.repository.js";
 import {
+  CLEANING_DEFINITION,
   CLEANING_FIELD_ID,
   FRIDGE_FIELD_ID,
   seedMember,
@@ -22,7 +23,8 @@ import {
   seedOrganization,
   type SeededOrg,
 } from "./harness/fixtures.js";
-import { apiRequest, asEmployee } from "./harness/request.js";
+import { saveCheck } from "./harness/checks.js";
+import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 import { supabaseFake } from "./harness/supabase-fake.js";
 
 const CLEANED = { values: { [CLEANING_FIELD_ID]: true } };
@@ -104,7 +106,7 @@ describe("Today changed", () => {
     );
   }
 
-  const toEveryoneAtMain = (date: string) =>
+  const toEveryoneAtMain = (date?: string) =>
     [org.admin.clerkUserId, org.employee.clerkUserId]
       .map(liveTopic)
       .sort()
@@ -112,8 +114,43 @@ describe("Today changed", () => {
         topic,
         event: LIVE_EVENT.TODAY,
         private: true,
-        payload: { locationId: org.locations.main.id, date },
+        payload: { locationId: org.locations.main.id, ...(date && { date }) },
       }));
+
+  const edit = (path: string, method: string, body?: object) =>
+    apiRequest(`/locations/${org.locations.main.id}${path}`, {
+      method,
+      actor: asAdmin(org),
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+
+  const FREEZER = { name: "Freezer", kind: "equipment" };
+
+  const ADMIN_EDITS: Record<string, () => Promise<Response>> = {
+    "a new check": () =>
+      edit("/checks", "POST", {
+        name: "Floors",
+        category: "cleaning",
+        appliesTo: "location",
+        onDemand: true,
+        definition: CLEANING_DEFINITION,
+        schedules: [],
+      }),
+    "a changed check": () =>
+      saveCheck(asAdmin(org), org.locations.main.id, org.checks.cleaning.id, {
+        name: "Cleaning, renamed",
+      }),
+    "a deleted check": () =>
+      edit(`/checks/${org.checks.cleaning.id}`, "DELETE"),
+    "a new item": () => edit("/targets", "POST", FREEZER),
+    "a changed item": () =>
+      edit(`/targets/${org.targets.fridge.id}`, "PATCH", FREEZER),
+    "a copied item": () =>
+      edit(`/targets/${org.targets.fridge.id}/duplicate`, "POST", {
+        target: FREEZER,
+      }),
+    "a deleted item": () => edit(`/targets/${org.targets.fridge.id}`, "DELETE"),
+  };
 
   it.each(Object.keys(SAVES))(
     "%s tells everyone at the location once",
@@ -123,6 +160,29 @@ describe("Today changed", () => {
       expect(await messages()).toStrictEqual([toEveryoneAtMain(entryDate)]);
     },
   );
+
+  it.each(Object.keys(ADMIN_EDITS))(
+    "%s tells everyone at the location once, about every day",
+    async (name) => {
+      expect((await ADMIN_EDITS[name]()).ok).toBe(true);
+
+      expect(await messages()).toStrictEqual([toEveryoneAtMain()]);
+    },
+  );
+
+  it("sends nothing when an admin's edit is refused", async () => {
+    const noCheck = await edit(`/checks/${randomUUID()}`, "DELETE");
+    const noItem = await edit(`/targets/${randomUUID()}`, "DELETE");
+    const taken = await edit("/targets", "POST", {
+      name: org.targets.fridge.name,
+      kind: "equipment",
+    });
+
+    expect([noCheck.status, noItem.status, taken.status]).toEqual([
+      404, 404, 409,
+    ]);
+    expect(await messages()).toEqual([]);
+  });
 
   it("tells nobody assigned only to another location, removed, or in another organization", async () => {
     await seedMember(db, org, {

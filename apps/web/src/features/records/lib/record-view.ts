@@ -308,3 +308,18 @@ export function shortAnswer(item: RecordItem): ShortAnswer {
 
   return null;
 }
+
+/** An open or missed check has no record yet, so its row gets another id once it is recorded. */
+export function findOpenRow(
+  items: readonly RecordItem[],
+  opened: RecordItem,
+): RecordItem | null {
+  return (
+    items.find((row) => row.id === opened.id) ??
+    items.find(
+      (row) =>
+        row.occurrenceId !== null && row.occurrenceId === opened.occurrenceId,
+    ) ??
+    null
+  );
+}

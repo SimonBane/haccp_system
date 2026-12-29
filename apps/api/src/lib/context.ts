@@ -9,6 +9,7 @@ import type {
   AppMemberContext,
   AppOrganizationContext,
   AppTenantContext,
+  LocationScope,
 } from "../types.js";
 
 function filterAccessibleLocations(
@@ -89,6 +90,13 @@ export function getCurrentOrganization(
   c: Context<AppEnv>,
 ): AppOrganizationContext {
   return getTenant(c).organization;
+}
+
+export function getLocationScope(c: Context<AppEnv>): LocationScope {
+  return {
+    organizationId: getCurrentOrganization(c).id,
+    locationId: getCurrentLocation(c).id,
+  };
 }
 
 export function getTenantContext(c: Context<AppEnv>): AppTenantContext {

@@ -1,3 +1,4 @@
+import type { TodayResponse } from "@haccp/shared";
 import {
   environmentManager,
   isServer,
@@ -11,6 +12,7 @@ import {
   loaded,
   LOCATION,
   record,
+  requestLog,
   settled,
   watchDay,
 } from "./fixtures";
@@ -18,6 +20,7 @@ import { onTodayMessage, todayRefetchOptions } from "./today-reloads";
 
 const ELSEWHERE = "0198f3a0-0000-7000-8000-000000000002";
 const YESTERDAY = "2026-01-14";
+const RECORDS = queryKeys.recordsList(LOCATION, "dateFrom=2026-01-09");
 
 const changed = (locationId = LOCATION, date = DATE) => ({
   payload: { locationId, date },
@@ -164,6 +167,50 @@ describe("onTodayMessage", () => {
     void onTodayMessage(client, LOCATION, null);
 
     expect(reads).toHaveLength(4);
+    expect(client.getQueryState(elsewhere)?.isInvalidated).toBe(false);
+  });
+
+  it("reloads every day of the location when the message names none", async () => {
+    const { client, reads, send } = await loaded();
+    watchDay(client, queryKeys.today(LOCATION, YESTERDAY), send);
+    reads[1]?.answer(day());
+    await settled();
+
+    void onTodayMessage(client, LOCATION, {
+      payload: { locationId: LOCATION },
+    });
+
+    expect(reads).toHaveLength(4);
+  });
+
+  it("reloads the location's records on screen too, once for ten messages", async () => {
+    const { client } = await loaded();
+    const list = requestLog<TodayResponse>();
+    watchDay(client, RECORDS, list.send);
+    list.log[0]?.answer(day());
+    await settled();
+
+    for (let sent = 0; sent < 10; sent += 1) {
+      void onTodayMessage(client, LOCATION, changed());
+    }
+    expect(list.log).toHaveLength(2);
+
+    list.log[1]?.answer(day());
+    await settled();
+    list.log[2]?.answer(day());
+    await settled();
+    expect(list.log).toHaveLength(3);
+  });
+
+  it("marks records that aren't on screen, and leaves another location's alone", async () => {
+    const { client } = await loaded();
+    const elsewhere = queryKeys.recordsList(ELSEWHERE, "");
+    client.setQueryData(RECORDS, day());
+    client.setQueryData(elsewhere, day());
+
+    void onTodayMessage(client, LOCATION, changed());
+
+    expect(client.getQueryState(RECORDS)?.isInvalidated).toBe(true);
     expect(client.getQueryState(elsewhere)?.isInvalidated).toBe(false);
   });
 

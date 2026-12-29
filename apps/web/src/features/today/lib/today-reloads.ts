@@ -25,16 +25,16 @@ export function todayRefetchOptions(
   };
 }
 
-/** Days with a message waiting for their running reload to end. */
+/** Queries with a message waiting for their running reload to end. */
 const waiting = new WeakSet<Query>();
 
-async function reloadDay(
+async function reloadQuery(
   queryClient: QueryClient,
   locationId: string,
   query: Query,
 ): Promise<void> {
   if (waiting.has(query)) return;
-  // The last save reloads every day of the location.
+  // The last save reloads the location's days and records.
   while (!isSavingToday(queryClient, locationId)) {
     // Not joined: the running one may have read before the change, and its success clears the mark.
     if (!query.promise) {
@@ -49,20 +49,19 @@ async function reloadDay(
   }
 }
 
-/** Never rejects. Without a date, every day of the location. */
+/** Never rejects. Without a date, every day of the location; Records lists the same checks. */
 async function reloadInBackground(
   queryClient: QueryClient,
   { locationId, date }: { locationId: string; date?: string },
 ): Promise<void> {
-  const queryKey = date
+  const days = date
     ? queryKeys.today(locationId, date)
     : queryKeys.todayByLocation(locationId);
 
   await Promise.all(
-    queryClient
-      .getQueryCache()
-      .findAll({ queryKey })
-      .map((query) => reloadDay(queryClient, locationId, query)),
+    [days, queryKeys.records(locationId)]
+      .flatMap((queryKey) => queryClient.getQueryCache().findAll({ queryKey }))
+      .map((query) => reloadQuery(queryClient, locationId, query)),
   );
 }
 

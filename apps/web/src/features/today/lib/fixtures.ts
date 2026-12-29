@@ -114,7 +114,7 @@ export const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 type Request<T> = { answer: (value: T) => void; fail: (error?: Error) => void };
 
 /** Requests answered by hand. */
-function requestLog<T>() {
+export function requestLog<T>() {
   const log: Request<T>[] = [];
   const send = () =>
     new Promise<T>((answer, reject) =>
