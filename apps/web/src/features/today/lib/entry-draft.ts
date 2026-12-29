@@ -156,7 +156,7 @@ function fieldIdsOf(form: FormContext): string[] {
 
 /** An action left on a draft that doesn't fail is not part of the answer. */
 function changedFromBase(
-  held: HeldDraft,
+  held: EntryDraft & Pick<HeldDraft, "base">,
   fieldIds: readonly string[],
   fails: boolean,
 ): boolean {
@@ -172,7 +172,7 @@ export function isTyped(form: FormContext, held: HeldDraft): boolean {
 }
 
 /** `isTyped` once the check's form has left the day: the saved answers say whether it failed. */
-function wasTyped(held: HeldDraft): boolean {
+export function wasTyped(held: EntryDraft & Pick<HeldDraft, "base">): boolean {
   const failed = Object.values(held.base?.values ?? {}).some(
     (answer) => "fails" in answer && answer.fails,
   );

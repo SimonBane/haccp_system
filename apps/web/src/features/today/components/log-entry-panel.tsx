@@ -14,6 +14,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { SaveError } from "@/components/save-error";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   FALLBACK_CHECK_ICON,
@@ -23,7 +24,8 @@ import { decimalSeparator } from "@/features/checks/lib/measurement";
 import { ApiRequestError } from "@/lib/api/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { useMountedRef } from "../hooks/use-mounted-ref";
-import { draftFromRecord, type EntryDraft } from "../lib/entry-draft";
+import { draftFromRecord, wasTyped } from "../lib/entry-draft";
+import { draftFits, type LogDraft } from "../lib/log-entry";
 import { CheckForm } from "./check-form";
 import { ROW_BUTTON_CLASS, StatusTile } from "./status-tile";
 
@@ -55,28 +57,42 @@ export function LogEntryPanel({
   onCreate,
 }: Props) {
   const t = useTranslations("TodayPage.logEntry");
+  const tPanel = useTranslations("TodayPage.panel");
   const tChecks = useTranslations("Checks");
   const [checkId, setCheckId] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<EntryDraft | null>(null);
+  const [hasChanged, setHasChanged] = useState(false);
+  const [draft, setDraft] = useState<LogDraft | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const separator = decimalSeparator(useLocale());
   const showApiError = useApiErrorToast();
   const mountedRef = useMountedRef();
 
   const chosen = forms.find((item) => item.checkId === checkId) ?? null;
-  const target = items.find((item) => item.targetId === targetId) ?? null;
+  const item = items.find((entry) => entry.targetId === targetId) ?? null;
   const version = chosen
     ? (checkVersions[chosen.checkVersionId] ?? null)
     : null;
   const needsTarget = chosen?.appliesTo === CHECK_APPLIES_TO.PER_ITEM;
+  const target = needsTarget ? item : null;
 
   /** Another form or item starts blank. */
   function choose(nextCheckId: string | null, nextTargetId: string | null) {
     setCheckId(nextCheckId);
     setTargetId(nextTargetId);
+    setHasChanged(false);
     setDraft(null);
     setError(null);
+  }
+
+  // A save under way says itself whether the form still fits.
+  if (draft && !isSaving && !draftFits(draft, chosen, item)) {
+    if (wasTyped({ ...draft, base: null })) {
+      choose(null, null);
+      setHasChanged(true);
+    } else {
+      setDraft(null);
+    }
   }
 
   function back() {
@@ -112,13 +128,20 @@ export function LogEntryPanel({
   if (!chosen) {
     return (
       <div className="flex flex-col gap-4" data-testid="log-entry-panel">
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
+        {forms.length > 0 ? (
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        ) : null}
         {error ? (
           <div className="text-sm">
             <SaveError error={error} />
           </div>
         ) : null}
-        <ul className="divide-y overflow-hidden rounded-lg ring-1 ring-foreground/10">
+        {hasChanged || forms.length === 0 ? (
+          <Alert>
+            <AlertDescription>{tPanel("changed")}</AlertDescription>
+          </Alert>
+        ) : null}
+        <ul className="divide-y overflow-hidden rounded-lg ring-1 ring-foreground/10 empty:hidden">
           {forms.map((item) => {
             const itemForm = checkVersions[item.checkVersionId];
             const Icon = itemForm
@@ -221,7 +244,12 @@ export function LogEntryPanel({
               {t("back")}
             </Button>
           }
-          onChange={setDraft}
+          onChange={(next) =>
+            setDraft({
+              ...next,
+              checkVersionId: draft?.checkVersionId ?? chosen.checkVersionId,
+            })
+          }
           onSubmit={(values, corrective) =>
             void submit(chosen, values, corrective)
           }

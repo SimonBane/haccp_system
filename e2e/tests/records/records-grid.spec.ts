@@ -50,6 +50,8 @@ function recordRows(page: Page) {
 let cleaningRecordId: string;
 
 test.beforeEach(async ({ page }) => {
+  // Once connected, the page reloads its rows, among the requests these tests wait for.
+  await page.routeWebSocket(/\/realtime\//, () => {});
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
   cleaningRecordId = await ensureSubmittedRecord(page, {
     title: CLEANING_TASK,

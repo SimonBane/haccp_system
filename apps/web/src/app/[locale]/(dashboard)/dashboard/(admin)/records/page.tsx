@@ -2,6 +2,7 @@ import {
   defaultRecordsDateRange,
   zonedDateString,
   currentInstant,
+  instantToIso,
 } from "@haccp/shared";
 import { setRequestLocale } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
@@ -25,7 +26,8 @@ export default async function RecordsPage({
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
   // Server renders run in UTC on Vercel, so "today" must come from the org zone.
-  const today = zonedDateString(currentInstant(), tenant.organization.timezone);
+  const now = currentInstant();
+  const today = zonedDateString(now, tenant.organization.timezone);
   const range = defaultRecordsDateRange(today);
   const initialPage = await getRecordsPage(
     locationId,
@@ -38,6 +40,7 @@ export default async function RecordsPage({
         initialPage={initialPage}
         initialLocationId={locationId}
         initialRange={range}
+        initialNow={instantToIso(now)}
         today={today}
       />
     </PageContainer>
