@@ -51,6 +51,7 @@ import { useHeldDrafts } from "./hooks/use-held-drafts";
 import { useSideBySide } from "./hooks/use-side-by-side";
 import { useTodayLabels } from "./hooks/use-today-labels";
 import { useTodayQuery } from "./hooks/use-today-query";
+import { useTodayReloads } from "./hooks/use-today-reloads";
 import { useTodaySaves } from "./hooks/use-today-saves";
 import { formatLongDate } from "./lib/format";
 import { correctiveFields } from "./lib/corrective-action";
@@ -114,6 +115,8 @@ export function TodayView({
     initialData: selectedDate === initialDate ? initialData : undefined,
     initialLocationId,
   });
+
+  useTodayReloads();
 
   const yesterdayDate = addCalendarDays(todayDate, -1);
   const { data: yesterday } = useTodayQuery(yesterdayDate, {

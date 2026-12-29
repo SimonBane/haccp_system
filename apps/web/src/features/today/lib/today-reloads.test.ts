@@ -1,0 +1,190 @@
+import { environmentManager, isServer } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "@/lib/api/query-keys";
+import {
+  DATE,
+  day,
+  loaded,
+  LOCATION,
+  record,
+  settled,
+  watchDay,
+} from "./fixtures";
+import { onTodayMessage, todayBackupInterval } from "./today-reloads";
+
+const ELSEWHERE = "0198f3a0-0000-7000-8000-000000000002";
+const YESTERDAY = "2026-01-14";
+
+const changed = (locationId = LOCATION, date = DATE) => ({
+  payload: { locationId, date },
+});
+
+describe("onTodayMessage", () => {
+  it("reloads the day on screen at once", async () => {
+    const { client, reads, doneKeys } = await loaded();
+
+    void onTodayMessage(client, LOCATION, changed());
+    expect(reads).toHaveLength(2);
+
+    reads[1]?.answer(day("a"));
+    await settled();
+    expect(doneKeys()).toEqual(["a"]);
+  });
+
+  it("makes one more reload for ten messages that arrive during one", async () => {
+    const { client, reads, doneKeys } = await loaded();
+    void onTodayMessage(client, LOCATION, changed());
+
+    for (let sent = 0; sent < 10; sent += 1) {
+      void onTodayMessage(client, LOCATION, changed());
+    }
+    expect(reads).toHaveLength(2);
+
+    reads[1]?.answer(day("a"));
+    await settled();
+    expect(reads).toHaveLength(3);
+
+    reads[2]?.answer(day("a", "b"));
+    await settled();
+    expect(reads).toHaveLength(3);
+    expect(doneKeys()).toEqual(["a", "b"]);
+
+    void onTodayMessage(client, LOCATION, changed());
+    expect(reads).toHaveLength(4);
+  });
+
+  it("makes one more after a running reload that fails", async () => {
+    const { client, reads, doneKeys } = await loaded("a");
+    const first = onTodayMessage(client, LOCATION, changed());
+    const second = onTodayMessage(client, LOCATION, changed());
+
+    reads[1]?.fail();
+    await settled();
+    expect(doneKeys()).toEqual(["a"]);
+    expect(reads).toHaveLength(3);
+
+    reads[2]?.fail();
+    await expect(Promise.all([first, second])).resolves.toBeDefined();
+    expect(doneKeys()).toEqual(["a"]);
+  });
+
+  it("marks a day that isn't on screen, and reloads it when it is shown", async () => {
+    const { client, reads, send } = await loaded();
+    const queryKey = queryKeys.today(LOCATION, YESTERDAY);
+    client.setQueryData(queryKey, day());
+    const hidden = watchDay(client, queryKey, send);
+    hidden.setOptions({ ...hidden.options, enabled: false });
+
+    await onTodayMessage(client, LOCATION, changed(LOCATION, YESTERDAY));
+    expect(reads).toHaveLength(1);
+
+    hidden.setOptions({ ...hidden.options, enabled: true });
+    expect(reads).toHaveLength(2);
+  });
+
+  it("reloads nothing while a save is under way, then once", async () => {
+    const { client, reads, sends, save } = await loaded();
+    await save("a");
+
+    await onTodayMessage(client, LOCATION, changed());
+    expect(reads).toHaveLength(1);
+
+    sends[0]?.answer(record("a"));
+    await settled();
+    reads[1]?.answer(day("a"));
+    await settled();
+    expect(reads).toHaveLength(2);
+  });
+
+  it("leaves it to the save when one cancels the reload it was waiting for", async () => {
+    const { client, reads, sends, save, doneKeys } = await loaded();
+    void onTodayMessage(client, LOCATION, changed());
+    void onTodayMessage(client, LOCATION, changed());
+
+    await save("a");
+    expect(reads).toHaveLength(2);
+    expect(doneKeys()).toEqual(["a"]);
+
+    sends[0]?.answer(record("a"));
+    await settled();
+    reads[2]?.answer(day("a"));
+    await settled();
+    expect(reads).toHaveLength(3);
+
+    void onTodayMessage(client, LOCATION, changed());
+    expect(reads).toHaveLength(4);
+  });
+
+  it("reloads the location's open days when the connection is joined", async () => {
+    const { client, reads, send } = await loaded();
+    watchDay(client, queryKeys.today(LOCATION, YESTERDAY), send);
+    reads[1]?.answer(day());
+    const elsewhere = queryKeys.today(ELSEWHERE, DATE);
+    client.setQueryData(elsewhere, day());
+    await settled();
+
+    void onTodayMessage(client, LOCATION, null);
+
+    expect(reads).toHaveLength(4);
+    expect(client.getQueryState(elsewhere)?.isInvalidated).toBe(false);
+  });
+
+  it.each([
+    ["an empty object", {}],
+    ["nothing", null],
+    ["a date in words", { locationId: LOCATION, date: "tomorrow" }],
+  ])("ignores a message it can't read: %s", async (_case, payload) => {
+    const { client, reads } = await loaded();
+
+    await onTodayMessage(client, LOCATION, { payload });
+
+    expect(reads).toHaveLength(1);
+  });
+
+  it("doesn't touch another location's day on screen", async () => {
+    const { client, reads } = await loaded();
+    const elsewhere = queryKeys.today(ELSEWHERE, DATE);
+    client.setQueryData(elsewhere, day());
+
+    await onTodayMessage(client, LOCATION, changed(ELSEWHERE));
+
+    expect(reads).toHaveLength(1);
+    expect(client.getQueryState(elsewhere)?.isInvalidated).toBe(true);
+  });
+});
+
+describe("todayBackupInterval", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    environmentManager.setIsServer(() => isServer);
+  });
+
+  it("doesn't reload by the clock while a save is under way", async () => {
+    // Only the clock's reloads: the save's own time limit would end the save first.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    environmentManager.setIsServer(() => false);
+    const { client, observer, reads, sends, save, doneKeys } = await loaded();
+    observer.setOptions({
+      ...observer.options,
+      refetchInterval: () =>
+        todayBackupInterval(client, LOCATION, "disconnected"),
+    });
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(reads).toHaveLength(2);
+    reads[1]?.answer(day());
+    await settled();
+
+    await save("a");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(reads).toHaveLength(2);
+    expect(doneKeys()).toEqual(["a"]);
+
+    sends[0]?.answer(record("a"));
+    await settled();
+    reads[2]?.answer(day("a"));
+    await settled();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(reads).toHaveLength(4);
+  });
+});

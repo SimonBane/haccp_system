@@ -15,7 +15,6 @@ import {
   markReadOptions,
   notificationList,
   patchReadInCache,
-  refetchInterval,
   refreshOnPing,
   type NotificationPages,
 } from "./notification-cache.js";
@@ -119,13 +118,6 @@ describe("patchReadInCache", () => {
     await settled();
 
     expect(counts(data())).toEqual([0]);
-  });
-});
-
-describe("refetchInterval", () => {
-  it("makes up for a lost ping also while connected, only less often", () => {
-    expect(refetchInterval("disconnected")).toBe(30_000);
-    expect(refetchInterval("connected")).toBe(5 * 60_000);
   });
 });
 

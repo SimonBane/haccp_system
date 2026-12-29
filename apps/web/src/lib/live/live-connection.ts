@@ -18,7 +18,7 @@ type ConnectLiveOptions = {
   publishableKey: string;
   topic: string;
   getToken: GetToken;
-  onEvent: (event: LiveEvent) => void;
+  onEvent: (event: LiveEvent, payload: unknown) => void;
   onStatus: (status: LiveStatus) => void;
 };
 
@@ -100,9 +100,9 @@ function joinOnce({
 
   const channel = client
     .channel(topic, { config: { private: true } })
-    .on("broadcast", { event: "*" }, ({ event }) => {
+    .on("broadcast", { event: "*" }, ({ event, payload }) => {
       if (isLiveEvent(event)) {
-        onEvent(event);
+        onEvent(event, payload);
       }
     })
     .subscribe((result) => {
