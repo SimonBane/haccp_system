@@ -190,11 +190,14 @@ describe("Today changed", () => {
   it("answers before the message is sent", async () => {
     const release = supabaseFake.hold();
 
-    const response = await record(await occurrence());
+    try {
+      const response = await record(await occurrence());
 
-    expect(response.status).toBe(201);
-    await vi.waitFor(() => expect(supabaseFake.requests).toHaveLength(1));
-    release();
+      expect(response.status).toBe(201);
+      await vi.waitFor(() => expect(supabaseFake.requests).toHaveLength(1));
+    } finally {
+      release();
+    }
     await settleBackground();
   });
 

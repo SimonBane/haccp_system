@@ -1,9 +1,10 @@
-import { QueryClient } from "@tanstack/react-query";
+import { currentInstant, instantToIso } from "@haccp/shared";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WEB_API_ERROR_CODE } from "@/lib/api/api-utils";
 import { queryKeys } from "@/lib/api/query-keys";
 import { DATE, day, LOCATION, watchDay } from "./fixtures";
-import { READ_TIME_LIMIT_MS, readToday } from "./read-today";
+import { pageLoadedAt, READ_TIME_LIMIT_MS, readToday } from "./read-today";
 import { onTodayMessage } from "./today-reloads";
 
 type Sent = {
@@ -73,5 +74,33 @@ describe("readToday", () => {
       code: WEB_API_ERROR_CODE.NETWORK,
     });
     expect(sent).toHaveLength(3);
+  });
+});
+
+describe("pageLoadedAt", () => {
+  function readsAfterShowing(pageTime: string) {
+    const send = vi.fn(() => Promise.resolve(day("a")));
+    const observer = new QueryObserver(new QueryClient(), {
+      queryKey: queryKeys.today(LOCATION, DATE),
+      queryFn: send,
+      initialData: day(),
+      initialDataUpdatedAt: () => pageLoadedAt(pageTime),
+      staleTime: 15_000,
+    });
+    observer.subscribe(() => {})();
+    return send.mock.calls.length;
+  }
+
+  it("reloads a page that the browser's Back button brought back", () => {
+    const tenMinutesAgo = currentInstant().subtract({ minutes: 10 });
+    expect(readsAfterShowing(instantToIso(tenMinutesAgo))).toBe(1);
+    expect(readsAfterShowing(instantToIso(currentInstant()))).toBe(0);
+  });
+
+  it("is never in the future on a device whose clock is behind", () => {
+    const inAnHour = instantToIso(currentInstant().add({ hours: 1 }));
+    expect(pageLoadedAt(inAnHour)).toBeLessThanOrEqual(
+      currentInstant().epochMilliseconds,
+    );
   });
 });

@@ -1,4 +1,8 @@
-import { todayResponseSchema, type TodayResponse } from "@haccp/shared";
+import {
+  currentInstant,
+  todayResponseSchema,
+  type TodayResponse,
+} from "@haccp/shared";
 import type { useAuthenticatedFetch } from "@/lib/api/client";
 import { locationScopedPath } from "@/lib/api/paths";
 import { withTimeLimit } from "@/lib/api/time-limit";
@@ -20,5 +24,14 @@ export function readToday(
       todayResponseSchema,
       { signal },
     ),
+  );
+}
+
+/** The Back button can bring back a page from minutes ago, whose day then has to reload. */
+export function pageLoadedAt(pageTime: string): number {
+  // A device clock that is behind would keep the day fresh until it catches up.
+  return Math.min(
+    Temporal.Instant.from(pageTime).epochMilliseconds,
+    currentInstant().epochMilliseconds,
   );
 }

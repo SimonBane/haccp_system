@@ -113,6 +113,7 @@ export function TodayView({
   } = useTodayQuery(selectedDate, {
     initialData: selectedDate === initialDate ? initialData : undefined,
     initialLocationId,
+    initialNow,
   });
 
   const yesterdayDate = addCalendarDays(todayDate, -1);
