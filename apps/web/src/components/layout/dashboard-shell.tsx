@@ -14,6 +14,7 @@ import { NotificationToasts } from "@/features/notifications/components/notifica
 import { PushDeviceProvider } from "@/features/notifications/components/push-device-provider";
 import { SettingsProvider } from "@/features/settings/settings-provider";
 import { LocationQuerySync } from "@/features/tenant/location-query-sync";
+import { TodayReloads } from "@/features/today/components/today-reloads";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { LiveProvider } from "@/lib/live/live-provider";
 
@@ -24,6 +25,7 @@ function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <ShellSlotProvider>
       <LocationQuerySync />
+      <TodayReloads />
       {/* Keyed: what was already announced belongs to one person. */}
       <NotificationToasts key={userId} />
       <NotificationOpener />

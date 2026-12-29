@@ -10,12 +10,9 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
+import { backupInterval } from "@/lib/live/backup-interval";
 import { useLiveEvent, useLiveStatus } from "@/lib/live/live-provider";
-import {
-  notificationList,
-  refetchInterval,
-  refreshOnPing,
-} from "../lib/notification-cache";
+import { notificationList, refreshOnPing } from "../lib/notification-cache";
 
 export function useNotifications() {
   const { userId, orgId } = useAuth();
@@ -38,7 +35,7 @@ export function useNotifications() {
     meta: { quietRefetch: true },
     // Plain `true` would skip a tab shown again within the staleTime.
     refetchOnWindowFocus: "always",
-    refetchInterval: refetchInterval(liveStatus),
+    refetchInterval: backupInterval(liveStatus),
   });
 
   useLiveEvent(LIVE_EVENT.NOTIFICATIONS, () => {

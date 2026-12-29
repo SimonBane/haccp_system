@@ -7,7 +7,6 @@ import type {
   UseMutationOptions,
 } from "@tanstack/react-query";
 import { refreshQuery } from "@/lib/api/refresh-query";
-import type { LiveStatus } from "@/lib/live/live-connection";
 import { currentInstant, instantToIso } from "@haccp/shared";
 
 /** How long our own mark-read's ping may take to come back. */
@@ -20,11 +19,6 @@ export type NotificationPages = InfiniteData<
 
 /** What one mark-read changed, so that only that is taken back if it fails. */
 type ReadPatch = { readAt: string; ids: string[]; count: number };
-
-export function refetchInterval(liveStatus: LiveStatus): number {
-  // While connected too: a ping is sent once, and can get lost.
-  return liveStatus === "disconnected" ? 30_000 : 5 * 60_000;
-}
 
 export function notificationList(
   query: InfiniteQueryObserverResult<InfiniteData<NotificationListResponse>>,

@@ -369,6 +369,8 @@ export {
   todayResponseSchema,
   todayCheckItemSchema,
   todayCheckStatusSchema,
+  todayChangedSchema,
+  type TodayChanged,
   type ActiveCheckRecordCandidate,
   type RecordState,
   type TodayRecordAnswers,
