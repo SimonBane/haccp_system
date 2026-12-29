@@ -1,5 +1,6 @@
 import {
   correctiveText,
+  FIELD_TYPE,
   RECORD_RESULT,
   resolveCorrective,
   type FormDefinition,
@@ -89,9 +90,55 @@ type ComparedAnswer = { text: string; fails: boolean };
 export type ComparisonRow = {
   key: string;
   label: string;
+  /** A measured value, which the choice is usually about. */
+  isReading: boolean;
   current: ComparedAnswer;
   mine: ComparedAnswer;
 };
+
+function comparedAnswers(
+  definition: FormDefinition,
+  record: RecordedAnswers,
+  format: AnswerFormatters,
+): (fieldId: string) => ComparedAnswer {
+  const lines = describeAnswers(definition, record.values ?? {}, format);
+  return (fieldId) => {
+    const line = lines.find((item) => item.fieldId === fieldId);
+    return line
+      ? { text: line.text, fails: line.fails }
+      : { text: format.empty, fails: false };
+  };
+}
+
+export type LoneAnswer = ComparedAnswer & { action: string | null };
+
+/** Both records of a form with one question, as they fit on one row. */
+export function compareLoneAnswer({
+  definition,
+  current,
+  mine,
+  format,
+}: {
+  definition: FormDefinition;
+  current: RecordedAnswers;
+  mine: RecordedAnswers;
+  format: AnswerFormatters;
+}): { current: LoneAnswer; mine: LoneAnswer } {
+  const fieldId = definition.fields[0]?.id ?? "";
+  const side = (record: RecordedAnswers) => ({
+    ...comparedAnswers(definition, record, format)(fieldId),
+    action: correctiveText(record.corrective),
+  });
+  return { current: side(current), mine: side(mine) };
+}
+
+/** Null when several people saved the records, so each needs its own name. */
+export function sharedName(names: readonly string[]): string | null {
+  const [first] = names;
+  return first !== undefined && names.every((name) => name === first)
+    ? first
+    : null;
+}
 
 /** Both records' answers beside each other, where they differ. */
 export function compareRecords({
@@ -110,24 +157,17 @@ export function compareRecords({
   format: AnswerFormatters;
 }): ComparisonRow[] {
   const isLone = definition.fields.length === 1;
-  const answersOf = (record: RecordedAnswers) =>
-    new Map(
-      describeAnswers(definition, record.values ?? {}, format).map((line) => [
-        line.fieldId,
-        { text: line.text, fails: line.fails },
-      ]),
-    );
-  const empty = { text: format.empty, fails: false };
-  const currentAnswers = answersOf(current);
-  const myAnswers = answersOf(mine);
+  const currentAnswer = comparedAnswers(definition, current, format);
+  const myAnswer = comparedAnswers(definition, mine, format);
 
-  const rows = definition.fields
+  const rows: ComparisonRow[] = definition.fields
     .filter((field) => isLone || differing.includes(field.id))
     .map((field) => ({
       key: field.id,
       label: field.label,
-      current: currentAnswers.get(field.id) ?? empty,
-      mine: myAnswers.get(field.id) ?? empty,
+      isReading: field.type === FIELD_TYPE.MEASUREMENT,
+      current: currentAnswer(field.id),
+      mine: myAnswer(field.id),
     }));
 
   const currentAction = correctiveText(current.corrective);
@@ -136,6 +176,7 @@ export function compareRecords({
     rows.push({
       key: "action",
       label: actionLabel,
+      isReading: false,
       current: { text: currentAction ?? format.empty, fails: false },
       mine: { text: myAction ?? format.empty, fails: false },
     });

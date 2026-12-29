@@ -11,6 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import { primaryMeasurement } from "@/features/checks/lib/answer-summary";
 import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
@@ -133,6 +134,11 @@ export function ItemChecks({
                     </span>
                   ) : null}
                 </span>
+                {!isOpen && clashing.has(check.key) ? (
+                  <Badge variant="warning" data-testid="clash-waiting">
+                    {t("clash.choose")}
+                  </Badge>
+                ) : null}
                 {check.isDone && reading ? (
                   <span
                     className={cn(

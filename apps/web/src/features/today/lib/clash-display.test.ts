@@ -7,7 +7,6 @@ const LATER = "2026-12-28T08:45:00.000Z";
 const asked = {
   recordedAt: SAVED,
   putAside: undefined,
-  isWide: true,
   isBusy: false,
 };
 
@@ -16,19 +15,12 @@ describe("clashDisplay", () => {
     expect(clashDisplay({ ...asked, recordedAt: null })).toBeNull();
   });
 
-  it("asks in a popup on a wide screen", () => {
+  it("asks in a popup", () => {
     expect(clashDisplay(asked)).toBe("popup");
   });
 
   it("waits while the answer is being typed", () => {
     expect(clashDisplay({ ...asked, isBusy: true })).toBeNull();
-  });
-
-  it("asks in the form on a phone, also while typing", () => {
-    expect(clashDisplay({ ...asked, isWide: false })).toBe("card");
-    expect(clashDisplay({ ...asked, isWide: false, isBusy: true })).toBe(
-      "card",
-    );
   });
 
   it("leaves the choice in the form once the popup is closed", () => {

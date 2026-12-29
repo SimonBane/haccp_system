@@ -1,7 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ComponentProps, FormEvent, ReactNode } from "react";
+import {
+  useRef,
+  type ComponentProps,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { AnswerFields } from "@/features/checks/components/answer-fields";
@@ -68,6 +73,7 @@ export function CheckForm({
   const t = useTranslations("TodayPage");
   const idPrefix = `check-${entryKey}`;
   const isCard = clashDisplay === "card";
+  const formElement = useRef<HTMLFormElement>(null);
 
   const entry = useRecordEntry({ form, shown, onChange, onSubmit });
 
@@ -93,8 +99,11 @@ export function CheckForm({
 
   return (
     <form
+      ref={formElement}
+      // Takes the focus back from the popup about a clash.
+      tabIndex={-1}
       noValidate
-      className="flex flex-col gap-5 max-xl:flex-1"
+      className="flex flex-col gap-5 outline-none max-xl:flex-1"
       onSubmit={handleSubmit}
       onBlur={(event) => {
         if (focusLeft(event)) onLeave?.();
@@ -143,6 +152,9 @@ export function CheckForm({
               {...clash}
               definition={form.definition}
               canReplace={!disabled}
+              onReturnFocus={() =>
+                formElement.current?.focus({ preventScroll: true })
+              }
               onKeep={handleReset}
               onReplace={entry.pressPrimary}
             />

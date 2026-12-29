@@ -17,41 +17,36 @@ import { ClashPopup } from "./clash-popup";
 /** Goes on an `aria-live` box that is always in the page: empty, it takes no room in the layout. */
 export const CLASH_REGION_CLASS = "basis-full empty:absolute";
 
-type Props = {
-  display: Exclude<ClashDisplay, null>;
+type SavedProps = {
   /** With the other record on it. */
   checkItem: TodayCheckItem;
   definition: FormDefinition;
-  /** What the person would have recorded. */
-  mine: Pick<TodayCheckItem, "values" | "corrective">;
   /** The fields we answered differently; none when only the corrective action differs. */
   differing: string[];
   currentUserId: string;
   todayDate: string;
-  /** Other rows of the list are being saved. */
-  isSaving?: boolean;
+};
+
+type Props = SavedProps & {
+  display: Exclude<ClashDisplay, null>;
+  /** What the person would have recorded. */
+  mine: Pick<TodayCheckItem, "values" | "corrective">;
   canReplace: boolean;
+  onReturnFocus: () => void;
   onKeep: () => void;
   onReplace: () => void;
   /** The popup closed; what is still open is chosen in the form. */
   onPutAside: () => void;
 };
 
-/** Another record was saved first: whose answers stay is the person's choice. */
-export function RecordClash({
-  display,
+/** Says what the other record has, or null while there is none. */
+function useSavedRecord({
   checkItem,
   definition,
-  mine,
   differing,
   currentUserId,
   todayDate,
-  isSaving = false,
-  canReplace,
-  onKeep,
-  onReplace,
-  onPutAside,
-}: Props) {
+}: SavedProps) {
   const t = useTranslations("TodayPage");
   const format = useAnswerFormat();
   const labels = useTodayLabels(currentUserId, useOrgTimeZone());
@@ -67,34 +62,82 @@ export function RecordClash({
     name: labels.who(checkItem.completedBy),
     format: format.answers,
   });
-  const said = {
-    name: name ?? t("clash.colleague"),
-    answer,
-    when: labels.recordedWhen(completedAt, todayDate),
+  const by = name ?? t("clash.colleague");
+  const when = labels.recordedWhen(completedAt, todayDate);
+  return {
+    by,
+    when,
+    sentence: t(`clash.${sentence}`, { name: by, answer, when }),
+    lines,
+    action: action ? t("inline.savedAction", { action }) : null,
   };
+}
+
+/** In a list's row: what the other record has. The choice itself is made in the popup. */
+export function ClashNote(props: SavedProps) {
+  const saved = useSavedRecord(props);
+  if (!saved) return null;
+
+  return (
+    <div
+      className="flex flex-col gap-0.5 pb-1 text-sm wrap-anywhere tabular-nums"
+      data-testid="clash-note"
+    >
+      <div className="font-medium">{saved.sentence}</div>
+      {saved.action ? (
+        <div className="text-muted-foreground">{saved.action}</div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Another record was saved first: whose answers stay is the person's choice. */
+export function RecordClash({
+  display,
+  mine,
+  canReplace,
+  onReturnFocus,
+  onKeep,
+  onReplace,
+  onPutAside,
+  ...savedProps
+}: Props) {
+  const t = useTranslations("TodayPage");
+  const format = useAnswerFormat();
+  const saved = useSavedRecord(savedProps);
+  if (!saved) return null;
+
+  const { checkItem, definition, differing, currentUserId } = savedProps;
 
   if (display === "popup") {
+    const rows = compareRecords({
+      definition,
+      current: checkItem,
+      mine,
+      differing,
+      actionLabel: t("recordDialog.correctiveTitle"),
+      format: format.answers,
+    });
     return (
       <ClashPopup
         title={
           checkItem.completedBy?.id === currentUserId
             ? t("clash.alreadyYours")
-            : t("clash.alreadyTheirs", { name: said.name })
+            : t("clash.alreadyTheirs", { name: saved.by })
         }
         description={t("clash.why", {
           item: checkTargetLabel(checkItem) ?? checkItem.title,
-          when: said.when,
+          when: saved.when,
         })}
-        currentBy={said.name}
-        rows={compareRecords({
-          definition,
-          current: checkItem,
-          mine,
-          differing,
-          actionLabel: t("recordDialog.correctiveTitle"),
-          format: format.answers,
-        })}
+        currentBy={saved.by}
+        rows={rows}
+        sameCount={
+          definition.fields.filter(
+            (field) => !rows.some((row) => row.key === field.id),
+          ).length
+        }
         canReplace={canReplace}
+        onReturnFocus={onReturnFocus}
         onKeep={onKeep}
         onReplace={() => {
           onPutAside();
@@ -112,23 +155,20 @@ export function RecordClash({
     >
       {/* Capped on a phone, where it sits over the fields. Not <p>: an accordion spreads those. */}
       <div className="flex flex-col gap-1 wrap-anywhere tabular-nums max-xl:max-h-[30dvh] max-xl:overflow-y-auto">
-        <div className="font-medium">{t(`clash.${sentence}`, said)}</div>
-        {lines.map((line) => (
+        <div className="font-medium">{saved.sentence}</div>
+        {saved.lines.map((line) => (
           <div key={line.fieldId}>
             <span className="text-muted-foreground">{line.label}:</span>{" "}
             {line.text}
           </div>
         ))}
-        {action ? (
-          <div className="text-muted-foreground">
-            {t("inline.savedAction", { action })}
-          </div>
+        {saved.action ? (
+          <div className="text-muted-foreground">{saved.action}</div>
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
-          disabled={isSaving}
           className="max-xl:h-11 max-xl:flex-1"
           onClick={onKeep}
           data-testid="clash-keep"
@@ -137,7 +177,7 @@ export function RecordClash({
         </Button>
         <Button
           variant="outline"
-          disabled={isSaving || !canReplace}
+          disabled={!canReplace}
           className="max-xl:h-11 max-xl:flex-1"
           onClick={onReplace}
           data-testid="clash-replace"

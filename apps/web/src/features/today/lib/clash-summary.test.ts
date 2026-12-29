@@ -6,7 +6,13 @@ import {
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import type { AnswerFormatters } from "@/features/checks/lib/answer-summary";
-import { clashSummary, compareRecords, draftAsRecord } from "./clash-summary";
+import {
+  clashSummary,
+  compareLoneAnswer,
+  compareRecords,
+  draftAsRecord,
+  sharedName,
+} from "./clash-summary";
 
 const format: AnswerFormatters = {
   measurement: (value) => `${value} °C`,
@@ -156,12 +162,14 @@ describe("compareRecords", () => {
       {
         key: "temp",
         label: "Temperature",
+        isReading: true,
         current: { text: "3.5 °C", fails: false },
         mine: { text: "7 °C", fails: true },
       },
       {
         key: "comment",
         label: "Comment",
+        isReading: false,
         current: { text: "Full", fails: false },
         mine: { text: "—", fails: false },
       },
@@ -184,6 +192,43 @@ describe("compareRecords", () => {
       current: { text: "Moved stock, Door open" },
       mine: { text: "—" },
     });
+  });
+});
+
+describe("compareLoneAnswer", () => {
+  const values = (temp: number) =>
+    evaluateAnswers(ONE, LIMITS, { temp }).values;
+
+  it("puts both answers beside each other, each with its own action", () => {
+    expect(
+      compareLoneAnswer({
+        definition: ONE,
+        current: { values: values(7), corrective: MOVED },
+        mine: { values: values(3), corrective: null },
+        format,
+      }),
+    ).toEqual({
+      current: { text: "7 °C", fails: true, action: "Moved stock, Door open" },
+      mine: { text: "3 °C", fails: false, action: null },
+    });
+  });
+
+  it("shows an emptied answer as empty", () => {
+    const { mine } = compareLoneAnswer({
+      definition: ONE,
+      current: { values: values(3), corrective: null },
+      mine: { values: {}, corrective: null },
+      format,
+    });
+
+    expect(mine).toEqual({ text: "—", fails: false, action: null });
+  });
+});
+
+describe("sharedName", () => {
+  it("is the name only when one person saved every record", () => {
+    expect(sharedName(["Maria", "Maria"])).toBe("Maria");
+    expect(sharedName(["Maria", "Ivan"])).toBeNull();
   });
 });
 

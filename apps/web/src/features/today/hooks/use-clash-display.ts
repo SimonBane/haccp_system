@@ -3,11 +3,10 @@
 import { useState } from "react";
 import type { SavedRecord } from "../lib/entry-draft";
 import { clashDisplay, type ClashDisplay } from "../lib/clash-display";
-import { useSideBySide } from "./use-side-by-side";
+import { omitKeys } from "../lib/omit-keys";
 
 /** Where the choice about another record is shown, for each check of a form or list. */
 export function useClashDisplay() {
-  const isWide = useSideBySide();
   const [putAside, setPutAside] = useState<Record<string, string>>({});
 
   return {
@@ -19,10 +18,12 @@ export function useClashDisplay() {
       clashDisplay({
         recordedAt: clash?.recordedAt ?? null,
         putAside: putAside[key],
-        isWide,
         isBusy,
       }),
     putAside: (key: string, clash: SavedRecord) =>
       setPutAside((current) => ({ ...current, [key]: clash.recordedAt })),
+    /** Shows the popup again. */
+    askAgain: (keys: readonly string[]) =>
+      setPutAside((current) => omitKeys(current, keys)),
   };
 }

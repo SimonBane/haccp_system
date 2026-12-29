@@ -1,17 +1,19 @@
 "use client";
 
-import { UserCheckIcon } from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef } from "react";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ComparisonRow } from "../lib/clash-summary";
+import { ClashDialog } from "./clash-dialog";
+
+/** The question beside the two answers, or over them on a phone. */
+const COLUMNS =
+  "grid grid-cols-2 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,3fr)]";
+
+/** About three lines of a column. */
+const LONG_ANSWER = 70;
 
 type Props = {
   title: string;
@@ -19,99 +21,79 @@ type Props = {
   /** Who saved the current record. */
   currentBy: string;
   rows: ComparisonRow[];
+  /** Questions that both answered the same. */
+  sameCount: number;
   canReplace: boolean;
+  onReturnFocus: () => void;
   onKeep: () => void;
   onReplace: () => void;
-  /** Escape: nothing is chosen. */
   onClose: () => void;
 };
 
-/** Both records beside each other, each above the button that keeps it. */
+/** Both records of one check beside each other; one of them stays as a whole. */
 export function ClashPopup({
   title,
   description,
   currentBy,
   rows,
+  sameCount,
   canReplace,
+  onReturnFocus,
   onKeep,
   onReplace,
   onClose,
 }: Props) {
   const t = useTranslations("TodayPage.clash");
-  const popup = useRef<HTMLDivElement>(null);
-  const [first] = rows;
-  // A lone reading is the whole choice, so it is shown large and needs no label.
-  const isLone = rows.length === 1;
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isLong = rows.some(
+    (row) =>
+      row.current.text.length > LONG_ANSWER ||
+      row.mine.text.length > LONG_ANSWER,
+  );
 
-  const column = (side: "current" | "mine") => (
-    <div className="row-span-full grid min-w-0 grid-rows-subgrid gap-y-4 rounded-lg border p-4">
-      <div className="min-w-0 text-sm">
-        <h3 className="font-semibold">{t(side)}</h3>
-        <div className="wrap-anywhere text-muted-foreground">
-          {side === "current" ? currentBy : t("notSaved")}
-        </div>
-      </div>
-      {rows.map((row) => (
-        <div key={row.key} className="min-w-0">
-          {isLone ? null : (
-            <div className="text-sm text-muted-foreground">{row.label}</div>
-          )}
-          <div
-            className={cn(
-              "font-semibold wrap-anywhere tabular-nums",
-              row === first ? "text-2xl" : "text-base",
-              row[side].fails && "text-destructive",
-            )}
-          >
-            {row[side].text}
-          </div>
-        </div>
-      ))}
+  const answer = (row: ComparisonRow, side: "current" | "mine") => (
+    <div
+      className={cn(
+        "min-w-0 wrap-anywhere tabular-nums",
+        row.isReading ? "text-lg font-semibold" : "text-base",
+        row[side].fails && "font-semibold text-destructive",
+      )}
+    >
+      <span className="sr-only">{t(side)}: </span>
+      <span className={cn(!isExpanded && "line-clamp-3")}>
+        {row[side].fails ? (
+          <TriangleAlertIcon
+            aria-hidden
+            className="mr-1 inline size-4 align-[-0.125em]"
+          />
+        ) : null}
+        {row[side].text}
+      </span>
     </div>
   );
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      {/* Not a button: an Enter meant for the next reading would choose. */}
-      <AlertDialogContent
-        ref={popup}
-        initialFocus={popup}
-        data-testid="record-clash-popup"
-      >
-        <div className="flex items-start gap-4">
-          <span
-            aria-hidden
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-warning text-warning-foreground"
-          >
-            <UserCheckIcon className="size-6" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <AlertDialogTitle className="text-xl font-semibold wrap-anywhere">
-              {title}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-base wrap-anywhere text-foreground">
-              {description}
-            </AlertDialogDescription>
-          </div>
-        </div>
-        <div
-          className="grid max-h-[50dvh] grid-cols-2 gap-x-3 overflow-y-auto"
-          style={{ gridTemplateRows: `repeat(${rows.length + 1}, auto)` }}
-        >
-          {column("current")}
-          {column("mine")}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+    <ClashDialog
+      title={title}
+      description={description}
+      onReturnFocus={onReturnFocus}
+      onClose={onClose}
+      testId="record-clash-popup"
+      footer={
+        <div className={COLUMNS}>
           <Button
             variant="outline"
             size="lg"
+            className="max-sm:h-11 sm:col-start-2"
             onClick={onKeep}
             data-testid="clash-keep"
           >
             {t("keep")}
           </Button>
           <Button
+            variant="outline"
             size="lg"
+            className="max-sm:h-11"
             disabled={!canReplace}
             onClick={onReplace}
             data-testid="clash-replace"
@@ -119,7 +101,47 @@ export function ClashPopup({
             {t("replace")}
           </Button>
         </div>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+    >
+      <div className={cn(COLUMNS, "pb-3 text-sm")}>
+        <div className="min-w-0 sm:col-start-2">
+          <h3 className="font-semibold">{t("current")}</h3>
+          <div className="wrap-anywhere text-muted-foreground">{currentBy}</div>
+        </div>
+        <div className="min-w-0">
+          <h3 className="font-semibold">{t("mine")}</h3>
+          <div className="text-muted-foreground">{t("notSaved")}</div>
+        </div>
+      </div>
+      {rows.map((row) => (
+        <div
+          key={row.key}
+          className={cn(COLUMNS, "items-baseline border-t py-2.5")}
+        >
+          <div className="min-w-0 text-sm wrap-anywhere text-muted-foreground max-sm:col-span-2">
+            {row.label}
+          </div>
+          {answer(row, "current")}
+          {answer(row, "mine")}
+        </div>
+      ))}
+      {sameCount > 0 || isLong ? (
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 border-t pt-2 text-sm text-muted-foreground">
+          {sameCount > 0 ? (
+            <span>{t("same", { count: sameCount })}</span>
+          ) : null}
+          {isLong ? (
+            <Button
+              variant="link"
+              className="px-0 max-sm:h-11 dark:text-foreground"
+              aria-expanded={isExpanded}
+              onClick={() => setIsExpanded((current) => !current)}
+            >
+              {isExpanded ? t("showLess") : t("showMore")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </ClashDialog>
   );
 }
