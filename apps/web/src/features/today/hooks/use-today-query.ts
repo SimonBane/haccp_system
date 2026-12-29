@@ -7,8 +7,7 @@ import { useAuthenticatedFetch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import { useLiveStatus } from "@/lib/live/live-provider";
 import { pageLoadedAt, readToday } from "../lib/read-today";
-import { todayBackupInterval } from "../lib/today-reloads";
-import { isSavingToday } from "../lib/today-saves";
+import { todayRefetchOptions } from "../lib/today-reloads";
 
 type UseTodayQueryOptions = {
   initialData?: TodayResponse;
@@ -24,8 +23,6 @@ export function useTodayQuery(date: string, options?: UseTodayQueryOptions) {
   const { fetchJson } = useAuthenticatedFetch();
   const queryClient = useQueryClient();
   const liveStatus = useLiveStatus();
-  // A reload could bring back the day from before a save; the last save reloads anyway.
-  const unlessSaving = () => !isSavingToday(queryClient, locationId);
 
   const initialData =
     options?.initialData &&
@@ -44,10 +41,7 @@ export function useTodayQuery(date: string, options?: UseTodayQueryOptions) {
     meta: { quietRefetch: true },
     enabled: options?.enabled ?? true,
     // Shared across tablets, so it reloads unasked, by the clock too: a live message can get lost.
-    refetchInterval: () =>
-      todayBackupInterval(queryClient, locationId, liveStatus),
-    refetchOnWindowFocus: unlessSaving,
-    refetchOnReconnect: unlessSaving,
+    ...todayRefetchOptions(queryClient, locationId, liveStatus),
     staleTime: 15_000,
     placeholderData: (previousData, previousQuery) => {
       if (previousQuery?.queryKey[1] !== locationId) {

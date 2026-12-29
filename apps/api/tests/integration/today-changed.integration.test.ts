@@ -4,7 +4,6 @@ import {
   currentInstant,
   LIVE_EVENT,
   liveTopic,
-  ORG_ROLE,
   zonedDateString,
   zonedTimeString,
 } from "@haccp/shared";
@@ -13,18 +12,12 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleBackground } from "../../src/core/background.js";
 import { db } from "../../src/core/db/client.js";
-import {
-  checkRecords,
-  checks,
-  organizationMemberLocations,
-  organizationMemberships,
-  users,
-} from "../../src/core/db/schema/index.js";
-import { MEMBERSHIP_STATUS } from "../../src/core/db/schema/organization-memberships.js";
+import { checkRecords, checks } from "../../src/core/db/schema/index.js";
 import { recipientRepository } from "../../src/modules/memberships/recipient.repository.js";
 import {
   CLEANING_FIELD_ID,
   FRIDGE_FIELD_ID,
+  seedMember,
   seedOccurrence,
   seedOrganization,
   type SeededOrg,
@@ -131,38 +124,13 @@ describe("Today changed", () => {
     },
   );
 
-  async function addMember(
-    organizationId: string,
-    locationId: string,
-    { removed = false } = {},
-  ) {
-    const [user] = await db
-      .insert(users)
-      .values({
-        clerkUserId: `user_${randomUUID()}`,
-        firstName: "Mira",
-        lastName: "Member",
-        email: `member-${randomUUID()}@today-changed.test`,
-      })
-      .returning();
-    const [membership] = await db
-      .insert(organizationMemberships)
-      .values({
-        organizationId,
-        userId: user.id,
-        role: ORG_ROLE.EMPLOYEE,
-        status: MEMBERSHIP_STATUS.ACTIVE,
-        deletedAt: removed ? currentInstant() : null,
-      })
-      .returning();
-    await db
-      .insert(organizationMemberLocations)
-      .values({ membershipId: membership.id, locationId, organizationId });
-  }
-
   it("tells nobody assigned only to another location, removed, or in another organization", async () => {
-    await addMember(org.organizationId, org.locations.annex.id);
-    await addMember(org.organizationId, org.locations.main.id, {
+    await seedMember(db, org, {
+      clerkUserId: `user_${randomUUID()}`,
+      locationIds: [org.locations.annex.id],
+    });
+    await seedMember(db, org, {
+      clerkUserId: `user_${randomUUID()}`,
       removed: true,
     });
     await seedOrganization(db, { slug: "today-changed-other" });
@@ -173,12 +141,9 @@ describe("Today changed", () => {
   });
 
   it("sends nothing when the save is refused", async () => {
-    const cleaning = await occurrence();
-    await saved(await record(cleaning));
-    await settleBackground();
-    supabaseFake.clearRequests();
+    const { occurrenceId } = await recorded();
 
-    const unseen = await record(cleaning);
+    const unseen = await record(occurrenceId!);
     const unexplained = await record(await occurrence("temperature"), {
       values: { [FRIDGE_FIELD_ID]: 12 },
     });

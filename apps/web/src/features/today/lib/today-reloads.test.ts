@@ -14,7 +14,7 @@ import {
   settled,
   watchDay,
 } from "./fixtures";
-import { onTodayMessage, todayBackupInterval } from "./today-reloads";
+import { onTodayMessage, todayRefetchOptions } from "./today-reloads";
 
 const ELSEWHERE = "0198f3a0-0000-7000-8000-000000000002";
 const YESTERDAY = "2026-01-14";
@@ -191,7 +191,7 @@ describe("onTodayMessage", () => {
   });
 });
 
-describe("todayBackupInterval", () => {
+describe("todayRefetchOptions", () => {
   afterEach(() => {
     vi.useRealTimers();
     environmentManager.setIsServer(() => isServer);
@@ -204,8 +204,7 @@ describe("todayBackupInterval", () => {
     const { client, observer, reads, sends, save, doneKeys } = await loaded();
     observer.setOptions({
       ...observer.options,
-      refetchInterval: () =>
-        todayBackupInterval(client, LOCATION, "disconnected"),
+      ...todayRefetchOptions(client, LOCATION, "disconnected"),
     });
 
     await vi.advanceTimersByTimeAsync(30_000);

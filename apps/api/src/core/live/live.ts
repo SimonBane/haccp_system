@@ -2,6 +2,7 @@ import { liveTopic, type LiveEvent } from "@haccp/shared";
 import { env } from "../../env.js";
 import { logger } from "../../lib/logger.js";
 import { afterCommit, type EffectTransaction } from "../db/after-commit.js";
+import type { Db } from "../db/client.js";
 
 const TIMEOUT_MS = 5000;
 
@@ -23,7 +24,7 @@ function liveProject() {
   return url && secretKey ? { url, secretKey } : null;
 }
 
-export function isLiveConfigured(): boolean {
+function isLiveConfigured(): boolean {
   return liveProject() !== null;
 }
 
@@ -65,17 +66,6 @@ async function broadcast(batch: Batch, payload: object): Promise<void> {
   }
 }
 
-/** Never throws. One request for everyone. */
-export function sendLive(
-  event: LiveEvent,
-  clerkUserIds: (string | null)[],
-  payload: object,
-): Promise<void> {
-  const people = new Set(clerkUserIds.filter((id) => id !== null));
-  if (people.size === 0) return Promise.resolve();
-  return broadcast(new Map([[event, people]]), payload);
-}
-
 /** Tells these people's open apps, once the transaction commits, that something changed. */
 export function publishLive(
   tx: EffectTransaction,
@@ -93,4 +83,20 @@ export function publishLive(
     batch = collected;
   }
   batch.set(event, new Set([...(batch.get(event) ?? []), ...people]));
+}
+
+/** Sends a payload, to people looked up after the commit so that can't delay or fail the save. */
+export function publishLiveTo(
+  tx: EffectTransaction,
+  event: LiveEvent,
+  payload: object,
+  findClerkUserIds: (db: Db) => Promise<(string | null)[]>,
+): void {
+  if (!isLiveConfigured()) return;
+
+  afterCommit(tx, `publish live ${event}`, async (db) => {
+    const found = await findClerkUserIds(db);
+    const people = new Set(found.filter((id) => id !== null));
+    if (people.size > 0) await broadcast(new Map([[event, people]]), payload);
+  });
 }

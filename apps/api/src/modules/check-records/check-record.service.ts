@@ -19,10 +19,7 @@ import {
   currentInstant,
   isBefore,
 } from "@haccp/shared";
-import {
-  transactionWithEffects,
-  type EffectTransaction,
-} from "../../core/db/after-commit.js";
+import { transactionWithEffects } from "../../core/db/after-commit.js";
 import type { Db, DbClient } from "../../core/db/client.js";
 import type {
   CheckRecord,
@@ -133,19 +130,6 @@ function unseenRecordError(): ConflictError {
   });
 }
 
-function tellTodayChanged(
-  tx: EffectTransaction,
-  db: Db,
-  organizationId: string,
-  record: CheckRecord,
-): void {
-  publishTodayChanged(tx, db, {
-    organizationId,
-    locationId: record.locationId,
-    date: record.entryDate,
-  });
-}
-
 /** Writes a record with its readings and deviation, or none of them. */
 async function writeWithReadings(
   db: Db,
@@ -176,7 +160,7 @@ async function writeWithReadings(
       deviation ? toDeviationRows(record.id, deviation) : null,
     );
 
-    tellTodayChanged(tx, db, organizationId, record);
+    publishTodayChanged(tx, organizationId, record);
     return toCheckRecordResponse(record, deviation);
   });
 }
@@ -432,7 +416,7 @@ export const checkRecordService = {
         throw new NotFoundError("Check record not found");
       }
 
-      tellTodayChanged(tx, db, scope.organizationId, voided);
+      publishTodayChanged(tx, scope.organizationId, voided);
       return toCheckRecordResponse(voided);
     });
   },

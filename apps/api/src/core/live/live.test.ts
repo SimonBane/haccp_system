@@ -23,7 +23,7 @@ async function loadLive(env: Record<string, string | undefined> = {}) {
   for (const [name, value] of Object.entries(configured)) {
     vi.stubEnv(name, value);
   }
-  const { isLiveConfigured, publishLive, sendLive } = await import("./live.js");
+  const { publishLive, publishLiveTo } = await import("./live.js");
   const { transactionWithEffects } = await import("../db/after-commit.js");
   const { settleBackground } = await import("../background.js");
   const { logger } = await import("../../lib/logger.js");
@@ -45,8 +45,14 @@ async function loadLive(env: Record<string, string | undefined> = {}) {
     warn,
     error,
     commit,
-    isLiveConfigured,
-    sendLive,
+    /** One transaction whose people are looked up by `find`, and everything after it. */
+    async commitTo(payload: object, find: Parameters<typeof publishLiveTo>[3]) {
+      await transactionWithEffects(db, (tx) => {
+        publishLiveTo(tx, LIVE_EVENT.TODAY, payload, find);
+        return Promise.resolve();
+      });
+      await settleBackground();
+    },
     publish: (clerkUserIds: (string | null)[]) =>
       commit([LIVE_EVENT.NOTIFICATIONS, clerkUserIds]),
     async rollBack(clerkUserIds: string[]) {
@@ -261,18 +267,18 @@ describe("publishLive", () => {
   });
 });
 
-describe("sendLive", () => {
+describe("publishLiveTo", () => {
   const change = { locationId: "a-location", date: "2026-08-19" };
 
-  it("sends the payload it is given", async () => {
+  it("sends the payload to the people it finds, looked up in the database", async () => {
     const live = await loadLive();
+    const find = vi
+      .fn()
+      .mockResolvedValue(["user_a", null, "user_a", "user_b"]);
 
-    await live.sendLive(
-      LIVE_EVENT.TODAY,
-      ["user_a", null, "user_a", "user_b"],
-      change,
-    );
+    await live.commitTo(change, find);
 
+    expect(find).toHaveBeenCalledExactlyOnceWith(db);
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(sent().body).toStrictEqual({
       messages: [
@@ -282,14 +288,15 @@ describe("sendLive", () => {
     });
   });
 
-  it("sends nothing without a Supabase address or key", async () => {
+  it("looks nobody up without a Supabase address or key", async () => {
+    const find = vi.fn().mockResolvedValue(["user_a"]);
+
     for (const name of ["SUPABASE_URL", "SUPABASE_SECRET_KEY"]) {
       const live = await loadLive({ [name]: undefined });
-
-      expect(live.isLiveConfigured()).toBe(false);
-      await live.sendLive(LIVE_EVENT.TODAY, ["user_a"], change);
+      await live.commitTo(change, find);
     }
 
+    expect(find).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

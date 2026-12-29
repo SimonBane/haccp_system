@@ -112,8 +112,7 @@ const voidRecordRoute = createRoute({
 checkRecordRoutes.openapi(createRecordRoute, async (c) => {
   const { occurrenceId } = c.req.valid("param");
   const { id: locationId } = getCurrentLocation(c);
-  const { userDbId } = requireOrgContext(c);
-  const { id: organizationId } = getCurrentOrganization(c);
+  const { organizationId, userDbId } = requireOrgContext(c);
   const input = c.req.valid("json");
 
   const result = await checkRecordService.create(
@@ -150,8 +149,7 @@ onDemandRecordRoutes.openapi(createOnDemandRecordRoute, async (c) => {
 recordWriteRoutes.openapi(updateRecordRoute, async (c) => {
   const { recordId } = c.req.valid("param");
   const { id: locationId } = getCurrentLocation(c);
-  const { userDbId } = requireOrgContext(c);
-  const { id: organizationId } = getCurrentOrganization(c);
+  const { organizationId, userDbId } = requireOrgContext(c);
   const input = c.req.valid("json");
 
   const result = await checkRecordService.update(
@@ -166,8 +164,7 @@ recordWriteRoutes.openapi(updateRecordRoute, async (c) => {
 recordWriteRoutes.openapi(voidRecordRoute, async (c) => {
   const { recordId } = c.req.valid("param");
   const { id: locationId } = getCurrentLocation(c);
-  const { userDbId } = requireOrgContext(c);
-  const { id: organizationId } = getCurrentOrganization(c);
+  const { organizationId, userDbId } = requireOrgContext(c);
 
   const result = await checkRecordService.remove(getDb(c), {
     organizationId,

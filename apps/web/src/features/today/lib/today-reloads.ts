@@ -6,15 +6,23 @@ import type { LiveStatus } from "@/lib/live/live-connection";
 import type { LiveMessage } from "@/lib/live/live-listeners";
 import { isSavingToday } from "./today-saves";
 
-/** A function for `refetchInterval`: asked again when a save marks the day, which stops the clock. */
-export function todayBackupInterval(
+/** A reload could bring back the day from before a save; the last save reloads anyway. */
+export function todayRefetchOptions(
   queryClient: QueryClient,
   locationId: string,
   status: LiveStatus,
-): number | false {
-  return isSavingToday(queryClient, locationId)
-    ? false
-    : backupInterval(status);
+) {
+  const unlessSaving =
+    <T>(otherwise: T) =>
+    () =>
+      isSavingToday(queryClient, locationId) ? false : otherwise;
+
+  return {
+    // Asked again when a save marks the day, which stops the clock.
+    refetchInterval: unlessSaving(backupInterval(status)),
+    refetchOnWindowFocus: unlessSaving(true),
+    refetchOnReconnect: unlessSaving(true),
+  };
 }
 
 /** Days with a message waiting for their running reload to end. */
@@ -42,7 +50,7 @@ async function reloadDay(
 }
 
 /** Never rejects. Without a date, every day of the location. */
-export async function reloadInBackground(
+async function reloadInBackground(
   queryClient: QueryClient,
   { locationId, date }: { locationId: string; date?: string },
 ): Promise<void> {

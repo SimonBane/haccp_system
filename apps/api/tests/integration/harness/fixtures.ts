@@ -1,4 +1,10 @@
-import { ORG_ROLE, startOfLocalDay, type FormDefinition } from "@haccp/shared";
+import {
+  currentInstant,
+  ORG_ROLE,
+  startOfLocalDay,
+  type FormDefinition,
+  type OrgRole,
+} from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../../../src/core/db/client.js";
@@ -15,7 +21,10 @@ import {
   checkScheduleTargets,
   users,
 } from "../../../src/core/db/schema/index.js";
-import { MEMBERSHIP_STATUS } from "../../../src/core/db/schema/organization-memberships.js";
+import {
+  MEMBERSHIP_STATUS,
+  type MembershipStatus,
+} from "../../../src/core/db/schema/organization-memberships.js";
 import { clerkFake } from "./clerk-fake.js";
 
 type SeededLocation = {
@@ -390,6 +399,66 @@ export async function seedOrganization(
       },
     } satisfies SeededOrg;
   });
+}
+
+export type SeedMemberOptions = {
+  id?: string;
+  /** Without one, the member gets no live messages. */
+  clerkUserId?: string;
+  role?: OrgRole;
+  status?: MembershipStatus;
+  /** `main` when left out. */
+  locationIds?: string[];
+  removed?: boolean;
+  userDeleted?: boolean;
+};
+
+/** One more member of the organization. Returns the membership's id. */
+export async function seedMember(
+  db: Db,
+  org: SeededOrg,
+  {
+    id,
+    clerkUserId,
+    role = ORG_ROLE.EMPLOYEE,
+    status = MEMBERSHIP_STATUS.ACTIVE,
+    locationIds = [org.locations.main.id],
+    removed = false,
+    userDeleted = false,
+  }: SeedMemberOptions = {},
+): Promise<string> {
+  const { organizationId } = org;
+  const [user] = await db
+    .insert(users)
+    .values({
+      clerkUserId,
+      firstName: "Mira",
+      lastName: "Member",
+      email: `member-${randomUUID()}@seeded.test`,
+      deletedAt: userDeleted ? currentInstant() : null,
+    })
+    .returning();
+  const [membership] = await db
+    .insert(organizationMemberships)
+    .values({
+      id,
+      organizationId,
+      userId: user.id,
+      role,
+      status,
+      deletedAt: removed ? currentInstant() : null,
+    })
+    .returning();
+  if (locationIds.length > 0) {
+    await db.insert(organizationMemberLocations).values(
+      locationIds.map((locationId) => ({
+        membershipId: membership.id,
+        locationId,
+        organizationId,
+      })),
+    );
+  }
+  return membership.id;
 }
 
 /** Direct schedule inserts skip reconciliation, so tests mint the stored occurrence themselves. */
