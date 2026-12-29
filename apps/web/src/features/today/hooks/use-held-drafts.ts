@@ -30,13 +30,14 @@ export function useHeldDrafts({
   saving: ReadonlySet<string>;
 }): {
   drafts: HeldDrafts;
+  typingIn: string | null;
   /** Keeps the base of a draft that is already held. */
   hold: (groupKey: string, changes: DraftChange[]) => void;
   forget: (keys: readonly string[]) => void;
   /** The checks and entries on screen that typed answers were lost from. */
   lostKeys: readonly string[];
   clearLost: () => void;
-  /** The focus left a form or a list row. */
+  /** Typing has ended: the focus left a form or a list row, or Save was pressed. */
   settle: () => void;
 } {
   const separator = decimalSeparator(useLocale());
@@ -66,6 +67,7 @@ export function useHeldDrafts({
 
   return {
     drafts: state.drafts,
+    typingIn: state.typingIn,
     hold: (groupKey, changes) =>
       setState((current) => holdDrafts(current, { scope, groupKey }, changes)),
     forget: (keys) =>

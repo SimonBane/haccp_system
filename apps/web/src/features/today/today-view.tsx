@@ -140,12 +140,8 @@ export function TodayView({
     currentUserId,
   });
   const runCreateEntry = createEntry.mutateAsync;
-  const { drafts, hold, forget, lostKeys, clearLost, settle } = useHeldDrafts({
-    day,
-    response,
-    scope,
-    saving,
-  });
+  const { drafts, typingIn, hold, forget, lostKeys, clearLost, settle } =
+    useHeldDrafts({ day, response, scope, saving });
 
   // Reset during render: another day or location must not open with this one's check.
   if (resetFor !== scope) {
@@ -168,6 +164,7 @@ export function TodayView({
 
   const answers: HeldAnswers = {
     drafts,
+    typingIn,
     saving,
     failures,
     hold,
@@ -178,6 +175,7 @@ export function TodayView({
     settle,
     save: async (saves) => {
       tapFeedback();
+      settle();
       return save(saves, forget);
     },
   };

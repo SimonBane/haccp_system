@@ -12,6 +12,8 @@ export type DraftChange = { check: TodayCheck; draft: EntryDraft };
 /** What the page holds for its forms and lists. */
 export type HeldAnswers = {
   drafts: HeldDrafts;
+  /** The check last typed in, until the focus leaves it or it is saved. */
+  typingIn: string | null;
   /** Checks being saved. Their form or row is disabled. */
   saving: ReadonlySet<string>;
   failures: Record<string, SaveFailure>;

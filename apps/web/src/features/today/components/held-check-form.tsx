@@ -3,6 +3,8 @@
 import type { FormDefinition } from "@haccp/shared";
 import { useLocale } from "next-intl";
 import { decimalSeparator } from "@/features/checks/lib/measurement";
+import { useClashDisplay } from "../hooks/use-clash-display";
+import { draftAsRecord } from "../lib/clash-summary";
 import {
   differingFields,
   entryView,
@@ -48,6 +50,8 @@ export function HeldCheckForm({
   const isSaving = answers.saving.has(key);
   const held = answers.drafts[key];
   const view = entryView(form, held, savedRecord(checkItem), isSaving);
+  const { clash } = view;
+  const { displayOf, putAside } = useClashDisplay();
 
   function showTheirs() {
     answers.reset([key]);
@@ -64,15 +68,18 @@ export function HeldCheckForm({
       isSaving={isSaving}
       error={shownFailure(answers.failures, check)}
       clash={
-        view.clash
+        clash
           ? {
               checkItem,
-              differing: differingFields(form, view.shown, view.clash),
+              mine: draftAsRecord(form, view.shown),
+              differing: differingFields(form, view.shown, clash),
               currentUserId,
               todayDate,
+              onPutAside: () => putAside(key, clash),
             }
           : null
       }
+      clashDisplay={displayOf(key, clash, answers.typingIn === key)}
       saveLabel={saveLabel}
       disabled={disabled}
       onChange={(draft) => answers.hold(groupKey, [{ check, draft }])}

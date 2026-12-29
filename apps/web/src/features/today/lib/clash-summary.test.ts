@@ -6,7 +6,7 @@ import {
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import type { AnswerFormatters } from "@/features/checks/lib/answer-summary";
-import { clashSummary } from "./clash-summary";
+import { clashSummary, compareRecords, draftAsRecord } from "./clash-summary";
 
 const format: AnswerFormatters = {
   measurement: (value) => `${value} °C`,
@@ -127,5 +127,77 @@ describe("clashSummary", () => {
       lines: [],
       action: "—",
     });
+  });
+});
+
+const LIMITS = { temp: { min: 0, max: 4 } };
+
+describe("compareRecords", () => {
+  function record(
+    definition: FormDefinition,
+    answers: AnswersInput,
+    corrective: TodayCheckItem["corrective"] = null,
+  ) {
+    const { values } = evaluateAnswers(definition, LIMITS, answers);
+    return { values, corrective };
+  }
+
+  it("puts only the questions that differ beside each other", () => {
+    expect(
+      compareRecords({
+        definition: SEVERAL,
+        current: record(SEVERAL, { temp: 3.5, comment: "Full", door: true }),
+        mine: record(SEVERAL, { temp: 7, door: true }),
+        differing: ["temp", "comment"],
+        actionLabel: "Action",
+        format,
+      }),
+    ).toEqual([
+      {
+        key: "temp",
+        label: "Temperature",
+        current: { text: "3.5 °C", fails: false },
+        mine: { text: "7 °C", fails: true },
+      },
+      {
+        key: "comment",
+        label: "Comment",
+        current: { text: "Full", fails: false },
+        mine: { text: "—", fails: false },
+      },
+    ]);
+  });
+
+  it("adds the corrective actions, also when only one has one", () => {
+    const rows = compareRecords({
+      definition: ONE,
+      current: record(ONE, { temp: 7 }, MOVED),
+      mine: record(ONE, { temp: 7 }),
+      differing: [],
+      actionLabel: "Action",
+      format,
+    });
+
+    expect(rows.map((row) => row.key)).toEqual(["temp", "action"]);
+    expect(rows[1]).toMatchObject({
+      label: "Action",
+      current: { text: "Moved stock, Door open" },
+      mine: { text: "—" },
+    });
+  });
+});
+
+describe("draftAsRecord", () => {
+  const draft = (digits: string) => ({
+    values: { temp: { type: "measurement", sign: 1, digits } as const },
+    answerIds: [],
+    note: "Door open",
+  });
+
+  it("has the action only when the answer fails", () => {
+    const form = { definition: ONE, limits: LIMITS };
+
+    expect(draftAsRecord(form, draft("7")).corrective?.note).toBe("Door open");
+    expect(draftAsRecord(form, draft("3")).corrective).toBeNull();
   });
 });

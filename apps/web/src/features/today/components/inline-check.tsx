@@ -41,7 +41,9 @@ import {
   measurementVerdict,
 } from "@/features/checks/lib/measurement";
 import { cn } from "@/lib/utils";
+import { useClashDisplay } from "../hooks/use-clash-display";
 import { useInlineDraft } from "../hooks/use-inline-draft";
+import { draftAsRecord } from "../lib/clash-summary";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
 import { focusLeft } from "../lib/focus-left";
 import type { HeldAnswers } from "../lib/held-answers";
@@ -99,6 +101,8 @@ export function InlineCheck({
     answers,
   });
 
+  const { displayOf, putAside } = useClashDisplay();
+
   // Read once a save has ended: the other rows can be typed into meanwhile.
   const newestRows = useRef(draft.rows);
   useEffect(() => {
@@ -131,6 +135,15 @@ export function InlineCheck({
   const showDone =
     !showCompleteAll && (isSaving || ready.length > 0 || invalid.length > 0);
   const error = firstFailure(answers.failures, group.checks);
+
+  const displayOfRow = (row: InlineRow) =>
+    displayOf(
+      row.check.key,
+      row.clash,
+      isSaving || answers.typingIn === row.check.key,
+    );
+  // One popup at a time.
+  const asking = draft.rows.find((row) => displayOfRow(row) === "popup");
 
   const areas = groupChecksByArea(group.checks, {
     wholeRoom: t("room.wholeRoom"),
@@ -174,6 +187,10 @@ export function InlineCheck({
 
   /** Unlike Done, it says nothing about the rows that are still empty. */
   async function handleReplace(row: InlineRow) {
+    if (row.issue || missesAction(row)) {
+      setShowIssues(true);
+      return;
+    }
     const isDone = await saveRows([row]);
     if (isDone && newestRows.current.every(({ check }) => check.isDone)) {
       onComplete();
@@ -354,6 +371,8 @@ export function InlineCheck({
               const row = byKey.get(check.key);
               if (!row) return null;
               const savedAction = correctiveText(check.checkItem.corrective);
+              const { clash } = row;
+              const display = displayOfRow(row);
 
               return (
                 <li
@@ -415,10 +434,24 @@ export function InlineCheck({
                   ) : null}
 
                   <div aria-live="polite" className={CLASH_REGION_CLASS}>
-                    {row.clash ? (
+                    {clash &&
+                    display &&
+                    (display === "card" || row === asking) ? (
                       <RecordClash
+                        display={display}
                         checkItem={check.checkItem}
                         definition={form.definition}
+                        mine={draftAsRecord(
+                          {
+                            definition: form.definition,
+                            limits: check.checkItem.resolvedLimits,
+                          },
+                          {
+                            values: { [field.id]: row.value },
+                            answerIds: row.answerIds,
+                            note: correctiveOf(row).note,
+                          },
+                        )}
                         differing={row.differing}
                         currentUserId={currentUserId}
                         todayDate={todayDate}
@@ -426,11 +459,13 @@ export function InlineCheck({
                         canReplace={
                           !isLocked &&
                           !row.isEmpty &&
-                          row.issue === null &&
-                          !missesAction(row)
+                          // The popup leaves these to the row, where they can be put right.
+                          (display === "popup" ||
+                            (row.issue === null && !missesAction(row)))
                         }
                         onKeep={() => answers.reset([check.key])}
                         onReplace={() => void handleReplace(row)}
+                        onPutAside={() => putAside(check.key, clash)}
                       />
                     ) : null}
                   </div>

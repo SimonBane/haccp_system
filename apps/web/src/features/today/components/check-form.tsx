@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AnswerFields } from "@/features/checks/components/answer-fields";
 import { useRecordEntry, type SubmitEntry } from "../hooks/use-record-entry";
 import type { EntryDraft, FormContext } from "../lib/entry-draft";
+import type { ClashDisplay } from "../lib/clash-display";
 import { focusLeft } from "../lib/focus-left";
 import { CorrectivePanel } from "./corrective-panel";
 import { CLASH_REGION_CLASS, RecordClash } from "./record-clash";
@@ -20,18 +21,25 @@ type Props = {
   isTyped?: boolean;
   isSaving: boolean;
   error: Error | null;
-  /** Another record the person must choose about; the choice takes Save's place. */
+  /** Another record the person must choose about; as a card, the choice takes Save's place. */
   clash?: Pick<
     ComponentProps<typeof RecordClash>,
-    "checkItem" | "differing" | "currentUserId" | "todayDate"
+    | "checkItem"
+    | "mine"
+    | "differing"
+    | "currentUserId"
+    | "todayDate"
+    | "onPutAside"
   > | null;
+  /** Null while `clash` has to wait. */
+  clashDisplay?: ClashDisplay;
   saveLabel: string;
   disabled?: boolean;
   /** Sits beside Save, e.g. a way back out of an unsaved entry. */
   secondary?: ReactNode;
   onChange: (next: EntryDraft) => void;
   onReset?: () => void;
-  /** The focus left the whole form. */
+  /** The focus left the whole form, or Save was pressed over a `clash`. */
   onLeave?: () => void;
   /** Set while a later record leaves nothing here to save: Save then shows it and sends nothing. */
   onShowTheirs?: () => void;
@@ -47,6 +55,7 @@ export function CheckForm({
   isSaving,
   error,
   clash = null,
+  clashDisplay = null,
   saveLabel,
   disabled = false,
   secondary,
@@ -58,13 +67,17 @@ export function CheckForm({
 }: Props) {
   const t = useTranslations("TodayPage");
   const idPrefix = `check-${entryKey}`;
+  const isCard = clashDisplay === "card";
 
   const entry = useRecordEntry({ form, shown, onChange, onSubmit });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // Enter in a field also submits, and must not replace the other record.
-    if (clash) return;
+    if (clash) {
+      onLeave?.();
+      return;
+    }
     if (onShowTheirs) {
       entry.startOver();
       onShowTheirs();
@@ -124,8 +137,9 @@ export function CheckForm({
           </div>
         ) : null}
         <div aria-live="polite" className={CLASH_REGION_CLASS}>
-          {clash ? (
+          {clash && clashDisplay ? (
             <RecordClash
+              display={clashDisplay}
               {...clash}
               definition={form.definition}
               canReplace={!disabled}
@@ -134,7 +148,7 @@ export function CheckForm({
             />
           ) : null}
         </div>
-        {clash ? null : (
+        {isCard ? null : (
           <Button
             type="submit"
             disabled={disabled}
@@ -145,7 +159,7 @@ export function CheckForm({
             {entry.showCorrective ? t("recordDialog.saveDeviation") : saveLabel}
           </Button>
         )}
-        {isTyped && onReset && !clash ? (
+        {isTyped && onReset && !isCard ? (
           <Button
             variant="ghost"
             disabled={isSaving}
