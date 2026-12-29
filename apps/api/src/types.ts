@@ -10,6 +10,7 @@ import type { ResolvedTenant } from "./modules/tenant/tenant.service.js";
 
 export type AppLocationContext = LocationResponse;
 export type AppOrganizationContext = OrganizationResponse;
+export type LocationScope = { organizationId: string; locationId: string };
 export type AppTenantContext = TenantContextResponse;
 export type AppMemberContext = {
   clerkUserId: string;

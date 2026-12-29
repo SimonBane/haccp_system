@@ -29,6 +29,10 @@ vi.mock("../check-occurrences/check-occurrence.service.js", () => ({
 const { targetService } = await import("./target.service.js");
 
 const LOCATION_ID = "00000000-0000-4000-8000-0000000000a1";
+const SCOPE = {
+  organizationId: "00000000-0000-4000-8000-0000000000a0",
+  locationId: LOCATION_ID,
+};
 const KITCHEN_ID = "00000000-0000-4000-8000-0000000000c1";
 const COLD_ROOM_ID = "00000000-0000-4000-8000-0000000000c2";
 const FRIDGE_ID = "00000000-0000-4000-8000-0000000000c3";
@@ -83,7 +87,7 @@ beforeEach(() => {
 describe("targetService.create", () => {
   it("rejects a parent that is not an active target here", async () => {
     await expect(
-      targetService.create(db, LOCATION_ID, {
+      targetService.create(db, SCOPE, {
         name: "Freezer room",
         kind: "area",
         parentId: "00000000-0000-4000-8000-0000000000ff",
@@ -94,7 +98,7 @@ describe("targetService.create", () => {
 
   it("refuses to place anything inside equipment", async () => {
     await expect(
-      targetService.create(db, LOCATION_ID, {
+      targetService.create(db, SCOPE, {
         name: "Top shelf",
         kind: "equipment",
         parentId: FRIDGE_ID,
@@ -106,7 +110,7 @@ describe("targetService.create", () => {
 
   it("refuses to place a component in equipment, or anything in a component", async () => {
     await expect(
-      targetService.create(db, LOCATION_ID, {
+      targetService.create(db, SCOPE, {
         name: "Door",
         kind: "component",
         parentId: FRIDGE_ID,
@@ -114,7 +118,7 @@ describe("targetService.create", () => {
       }),
     ).rejects.toMatchObject({ code: API_ERROR_CODE.TARGET_PARENT_NOT_AREA });
     await expect(
-      targetService.create(db, LOCATION_ID, {
+      targetService.create(db, SCOPE, {
         name: "Tile row",
         kind: "component",
         parentId: WALLS_ID,
@@ -134,7 +138,7 @@ describe("targetService.create", () => {
     targetRepository.insert.mockResolvedValue(created.target);
     targetRepository.findActiveById.mockResolvedValue(created);
 
-    const result = await targetService.create(db, LOCATION_ID, {
+    const result = await targetService.create(db, SCOPE, {
       name: "Ceiling",
       kind: "component",
       parentId: KITCHEN_ID,
@@ -154,7 +158,7 @@ describe("targetService.create", () => {
     targetRepository.insert.mockResolvedValue(created.target);
     targetRepository.findActiveById.mockResolvedValue(created);
 
-    const result = await targetService.create(db, LOCATION_ID, {
+    const result = await targetService.create(db, SCOPE, {
       name: "Dairy fridge",
       kind: "equipment",
       parentId: COLD_ROOM_ID,
@@ -178,7 +182,7 @@ describe("targetService.create", () => {
     targetRepository.insert.mockRejectedValue({ code: "23505" });
 
     await expect(
-      targetService.create(db, LOCATION_ID, {
+      targetService.create(db, SCOPE, {
         name: "Kitchen",
         kind: "area",
         parentId: null,
@@ -191,7 +195,7 @@ describe("targetService.create", () => {
 describe("targetService.update", () => {
   it("refuses to make a target its own parent", async () => {
     await expect(
-      targetService.update(db, LOCATION_ID, COLD_ROOM_ID, {
+      targetService.update(db, SCOPE, COLD_ROOM_ID, {
         name: "Cold room",
         kind: "area",
         parentId: COLD_ROOM_ID,
@@ -202,7 +206,7 @@ describe("targetService.update", () => {
 
   it("refuses to nest an area inside its own descendant", async () => {
     await expect(
-      targetService.update(db, LOCATION_ID, KITCHEN_ID, {
+      targetService.update(db, SCOPE, KITCHEN_ID, {
         name: "Kitchen",
         kind: "area",
         parentId: COLD_ROOM_ID,
@@ -214,7 +218,7 @@ describe("targetService.update", () => {
 
   it("refuses to turn an area with items inside into equipment", async () => {
     await expect(
-      targetService.update(db, LOCATION_ID, COLD_ROOM_ID, {
+      targetService.update(db, SCOPE, COLD_ROOM_ID, {
         name: "Cold room",
         kind: "equipment",
         parentId: KITCHEN_ID,
@@ -231,7 +235,7 @@ describe("targetService.update", () => {
       targetRow(FRIDGE_ID, "Fish fridge", "area", COLD_ROOM_ID),
     );
 
-    const result = await targetService.update(db, LOCATION_ID, FRIDGE_ID, {
+    const result = await targetService.update(db, SCOPE, FRIDGE_ID, {
       name: "Fish fridge",
       kind: "area",
       parentId: COLD_ROOM_ID,
@@ -252,7 +256,7 @@ describe("targetService.update", () => {
     );
     const limits = { temperature: { min: null, max: 2 } };
 
-    await targetService.update(db, LOCATION_ID, FRIDGE_ID, {
+    await targetService.update(db, SCOPE, FRIDGE_ID, {
       name: "Fish fridge",
       kind: "equipment",
       parentId: COLD_ROOM_ID,
@@ -280,7 +284,7 @@ describe("targetService.update", () => {
       targetRow(FRIDGE_ID, "Dairy fridge", "equipment", KITCHEN_ID),
     );
 
-    const result = await targetService.update(db, LOCATION_ID, FRIDGE_ID, {
+    const result = await targetService.update(db, SCOPE, FRIDGE_ID, {
       name: "Dairy fridge",
       kind: "equipment",
       parentId: KITCHEN_ID,
@@ -303,7 +307,7 @@ describe("targetService.update", () => {
       targetRow(KITCHEN_ID, "Main kitchen", "area"),
     );
 
-    await targetService.update(db, LOCATION_ID, KITCHEN_ID, {
+    await targetService.update(db, SCOPE, KITCHEN_ID, {
       name: "Main kitchen",
       kind: "area",
       parentId: null,
@@ -324,7 +328,7 @@ describe("targetService.update", () => {
       targetRow(COLD_ROOM_ID, "Cold store", "area"),
     );
 
-    await targetService.update(db, LOCATION_ID, COLD_ROOM_ID, {
+    await targetService.update(db, SCOPE, COLD_ROOM_ID, {
       name: "Cold store",
       kind: "area",
       parentId: KITCHEN_ID,
@@ -342,7 +346,7 @@ describe("targetService.update", () => {
       targetRow(KITCHEN_ID, "Kitchen", "area"),
     );
 
-    await targetService.update(db, LOCATION_ID, KITCHEN_ID, {
+    await targetService.update(db, SCOPE, KITCHEN_ID, {
       name: "Kitchen",
       kind: "area",
       parentId: null,
@@ -356,12 +360,12 @@ describe("targetService.update", () => {
 
   it("is not found for an archived or foreign target", async () => {
     await expect(
-      targetService.update(
-        db,
-        LOCATION_ID,
-        "00000000-0000-4000-8000-0000000000ff",
-        { name: "Fish fridge", kind: "equipment", parentId: null, limits: {} },
-      ),
+      targetService.update(db, SCOPE, "00000000-0000-4000-8000-0000000000ff", {
+        name: "Fish fridge",
+        kind: "equipment",
+        parentId: null,
+        limits: {},
+      }),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(targetRepository.updateActive).not.toHaveBeenCalled();
   });
@@ -373,7 +377,7 @@ describe("targetService.delete", () => {
     targetRepository.hasActiveChildren.mockResolvedValue(false);
     targetRepository.deleteScheduleLinks.mockResolvedValue(["t1"]);
 
-    await targetService.delete(db, LOCATION_ID, FRIDGE_ID);
+    await targetService.delete(db, SCOPE, FRIDGE_ID);
 
     expect(targetRepository.deleteScheduleLinks).toHaveBeenCalledWith(
       db,
@@ -389,7 +393,7 @@ describe("targetService.delete", () => {
     targetRepository.hasActiveChildren.mockResolvedValue(true);
 
     await expect(
-      targetService.delete(db, LOCATION_ID, KITCHEN_ID),
+      targetService.delete(db, SCOPE, KITCHEN_ID),
     ).rejects.toBeInstanceOf(ConflictError);
     expect(targetRepository.deleteScheduleLinks).not.toHaveBeenCalled();
   });
@@ -398,7 +402,7 @@ describe("targetService.delete", () => {
     targetRepository.archive.mockResolvedValue(null);
 
     await expect(
-      targetService.delete(db, LOCATION_ID, FRIDGE_ID),
+      targetService.delete(db, SCOPE, FRIDGE_ID),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(targetRepository.hasActiveChildren).not.toHaveBeenCalled();
   });

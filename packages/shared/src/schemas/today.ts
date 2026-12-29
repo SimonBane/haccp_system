@@ -62,10 +62,10 @@ export const todayDateQuerySchema = z.object({
 
 export type TodayDateQuery = z.infer<typeof todayDateQuerySchema>;
 
-/** The payload of the live message sent after a save. */
+/** The payload of the live message sent after a save; no date means every day, as when an admin edits a check. */
 export const todayChangedSchema = z.object({
   locationId: z.uuid(),
-  date: isoDateSchema,
+  date: isoDateSchema.optional(),
 });
 
 export type TodayChanged = z.infer<typeof todayChangedSchema>;

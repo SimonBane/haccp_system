@@ -44,7 +44,7 @@ import {
   toCheckRecordResponse,
 } from "./check-record.mapper.js";
 import { checkRecordRepository } from "./check-record.repository.js";
-import { publishTodayChanged } from "./today-changed.js";
+import { publishTodayChanged } from "../today/today-changed.js";
 
 type ActorScope = {
   organizationId: string;
@@ -160,7 +160,11 @@ async function writeWithReadings(
       deviation ? toDeviationRows(record.id, deviation) : null,
     );
 
-    publishTodayChanged(tx, organizationId, record);
+    publishTodayChanged(
+      tx,
+      { organizationId, locationId: record.locationId },
+      record.entryDate,
+    );
     return toCheckRecordResponse(record, deviation);
   });
 }
@@ -416,7 +420,7 @@ export const checkRecordService = {
         throw new NotFoundError("Check record not found");
       }
 
-      publishTodayChanged(tx, scope.organizationId, voided);
+      publishTodayChanged(tx, scope, voided.entryDate);
       return toCheckRecordResponse(voided);
     });
   },

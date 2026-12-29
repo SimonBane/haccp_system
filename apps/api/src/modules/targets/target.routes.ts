@@ -13,7 +13,7 @@ import {
   jsonBody,
   jsonResponse,
 } from "../../core/openapi/responses.js";
-import { getCurrentLocation, getDb } from "../../lib/context.js";
+import { getDb, getLocationScope } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { targetService } from "./target.service.js";
 
@@ -51,11 +51,10 @@ const duplicateRoute = createRoute({
 });
 
 targetRoutes.openapi(duplicateRoute, async (c) => {
-  const { id: locationId } = getCurrentLocation(c);
   const { id } = c.req.valid("param");
   const created = await targetService.duplicate(
     getDb(c),
-    locationId,
+    getLocationScope(c),
     id,
     c.req.valid("json"),
   );

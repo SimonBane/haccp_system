@@ -6,6 +6,7 @@ import type {
   TargetResponse,
 } from "@haccp/shared";
 import { API_ERROR_CODE, TARGET_KIND } from "@haccp/shared";
+import { transactionWithEffects } from "../../core/db/after-commit.js";
 import type { Db, DbClient } from "../../core/db/client.js";
 import {
   AppError,
@@ -16,6 +17,8 @@ import {
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
 import { checkOccurrenceService } from "../check-occurrences/check-occurrence.service.js";
+import { publishTodayChanged } from "../today/today-changed.js";
+import type { LocationScope } from "../../types.js";
 import { toTargetResponse } from "./target.mapper.js";
 import {
   targetRepository,
@@ -121,7 +124,10 @@ function mapWriteError(error: unknown): never {
 }
 
 export const targetService = {
-  async list(db: Db, locationId: string): Promise<TargetListResponse> {
+  async list(
+    db: Db,
+    { locationId }: LocationScope,
+  ): Promise<TargetListResponse> {
     const rows = await targetRepository.findManyActiveByLocation(
       db,
       locationId,
@@ -131,29 +137,33 @@ export const targetService = {
 
   async create(
     db: Db,
-    locationId: string,
+    scope: LocationScope,
     input: TargetInput,
   ): Promise<TargetResponse> {
-    const hierarchy = await targetRepository.findActiveHierarchyByLocation(
-      db,
-      locationId,
-    );
-    assertParentValid(hierarchy, input.parentId, null);
-
+    const { locationId } = scope;
     try {
-      const created = await targetRepository.insert(db, {
-        locationId,
-        name: input.name,
-        kind: input.kind,
-        parentId: input.parentId,
-        limits: input.limits,
+      return await transactionWithEffects(db, async (tx) => {
+        const hierarchy = await targetRepository.findActiveHierarchyByLocation(
+          tx,
+          locationId,
+        );
+        assertParentValid(hierarchy, input.parentId, null);
+
+        const created = await targetRepository.insert(tx, {
+          locationId,
+          name: input.name,
+          kind: input.kind,
+          parentId: input.parentId,
+          limits: input.limits,
+        });
+
+        if (!created) {
+          throw new InternalError("Failed to create target");
+        }
+
+        publishTodayChanged(tx, scope);
+        return loadResponse(tx, locationId, created.id);
       });
-
-      if (!created) {
-        throw new InternalError("Failed to create target");
-      }
-
-      return await loadResponse(db, locationId, created.id);
     } catch (error) {
       mapWriteError(error);
     }
@@ -161,12 +171,13 @@ export const targetService = {
 
   async update(
     db: Db,
-    locationId: string,
+    scope: LocationScope,
     targetId: string,
     input: TargetInput,
   ): Promise<TargetResponse> {
+    const { locationId } = scope;
     try {
-      return await db.transaction(async (tx) => {
+      return await transactionWithEffects(db, async (tx) => {
         const hierarchy = await targetRepository.findActiveHierarchyByLocation(
           tx,
           locationId,
@@ -226,6 +237,7 @@ export const targetService = {
           scheduleIds,
         );
 
+        publishTodayChanged(tx, scope);
         return loadResponse(tx, locationId, targetId);
       });
     } catch (error) {
@@ -236,12 +248,13 @@ export const targetService = {
   /** Copies an item, and the named items inside it with their nesting and ranges, in one transaction. */
   async duplicate(
     db: Db,
-    locationId: string,
+    scope: LocationScope,
     sourceId: string,
     input: TargetDuplicateInput,
   ): Promise<TargetResponse> {
+    const { locationId } = scope;
     try {
-      return await db.transaction(async (tx) => {
+      return await transactionWithEffects(db, async (tx) => {
         const hierarchy = await targetRepository.findActiveHierarchyByLocation(
           tx,
           locationId,
@@ -279,6 +292,7 @@ export const targetService = {
           })),
         ]);
 
+        publishTodayChanged(tx, scope);
         return loadResponse(tx, locationId, copyId);
       });
     } catch (error) {
@@ -287,8 +301,9 @@ export const targetService = {
   },
 
   /** Archives: records keep pointing at it, and schedules stop scheduling it. */
-  async delete(db: Db, locationId: string, targetId: string): Promise<void> {
-    await db.transaction(async (tx) => {
+  async delete(db: Db, scope: LocationScope, targetId: string): Promise<void> {
+    const { locationId } = scope;
+    await transactionWithEffects(db, async (tx) => {
       const archived = await targetRepository.archive(tx, locationId, targetId);
 
       if (!archived) {
@@ -311,6 +326,7 @@ export const targetService = {
         locationId,
         scheduleIds,
       );
+      publishTodayChanged(tx, scope);
     });
   },
 };
