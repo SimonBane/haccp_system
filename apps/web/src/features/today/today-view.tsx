@@ -514,17 +514,17 @@ export function TodayView({
           ) : null}
         </div>
 
-        {isMobile ? (
-          <CheckPanel
-            mode="sheet"
-            open={selection !== null && hasPanel}
-            heading={heading}
-            backLabel={t("panel.back")}
-            onClose={closePanel}
-          >
-            {body}
-          </CheckPanel>
-        ) : isEmpty && !hasPanel ? null : (
+        {/* Always here: taking it away when a tablet is turned would close the check. */}
+        <CheckPanel
+          mode="sheet"
+          open={isMobile && selection !== null && hasPanel}
+          heading={heading}
+          backLabel={t("panel.back")}
+          onClose={closePanel}
+        >
+          {isMobile ? body : null}
+        </CheckPanel>
+        {isMobile || (isEmpty && !hasPanel) ? null : (
           <div className={cn("min-w-0 max-xl:hidden", PANEL_COLUMN_CLASS)}>
             <CheckPanel
               mode="card"

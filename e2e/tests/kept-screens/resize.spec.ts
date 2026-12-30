@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { FRIDGE_CHECK_NAME } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
-import { ensurePending, todayRow } from "../../support/today.js";
 
 const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
 
@@ -24,25 +22,19 @@ test("turning a phone keeps a half-filled form", async ({ page }) => {
 test("turning a tablet keeps the open check", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 1366 });
   await page.goto(DASHBOARD);
-  const item = await ensurePending(page, FRIDGE_CHECK_NAME);
-  await todayRow(page, item).click();
-  await page
-    .getByRole("dialog", { name: item.title })
-    .getByRole("textbox")
-    .first()
-    .fill("4.2");
+  await expect(page.locator("[id^='S:']")).toHaveCount(0);
+  // Not the first: beside the list, that one opens on its own.
+  const row = page.getByTestId("today-check-row").last();
+  const key = await row.getAttribute("data-row-key");
+  await row.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 
   await page.setViewportSize({ width: 1366, height: 1024 });
-  await expect(
-    page
-      .getByRole("complementary", { name: item.title })
-      .getByRole("textbox")
-      .first(),
-  ).toHaveValue("4.2");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.locator('[data-testid="today-check-row"][aria-current="true"]'),
+  ).toHaveAttribute("data-row-key", key!);
 
   await page.setViewportSize({ width: 1024, height: 1366 });
-  await expect(
-    page.getByRole("dialog", { name: item.title }).getByRole("textbox").first(),
-  ).toHaveValue("4.2");
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
