@@ -25,7 +25,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,7 @@ import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
 import { ResponsiveFormSheet } from "@/components/ui/responsive-form-sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useOnLeave, useOnReturn } from "@/hooks/use-screen-visits";
+import { useOnLeave } from "@/hooks/use-screen-visits";
 import { useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
@@ -67,6 +67,7 @@ import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import { applyTargetSelection } from "@/features/checks/lib/schedule-fields";
 import type { ScheduleDraft } from "@/features/checks/lib/schedule-draft";
 import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { isLeavingApp } from "@/lib/auth/leave-app";
 import { whilePending } from "@/lib/while-pending";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
@@ -134,9 +135,8 @@ type CheckBuilderProps = {
   initialView?: View;
   initialSchedules?: CheckScheduleResponse[];
   initialReminders?: ReminderResponse[];
-  initialTargets?: TargetResponse[];
-  initialTargetsReadAt?: string;
-  initialLocationId?: string;
+  initialTargets: Read<TargetResponse[]>;
+  initialLocationId: string;
   /** Opens with this card selected, as the day plan and old schedule links do. */
   initialCard?: CheckCard | null;
   onDirtyChange?: (dirty: boolean) => void;
@@ -161,7 +161,6 @@ export function CheckBuilder({
   initialSchedules,
   initialReminders = [],
   initialTargets,
-  initialTargetsReadAt,
   initialLocationId,
   initialCard = null,
   onDirtyChange,
@@ -189,8 +188,7 @@ export function CheckBuilder({
     }),
   );
   const { data: targets } = useTargetsQuery({
-    initialData: initialTargets,
-    initialReadAt: initialTargetsReadAt,
+    initial: initialTargets,
     initialLocationId,
   });
   const separator = decimalSeparator(locale);
@@ -242,14 +240,9 @@ export function CheckBuilder({
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  const [leaving, setLeaving] = useState(false);
-  const isDone = useRef(false);
-  // Its dialog lies outside the screen, so nothing else would hide it.
-  const [isShown, setIsShown] = useState(true);
-  useOnReturn(() => setIsShown(true));
+  const [isDone, setIsDone] = useState(false);
   useOnLeave(() => {
-    setIsShown(false);
-    if (isDone.current) onDone?.();
+    if (isDone) onDone?.();
   });
   const locationName = shownLocationName(locations.length, location.name);
   const liveTargets = targets ?? [];
@@ -310,8 +303,7 @@ export function CheckBuilder({
     ? publishedMeasurementIds.has(selected.id)
     : false;
 
-  const reportDirty = useEffectEvent(() => onDirtyChange?.(isDirty));
-  useEffect(() => reportDirty(), [isDirty]);
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
 
   useEffect(() => {
     if (switchOutcome === "leave") router.replace(CHECKS_PATH);
@@ -583,7 +575,7 @@ export function CheckBuilder({
         toast.success(t("toast.updated"));
         // A new check's page has no id to reload into, so it goes back to the list.
         if (checkId === null) {
-          isDone.current = true;
+          setIsDone(true);
           router.push(CHECKS_PATH);
         }
       } catch (error) {
@@ -861,9 +853,7 @@ export function CheckBuilder({
         onConfirm={() => void save()}
       />
       <ResponsiveAlertDialog
-        open={
-          isShown && !leaving && (discardOpen || switchOutcome === "confirm")
-        }
+        open={!isDone && (discardOpen || switchOutcome === "confirm")}
         onOpenChange={(next, details) => {
           setDiscardOpen(next);
           // Keeping the edits means staying on the check, so the location goes back to its own.
@@ -876,14 +866,9 @@ export function CheckBuilder({
         confirmLabel={t("discardConfirm")}
         confirmIcon={<Trash2Icon data-icon="inline-start" />}
         onConfirm={() => {
-          setDiscardOpen(false);
-          isDone.current = true;
-          if (switchedAway) {
-            setLeaving(true);
-            router.replace(CHECKS_PATH);
-          } else {
-            exit();
-          }
+          setIsDone(true);
+          if (switchedAway) router.replace(CHECKS_PATH);
+          else exit();
         }}
       />
     </>

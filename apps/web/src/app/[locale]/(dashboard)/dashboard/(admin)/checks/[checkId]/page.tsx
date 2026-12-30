@@ -36,8 +36,7 @@ export default async function EditCheckPage({
       <CheckEditView
         initialCheck={found}
         initialView={parseCheckTab(tab)}
-        initialTargets={targets.data.items}
-        initialTargetsReadAt={targets.readAt}
+        initialTargets={targets}
         initialLocationId={locationId}
         initialCard={parseCheckCard({ card, tab, schedule })}
       />

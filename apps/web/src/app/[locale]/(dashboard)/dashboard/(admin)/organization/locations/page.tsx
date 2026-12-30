@@ -13,10 +13,7 @@ export default async function OrganizationLocationsPage() {
   // Same list as `tenant.locations`; `getTenantContext` is already cached per render.
   return (
     <PageContainer width="content">
-      <LocationsManager
-        initialItems={tenant.locations}
-        initialReadAt={readAt}
-      />
+      <LocationsManager initial={{ data: tenant.locations, readAt }} />
     </PageContainer>
   );
 }

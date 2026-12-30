@@ -23,11 +23,9 @@ export default async function DashboardPage() {
   return (
     <div className="flex flex-1 flex-col">
       <TodayView
-        initialData={today.data}
-        initialYesterday={yesterday?.data}
-        initialDate={today.data.date}
+        initial={today}
+        initialYesterday={yesterday}
         initialLocationId={locationId}
-        initialNow={today.readAt}
       />
     </div>
   );

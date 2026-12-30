@@ -13,11 +13,7 @@ export default async function TargetsPage() {
 
   return (
     <PageContainer width="content" className="md:pt-10">
-      <TargetsManager
-        initialItems={targets.data.items}
-        initialReadAt={targets.readAt}
-        initialLocationId={locationId}
-      />
+      <TargetsManager initial={targets} initialLocationId={locationId} />
     </PageContainer>
   );
 }

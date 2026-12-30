@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOnLeave } from "@/hooks/use-screen-visits";
+import { useOnLeave, useOnReturn } from "@/hooks/use-screen-visits";
 
 type OpenChange<Details> = (open: boolean, details: Details) => void;
 
@@ -26,6 +26,8 @@ export function useCloseOnLeave<Details extends { isCanceled: boolean }>({
   onOpenChange?: ((open: boolean, details?: Details) => void) | undefined;
 }): { open: boolean; onOpenChange: OpenChange<Details> } {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  // An owner may keep it open, which must not show it over the next screen.
+  const [isAway, setIsAway] = useState(false);
   const open = ownerOpen ?? ownOpen;
 
   const change = (next: boolean, details?: Details) => {
@@ -34,8 +36,11 @@ export function useCloseOnLeave<Details extends { isCanceled: boolean }>({
   };
 
   useOnLeave(() => {
-    if (open) change(false);
+    if (!open) return;
+    setIsAway(true);
+    change(false);
   });
+  useOnReturn(() => setIsAway(false));
 
-  return { open, onOpenChange: change };
+  return { open: open && !isAway, onOpenChange: change };
 }

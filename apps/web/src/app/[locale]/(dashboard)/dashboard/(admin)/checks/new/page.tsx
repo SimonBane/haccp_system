@@ -39,8 +39,7 @@ export default async function NewCheckPage({
     <PageContainer width="full" className="md:pt-0">
       <CheckCreateView
         duplicateOf={duplicateOf}
-        initialTargets={targets.data.items}
-        initialTargetsReadAt={targets.readAt}
+        initialTargets={targets}
         initialLocationId={locationId}
       />
     </PageContainer>

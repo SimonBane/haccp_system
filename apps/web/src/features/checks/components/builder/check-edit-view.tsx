@@ -14,6 +14,7 @@ import {
 } from "@/features/checks/lib/paths";
 import { sameCheck } from "@/features/checks/lib/same-check";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
 import { CheckBuilder } from "./check-builder";
 
@@ -21,8 +22,7 @@ type CheckEditViewProps = {
   initialCheck: CheckResponse;
   initialView: CheckTab;
   initialCard: CheckCard | null;
-  initialTargets: TargetResponse[];
-  initialTargetsReadAt: string;
+  initialTargets: Read<TargetResponse[]>;
   initialLocationId: string;
 };
 
@@ -50,7 +50,6 @@ export function CheckEditView({
       }),
     initialData: shown,
     refetchOnMount: "always",
-    refetchOnWindowFocus: false,
     meta: { quietRefetch: true },
   });
 

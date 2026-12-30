@@ -1,11 +1,10 @@
-import type { CheckResponse } from "@haccp/shared";
+import { checkBaseOf, type CheckResponse } from "@haccp/shared";
 
 /** What a save is compared with on the server, plus the reminders, which carry no time of their own. */
 function saveState({ check, schedules, reminders }: CheckResponse): string {
   return JSON.stringify([
     check.latestVersion.id,
-    check.updatedAt,
-    schedules.map(({ id, updatedAt }) => [id, updatedAt]),
+    checkBaseOf(check, schedules),
     reminders.map(({ offsetMinutes }) => offsetMinutes),
   ]);
 }

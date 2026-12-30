@@ -36,8 +36,10 @@ export function useCheckSave() {
       });
     },
     onSuccess: (_saved, save) => {
+      // Only the list: the answer is the check itself, and other checks reload when shown.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.checks(save.locationId),
+        exact: true,
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.todayByLocation(save.locationId),

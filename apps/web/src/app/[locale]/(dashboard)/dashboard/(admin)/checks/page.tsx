@@ -13,11 +13,7 @@ export default async function ChecksPage() {
 
   return (
     <PageContainer width="content" className="md:pt-10">
-      <ChecksManager
-        initialChecks={checks.data.items}
-        initialReadAt={checks.readAt}
-        initialLocationId={locationId}
-      />
+      <ChecksManager initial={checks} initialLocationId={locationId} />
     </PageContainer>
   );
 }

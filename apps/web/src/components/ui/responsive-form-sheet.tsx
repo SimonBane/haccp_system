@@ -38,7 +38,7 @@ export function ResponsiveFormSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       {isMobile ? (
         <MobileFormSheetContent
-          onClose={() => onOpenChange(false)}
+          onOpenChange={onOpenChange}
           title={title}
           footer={footer}
           closeLabel={closeLabel}

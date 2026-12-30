@@ -1,10 +1,13 @@
+import { getLocalizedPath } from "@haccp/shared";
+import type { Locale } from "@/i18n/routing";
+
 let leaving = false;
 let openedApp = false;
 
 /** Loads the page from scratch: screens that are kept hidden would hold what was typed. */
-export function leaveApp(path: string): void {
+export function leaveApp(locale: Locale, path: string): void {
   leaving = true;
-  window.location.replace(path);
+  window.location.replace(getLocalizedPath(locale, path));
 }
 
 export function isLeavingApp(): boolean {

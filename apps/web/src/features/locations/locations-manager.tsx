@@ -17,18 +17,15 @@ import { useLocationsMutations } from "@/features/locations/hooks/use-locations-
 import { useLocationsQuery } from "@/features/locations/hooks/use-locations-query";
 import { LocationForm } from "@/features/locations/location-form";
 import { useTenant } from "@/features/tenant/tenant-provider";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { whilePending } from "@/lib/while-pending";
 
 type LocationsManagerProps = {
-  initialItems: LocationResponse[];
-  initialReadAt: string;
+  initial: Read<LocationResponse[]>;
 };
 
-export function LocationsManager({
-  initialItems,
-  initialReadAt,
-}: LocationsManagerProps) {
+export function LocationsManager({ initial }: LocationsManagerProps) {
   const t = useTranslations("LocationsPage");
   const showApiError = useApiErrorToast();
   const { reloadTenant } = useTenant();
@@ -38,10 +35,7 @@ export function LocationsManager({
     isError,
     error,
     refetch,
-  } = useLocationsQuery({
-    initialData: initialItems,
-    initialReadAt,
-  });
+  } = useLocationsQuery(initial);
   const { create, update, remove } = useLocationsMutations();
 
   const [formOpen, setFormOpen] = useState(false);

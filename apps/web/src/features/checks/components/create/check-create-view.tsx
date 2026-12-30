@@ -4,6 +4,7 @@ import type { StarterCheck, TargetResponse } from "@haccp/shared";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useState } from "react";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
 import {
   emptyBuilderState,
@@ -19,9 +20,8 @@ import { TemplateStep } from "./template-step";
 type Props = {
   /** A check to copy, which skips choosing a starting point. */
   duplicateOf: StarterCheck | null;
-  initialTargets?: TargetResponse[];
-  initialTargetsReadAt?: string;
-  initialLocationId?: string;
+  initialTargets: Read<TargetResponse[]>;
+  initialLocationId: string;
 };
 
 /** A link here always starts over; only Back returns to a check that is half made. */
@@ -42,7 +42,6 @@ export function CheckCreateView(props: Props) {
 function NewCheck({
   duplicateOf,
   initialTargets,
-  initialTargetsReadAt,
   initialLocationId,
   onDone,
 }: Props & { onDone: () => void }) {
@@ -64,7 +63,6 @@ function NewCheck({
           onBack: duplicateOf ? undefined : () => setInitial(null),
         }}
         initialTargets={initialTargets}
-        initialTargetsReadAt={initialTargetsReadAt}
         initialLocationId={initialLocationId}
         onDone={onDone}
       />

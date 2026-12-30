@@ -90,7 +90,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {isMobile ? (
         <MobileFormSheetContent
-          onClose={() => onOpenChange(false)}
+          onOpenChange={onOpenChange}
           title={t("title")}
           closeLabel={t("close")}
         >

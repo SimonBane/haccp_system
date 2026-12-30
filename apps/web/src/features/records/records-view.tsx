@@ -44,21 +44,19 @@ import type { RecordsDateRange } from "@/features/records/lib/records-grid-confi
 import { shownRange } from "@/features/records/lib/shown-range";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useOrgToday } from "@/features/tenant/use-org-today";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { cn } from "@/lib/utils";
 
 type RecordsViewProps = {
-  initialPage: RecordsListResponse;
+  initial: Read<RecordsListResponse>;
   initialLocationId: string;
   initialRange: RecordsDateRange;
-  /** ISO text: a Temporal value can't cross from the server to the browser. */
-  initialNow: string;
 };
 
 export function RecordsView({
-  initialPage,
+  initial,
   initialLocationId,
   initialRange,
-  initialNow,
 }: RecordsViewProps) {
   const t = useTranslations("RecordsPage");
   const tReport = useTranslations("RecordsReportPage");
@@ -66,7 +64,7 @@ export function RecordsView({
   const { organization, selectedLocation, locations } = useTenant();
   const filterOptions = useRecordsFilterOptions();
 
-  const { today } = useOrgToday(initialNow);
+  const { today } = useOrgToday(initial.readAt);
   const [chosen, setChosen] = useState<RecordsDateRange | null>(null);
   const range = shownRange(chosen, today);
   const setRange = (next: RecordsDateRange) => {
@@ -78,18 +76,16 @@ export function RecordsView({
 
   // One layout is on screen at a time, so only its query runs.
   const grid = useRecordsGrid({
-    initialPage,
+    initial,
     initialLocationId,
     initialRange,
-    initialNow,
     range,
     enabled: !isMobile,
   });
   const list = useRecordsList({
-    initialPage,
+    initial,
     initialLocationId,
     initialRange,
-    initialNow,
     range,
     enabled: isMobile,
   });

@@ -26,10 +26,9 @@ export default async function RecordsPage() {
   return (
     <PageContainer width="content">
       <RecordsView
-        initialPage={firstPage.data}
+        initial={firstPage}
         initialLocationId={locationId}
         initialRange={range}
-        initialNow={firstPage.readAt}
       />
     </PageContainer>
   );

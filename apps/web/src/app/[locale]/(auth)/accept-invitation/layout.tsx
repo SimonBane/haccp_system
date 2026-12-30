@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CenteredShell } from "@/components/layout/centered-shell";
 
 export default function AcceptInvitationLayout({
@@ -6,9 +6,5 @@ export default function AcceptInvitationLayout({
 }: {
   children: ReactNode;
 }) {
-  return (
-    <CenteredShell>
-      <Suspense>{children}</Suspense>
-    </CenteredShell>
-  );
+  return <CenteredShell>{children}</CenteredShell>;
 }

@@ -11,12 +11,11 @@ import {
   todayResponseSchema,
   currentInstant,
   instantToIso,
-  type CheckListResponse,
   type CheckResponse,
-  type EmployeeListResponse,
+  type EmployeeResponse,
   type RecordsListResponse,
   type RecordsReportResponse,
-  type TargetListResponse,
+  type TargetResponse,
   type TenantContextResponse,
   type TodayResponse,
 } from "@haccp/shared";
@@ -25,6 +24,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 
 import { LOCATION_COOKIE, resolveLocationId } from "@/lib/location-preference";
+import type { Read } from "./page-loaded-at";
 import { locationScopedPath } from "./paths";
 import {
   API_BASE_URL,
@@ -67,9 +67,6 @@ async function fetchJson<T>(
   return parseApiJson(response, schema);
 }
 
-/** ISO text: a Temporal value can't cross from the server to the browser. */
-export type Read<T> = { data: T; readAt: string };
-
 async function readJson<T>(
   path: string,
   schema: { parse: (data: unknown) => T },
@@ -80,6 +77,16 @@ async function readJson<T>(
   const readAt = instantToIso(currentInstant());
 
   return { data: await fetchJson(path, schema), readAt };
+}
+
+/** The bare list, as the browser caches it. */
+async function readItems<T>(
+  path: string,
+  schema: { parse: (data: unknown) => { items: T[] } },
+): Promise<Read<T[]>> {
+  const { data, readAt } = await readJson(path, schema);
+
+  return { data: data.items, readAt };
 }
 
 /** Deduped per render: `cache: "no-store"` opts out of Next fetch memoization. */
@@ -97,14 +104,14 @@ export async function resolveActiveLocationId(
   return resolveLocationId(tenant.locations, cookieLocationId);
 }
 
-export async function listEmployees(): Promise<Read<EmployeeListResponse>> {
-  return readJson("/employees", employeeListResponseSchema);
+export async function listEmployees(): Promise<Read<EmployeeResponse[]>> {
+  return readItems("/employees", employeeListResponseSchema);
 }
 
 export async function listTargets(
   locationId: string,
-): Promise<Read<TargetListResponse>> {
-  return readJson(
+): Promise<Read<TargetResponse[]>> {
+  return readItems(
     locationScopedPath(locationId, "targets"),
     targetListResponseSchema,
   );
@@ -112,8 +119,8 @@ export async function listTargets(
 
 export async function listChecks(
   locationId: string,
-): Promise<Read<CheckListResponse>> {
-  return readJson(
+): Promise<Read<CheckResponse[]>> {
+  return readItems(
     locationScopedPath(locationId, "checks"),
     checkListResponseSchema,
   );

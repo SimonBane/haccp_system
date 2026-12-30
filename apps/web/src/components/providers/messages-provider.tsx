@@ -1,44 +1,46 @@
 "use client";
 
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
-import { use, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import type { ComponentType, ReactNode } from "react";
 import { SERVER_TIME_ZONE, type Locale } from "@/i18n/routing";
 
-type MessagesModule = { default: AbstractIntlMessages };
+type ProviderProps = { children: ReactNode };
 
-const LOADERS: Record<Locale, () => Promise<MessagesModule>> = {
-  bg: () => import("../../../messages/bg.json"),
-  en: () => import("../../../messages/en.json"),
-};
-
-const loaded = new Map<Locale, Promise<MessagesModule>>();
-
-function loadMessages(locale: Locale): Promise<MessagesModule> {
-  const existing = loaded.get(locale);
-  if (existing) return existing;
-
-  const loading = LOADERS[locale]();
-  loaded.set(locale, loading);
-  return loading;
+function providerOf(locale: Locale, messages: AbstractIntlMessages) {
+  return function Messages({ children }: ProviderProps) {
+    return (
+      <NextIntlClientProvider
+        locale={locale}
+        messages={messages}
+        timeZone={SERVER_TIME_ZONE}
+      >
+        {children}
+      </NextIntlClientProvider>
+    );
+  };
 }
+
+// `dynamic`, not `lazy`: it names the texts in the page's head, so they load beside its scripts.
+const PROVIDERS: Record<Locale, ComponentType<ProviderProps>> = {
+  bg: dynamic(() =>
+    import("../../../messages/bg.json").then((file) =>
+      providerOf("bg", file.default),
+    ),
+  ),
+  en: dynamic(() =>
+    import("../../../messages/en.json").then((file) =>
+      providerOf("en", file.default),
+    ),
+  ),
+};
 
 /** Loads the texts as a script the browser caches, instead of sending them with every page. */
 export function MessagesProvider({
   locale,
   children,
-}: {
-  locale: Locale;
-  children: ReactNode;
-}) {
-  const messages = use(loadMessages(locale)).default;
+}: ProviderProps & { locale: Locale }) {
+  const Provider = PROVIDERS[locale];
 
-  return (
-    <NextIntlClientProvider
-      locale={locale}
-      messages={messages}
-      timeZone={SERVER_TIME_ZONE}
-    >
-      {children}
-    </NextIntlClientProvider>
-  );
+  return <Provider>{children}</Provider>;
 }

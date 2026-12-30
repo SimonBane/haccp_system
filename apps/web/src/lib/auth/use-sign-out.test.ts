@@ -81,7 +81,7 @@ describe("useSignOut", () => {
     // A full page load: Clerk's own redirect would leave what was typed in the page.
     expect(leaveApp).not.toHaveBeenCalled();
     clerk.signOut.mock.lastCall?.[0]();
-    expect(leaveApp).toHaveBeenCalledExactlyOnceWith("/en/sign-in");
+    expect(leaveApp).toHaveBeenCalledExactlyOnceWith("en", "/sign-in");
   });
 
   it.each([

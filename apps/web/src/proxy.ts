@@ -2,7 +2,7 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 import { getLocalizedPath } from "@haccp/shared";
 import { NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
-import { routing } from "./i18n/routing";
+import { routing, splitLocalizedPath } from "./i18n/routing";
 import { routeAccess } from "./lib/auth/route-access";
 
 const intlMiddleware = createIntlMiddleware(routing);
@@ -12,11 +12,7 @@ export default clerkMiddleware(async (auth, request) => {
   const response = intlMiddleware(request);
   if (response.headers.has("location")) return response;
 
-  const { pathname } = request.nextUrl;
-  const isEnglish = pathname === "/en" || pathname.startsWith("/en/");
-  const locale = isEnglish ? "en" : "bg";
-  const path = isEnglish ? pathname.slice("/en".length) || "/" : pathname;
-
+  const { locale, path } = splitLocalizedPath(request.nextUrl.pathname);
   const access = routeAccess(path, await auth());
   if (access === "allow") return response;
   if (access === "sign-in") {

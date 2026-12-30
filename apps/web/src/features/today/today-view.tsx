@@ -34,6 +34,7 @@ import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useOrgToday } from "@/features/tenant/use-org-today";
 import { useOnLeave, useOnShow } from "@/hooks/use-screen-visits";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { cn } from "@/lib/utils";
 import {
   CheckPanel,
@@ -72,18 +73,13 @@ import {
 } from "./lib/today-day";
 
 export function TodayView({
-  initialData,
+  initial,
   initialYesterday,
-  initialDate,
   initialLocationId,
-  initialNow,
 }: {
-  initialData: TodayResponse;
-  initialYesterday?: TodayResponse;
-  initialDate: string;
+  initial: Read<TodayResponse>;
+  initialYesterday: Read<TodayResponse> | undefined;
   initialLocationId: string;
-  /** ISO text: a Temporal value can't cross from the server to the browser. */
-  initialNow: string;
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
@@ -93,8 +89,8 @@ export function TodayView({
   const { locationId } = useLocation();
 
   // Ticks, so an overnight tablet does not keep yesterday's date.
-  const { now, today: todayDate, readToday } = useOrgToday(initialNow);
-  const [selectedDate, setSelectedDate] = useState(initialDate);
+  const { now, today: todayDate, readToday } = useOrgToday(initial.readAt);
+  const [selectedDate, setSelectedDate] = useState(initial.data.date);
   useOnShow(() => setSelectedDate(readToday()));
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lastSelection, setLastSelection] = useState<Selection | null>(null);
@@ -113,20 +109,18 @@ export function TodayView({
     error,
     refetch,
   } = useTodayQuery(selectedDate, {
-    initialData: selectedDate === initialDate ? initialData : undefined,
+    initial,
     initialLocationId,
-    initialNow,
   });
 
   const yesterdayDate = addCalendarDays(todayDate, -1);
   const { data: yesterday } = useTodayQuery(yesterdayDate, {
-    initialData: initialYesterday,
+    initial: initialYesterday,
     initialLocationId,
-    initialNow,
     enabled: selectedDate === todayDate,
   });
 
-  const currentUserId = response?.currentUserId ?? initialData.currentUserId;
+  const currentUserId = response?.currentUserId ?? initial.data.currentUserId;
   const labels = useTodayLabels(currentUserId, timeZone);
 
   // A response for another day is only the placeholder while the right one loads.

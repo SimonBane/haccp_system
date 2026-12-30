@@ -83,16 +83,13 @@ export type ResponsiveFormSurfaceProps = {
 
 /** The phone layout shared by every responsive form surface: a near-full-height bottom sheet. */
 export function MobileFormSheetContent({
-  onClose,
+  onOpenChange,
   title,
   children,
   footer,
   closeLabel,
   className,
-}: Omit<
-  ResponsiveFormSurfaceProps,
-  "open" | "onOpenChange" | "description" | "initialFocus"
-> & { onClose: () => void }) {
+}: Omit<ResponsiveFormSurfaceProps, "open" | "description" | "initialFocus">) {
   return (
     <SheetContent
       side="bottom"
@@ -102,7 +99,7 @@ export function MobileFormSheetContent({
       <SheetAppBar
         icon={<XIcon className="size-5" />}
         label={closeLabel}
-        onPress={onClose}
+        onPress={() => onOpenChange(false)}
         title={title}
       />
 
@@ -131,7 +128,7 @@ export function ResponsiveFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {isMobile ? (
         <MobileFormSheetContent
-          onClose={() => onOpenChange(false)}
+          onOpenChange={onOpenChange}
           title={title}
           footer={footer}
           closeLabel={closeLabel}
