@@ -3,27 +3,26 @@ import {
   CLEANING_CHECK_NAME,
   FRIDGE_CHECK_NAME,
 } from "../../support/checks.js";
-import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
+import { DASHBOARD_PATH, E2E_PREFIX } from "../../support/env.js";
+import { goTo } from "../../support/menu.js";
 import {
   ensureSubmittedRecord,
   openDateRange,
+  RECORDS_PATH,
   recordsSearch,
 } from "../../support/records.js";
-import { fetchTodayItems, todayRow } from "../../support/today.js";
-import { apiContext } from "../../support/api.js";
-
-const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
+import { rowByKey } from "../../support/schedules.js";
+import { findTodayItem, todayRow } from "../../support/today.js";
 
 const popup = (page: Page) =>
   page.locator(
     ':is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]):visible',
   );
 
-/** Reached through the menu, so Back and Forward stay inside the app. */
-async function openFromToday(page: Page, name: string, path: string) {
-  await page.goto(DASHBOARD);
-  await page.getByRole("link", { name, exact: true }).click();
-  await page.waitForURL(`**${DASHBOARD}${path}`);
+/** From Today, so Back and Forward stay inside the app. */
+async function openFromToday(page: Page, name: Parameters<typeof goTo>[1]) {
+  await page.goto(DASHBOARD_PATH);
+  await goTo(page, name);
 }
 
 async function expectClosedAfterLeaving(page: Page) {
@@ -31,7 +30,7 @@ async function expectClosedAfterLeaving(page: Page) {
   await expect(popup(page).first()).toBeVisible();
 
   await page.goBack();
-  await page.waitForURL(`**${DASHBOARD}`);
+  await page.waitForURL(`**${DASHBOARD_PATH}`);
   await expect(popup(page)).toHaveCount(0);
 
   await page.goForward();
@@ -42,7 +41,7 @@ async function expectClosedAfterLeaving(page: Page) {
 }
 
 test("a half-filled new item closes and starts empty", async ({ page }) => {
-  await openFromToday(page, "Equipment & areas", "/targets");
+  await openFromToday(page, "Equipment & areas");
   const add = page.getByRole("button", { name: "Add", exact: true }).first();
   await add.click();
   const name = page.getByRole("dialog").getByRole("textbox").first();
@@ -57,7 +56,7 @@ test("a half-filled new item closes and starts empty", async ({ page }) => {
 test("the Records date picker closes, and the search stays", async ({
   page,
 }) => {
-  await openFromToday(page, "Records", "/records");
+  await openFromToday(page, "Records");
   await recordsSearch(page).fill(CLEANING_CHECK_NAME);
   await openDateRange(page);
 
@@ -67,42 +66,42 @@ test("the Records date picker closes, and the search stays", async ({
 });
 
 test("an open record closes", async ({ page }) => {
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   const recordId = await ensureSubmittedRecord(page, {
     title: CLEANING_CHECK_NAME,
   });
-  await openFromToday(page, "Records", "/records");
+  await openFromToday(page, "Records");
   await recordsSearch(page).fill(CLEANING_CHECK_NAME);
-  await page.locator(`tr[data-row-key="${recordId}"]`).click();
+  await rowByKey(page, recordId).click();
 
   await expectClosedAfterLeaving(page);
 });
 
 test("a row's menu closes", async ({ page }) => {
-  await openFromToday(page, "Checks", "/checks");
+  await openFromToday(page, "Checks");
   await page.locator("main button[aria-haspopup='menu']").last().click();
 
   await expectClosedAfterLeaving(page);
 });
 
 test("the time zone list closes", async ({ page }) => {
-  await openFromToday(page, "Organization", "/organization");
+  await openFromToday(page, "Organization");
   await page.getByRole("combobox", { name: "Timezone" }).click();
 
   await expectClosedAfterLeaving(page);
 });
 
 test("a started entry is gone", async ({ page }) => {
-  await openFromToday(page, "Records", "/records");
-  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await openFromToday(page, "Records");
+  await goTo(page, "Today");
   await page.getByRole("button", { name: "Log an entry" }).click();
   const panel = page.getByRole("heading", { name: "Log an entry" });
   await expect(panel).toBeVisible();
 
   await page.goBack();
-  await page.waitForURL(`**${DASHBOARD}/records`);
+  await page.waitForURL(`**${RECORDS_PATH}`);
   await page.goForward();
-  await page.waitForURL(`**${DASHBOARD}`);
+  await page.waitForURL(`**${DASHBOARD_PATH}`);
 
   await expect(page.getByTestId("today-check-row").first()).toBeVisible();
   await expect(panel).toBeHidden();
@@ -114,25 +113,20 @@ test.describe("on a phone", () => {
   test.use({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor });
 
   test("Today's check sheet closes", async ({ page }) => {
-    await page.goto(DASHBOARD);
-    const api = await apiContext(page);
-    const item = (await fetchTodayItems(api)).find(
-      (entry) => entry.title === FRIDGE_CHECK_NAME,
-    );
-    await api.dispose();
-    await page.goto(`${DASHBOARD}/records`);
+    await page.goto(DASHBOARD_PATH);
+    const item = await findTodayItem(page, FRIDGE_CHECK_NAME);
+    await page.goto(RECORDS_PATH);
     await page.getByRole("button", { name: "Open navigation" }).click();
-    await page.getByRole("link", { name: "Today", exact: true }).click();
-    await page.waitForURL(`**${DASHBOARD}`);
+    await goTo(page, "Today");
     await expect(popup(page)).toHaveCount(0);
-    await todayRow(page, item!).click();
+    await todayRow(page, item).click();
     await expect(popup(page).first()).toBeVisible();
 
     await page.goBack();
-    await page.waitForURL(`**${DASHBOARD}/records`);
+    await page.waitForURL(`**${RECORDS_PATH}`);
     await expect(popup(page)).toHaveCount(0);
     await page.goForward();
-    await page.waitForURL(`**${DASHBOARD}`);
+    await page.waitForURL(`**${DASHBOARD_PATH}`);
     await page.waitForTimeout(300);
     await expect(popup(page)).toHaveCount(0);
   });

@@ -13,6 +13,12 @@ import { apiContext, json } from "./api.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 
+/** Every e2e organization keeps the default zone. */
+export const ORGANIZATION_TIME_ZONE = "Europe/Sofia";
+
+export const organizationToday = () =>
+  zonedDateString(currentInstant(), ORGANIZATION_TIME_ZONE);
+
 function formatClock(minutes: number): string {
   const hour = Math.floor(minutes / 60);
   const minute = minutes % 60;

@@ -9,6 +9,7 @@ import {
   nextRecordsQuery,
   openDateRange,
   printHref,
+  recordRows,
   recordsSearch,
   RECORDS_PATH,
   recordsTable,
@@ -41,10 +42,6 @@ async function searchCleaningTask(page: Page): Promise<URLSearchParams> {
   );
   await expect(page.getByText(CLEANING_TASK).first()).toBeVisible();
   return query;
-}
-
-function recordRows(page: Page) {
-  return page.locator("tr[data-row-key]");
 }
 
 let cleaningRecordId: string;

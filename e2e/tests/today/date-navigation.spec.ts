@@ -1,15 +1,13 @@
-import {
-  zonedDateString,
-  currentInstant,
-  addCalendarDays,
-} from "@haccp/shared";
+import { addCalendarDays } from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
 import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
-import { ensurePending, openCheck, todayRow } from "../../support/today.js";
-
-/** Every e2e organization keeps the default zone. */
-const ORGANIZATION_TIME_ZONE = "Europe/Sofia";
+import {
+  ensurePending,
+  openCheck,
+  organizationToday,
+  todayRow,
+} from "../../support/today.js";
 
 /** Picks a day before the shown one from the calendar the header's date opens. */
 async function pickDaysBack(page: Page, days: number) {
@@ -84,7 +82,7 @@ test("a tap during a delayed date switch never reaches the previous date's check
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
   const item = await ensurePending(page, CLEANING_CHECK_NAME);
 
-  const today = zonedDateString(currentInstant(), ORGANIZATION_TIME_ZONE);
+  const today = organizationToday();
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
   let heldReads = 0;

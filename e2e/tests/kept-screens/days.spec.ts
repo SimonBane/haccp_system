@@ -1,37 +1,24 @@
-import {
-  addCalendarDays,
-  currentInstant,
-  zonedDateString,
-} from "@haccp/shared";
+import { addCalendarDays, currentInstant } from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
 import {
   CLEANING_CHECK_NAME,
   FRIDGE_CHECK_NAME,
 } from "../../support/checks.js";
-import { LOCALE_PREFIX } from "../../support/env.js";
+import { DASHBOARD_PATH } from "../../support/env.js";
+import { goTo } from "../../support/menu.js";
 import {
   dateRangeTrigger,
   openDateRange,
+  RECORDS_PATH,
   recordsSearch,
 } from "../../support/records.js";
 import {
   ensurePending,
   openCheck,
+  ORGANIZATION_TIME_ZONE,
+  organizationToday,
   type ScheduledTodayItem,
 } from "../../support/today.js";
-
-/** Every e2e organization keeps the default zone. */
-const TIME_ZONE = "Europe/Sofia";
-const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
-
-const today = () => zonedDateString(currentInstant(), TIME_ZONE);
-
-async function goTo(page: Page, name: "Today" | "Records") {
-  await page.getByRole("link", { name, exact: true }).click();
-  await page.waitForURL(
-    `**${DASHBOARD}${name === "Records" ? "/records" : ""}`,
-  );
-}
 
 async function shownDay(page: Page): Promise<string | null> {
   await page.getByTestId("date-nav-trigger").click();
@@ -49,19 +36,19 @@ async function reading(page: Page, item: ScheduledTodayItem) {
 }
 
 test("Today comes back on the current day", async ({ page }) => {
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   await expect(page.getByTestId("today-check-row").first()).toBeVisible();
   await page.getByTestId("date-nav-previous").first().click();
-  expect(await shownDay(page)).toBe(addCalendarDays(today(), -1));
+  expect(await shownDay(page)).toBe(addCalendarDays(organizationToday(), -1));
 
   await goTo(page, "Records");
   await goTo(page, "Today");
 
-  expect(await shownDay(page)).toBe(today());
+  expect(await shownDay(page)).toBe(organizationToday());
 });
 
 test("an unsaved temperature and a search stay", async ({ page }) => {
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   const item = await ensurePending(page, FRIDGE_CHECK_NAME);
   await (await reading(page, item)).fill("4.2");
 
@@ -84,25 +71,29 @@ test("a device whose clock is a day ahead still opens on the right day", async (
   await page.clock.install({
     time: currentInstant().add({ hours: 24 }).epochMilliseconds,
   });
-  await page.goto(`${DASHBOARD}/records`);
+  await page.goto(RECORDS_PATH);
   await openDateRange(page);
   await expect(page.locator('td[data-selected="true"]').last()).toHaveAttribute(
     "data-day",
-    today(),
+    organizationToday(),
   );
   await page.keyboard.press("Escape");
 
-  await page.goto(DASHBOARD);
-  expect(await shownDay(page)).toBe(today());
+  await page.goto(DASHBOARD_PATH);
+  expect(await shownDay(page)).toBe(organizationToday());
 });
 
 test.describe("past midnight", () => {
   /** Only the browser moves on, so a test returns with Back: a link would ask the server. */
   async function passMidnight(page: Page) {
-    const tomorrow = Temporal.PlainDate.from(today()).add({ days: 1 });
+    const tomorrow = Temporal.PlainDate.from(organizationToday()).add({
+      days: 1,
+    });
     await page.clock.setSystemTime(
-      tomorrow.toZonedDateTime({ timeZone: TIME_ZONE, plainTime: "00:01" })
-        .epochMilliseconds,
+      tomorrow.toZonedDateTime({
+        timeZone: ORGANIZATION_TIME_ZONE,
+        plainTime: "00:01",
+      }).epochMilliseconds,
     );
     return tomorrow.toString();
   }
@@ -118,13 +109,13 @@ test.describe("past midnight", () => {
     // The API's own clock stays on today, and it refuses a range that ends later.
     await page.route(/\/records\?/, (route) => {
       const url = new URL(route.request().url());
-      if ((url.searchParams.get("dateTo") ?? "") > today()) {
-        url.searchParams.set("dateTo", today());
+      if ((url.searchParams.get("dateTo") ?? "") > organizationToday()) {
+        url.searchParams.set("dateTo", organizationToday());
       }
       return route.continue({ url: url.toString() });
     });
     await page.clock.install({ time: currentInstant().epochMilliseconds });
-    await page.goto(`${DASHBOARD}/records`);
+    await page.goto(RECORDS_PATH);
     await expect(dateRangeTrigger(page)).toBeVisible();
   });
 
@@ -151,7 +142,7 @@ test.describe("past midnight", () => {
     }
     const tomorrow = await passMidnight(page);
     for (let step = 0; step < 4; step += 1) await page.goBack();
-    await page.waitForURL(`**${DASHBOARD}/records`);
+    await page.waitForURL(`**${RECORDS_PATH}`);
 
     await expect(await lastDay(page)).toHaveAttribute("data-day", tomorrow);
   });

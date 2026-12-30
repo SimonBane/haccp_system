@@ -1,27 +1,21 @@
-import { clerk, clerkSetup } from "@clerk/testing/playwright";
+import { clerkSetup } from "@clerk/testing/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "../../support/auth.js";
 import {
   FRIDGE_CHECK_NAME,
   SCRATCH_TICK_CHECK_NAME,
 } from "../../support/checks.js";
-import { clerkEmails, LOCALE_PREFIX } from "../../support/env.js";
-import { recordsSearch } from "../../support/records.js";
+import { DASHBOARD_PATH } from "../../support/env.js";
+import { goTo, openUserMenu } from "../../support/menu.js";
+import { RECORDS_PATH, recordsSearch } from "../../support/records.js";
 import { ensurePending, openCheck } from "../../support/today.js";
-
-const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
 
 // Signing out ends the session, so these never touch the ones the other journeys share.
 test.use({ storageState: { cookies: [], origins: [] } });
 test.beforeAll(() => clerkSetup());
 
-async function signIn(page: Page, role: "admin" | "employee") {
-  // A page that loads Clerk without its own sign-in form, which would take over.
-  await page.goto(`${LOCALE_PREFIX}/forbidden`);
-  await clerk.signIn({ page, emailAddress: clerkEmails[role]() });
-}
-
 async function signOut(page: Page) {
-  await page.getByRole("button", { name: /@mailinator\.com/ }).click();
+  await openUserMenu(page);
   await page.getByRole("menuitem", { name: "Log out" }).click();
   await page.waitForURL(/\/sign-in/);
 }
@@ -39,11 +33,11 @@ const wholePage = (page: Page) =>
 
 test("nothing typed is left for the next person", async ({ page }) => {
   await signIn(page, "admin");
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   const item = await ensurePending(page, FRIDGE_CHECK_NAME);
   const panel = await openCheck(page, item);
   await panel.getByRole("textbox").first().fill("-87.3");
-  await page.getByRole("link", { name: "Records", exact: true }).click();
+  await goTo(page, "Records");
   await recordsSearch(page).fill("typed by the admin");
   expect(await wholePage(page)).toContain("-87.3");
 
@@ -59,16 +53,16 @@ test("nothing typed is left for the next person", async ({ page }) => {
   await isClean();
 
   await signIn(page, "employee");
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   await expect(page.getByTestId("today-check-row").first()).toBeVisible();
   await isClean();
 });
 
 test("signing out in one tab clears the other", async ({ page, context }) => {
   await signIn(page, "admin");
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   const other = await context.newPage();
-  await other.goto(`${DASHBOARD}/records`);
+  await other.goto(RECORDS_PATH);
   await recordsSearch(other).fill("typed in the other tab");
 
   await signOut(page);
@@ -84,7 +78,7 @@ test("unsaved edits don't hold up signing out", async ({ page }) => {
     void dialog.accept();
   });
   await signIn(page, "admin");
-  await page.goto(`${DASHBOARD}/checks`);
+  await page.goto(`${DASHBOARD_PATH}/checks`);
   await page
     .getByRole("table")
     .getByText(SCRATCH_TICK_CHECK_NAME, { exact: true })
@@ -103,7 +97,7 @@ test("a session that ran out leaves nothing for the next person", async ({
   context,
 }) => {
   await signIn(page, "admin");
-  await page.goto(`${DASHBOARD}/records`);
+  await page.goto(RECORDS_PATH);
   await recordsSearch(page).fill("typed before it ran out");
 
   // While it starts, Clerk's script writes the session cookie again.

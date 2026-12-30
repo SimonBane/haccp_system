@@ -82,7 +82,8 @@ export const CLEANING_ANSWERS = { cleaned: true };
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
 
-const checksPath = (locationId: string) => `/locations/${locationId}/checks`;
+export const checksPath = (locationId: string) =>
+  `/locations/${locationId}/checks`;
 
 export async function defaultLocationId(
   api: APIRequestContext,

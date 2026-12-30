@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
+import { openUserMenu } from "../../support/menu.js";
 import { currentInstant } from "@haccp/shared";
 
 const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
@@ -28,13 +29,6 @@ async function resetSettings(page: Page) {
   } finally {
     await api.dispose();
   }
-}
-
-async function openUserMenu(page: Page) {
-  await page
-    .locator('[data-sidebar="footer"]')
-    .getByRole("button", { name: /@/ })
-    .click();
 }
 
 async function openNotificationsMenu(page: Page) {

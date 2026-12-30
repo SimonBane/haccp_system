@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { LOCALE_PREFIX } from "../../support/env.js";
-
-const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
+import { DASHBOARD_PATH } from "../../support/env.js";
 
 test("turning a phone keeps a half-filled form", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${DASHBOARD}/organization/employees`);
+  await page.goto(`${DASHBOARD_PATH}/organization/employees`);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   const name = page.getByRole("dialog").getByRole("textbox").first();
   await name.fill("Half typed");
@@ -21,7 +19,7 @@ test("turning a phone keeps a half-filled form", async ({ page }) => {
 
 test("turning a tablet keeps the open check", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 1366 });
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   await expect(page.locator("[id^='S:']")).toHaveCount(0);
   // Not the first: beside the list, that one opens on its own.
   const row = page.getByTestId("today-check-row").last();

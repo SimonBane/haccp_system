@@ -6,10 +6,13 @@ import {
 } from "@playwright/test";
 import { tenantContextResponseSchema } from "@haccp/shared";
 import en from "../../../apps/web/messages/en.json" with { type: "json" };
-import { apiContext, json } from "../../support/api.js";
-import { LOCALE_PREFIX, storageStatePath } from "../../support/env.js";
-
-const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
+import { json, withApi } from "../../support/api.js";
+import {
+  DASHBOARD_PATH,
+  LOCALE_PREFIX,
+  storageStatePath,
+} from "../../support/env.js";
+import { RECORDS_PATH } from "../../support/records.js";
 
 for (const path of ["/missing", "/missing/deeper"]) {
   test(`a wrong address shows the 404 page: ${path}`, async ({ page }) => {
@@ -38,7 +41,7 @@ test.describe("staff", () => {
   }) => {
     await signedIn(page);
 
-    const response = await page.request.get(`${DASHBOARD}/records`, {
+    const response = await page.request.get(RECORDS_PATH, {
       maxRedirects: 0,
     });
 
@@ -54,12 +57,11 @@ test.describe("admin", () => {
     page,
   }) => {
     await signedIn(page);
-    const api = await apiContext(page);
     const tenant = tenantContextResponseSchema.parse(
-      await json(api, "get", "/tenant/current"),
+      await withApi(page, (api) => json(api, "get", "/tenant/current")),
     );
 
-    const html = await rawHtml(page.request, DASHBOARD, "en");
+    const html = await rawHtml(page.request, DASHBOARD_PATH, "en");
 
     const frame = html.indexOf('data-testid="dashboard-frame"');
     expect(frame).toBeGreaterThan(-1);
@@ -69,7 +71,7 @@ test.describe("admin", () => {
 
 /** A page visit renews Clerk's one-minute token, which a plain request can't. */
 async function signedIn(page: Page) {
-  await page.goto(DASHBOARD);
+  await page.goto(DASHBOARD_PATH);
   await expect(page.getByRole("main")).toBeVisible();
 }
 

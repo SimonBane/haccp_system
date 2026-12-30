@@ -1,32 +1,21 @@
 import type { CheckListResponse } from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
-import { apiContext, json } from "../../support/api.js";
-import { defaultLocationId, saveCheck } from "../../support/checks.js";
-import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
+import { json, withApi } from "../../support/api.js";
+import {
+  checksPath,
+  defaultLocationId,
+  saveCheck,
+} from "../../support/checks.js";
+import { DASHBOARD_PATH, E2E_PREFIX } from "../../support/env.js";
+import { goTo } from "../../support/menu.js";
 
 const PREFIX = `${E2E_PREFIX} Kept`;
-const CHECKS = `${LOCALE_PREFIX}/dashboard/checks`;
-
-/** Runs against the API as the signed-in admin, at the default location. */
-async function withApi<T>(
-  page: Page,
-  run: (
-    api: Awaited<ReturnType<typeof apiContext>>,
-    locationId: string,
-  ) => Promise<T>,
-): Promise<T> {
-  const api = await apiContext(page);
-  try {
-    return await run(api, await defaultLocationId(api));
-  } finally {
-    await api.dispose();
-  }
-}
+const CHECKS = `${DASHBOARD_PATH}/checks`;
 
 async function removeKeptChecks(page: Page) {
   await page.goto(CHECKS);
-  await withApi(page, async (api, locationId) => {
-    const path = `/locations/${locationId}/checks`;
+  await withApi(page, async (api) => {
+    const path = checksPath(await defaultLocationId(api));
     const { items } = await json<CheckListResponse>(api, "get", path);
     for (const { check } of items) {
       if (check.name.startsWith(PREFIX)) {
@@ -38,11 +27,11 @@ async function removeKeptChecks(page: Page) {
 
 /** A check of the test's own, opened from the list. */
 async function openOwnCheck(page: Page, name: string) {
-  const checkId = await withApi(page, async (api, locationId) => {
+  const checkId = await withApi(page, async (api) => {
     const { check } = await json<{ check: { id: string } }>(
       api,
       "post",
-      `/locations/${locationId}/checks`,
+      checksPath(await defaultLocationId(api)),
       {
         name,
         category: "cleaning",
@@ -65,8 +54,8 @@ async function openOwnCheck(page: Page, name: string) {
 }
 
 const rename = (page: Page, checkId: string, name: string) =>
-  withApi(page, (api, locationId) =>
-    saveCheck(api, locationId, checkId, () => ({ name })),
+  withApi(page, async (api) =>
+    saveCheck(api, await defaultLocationId(api), checkId, () => ({ name })),
   );
 
 const title = (page: Page) =>
@@ -85,13 +74,6 @@ async function typeName(page: Page, name: string) {
   await page.getByRole("button", { name: "Edit details" }).click();
   await page.getByRole("textbox", { name: "Name *" }).fill(name);
   await expect(title(page)).toHaveText(name);
-}
-
-async function goTo(page: Page, name: "Today" | "Checks") {
-  await page.getByRole("link", { name, exact: true }).click();
-  await page.waitForURL(
-    `**${name === "Today" ? `${LOCALE_PREFIX}/dashboard` : CHECKS}`,
-  );
 }
 
 const pressNewCheck = (page: Page) =>

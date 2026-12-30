@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
+import { goTo } from "../../support/menu.js";
 
 test("editing the organization's name turns on Save and sends the new name", async ({
   page,
@@ -42,8 +43,7 @@ test("coming back keeps a typed name and shows a time zone changed meanwhile", a
   await name.fill("E2E typed");
 
   try {
-    await page.getByRole("link", { name: "Today", exact: true }).click();
-    await page.waitForURL(`**${LOCALE_PREFIX}/dashboard`);
+    await goTo(page, "Today");
     await setTimeZone("Asia/Tokyo");
     await page.goBack();
 
