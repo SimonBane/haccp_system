@@ -28,6 +28,9 @@ import {
 
 const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
 
+/** Live messages need a service the tests don't have; without one, a screen reloads data this old. */
+const TOO_OLD_MS = 31_000;
+
 /** Back shows the kept screen as it was, with nothing new from the server. */
 async function leaveFor(page: Page, name: "Today" | "Records") {
   await page.getByRole("link", { name, exact: true }).click();
@@ -35,6 +38,7 @@ async function leaveFor(page: Page, name: "Today" | "Records") {
 }
 
 test("a kept Records shows what was recorded meanwhile", async ({ page }) => {
+  await page.clock.install();
   await page.goto(DASHBOARD);
   await ensurePending(page, CLEANING_CHECK_NAME);
   await page.goto(RECORDS_PATH);
@@ -45,6 +49,7 @@ test("a kept Records shows what was recorded meanwhile", async ({ page }) => {
   const recordId = await ensureSubmittedRecord(page, {
     title: CLEANING_CHECK_NAME,
   });
+  await page.clock.fastForward(TOO_OLD_MS);
   await page.goBack();
 
   await expect(
@@ -72,11 +77,8 @@ test("a kept Today shows a check an admin scheduled meanwhile", async ({
       checkId: scratchTick,
       scheduledTimes: [scheduledTime],
       targets: [],
-      completionOpensBeforeMinutes: null,
-      completionDueAfterMinutes: null,
     });
-    // Live messages need a service the tests don't have; without one, data this old reloads.
-    await page.clock.fastForward(16_000);
+    await page.clock.fastForward(TOO_OLD_MS);
     await page.goBack();
 
     const item = await todayItemForSchedule(api, scheduleId);
