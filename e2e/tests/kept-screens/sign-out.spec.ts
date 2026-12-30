@@ -106,6 +106,8 @@ test("a session that ran out leaves nothing for the next person", async ({
   await page.goto(`${DASHBOARD}/records`);
   await recordsSearch(page).fill("typed before it ran out");
 
+  // While it starts, Clerk's script writes the session cookie again.
+  await page.waitForFunction(() => window.Clerk?.loaded);
   await context.clearCookies();
   await page.getByRole("link", { name: "Today", exact: true }).click();
   await page.waitForURL(/\/sign-in/);
