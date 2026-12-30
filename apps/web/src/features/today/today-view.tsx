@@ -18,7 +18,7 @@ import {
   ClipboardPlusIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -140,7 +140,7 @@ export function TodayView({
     currentUserId,
   });
   const runCreateEntry = createEntry.mutateAsync;
-  const { drafts, typingIn, hold, forget, lostKeys, clearLost, settle } =
+  const { drafts, typingIn, hold, forget, lostKeys, clearLost, settle, drop } =
     useHeldDrafts({ day, response, scope, saving });
 
   // Reset during render: another day or location must not open with this one's check.
@@ -193,9 +193,13 @@ export function TodayView({
 
   const closePanel = () => setSelection(null);
 
-  // Its answers are not held anywhere, unlike a scheduled check's.
+  // An unsaved answer must not pass for a record later, or be saved long after it was measured.
+  const [visit, setVisit] = useState(0);
   useOnLeave(() => {
     if (selection?.type === "log") closePanel();
+    drop();
+    dismiss(Object.keys(failures));
+    setVisit((current) => current + 1);
   });
 
   /** On a phone the check closes once it is done; beside the list it stays to show the result. */
@@ -423,6 +427,9 @@ export function TodayView({
     );
   }
 
+  // Keyed, so a form's own steps and errors go with its answers.
+  const form = <Fragment key={visit}>{body}</Fragment>;
+
   const header = (
     <TodayHeader
       date={selectedDate}
@@ -521,7 +528,7 @@ export function TodayView({
           backLabel={t("panel.back")}
           onClose={closePanel}
         >
-          {isMobile ? body : null}
+          {isMobile ? form : null}
         </CheckPanel>
         {isMobile || (isEmpty && !hasPanel) ? null : (
           <div className={cn("min-w-0 max-xl:hidden", PANEL_COLUMN_CLASS)}>
@@ -533,7 +540,7 @@ export function TodayView({
               onClose={closePanel}
             >
               {hasPanel ? (
-                body
+                form
               ) : (
                 <p className="py-10 text-center text-sm text-muted-foreground">
                   {day.isFuture ? t("futureNote") : t("panel.empty")}

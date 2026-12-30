@@ -6,6 +6,7 @@ import { useState } from "react";
 import { decimalSeparator } from "@/features/checks/lib/measurement";
 import type { HeldDrafts } from "../lib/entry-draft";
 import {
+  dropUnsaved,
   holdDrafts,
   leaveHeld,
   settleHeld,
@@ -15,7 +16,7 @@ import {
 import { omitKeys } from "../lib/omit-keys";
 import type { TodayDay } from "../lib/today-day";
 
-/** Typed answers, held by the page so that closing a form, or another day, doesn't lose them. */
+/** Typed answers, held by the page so that closing a form, or another day, doesn't lose them. Leaving Today does. */
 export function useHeldDrafts({
   day,
   response,
@@ -39,6 +40,8 @@ export function useHeldDrafts({
   clearLost: () => void;
   /** Typing has ended: the focus left a form or a list row, or Save was pressed. */
   settle: () => void;
+  /** Today was left. */
+  drop: () => void;
 } {
   const separator = decimalSeparator(useLocale());
   const [state, setState] = useState<HeldState>({
@@ -81,5 +84,6 @@ export function useHeldDrafts({
       setState((current) =>
         leaveHeld(current, day, { scope, saving, separator }),
       ),
+    drop: () => setState((current) => dropUnsaved(current, saving)),
   };
 }

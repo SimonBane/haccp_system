@@ -47,7 +47,7 @@ test("Today comes back on the current day", async ({ page }) => {
   expect(await shownDay(page)).toBe(organizationToday());
 });
 
-test("an unsaved temperature and a search stay", async ({ page }) => {
+test("an unsaved temperature is dropped, a search stays", async ({ page }) => {
   await page.goto(DASHBOARD_PATH);
   const item = await ensurePending(page, FRIDGE_CHECK_NAME);
   await (await reading(page, item)).fill("4.2");
@@ -55,14 +55,15 @@ test("an unsaved temperature and a search stay", async ({ page }) => {
   await goTo(page, "Records");
   await recordsSearch(page).fill(CLEANING_CHECK_NAME);
   await goTo(page, "Today");
-  await expect(await reading(page, item)).toHaveValue("4.2");
+  await expect(await reading(page, item)).toHaveValue("");
 
-  // Another day and back: what was typed belongs to its own day.
+  // Also when another day was on screen while leaving.
+  await (await reading(page, item)).fill("4.2");
   await page.getByTestId("date-nav-previous").first().click();
   await goTo(page, "Records");
   await expect(recordsSearch(page)).toHaveValue(CLEANING_CHECK_NAME);
   await goTo(page, "Today");
-  await expect(await reading(page, item)).toHaveValue("4.2");
+  await expect(await reading(page, item)).toHaveValue("");
 });
 
 test("a device whose clock is a day ahead still opens on the right day", async ({

@@ -90,3 +90,14 @@ export function leaveHeld(
   const left = state.typingIn === null ? state : { ...state, typingIn: null };
   return day ? settleHeld(left, day, options) : left;
 }
+
+/** For when Today is left. What is being saved stays, in case the save fails. */
+export function dropUnsaved(
+  state: HeldState,
+  saving: ReadonlySet<string>,
+): HeldState {
+  const drafts = Object.fromEntries(
+    Object.entries(state.drafts).filter(([key]) => saving.has(key)),
+  );
+  return { drafts, typingIn: null, lostKeys: [] };
+}
