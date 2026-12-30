@@ -5,43 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797443637817,
+      "when": 1798618976924,
       "tag": "0000_baseline",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1798021788845,
-      "tag": "0001_add_reminders",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1798119522501,
-      "tag": "0002_add_notifications",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1798121942014,
-      "tag": "0003_add_push_subscriptions",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1798123697319,
-      "tag": "0004_add_notification_deliveries",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1798298706365,
-      "tag": "0005_add_notification_settings",
       "breakpoints": true
     }
   ]
