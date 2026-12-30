@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { OrganizationSettingsForm } from "@/features/organization/organization-settings-form";
 
 export default async function OrganizationPage() {
-  const tenant = await getTenantContext();
+  const { data: tenant } = await getTenantContext();
 
   return (
     <PageContainer width="narrow">

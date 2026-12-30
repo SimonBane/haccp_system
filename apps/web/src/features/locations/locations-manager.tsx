@@ -22,9 +22,13 @@ import { whilePending } from "@/lib/while-pending";
 
 type LocationsManagerProps = {
   initialItems: LocationResponse[];
+  initialReadAt: string;
 };
 
-export function LocationsManager({ initialItems }: LocationsManagerProps) {
+export function LocationsManager({
+  initialItems,
+  initialReadAt,
+}: LocationsManagerProps) {
   const t = useTranslations("LocationsPage");
   const showApiError = useApiErrorToast();
   const { reloadTenant } = useTenant();
@@ -36,6 +40,7 @@ export function LocationsManager({ initialItems }: LocationsManagerProps) {
     refetch,
   } = useLocationsQuery({
     initialData: initialItems,
+    initialReadAt,
   });
   const { create, update, remove } = useLocationsMutations();
 

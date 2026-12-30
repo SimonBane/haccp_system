@@ -8,7 +8,7 @@ export async function DashboardShellLayout({
 }: {
   children: ReactNode;
 }) {
-  const tenant = await getTenantContext();
+  const { data: tenant } = await getTenantContext();
   const initialLocationId = await resolveActiveLocationId(tenant);
 
   return (

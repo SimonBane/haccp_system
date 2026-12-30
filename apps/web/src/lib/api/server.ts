@@ -9,6 +9,8 @@ import {
   targetListResponseSchema,
   tenantContextResponseSchema,
   todayResponseSchema,
+  currentInstant,
+  instantToIso,
   type CheckListResponse,
   type CheckResponse,
   type EmployeeListResponse,
@@ -65,10 +67,25 @@ async function fetchJson<T>(
   return parseApiJson(response, schema);
 }
 
+/** ISO text: a Temporal value can't cross from the server to the browser. */
+export type Read<T> = { data: T; readAt: string };
+
+async function readJson<T>(
+  path: string,
+  schema: { parse: (data: unknown) => T },
+): Promise<Read<T>> {
+  // Next refuses the clock in a page it can still prerender, and this makes it personal.
+  await auth();
+  // Before the request, so a change made while it runs counts as newer.
+  const readAt = instantToIso(currentInstant());
+
+  return { data: await fetchJson(path, schema), readAt };
+}
+
 /** Deduped per render: `cache: "no-store"` opts out of Next fetch memoization. */
 export const getTenantContext = cache(
-  async (): Promise<TenantContextResponse> =>
-    fetchJson("/tenant/current", tenantContextResponseSchema),
+  async (): Promise<Read<TenantContextResponse>> =>
+    readJson("/tenant/current", tenantContextResponseSchema),
 );
 
 export async function resolveActiveLocationId(
@@ -80,14 +97,14 @@ export async function resolveActiveLocationId(
   return resolveLocationId(tenant.locations, cookieLocationId);
 }
 
-export async function listEmployees(): Promise<EmployeeListResponse> {
-  return fetchJson("/employees", employeeListResponseSchema);
+export async function listEmployees(): Promise<Read<EmployeeListResponse>> {
+  return readJson("/employees", employeeListResponseSchema);
 }
 
 export async function listTargets(
   locationId: string,
-): Promise<TargetListResponse> {
-  return fetchJson(
+): Promise<Read<TargetListResponse>> {
+  return readJson(
     locationScopedPath(locationId, "targets"),
     targetListResponseSchema,
   );
@@ -95,8 +112,8 @@ export async function listTargets(
 
 export async function listChecks(
   locationId: string,
-): Promise<CheckListResponse> {
-  return fetchJson(
+): Promise<Read<CheckListResponse>> {
+  return readJson(
     locationScopedPath(locationId, "checks"),
     checkListResponseSchema,
   );
@@ -127,8 +144,8 @@ export async function getCheck(
 export async function getToday(
   locationId: string,
   date: string,
-): Promise<TodayResponse> {
-  return fetchJson(
+): Promise<Read<TodayResponse>> {
+  return readJson(
     `${locationScopedPath(locationId, "today")}?date=${encodeURIComponent(date)}`,
     todayResponseSchema,
   );
@@ -138,8 +155,8 @@ export async function getToday(
 export async function getRecordsPage(
   locationId: string,
   query: string,
-): Promise<RecordsListResponse> {
-  return fetchJson(
+): Promise<Read<RecordsListResponse>> {
+  return readJson(
     `${locationScopedPath(locationId, "records")}?${query}`,
     recordsListResponseSchema,
   );

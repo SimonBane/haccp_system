@@ -7,14 +7,15 @@ import {
 } from "@/lib/api-client";
 
 export default async function ChecksPage() {
-  const tenant = await getTenantContext();
+  const { data: tenant } = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
   const checks = await listChecks(locationId);
 
   return (
     <PageContainer width="content" className="md:pt-10">
       <ChecksManager
-        initialChecks={checks.items}
+        initialChecks={checks.data.items}
+        initialReadAt={checks.readAt}
         initialLocationId={locationId}
       />
     </PageContainer>

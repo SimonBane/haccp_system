@@ -15,7 +15,7 @@ export default async function NewCheckPage({
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const { from } = await searchParams;
-  const tenant = await getTenantContext();
+  const { data: tenant } = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
   const [source, targets] = await Promise.all([
     typeof from === "string" ? getCheck(locationId, from) : null,
@@ -39,7 +39,8 @@ export default async function NewCheckPage({
     <PageContainer width="full" className="md:pt-0">
       <CheckCreateView
         duplicateOf={duplicateOf}
-        initialTargets={targets.items}
+        initialTargets={targets.data.items}
+        initialTargetsReadAt={targets.readAt}
         initialLocationId={locationId}
       />
     </PageContainer>

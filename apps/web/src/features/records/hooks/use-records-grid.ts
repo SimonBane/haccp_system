@@ -30,7 +30,7 @@ export type UseRecordsGridOptions = {
   initialPage: RecordsListResponse;
   initialLocationId: string;
   initialRange: RecordsDateRange;
-  /** When the server made the page. */
+  /** When the server read it. */
   initialNow: string;
   range: RecordsDateRange;
   enabled: boolean;

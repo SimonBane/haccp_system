@@ -41,7 +41,9 @@ import {
   RECORDS_FACET_KEYS,
 } from "@/features/records/lib/records-filters";
 import type { RecordsDateRange } from "@/features/records/lib/records-grid-config";
+import { shownRange } from "@/features/records/lib/shown-range";
 import { useTenant } from "@/features/tenant/tenant-provider";
+import { useOrgToday } from "@/features/tenant/use-org-today";
 import { cn } from "@/lib/utils";
 
 type RecordsViewProps = {
@@ -50,7 +52,6 @@ type RecordsViewProps = {
   initialRange: RecordsDateRange;
   /** ISO text: a Temporal value can't cross from the server to the browser. */
   initialNow: string;
-  today: string;
 };
 
 export function RecordsView({
@@ -58,7 +59,6 @@ export function RecordsView({
   initialLocationId,
   initialRange,
   initialNow,
-  today,
 }: RecordsViewProps) {
   const t = useTranslations("RecordsPage");
   const tReport = useTranslations("RecordsReportPage");
@@ -66,12 +66,14 @@ export function RecordsView({
   const { organization, selectedLocation, locations } = useTenant();
   const filterOptions = useRecordsFilterOptions();
 
-  const [range, setRangeState] = useState(initialRange);
+  const { today } = useOrgToday(initialNow);
+  const [chosen, setChosen] = useState<RecordsDateRange | null>(null);
+  const range = shownRange(chosen, today);
   const setRange = (next: RecordsDateRange) => {
-    if (recordsRangeError(next, today)) return;
-    setRangeState((current) =>
-      isSameRecordsRange(current, next) ? current : next,
-    );
+    if (recordsRangeError(next, today) || isSameRecordsRange(range, next)) {
+      return;
+    }
+    setChosen(next);
   };
 
   // One layout is on screen at a time, so only its query runs.

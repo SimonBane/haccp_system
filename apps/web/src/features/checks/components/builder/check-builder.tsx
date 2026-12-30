@@ -132,6 +132,7 @@ type CheckBuilderProps = {
   initialSchedules?: CheckScheduleResponse[];
   initialReminders?: ReminderResponse[];
   initialTargets?: TargetResponse[];
+  initialTargetsReadAt?: string;
   initialLocationId?: string;
   /** Opens with this card selected, as the day plan and old schedule links do. */
   initialCard?: CheckCard | null;
@@ -153,6 +154,7 @@ export function CheckBuilder({
   initialSchedules,
   initialReminders = [],
   initialTargets,
+  initialTargetsReadAt,
   initialLocationId,
   initialCard = null,
 }: CheckBuilderProps) {
@@ -178,6 +180,7 @@ export function CheckBuilder({
   );
   const { data: targets } = useTargetsQuery({
     initialData: initialTargets,
+    initialReadAt: initialTargetsReadAt,
     initialLocationId,
   });
   const separator = decimalSeparator(locale);

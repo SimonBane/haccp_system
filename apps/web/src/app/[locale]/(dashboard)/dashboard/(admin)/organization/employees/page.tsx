@@ -7,7 +7,10 @@ export default async function OrganizationEmployeesPage() {
 
   return (
     <PageContainer width="content" className="md:pt-10">
-      <EmployeesManager initialItems={employees.items} />
+      <EmployeesManager
+        initialItems={employees.data.items}
+        initialReadAt={employees.readAt}
+      />
     </PageContainer>
   );
 }

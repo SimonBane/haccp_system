@@ -39,7 +39,7 @@ export default async function RecordsPrintReportPage({
 
   await requireOrgAdmin();
 
-  const [tenant, query, t] = await Promise.all([
+  const [{ data: tenant }, query, t] = await Promise.all([
     getTenantContext(),
     searchParams,
     getTranslations("RecordsReportPage"),

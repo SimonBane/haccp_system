@@ -19,6 +19,7 @@ type Props = {
   /** A check to copy, which skips choosing a starting point. */
   duplicateOf: StarterCheck | null;
   initialTargets?: TargetResponse[];
+  initialTargetsReadAt?: string;
   initialLocationId?: string;
 };
 
@@ -26,6 +27,7 @@ type Props = {
 export function CheckCreateView({
   duplicateOf,
   initialTargets,
+  initialTargetsReadAt,
   initialLocationId,
 }: Props) {
   const locale = useLocale();
@@ -46,6 +48,7 @@ export function CheckCreateView({
           onBack: duplicateOf ? undefined : () => setInitial(null),
         }}
         initialTargets={initialTargets}
+        initialTargetsReadAt={initialTargetsReadAt}
         initialLocationId={initialLocationId}
       />
     );

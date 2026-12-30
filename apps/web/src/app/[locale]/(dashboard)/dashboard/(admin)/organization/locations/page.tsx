@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { LocationsManager } from "@/features/locations/locations-manager";
 
 export default async function OrganizationLocationsPage() {
-  const tenant = await getTenantContext();
+  const { data: tenant, readAt } = await getTenantContext();
 
   if (!tenant.organization.multipleLocationsEnabled) {
     redirect("/dashboard/organization");
@@ -13,7 +13,10 @@ export default async function OrganizationLocationsPage() {
   // Same list as `tenant.locations`; `getTenantContext` is already cached per render.
   return (
     <PageContainer width="content">
-      <LocationsManager initialItems={tenant.locations} />
+      <LocationsManager
+        initialItems={tenant.locations}
+        initialReadAt={readAt}
+      />
     </PageContainer>
   );
 }

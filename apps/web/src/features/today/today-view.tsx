@@ -3,7 +3,6 @@
 import {
   addCalendarDays,
   checkTargetLabel,
-  zonedDateString,
   zonedTimeString,
   type AnswersInput,
   type CorrectiveInput,
@@ -33,8 +32,9 @@ import {
 } from "@/features/checks/lib/category-icon";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
+import { useOrgToday } from "@/features/tenant/use-org-today";
 import { useNow } from "@/hooks/use-now";
-import { useOnLeave } from "@/hooks/use-screen-visits";
+import { useOnLeave, useOnShow } from "@/hooks/use-screen-visits";
 import { cn } from "@/lib/utils";
 import {
   CheckPanel,
@@ -92,9 +92,10 @@ export function TodayView({
   const isMobile = !useSideBySide();
   const { locationId } = useLocation();
 
-  // Recalculate from the ticking clock so an overnight tablet does not keep yesterday's date.
-  const todayDate = zonedDateString(now, timeZone);
+  // Ticks, so an overnight tablet does not keep yesterday's date.
+  const { today: todayDate, readToday } = useOrgToday(initialNow);
   const [selectedDate, setSelectedDate] = useState(initialDate);
+  useOnShow(() => setSelectedDate(readToday()));
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lastSelection, setLastSelection] = useState<Selection | null>(null);
   // What a wide screen opened by itself.

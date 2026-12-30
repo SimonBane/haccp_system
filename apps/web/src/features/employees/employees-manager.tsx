@@ -33,9 +33,13 @@ import { whilePending } from "@/lib/while-pending";
 
 type EmployeesManagerProps = {
   initialItems: EmployeeResponse[];
+  initialReadAt: string;
 };
 
-export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
+export function EmployeesManager({
+  initialItems,
+  initialReadAt,
+}: EmployeesManagerProps) {
   const t = useTranslations("EmployeesPage");
   const isMobile = useIsMobile();
   const { organization, locations: tenantLocations, locationId } = useTenant();
@@ -50,6 +54,7 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
     refetch,
   } = useEmployeesQuery({
     initialData: initialItems,
+    initialReadAt,
   });
   const {
     create,

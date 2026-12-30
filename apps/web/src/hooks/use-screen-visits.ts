@@ -19,3 +19,10 @@ export function useOnReturn(run: () => void): void {
     };
   }, []);
 }
+
+/** Every time, the first included. Runs before the browser paints. */
+export function useOnShow(run: () => void): void {
+  const onShow = useEffectEvent(run);
+
+  useLayoutEffect(() => onShow(), []);
+}

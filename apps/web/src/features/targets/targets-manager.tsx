@@ -70,11 +70,13 @@ import { cn } from "@/lib/utils";
 
 type TargetsManagerProps = {
   initialItems: TargetResponse[];
+  initialReadAt: string;
   initialLocationId: string;
 };
 
 export function TargetsManager({
   initialItems,
+  initialReadAt,
   initialLocationId,
 }: TargetsManagerProps) {
   const t = useTranslations("TargetsPage");
@@ -90,7 +92,11 @@ export function TargetsManager({
     isError,
     error,
     refetch,
-  } = useTargetsQuery({ initialData: initialItems, initialLocationId });
+  } = useTargetsQuery({
+    initialData: initialItems,
+    initialReadAt,
+    initialLocationId,
+  });
   const { create, duplicate, update, remove } = useTargetsMutations();
 
   const [query, setQuery] = useState("");

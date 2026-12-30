@@ -13,7 +13,7 @@ import { todayRefetchOptions } from "../lib/today-reloads";
 type UseTodayQueryOptions = {
   initialData?: TodayResponse;
   initialLocationId?: string;
-  /** When the server made the page. */
+  /** When the server read it. */
   initialNow?: string;
   enabled?: boolean;
 };

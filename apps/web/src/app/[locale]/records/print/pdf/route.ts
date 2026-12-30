@@ -50,7 +50,7 @@ export async function GET(
   if (!hasLocale(routing.locales, locale)) return plain(404, "Not found");
   await requireOrgAdmin(locale);
 
-  const [tenant, t, tChecks] = await Promise.all([
+  const [{ data: tenant }, t, tChecks] = await Promise.all([
     getTenantContext(),
     getTranslations({ locale, namespace: "RecordsReportPage" }),
     getTranslations({ locale, namespace: "Checks" }),

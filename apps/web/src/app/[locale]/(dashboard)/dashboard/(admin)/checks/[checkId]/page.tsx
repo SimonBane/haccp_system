@@ -22,7 +22,7 @@ export default async function EditCheckPage({
 }) {
   const { checkId } = await params;
   const { tab, card, schedule } = await searchParams;
-  const tenant = await getTenantContext();
+  const { data: tenant } = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
   const [found, targets] = await Promise.all([
     getCheck(locationId, checkId),
@@ -40,7 +40,8 @@ export default async function EditCheckPage({
         initialView={parseCheckTab(tab)}
         initialSchedules={schedules}
         initialReminders={reminders}
-        initialTargets={targets.items}
+        initialTargets={targets.data.items}
+        initialTargetsReadAt={targets.readAt}
         initialLocationId={locationId}
         initialCard={parseCheckCard({ card, tab, schedule })}
       />

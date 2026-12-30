@@ -31,11 +31,13 @@ type View = "list" | "plan";
 
 type ChecksManagerProps = {
   initialChecks: CheckResponse[];
+  initialReadAt: string;
   initialLocationId: string;
 };
 
 export function ChecksManager({
   initialChecks,
+  initialReadAt,
   initialLocationId,
 }: ChecksManagerProps) {
   const t = useTranslations("ChecksPage");
@@ -45,6 +47,7 @@ export function ChecksManager({
   const showApiError = useApiErrorToast();
   const checks = useChecksQuery({
     initialData: initialChecks,
+    initialReadAt,
     initialLocationId,
   });
   const remove = useCheckDelete();
