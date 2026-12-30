@@ -13,7 +13,8 @@ export function useSearchCommitter(
     [onCommit, delayMs],
   );
 
-  useEffect(() => committer.cancel, [committer]);
+  // A screen left mid-search is kept, so its list must match the text on return.
+  useEffect(() => committer.flush, [committer]);
 
   return committer.push;
 }
