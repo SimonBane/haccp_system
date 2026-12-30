@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import { tenantCache } from "../../src/modules/tenant/tenant-cache.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
-import { apiRequest, asAdmin } from "./harness/request.js";
+import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 
 /** The cache outlives a request by two days, so a write that misses it is stale for everyone. */
 describe("tenant cache", () => {
@@ -63,5 +63,21 @@ describe("tenant cache", () => {
 
     await write("DELETE", `/locations/${bakery?.id}`);
     expect(await names()).not.toContain("Pastry");
+  });
+
+  it("names the person who asks, not whoever filled the cache", async () => {
+    await currentTenant();
+
+    const response = await apiRequest("/tenant/current", {
+      actor: asEmployee(org),
+    });
+    const { user } = tenantContextResponseSchema.parse(await response.json());
+
+    expect(user).toEqual({
+      firstName: "Emil",
+      lastName: "Employee",
+      email: org.employee.email,
+      imageUrl: "",
+    });
   });
 });

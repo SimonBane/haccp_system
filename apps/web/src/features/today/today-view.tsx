@@ -73,11 +73,13 @@ import {
 
 export function TodayView({
   initialData,
+  initialYesterday,
   initialDate,
   initialLocationId,
   initialNow,
 }: {
   initialData: TodayResponse;
+  initialYesterday?: TodayResponse;
   initialDate: string;
   initialLocationId: string;
   /** ISO text: a Temporal value can't cross from the server to the browser. */
@@ -118,6 +120,9 @@ export function TodayView({
 
   const yesterdayDate = addCalendarDays(todayDate, -1);
   const { data: yesterday } = useTodayQuery(yesterdayDate, {
+    initialData: initialYesterday,
+    initialLocationId,
+    initialNow,
     enabled: selectedDate === todayDate,
   });
 
