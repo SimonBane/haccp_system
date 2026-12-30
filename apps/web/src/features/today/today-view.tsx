@@ -33,7 +33,6 @@ import {
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useOrgToday } from "@/features/tenant/use-org-today";
-import { useNow } from "@/hooks/use-now";
 import { useOnLeave, useOnShow } from "@/hooks/use-screen-visits";
 import { cn } from "@/lib/utils";
 import {
@@ -86,14 +85,13 @@ export function TodayView({
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
-  const now = useNow(60_000, initialNow);
   const timeZone = useOrgTimeZone();
   // A sheet over the list until both fit side by side.
   const isMobile = !useSideBySide();
   const { locationId } = useLocation();
 
   // Ticks, so an overnight tablet does not keep yesterday's date.
-  const { today: todayDate, readToday } = useOrgToday(initialNow);
+  const { now, today: todayDate, readToday } = useOrgToday(initialNow);
   const [selectedDate, setSelectedDate] = useState(initialDate);
   useOnShow(() => setSelectedDate(readToday()));
   const [selection, setSelection] = useState<Selection | null>(null);

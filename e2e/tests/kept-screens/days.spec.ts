@@ -139,6 +139,23 @@ test.describe("past midnight", () => {
     ).toBeEnabled();
   });
 
+  test("a Records opened yesterday and no longer kept shows the new day too", async ({
+    page,
+  }) => {
+    // Next keeps three screens; Records is pushed out and comes back as the server first sent it.
+    for (const name of ["Today", "Checks", "Equipment & areas", "Employees"]) {
+      await page.getByRole("link", { name, exact: true }).click();
+      await expect(
+        page.getByRole("heading", { level: 1, name }).first(),
+      ).toBeVisible();
+    }
+    const tomorrow = await passMidnight(page);
+    for (let step = 0; step < 4; step += 1) await page.goBack();
+    await page.waitForURL(`**${DASHBOARD}/records`);
+
+    await expect(await lastDay(page)).toHaveAttribute("data-day", tomorrow);
+  });
+
   test("a chosen range stays", async ({ page }) => {
     await openDateRange(page);
     await page
