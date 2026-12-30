@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
 import { parseCheckCard, parseCheckTab } from "@/features/checks/lib/paths";
 import { CheckBuilder } from "@/features/checks/components/builder/check-builder";
-import { type Locale } from "@/i18n/routing";
 import {
   getCheck,
   getTenantContext,
@@ -15,16 +13,14 @@ export default async function EditCheckPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ locale: string; checkId: string }>;
+  params: Promise<{ checkId: string }>;
   searchParams: Promise<{
     tab?: string | string[];
     card?: string | string[];
     schedule?: string | string[];
   }>;
 }) {
-  const { locale, checkId } = await params;
-  setRequestLocale(locale as Locale);
-
+  const { checkId } = await params;
   const { tab, card, schedule } = await searchParams;
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);

@@ -1,8 +1,7 @@
 import type { StarterCheck } from "@haccp/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { PageContainer } from "@/components/layout/page-container";
 import { CheckCreateView } from "@/features/checks/components/create/check-create-view";
-import { type Locale } from "@/i18n/routing";
 import {
   getCheck,
   getTenantContext,
@@ -11,15 +10,10 @@ import {
 } from "@/lib/api-client";
 
 export default async function NewCheckPage({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
-  const { locale } = await params;
-  setRequestLocale(locale as Locale);
-
   const { from } = await searchParams;
   const tenant = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);

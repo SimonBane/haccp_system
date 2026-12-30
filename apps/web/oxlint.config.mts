@@ -194,22 +194,6 @@ export default {
       },
     },
     {
-      files: ["src/app/[[]locale[]]/**/page.tsx"],
-      rules: {
-        "eslint-js/no-restricted-syntax": [
-          "error",
-          ...appRestrictions,
-          roundingRestriction,
-          {
-            selector:
-              "Program:not(:has(CallExpression[callee.name='setRequestLocale']))",
-            message:
-              "Call setRequestLocale(locale) before rendering, or the page opts out of static rendering.",
-          },
-        ],
-      },
-    },
-    {
       files: ["instrumentation-client.ts"],
       rules: {
         "eslint-js/no-restricted-syntax": [

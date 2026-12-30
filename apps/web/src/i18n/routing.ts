@@ -13,3 +13,6 @@ export const routing = defineRouting({
 });
 
 export type Locale = (typeof routing.locales)[number];
+
+/** The same on both sides, so text can't differ. Dates name the company's zone themselves. */
+export const SERVER_TIME_ZONE = "UTC";

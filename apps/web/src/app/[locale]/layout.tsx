@@ -1,20 +1,25 @@
-import { NextIntlClientProvider } from "next-intl";
-import {
-  getMessages,
-  getTranslations,
-  setRequestLocale,
-} from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { hasLocale } from "next-intl";
+import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { LocaleHtmlLang } from "@/components/locale-html-lang";
+import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppClerkProvider } from "@/components/providers/app-clerk-provider";
+import { MessagesProvider } from "@/components/providers/messages-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { routing, type Locale } from "@/i18n/routing";
+import { cn } from "@/lib/utils";
+import "../globals.css";
+
+/** Cyrillic is not optional: without it every Bulgarian glyph silently falls back to the system font. */
+const inter = Inter({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-sans",
+});
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -80,27 +85,36 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  setRequestLocale(locale);
-
-  const messages = await getMessages();
-  const resolvedLocale = locale;
-
   return (
-    <AppClerkProvider locale={resolvedLocale}>
-      <NextIntlClientProvider messages={messages}>
-        <LocaleHtmlLang />
-        <ThemeColorSync />
-        <ServiceWorkerRegistration />
-        <QueryProvider>
-          <TooltipProvider>
-            {/* `print:contents` drops the box so h-dvh/overflow-hidden cannot clip a print job to one viewport. */}
-            <div className="flex h-dvh flex-col overflow-hidden bg-background print:contents">
-              {children}
-            </div>
-            <Toaster position="bottom-right" />
-          </TooltipProvider>
-        </QueryProvider>
-      </NextIntlClientProvider>
-    </AppClerkProvider>
+    <html
+      lang={locale}
+      className={cn("antialiased", "font-sans", inter.variable)}
+      suppressHydrationWarning
+    >
+      <body className="flex flex-col font-sans">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <AppClerkProvider locale={locale}>
+            <MessagesProvider locale={locale}>
+              <ThemeColorSync />
+              <ServiceWorkerRegistration />
+              <QueryProvider>
+                <TooltipProvider>
+                  {/* `print:contents` drops the box so h-dvh/overflow-hidden cannot clip a print job to one viewport. */}
+                  <div className="flex h-dvh flex-col overflow-hidden bg-background print:contents">
+                    {children}
+                  </div>
+                  <Toaster position="bottom-right" />
+                </TooltipProvider>
+              </QueryProvider>
+            </MessagesProvider>
+          </AppClerkProvider>
+        </ThemeProvider>
+      </body>
+    </html>
   );
 }

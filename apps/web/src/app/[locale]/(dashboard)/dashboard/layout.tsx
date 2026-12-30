@@ -1,18 +1,23 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { getLocale } from "next-intl/server";
+import { DashboardFrame } from "@/components/layout/dashboard-frame";
 import { DashboardShellLayout } from "@/components/layout/dashboard-shell-layout";
 import { redirect } from "@/i18n/navigation";
 
-export default async function DashboardLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const { orgId, sessionStatus } = await auth.protect();
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<DashboardFrame />}>
+      <SignedInDashboard>{children}</SignedInDashboard>
+    </Suspense>
+  );
+}
 
-  if (sessionStatus !== "pending" && !orgId) {
+async function SignedInDashboard({ children }: { children: ReactNode }) {
+  const { orgId } = await auth.protect();
+
+  if (!orgId) {
     redirect({
       href: "/no-organization",
       locale: await getLocale(),
