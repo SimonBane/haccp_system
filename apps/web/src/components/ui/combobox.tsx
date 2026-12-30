@@ -3,6 +3,10 @@
 import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 
+import {
+  useCloseOnLeave,
+  type ClosesOnLeave,
+} from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +17,15 @@ import {
 } from "@/components/ui/input-group";
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react";
 
-const Combobox = ComboboxPrimitive.Root;
+function Combobox<
+  Value,
+  Multiple extends boolean | undefined = false,
+  Item = Value,
+>(props: ClosesOnLeave<ComboboxPrimitive.Root.Props<Value, Multiple, Item>>) {
+  const closing = useCloseOnLeave(props);
+
+  return <ComboboxPrimitive.Root {...props} {...closing} />;
+}
 
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;

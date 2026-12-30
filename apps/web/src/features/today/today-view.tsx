@@ -34,6 +34,7 @@ import {
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 import { useNow } from "@/hooks/use-now";
+import { useOnLeave } from "@/hooks/use-screen-visits";
 import { cn } from "@/lib/utils";
 import {
   CheckPanel,
@@ -193,6 +194,11 @@ export function TodayView({
   };
 
   const closePanel = () => setSelection(null);
+
+  // Its answers are not held anywhere, unlike a scheduled check's.
+  useOnLeave(() => {
+    if (selection?.type === "log") closePanel();
+  });
 
   /** On a phone the check closes once it is done; beside the list it stays to show the result. */
   const finish = (key: string, title: string) => {

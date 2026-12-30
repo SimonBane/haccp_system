@@ -3,12 +3,18 @@
 import * as React from "react";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 
+import {
+  useCloseOnLeave,
+  type ClosesOnLeave,
+} from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet(props: ClosesOnLeave<SheetPrimitive.Root.Props>) {
+  const closing = useCloseOnLeave(props);
+
+  return <SheetPrimitive.Root data-slot="sheet" {...props} {...closing} />;
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {

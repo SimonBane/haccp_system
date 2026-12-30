@@ -43,8 +43,8 @@ const DEVICE_STORAGE = {
 };
 
 /** Only its two buttons close it: a press outside or Escape decides nothing. */
-const stayOpen = (_open: boolean, details: { cancel: () => void }) =>
-  details.cancel();
+const stayOpen = (_open: boolean, details?: { cancel: () => void }) =>
+  details?.cancel();
 
 /** Calls `run` once the page has loaded and the person is not in the middle of something. */
 function whenPageIsFree(queryClient: QueryClient, run: () => void) {

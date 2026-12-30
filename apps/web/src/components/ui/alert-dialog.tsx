@@ -3,11 +3,23 @@
 import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 
+import {
+  useCloseOnLeave,
+  type ClosesOnLeave,
+} from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+function AlertDialog(props: ClosesOnLeave<AlertDialogPrimitive.Root.Props>) {
+  const closing = useCloseOnLeave(props);
+
+  return (
+    <AlertDialogPrimitive.Root
+      data-slot="alert-dialog"
+      {...props}
+      {...closing}
+    />
+  );
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {

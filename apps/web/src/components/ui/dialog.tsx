@@ -3,12 +3,18 @@
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 
+import {
+  useCloseOnLeave,
+  type ClosesOnLeave,
+} from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+function Dialog(props: ClosesOnLeave<DialogPrimitive.Root.Props>) {
+  const closing = useCloseOnLeave(props);
+
+  return <DialogPrimitive.Root data-slot="dialog" {...props} {...closing} />;
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

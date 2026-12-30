@@ -1,0 +1,41 @@
+import { useState } from "react";
+import { useOnLeave } from "@/hooks/use-screen-visits";
+
+type OpenChange<Details> = (open: boolean, details: Details) => void;
+
+/** Leaving the screen closes it too, and then there are no `details`. */
+export type ClosesOnLeave<
+  Props extends { onOpenChange?: OpenChange<never> | undefined },
+> = Omit<Props, "onOpenChange"> & {
+  onOpenChange?:
+    | ((
+        open: boolean,
+        details?: Parameters<NonNullable<Props["onOpenChange"]>>[1],
+      ) => void)
+    | undefined;
+};
+
+/** Portals stay on the page when their screen is hidden, and would open again on the way back. */
+export function useCloseOnLeave<Details extends { isCanceled: boolean }>({
+  open: ownerOpen,
+  defaultOpen = false,
+  onOpenChange,
+}: {
+  open?: boolean | undefined;
+  defaultOpen?: boolean | undefined;
+  onOpenChange?: ((open: boolean, details?: Details) => void) | undefined;
+}): { open: boolean; onOpenChange: OpenChange<Details> } {
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const open = ownerOpen ?? ownOpen;
+
+  const change = (next: boolean, details?: Details) => {
+    onOpenChange?.(next, details);
+    if (!details?.isCanceled) setOwnOpen(next);
+  };
+
+  useOnLeave(() => {
+    if (open) change(false);
+  });
+
+  return { open, onOpenChange: change };
+}
