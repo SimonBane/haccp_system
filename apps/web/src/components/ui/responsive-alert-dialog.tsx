@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/alert-dialog";
 type ResponsiveAlertDialogProps = {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** `details` only when a person closed it. */
+  onOpenChange: (open: boolean, details?: unknown) => void;
   title: ReactNode;
   description: ReactNode;
   cancelLabel: ReactNode;

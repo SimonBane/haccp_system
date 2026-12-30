@@ -1,6 +1,7 @@
 "use client";
 
 import type { StarterCheck, TargetResponse } from "@haccp/shared";
+import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
@@ -23,13 +24,28 @@ type Props = {
   initialLocationId?: string;
 };
 
+/** A link here always starts over; only Back returns to a check that is half made. */
+export function CheckCreateView(props: Props) {
+  const { bfcacheId } = useRouter();
+  const [round, setRound] = useState(0);
+
+  return (
+    <NewCheck
+      {...props}
+      key={`${bfcacheId}:${round}`}
+      onDone={() => setRound((current) => current + 1)}
+    />
+  );
+}
+
 /** Pick a starting point, then build: name, category and fields are all set in the builder. */
-export function CheckCreateView({
+function NewCheck({
   duplicateOf,
   initialTargets,
   initialTargetsReadAt,
   initialLocationId,
-}: Props) {
+  onDone,
+}: Props & { onDone: () => void }) {
   const locale = useLocale();
   const separator = decimalSeparator(locale);
   const seed = useCorrectiveSeed();
@@ -50,6 +66,7 @@ export function CheckCreateView({
         initialTargets={initialTargets}
         initialTargetsReadAt={initialTargetsReadAt}
         initialLocationId={initialLocationId}
+        onDone={onDone}
       />
     );
   }

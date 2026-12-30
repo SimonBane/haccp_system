@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/layout/page-container";
 import { parseCheckCard, parseCheckTab } from "@/features/checks/lib/paths";
-import { CheckBuilder } from "@/features/checks/components/builder/check-builder";
+import { CheckEditView } from "@/features/checks/components/builder/check-edit-view";
 import {
   getCheck,
   getTenantContext,
@@ -30,16 +30,12 @@ export default async function EditCheckPage({
   ]);
 
   if (!found) notFound();
-  const { check, schedules, reminders } = found;
 
   return (
     <PageContainer width="full" className="md:pt-0">
-      <CheckBuilder
-        key={check.latestVersion.id}
-        mode={{ kind: "edit", check }}
+      <CheckEditView
+        initialCheck={found}
         initialView={parseCheckTab(tab)}
-        initialSchedules={schedules}
-        initialReminders={reminders}
         initialTargets={targets.data.items}
         initialTargetsReadAt={targets.readAt}
         initialLocationId={locationId}
