@@ -97,3 +97,21 @@ test("unsaved edits don't hold up signing out", async ({ page }) => {
   expect(warnings).toEqual([]);
   expect(await wholePage(page)).not.toContain("never saved");
 });
+
+test("a session that ran out leaves nothing for the next person", async ({
+  page,
+  context,
+}) => {
+  await signIn(page, "admin");
+  await page.goto(`${DASHBOARD}/records`);
+  await recordsSearch(page).fill("typed before it ran out");
+
+  await context.clearCookies();
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.waitForURL(/\/sign-in/);
+
+  // Retried: the page reloads itself, which can interrupt a look at it.
+  await expect(async () => {
+    expect(await wholePage(page)).not.toContain("typed before it ran out");
+  }).toPass();
+});

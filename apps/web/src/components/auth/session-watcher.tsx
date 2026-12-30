@@ -3,7 +3,7 @@
 import { useAuth, useClerk } from "@clerk/nextjs";
 import { useLocale } from "next-intl";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { isLeavingApp, leaveApp } from "@/lib/auth/leave-app";
+import { isLeavingApp, leaveApp, markAppOpened } from "@/lib/auth/leave-app";
 import { sessionChange, type Identity } from "@/lib/auth/session-change";
 import { getClerkLocalePath } from "@/lib/clerk-localization";
 
@@ -27,6 +27,7 @@ export function SessionWatcher() {
       );
     } else if (now.userId !== null) {
       first.current = now;
+      markAppOpened();
     }
   }, [isLoaded, userId, orgId, locale]);
 
