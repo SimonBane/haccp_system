@@ -3,7 +3,12 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 
-const clerk = vi.hoisted(() => ({ signOut: vi.fn() }));
+const clerk = vi.hoisted(() => ({
+  signOut: vi.fn<(done: () => void) => Promise<void>>(),
+}));
+const leaveApp = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/auth/leave-app", () => ({ leaveApp }));
 
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => clerk,
@@ -31,6 +36,7 @@ const fetchApi = vi.fn<typeof globalThis.fetch>();
 beforeEach(() => {
   vi.useFakeTimers();
   clerk.signOut.mockReset().mockResolvedValue(undefined);
+  leaveApp.mockReset();
   unsubscribe.mockReset().mockResolvedValue(true);
   fetchApi
     .mockReset()
@@ -72,9 +78,10 @@ describe("useSignOut", () => {
       method: "DELETE",
       body: JSON.stringify({ endpoint: ENDPOINT }),
     });
-    expect(clerk.signOut.mock.calls).toEqual([
-      [{ redirectUrl: "/en/sign-in" }],
-    ]);
+    // A full page load: Clerk's own redirect would leave what was typed in the page.
+    expect(leaveApp).not.toHaveBeenCalled();
+    clerk.signOut.mock.lastCall?.[0]();
+    expect(leaveApp).toHaveBeenCalledExactlyOnceWith("/en/sign-in");
   });
 
   it.each([

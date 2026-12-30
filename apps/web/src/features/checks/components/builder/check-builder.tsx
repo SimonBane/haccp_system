@@ -67,6 +67,7 @@ import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import { applyTargetSelection } from "@/features/checks/lib/schedule-fields";
 import type { ScheduleDraft } from "@/features/checks/lib/schedule-draft";
 import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
+import { isLeavingApp } from "@/lib/auth/leave-app";
 import { whilePending } from "@/lib/while-pending";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
 import {
@@ -318,7 +319,9 @@ export function CheckBuilder({
 
   useEffect(() => {
     if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!isLeavingApp()) event.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
