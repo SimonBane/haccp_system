@@ -51,9 +51,14 @@ test("Records renders as a day list on a phone, with no horizontal scroll", asyn
   // The list grows in place rather than paging.
   const showMore = page.getByRole("button", { name: "Show more" });
   if (await showMore.isVisible()) {
-    const request = page.waitForRequest(isRecordsListRequest);
+    // The first page can reload on its own meanwhile.
+    const nextPage = page.waitForRequest(
+      (request) =>
+        isRecordsListRequest(request) &&
+        new URL(request.url()).searchParams.get("page") === "2",
+    );
     await showMore.click();
-    expect(new URL((await request).url()).searchParams.get("page")).toBe("2");
+    await nextPage;
   }
 
   // The print action is an icon-only control, so it must carry an accessible name.

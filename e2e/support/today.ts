@@ -107,13 +107,17 @@ function rowSelector(item: ScheduledTodayItem): string {
   return `[data-testid="today-check-row"][data-row-key="${key}"]`;
 }
 
+/** On a first load the server's copy of the list can wait hidden for a moment. */
 export function todayRow(page: Page, item: ScheduledTodayItem) {
-  return page.locator(rowSelector(item));
+  return page.locator(rowSelector(item)).filter({ visible: true });
 }
 
 /** A row in the Done card: every check it asks for is recorded. */
 export function doneRow(page: Page, item: ScheduledTodayItem) {
-  return page.getByTestId("today-section-done").locator(rowSelector(item));
+  return page
+    .getByTestId("today-section-done")
+    .locator(rowSelector(item))
+    .filter({ visible: true });
 }
 
 /** Opens a row's check in the panel beside the list (desktop is wide enough for it). */
