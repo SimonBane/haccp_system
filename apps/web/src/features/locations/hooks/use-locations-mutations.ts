@@ -10,6 +10,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 
 export function useLocationsMutations() {
@@ -18,6 +19,7 @@ export function useLocationsMutations() {
   const queryClient = useQueryClient();
 
   const invalidateLocations = () => {
+    markChanged(queryClient, organization.id);
     void queryClient.invalidateQueries({
       queryKey: queryKeys.locations(organization.id),
     });

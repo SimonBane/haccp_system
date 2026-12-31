@@ -5,7 +5,7 @@ import { CheckEditView } from "@/features/checks/components/builder/check-edit-v
 import {
   getCheck,
   getTenantContext,
-  listTargets,
+  listTargetsFresh,
   resolveActiveLocationId,
 } from "@/lib/api-client";
 
@@ -26,7 +26,7 @@ export default async function EditCheckPage({
   const locationId = await resolveActiveLocationId(tenant);
   const [found, targets] = await Promise.all([
     getCheck(locationId, checkId),
-    listTargets(locationId),
+    listTargetsFresh(locationId),
   ]);
 
   if (!found) notFound();

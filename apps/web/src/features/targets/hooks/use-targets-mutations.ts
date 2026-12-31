@@ -10,6 +10,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 import { locationScopedPath } from "@/lib/api/paths";
 
@@ -20,6 +21,7 @@ export function useTargetsMutations() {
   const targetsPath = locationScopedPath(locationId, "targets");
 
   const invalidateTargets = () => {
+    markChanged(queryClient, locationId);
     void queryClient.invalidateQueries({
       queryKey: queryKeys.targets(locationId),
     });

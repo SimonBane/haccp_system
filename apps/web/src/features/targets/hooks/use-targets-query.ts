@@ -2,10 +2,11 @@
 
 import type { TargetResponse } from "@haccp/shared";
 import { targetListResponseSchema } from "@haccp/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
-import { seededFrom, type Read } from "@/lib/api/page-loaded-at";
+import { seededFrom } from "@/lib/api/last-change";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
 import { locationScopedPath } from "@/lib/api/paths";
 
@@ -20,6 +21,7 @@ export function useTargetsQuery({
 }: UseTargetsQueryOptions) {
   const { locationId } = useLocation();
   const { fetchJson } = useAuthenticatedFetch();
+  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: queryKeys.targets(locationId),
@@ -30,6 +32,10 @@ export function useTargetsQuery({
       );
       return response.items;
     },
-    ...seededFrom(locationId === initialLocationId ? initial : undefined),
+    ...seededFrom(
+      queryClient,
+      locationId,
+      locationId === initialLocationId ? initial : undefined,
+    ),
   });
 }

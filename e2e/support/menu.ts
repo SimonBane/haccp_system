@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
 import { DASHBOARD_PATH } from "./env.js";
 
 const SCREENS = {
@@ -21,3 +21,9 @@ export async function openUserMenu(page: Page) {
     .getByRole("button", { name: /@/ })
     .click();
 }
+
+/** The menu's request for a whole screen, sent before anyone opens it. */
+export const isLoadedAhead =
+  (name: keyof typeof SCREENS) => (response: Response) =>
+    new URL(response.url()).pathname === SCREENS[name] &&
+    response.request().headers()["next-router-prefetch"] === "3";

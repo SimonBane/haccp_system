@@ -1,4 +1,6 @@
+import { currentInstant, instantToIso } from "@haccp/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { seededAt } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 import {
   DATE,
@@ -80,6 +82,17 @@ describe("todaySaveOptions", () => {
     await settled();
     expect(reads).toHaveLength(2);
     expect(isSavingToday(client, LOCATION)).toBe(false);
+  });
+
+  it("counts a page loaded ahead as old after the last save", async () => {
+    const { client, sends, save } = await loaded();
+    const readAt = instantToIso(currentInstant());
+    await save("a");
+    expect(seededAt(client, LOCATION, readAt)).not.toBe(0);
+
+    sends[0]?.answer(record("a"));
+    await settled();
+    expect(seededAt(client, LOCATION, readAt)).toBe(0);
   });
 
   it("still reloads once when the whole round ends at the same moment", async () => {

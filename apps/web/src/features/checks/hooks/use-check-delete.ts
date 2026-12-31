@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { locationScopedPath } from "@/lib/api/paths";
+import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 
 export function useCheckDelete() {
@@ -22,6 +23,7 @@ export function useCheckDelete() {
       );
     },
     onSuccess: () => {
+      markChanged(queryClient, locationId);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.checks(locationId),
       });
