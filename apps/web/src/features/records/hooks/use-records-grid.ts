@@ -10,7 +10,7 @@ import { useServerDataGrid } from "@/components/ui/data-table/server-grid/use-se
 import { useRecordsReloads } from "@/features/records/hooks/use-records-reloads";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
-import { pageLoadedAt } from "@/lib/api/page-loaded-at";
+import { pageLoadedAt, type Read } from "@/lib/api/page-loaded-at";
 import { locationScopedPath } from "@/lib/api/paths";
 import { queryKeys } from "@/lib/api/query-keys";
 import { withReadLimit } from "@/lib/api/read-limit";
@@ -27,11 +27,9 @@ import {
 const EMPTY_CHECK_VERSIONS: CheckVersionSummaryMap = {};
 
 export type UseRecordsGridOptions = {
-  initialPage: RecordsListResponse;
+  initial: Read<RecordsListResponse>;
   initialLocationId: string;
   initialRange: RecordsDateRange;
-  /** When the server made the page. */
-  initialNow: string;
   range: RecordsDateRange;
   enabled: boolean;
 };
@@ -76,10 +74,10 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
     getRowId: (item) => item.id,
     // The server render answers the initial range only.
     initialPage: isSameRecordsRange(range, options.initialRange)
-      ? options.initialPage
+      ? options.initial.data
       : undefined,
     initialScopeKey: `${options.initialLocationId}|${options.initialRange.dateFrom}|${options.initialRange.dateTo}`,
-    initialPageAt: () => pageLoadedAt(options.initialNow),
+    initialPageAt: () => pageLoadedAt(options.initial.readAt),
     fetcher,
     reloads,
     enabled: options.enabled,

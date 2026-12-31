@@ -3,11 +3,19 @@
 import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
+import {
+  useCloseOnLeave,
+  type ClosesOnLeave,
+} from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
 import { ChevronRightIcon, CheckIcon } from "lucide-react";
 
-function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
-  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+function DropdownMenu(props: ClosesOnLeave<MenuPrimitive.Root.Props>) {
+  const closing = useCloseOnLeave(props);
+
+  return (
+    <MenuPrimitive.Root data-slot="dropdown-menu" {...props} {...closing} />
+  );
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {

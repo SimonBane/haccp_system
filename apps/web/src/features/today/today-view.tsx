@@ -3,7 +3,6 @@
 import {
   addCalendarDays,
   checkTargetLabel,
-  zonedDateString,
   zonedTimeString,
   type AnswersInput,
   type CorrectiveInput,
@@ -19,7 +18,7 @@ import {
   ClipboardPlusIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -33,7 +32,9 @@ import {
 } from "@/features/checks/lib/category-icon";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
-import { useNow } from "@/hooks/use-now";
+import { useOrgToday } from "@/features/tenant/use-org-today";
+import { useOnLeave, useOnShow } from "@/hooks/use-screen-visits";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { cn } from "@/lib/utils";
 import {
   CheckPanel,
@@ -72,28 +73,25 @@ import {
 } from "./lib/today-day";
 
 export function TodayView({
-  initialData,
-  initialDate,
+  initial,
+  initialYesterday,
   initialLocationId,
-  initialNow,
 }: {
-  initialData: TodayResponse;
-  initialDate: string;
+  initial: Read<TodayResponse>;
+  initialYesterday: Read<TodayResponse> | undefined;
   initialLocationId: string;
-  /** ISO text: a Temporal value can't cross from the server to the browser. */
-  initialNow: string;
 }) {
   const t = useTranslations("TodayPage");
   const locale = useLocale();
-  const now = useNow(60_000, initialNow);
   const timeZone = useOrgTimeZone();
   // A sheet over the list until both fit side by side.
   const isMobile = !useSideBySide();
   const { locationId } = useLocation();
 
-  // Recalculate from the ticking clock so an overnight tablet does not keep yesterday's date.
-  const todayDate = zonedDateString(now, timeZone);
-  const [selectedDate, setSelectedDate] = useState(initialDate);
+  // Ticks, so an overnight tablet does not keep yesterday's date.
+  const { now, today: todayDate, readToday } = useOrgToday(initial.readAt);
+  const [selectedDate, setSelectedDate] = useState(initial.data.date);
+  useOnShow(() => setSelectedDate(readToday()));
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lastSelection, setLastSelection] = useState<Selection | null>(null);
   // What a wide screen opened by itself.
@@ -111,17 +109,18 @@ export function TodayView({
     error,
     refetch,
   } = useTodayQuery(selectedDate, {
-    initialData: selectedDate === initialDate ? initialData : undefined,
+    initial,
     initialLocationId,
-    initialNow,
   });
 
   const yesterdayDate = addCalendarDays(todayDate, -1);
   const { data: yesterday } = useTodayQuery(yesterdayDate, {
+    initial: initialYesterday,
+    initialLocationId,
     enabled: selectedDate === todayDate,
   });
 
-  const currentUserId = response?.currentUserId ?? initialData.currentUserId;
+  const currentUserId = response?.currentUserId ?? initial.data.currentUserId;
   const labels = useTodayLabels(currentUserId, timeZone);
 
   // A response for another day is only the placeholder while the right one loads.
@@ -141,7 +140,7 @@ export function TodayView({
     currentUserId,
   });
   const runCreateEntry = createEntry.mutateAsync;
-  const { drafts, typingIn, hold, forget, lostKeys, clearLost, settle } =
+  const { drafts, typingIn, hold, forget, lostKeys, clearLost, settle, drop } =
     useHeldDrafts({ day, response, scope, saving });
 
   // Reset during render: another day or location must not open with this one's check.
@@ -193,6 +192,15 @@ export function TodayView({
   };
 
   const closePanel = () => setSelection(null);
+
+  // An unsaved answer must not pass for a record later, or be saved long after it was measured.
+  const [visit, setVisit] = useState(0);
+  useOnLeave(() => {
+    if (selection?.type === "log") closePanel();
+    drop();
+    dismiss(Object.keys(failures));
+    setVisit((current) => current + 1);
+  });
 
   /** On a phone the check closes once it is done; beside the list it stays to show the result. */
   const finish = (key: string, title: string) => {
@@ -419,6 +427,9 @@ export function TodayView({
     );
   }
 
+  // Keyed, so a form's own steps and errors go with its answers.
+  const form = <Fragment key={visit}>{body}</Fragment>;
+
   const header = (
     <TodayHeader
       date={selectedDate}
@@ -509,17 +520,17 @@ export function TodayView({
           ) : null}
         </div>
 
-        {isMobile ? (
-          <CheckPanel
-            mode="sheet"
-            open={selection !== null && hasPanel}
-            heading={heading}
-            backLabel={t("panel.back")}
-            onClose={closePanel}
-          >
-            {body}
-          </CheckPanel>
-        ) : isEmpty && !hasPanel ? null : (
+        {/* Always here: taking it away when a tablet is turned would close the check. */}
+        <CheckPanel
+          mode="sheet"
+          open={isMobile && selection !== null && hasPanel}
+          heading={heading}
+          backLabel={t("panel.back")}
+          onClose={closePanel}
+        >
+          {isMobile ? form : null}
+        </CheckPanel>
+        {isMobile || (isEmpty && !hasPanel) ? null : (
           <div className={cn("min-w-0 max-xl:hidden", PANEL_COLUMN_CLASS)}>
             <CheckPanel
               mode="card"
@@ -529,7 +540,7 @@ export function TodayView({
               onClose={closePanel}
             >
               {hasPanel ? (
-                body
+                form
               ) : (
                 <p className="py-10 text-center text-sm text-muted-foreground">
                   {day.isFuture ? t("futureNote") : t("panel.empty")}

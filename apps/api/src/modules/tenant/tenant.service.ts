@@ -23,7 +23,8 @@ import { tenantRepository } from "./tenant.repository.js";
 const DEFAULT_ORG_NAME = "Organization";
 const DEFAULT_ORG_TIMEZONE = "Europe/Sofia";
 
-export type ResolvedTenant = TenantContextResponse & {
+/** Shared by everyone in the organization, so it never holds who asks. */
+export type ResolvedTenant = Omit<TenantContextResponse, "user"> & {
   organizationId: string;
 };
 

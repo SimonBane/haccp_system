@@ -12,6 +12,7 @@ import {
   type FormContext,
 } from "./entry-draft";
 import {
+  dropUnsaved,
   hasDraftIn,
   holdDrafts,
   leaveHeld,
@@ -117,6 +118,22 @@ describe("hasDraftIn", () => {
     expect(hasDraftIn(drafts, { ...place, scope: "site|2026-01-16" })).toBe(
       false,
     );
+  });
+});
+
+describe("dropUnsaved", () => {
+  it("keeps only what is being saved", () => {
+    const typed = holdDrafts(nothing, place, [
+      { check: check("a", null), draft: draft("sent") },
+      { check: check("b", null), draft: draft("typed") },
+    ]);
+
+    const left = dropUnsaved(
+      { ...typed, typingIn: "b", lostKeys: ["c"] },
+      new Set(["a"]),
+    );
+
+    expect(left).toEqual({ ...nothing, drafts: { a: typed.drafts.a } });
   });
 });
 

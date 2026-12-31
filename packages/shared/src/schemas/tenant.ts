@@ -1,10 +1,15 @@
 import { z } from "zod";
 import { locationResponseSchema } from "./location.js";
 import { organizationResponseSchema } from "./organization.js";
+import { userResponseSchema } from "./user.js";
 
 export const tenantContextResponseSchema = z.object({
   organization: organizationResponseSchema,
   locations: z.array(locationResponseSchema),
+  /** Who asks. Optional: the web app can go live moments before the API. */
+  user: userResponseSchema
+    .pick({ firstName: true, lastName: true, email: true, imageUrl: true })
+    .optional(),
 });
 
 export type TenantContextResponse = z.infer<typeof tenantContextResponseSchema>;

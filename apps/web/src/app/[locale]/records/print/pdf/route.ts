@@ -23,10 +23,6 @@ import { getRecordsReport, getTenantContext } from "@/lib/api-client";
 import { requireOrgAdmin } from "@/lib/auth/require-org-admin";
 import { routing } from "@/i18n/routing";
 
-// Fonts are read from disk and the document is built per request.
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 /** The page receives repeated keys as arrays; the PDF must parse the same link the same way. */
 function searchParamsRecord(
   search: URLSearchParams,
@@ -52,9 +48,9 @@ export async function GET(
 ) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return plain(404, "Not found");
-  await requireOrgAdmin();
+  await requireOrgAdmin(locale);
 
-  const [tenant, t, tChecks] = await Promise.all([
+  const [{ data: tenant }, t, tChecks] = await Promise.all([
     getTenantContext(),
     getTranslations({ locale, namespace: "RecordsReportPage" }),
     getTranslations({ locale, namespace: "Checks" }),

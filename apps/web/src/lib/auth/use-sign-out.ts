@@ -3,7 +3,7 @@
 import { useClerk } from "@clerk/nextjs";
 import { useLocale } from "next-intl";
 import { useAuthenticatedFetch } from "@/lib/api/client";
-import { getClerkLocalePath } from "@/lib/clerk-localization";
+import { leaveApp } from "@/lib/auth/leave-app";
 import { removePushDevice } from "@/lib/push/push-device";
 
 // Shared by all buttons: a menu closed and opened again mounts a new one.
@@ -32,7 +32,7 @@ export function useSignOut(): () => Promise<void> {
             body: JSON.stringify({ endpoint }),
           }),
       });
-      await signOut({ redirectUrl: getClerkLocalePath(locale, "/sign-in") });
+      await signOut(() => leaveApp(locale, "/sign-in"));
     };
 
     return signOutOnce(run);

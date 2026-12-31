@@ -8,6 +8,7 @@ import {
   type TenantContextResponse,
 } from "@haccp/shared";
 import { createContext, useContext, useState } from "react";
+import { createAnswerOrder } from "@/lib/api/answer-order";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import {
   buildLocationCookie,
@@ -44,6 +45,7 @@ export function TenantProvider({
   const { fetchJson } = useAuthenticatedFetch();
   const [tenant, setTenant] = useState(initialTenant);
   const [locationId, setLocationIdState] = useState(initialLocationId);
+  const [reloads] = useState(createAnswerOrder);
 
   const selectedLocation =
     tenant.locations.find((location) => location.id === locationId) ??
@@ -79,11 +81,12 @@ export function TenantProvider({
   };
 
   const reloadTenant = async () => {
+    const isNewest = reloads.ask();
     const nextTenant = await fetchJson(
       "/tenant/current",
       tenantContextResponseSchema,
     );
-    refreshTenant(nextTenant);
+    if (isNewest()) refreshTenant(nextTenant);
   };
 
   const value = {

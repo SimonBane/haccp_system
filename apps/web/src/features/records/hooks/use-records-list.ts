@@ -10,7 +10,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRecordsReloads } from "@/features/records/hooks/use-records-reloads";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
-import { pageLoadedAt } from "@/lib/api/page-loaded-at";
+import { pageLoadedAt, type Read } from "@/lib/api/page-loaded-at";
 import { locationScopedPath } from "@/lib/api/paths";
 import { queryKeys } from "@/lib/api/query-keys";
 import { withReadLimit } from "@/lib/api/read-limit";
@@ -23,11 +23,9 @@ import {
 } from "@/features/records/lib/records-grid-config";
 
 export type UseRecordsListOptions = {
-  initialPage: RecordsListResponse;
+  initial: Read<RecordsListResponse>;
   initialLocationId: string;
   initialRange: RecordsDateRange;
-  /** When the server made the page. */
-  initialNow: string;
   range: RecordsDateRange;
   enabled: boolean;
 };
@@ -70,9 +68,9 @@ export function useRecordsList(options: UseRecordsListOptions) {
         ? pages.length + 1
         : undefined,
     initialData: seeded
-      ? { pages: [options.initialPage], pageParams: [1] }
+      ? { pages: [options.initial.data], pageParams: [1] }
       : undefined,
-    initialDataUpdatedAt: () => pageLoadedAt(options.initialNow),
+    initialDataUpdatedAt: () => pageLoadedAt(options.initial.readAt),
     // Keeps the last rows on screen while a new range loads, never another location's.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === locationId ? previous : undefined,

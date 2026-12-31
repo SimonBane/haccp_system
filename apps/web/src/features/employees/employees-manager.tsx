@@ -29,13 +29,14 @@ import {
 } from "@/features/employees/utils";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { whilePending } from "@/lib/while-pending";
 
 type EmployeesManagerProps = {
-  initialItems: EmployeeResponse[];
+  initial: Read<EmployeeResponse[]>;
 };
 
-export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
+export function EmployeesManager({ initial }: EmployeesManagerProps) {
   const t = useTranslations("EmployeesPage");
   const isMobile = useIsMobile();
   const { organization, locations: tenantLocations, locationId } = useTenant();
@@ -48,9 +49,7 @@ export function EmployeesManager({ initialItems }: EmployeesManagerProps) {
     isError,
     error,
     refetch,
-  } = useEmployeesQuery({
-    initialData: initialItems,
-  });
+  } = useEmployeesQuery(initial);
   const {
     create,
     updateRole,

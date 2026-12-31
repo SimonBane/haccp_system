@@ -57,3 +57,16 @@ export async function json<T>(
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
+
+/** Runs against the API as the person signed in on the page. */
+export async function withApi<T>(
+  page: Page,
+  run: (api: APIRequestContext) => Promise<T>,
+): Promise<T> {
+  const api = await apiContext(page);
+  try {
+    return await run(api);
+  } finally {
+    await api.dispose();
+  }
+}

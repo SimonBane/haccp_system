@@ -79,8 +79,8 @@ export {
   type UserSummary,
   type UserResponse,
 } from "./schemas/user.js";
+export { ORG_ROLE } from "./lib/org-role.js";
 export {
-  ORG_ROLE,
   membershipStatusSchema,
   normalizeOrgRole,
   safeNormalizeOrgRole,

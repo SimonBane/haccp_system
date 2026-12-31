@@ -13,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
@@ -83,36 +82,31 @@ export type ResponsiveFormSurfaceProps = {
 };
 
 /** The phone layout shared by every responsive form surface: a near-full-height bottom sheet. */
-export function MobileFormSheet({
-  open,
+export function MobileFormSheetContent({
   onOpenChange,
   title,
   children,
   footer,
   closeLabel,
   className,
-}: Omit<ResponsiveFormSurfaceProps, "description" | "initialFocus">) {
+}: Omit<ResponsiveFormSurfaceProps, "open" | "description" | "initialFocus">) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
-        className={cn("gap-0 p-0", SHEET_SURFACE, className)}
-      >
-        <SheetAppBar
-          icon={<XIcon className="size-5" />}
-          label={closeLabel}
-          onPress={() => onOpenChange(false)}
-          title={title}
-        />
+    <SheetContent
+      side="bottom"
+      showCloseButton={false}
+      className={cn("gap-0 p-0", SHEET_SURFACE, className)}
+    >
+      <SheetAppBar
+        icon={<XIcon className="size-5" />}
+        label={closeLabel}
+        onPress={() => onOpenChange(false)}
+        title={title}
+      />
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          {children}
-        </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{children}</div>
 
-        {footer ? <div className={SHEET_FOOTER}>{footer}</div> : null}
-      </SheetContent>
-    </Sheet>
+      {footer ? <div className={SHEET_FOOTER}>{footer}</div> : null}
+    </SheetContent>
   );
 }
 
@@ -129,39 +123,37 @@ export function ResponsiveFormDialog({
 }: ResponsiveFormSurfaceProps) {
   const isMobile = useIsMobile();
 
-  if (isMobile) {
-    return (
-      <MobileFormSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        title={title}
-        footer={footer}
-        closeLabel={closeLabel}
-        className={className}
-      >
-        {children}
-      </MobileFormSheet>
-    );
-  }
-
+  // One root for both, or turning the device would close it.
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className={cn(
-          "max-h-[90dvh] w-full overflow-y-auto py-8 sm:max-w-md",
-          className,
-        )}
-        initialFocus={initialFocus}
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description ? (
-            <DialogDescription>{description}</DialogDescription>
-          ) : null}
-        </DialogHeader>
-        {children}
-        {footer}
-      </DialogContent>
+      {isMobile ? (
+        <MobileFormSheetContent
+          onOpenChange={onOpenChange}
+          title={title}
+          footer={footer}
+          closeLabel={closeLabel}
+          className={className}
+        >
+          {children}
+        </MobileFormSheetContent>
+      ) : (
+        <DialogContent
+          className={cn(
+            "max-h-[90dvh] w-full overflow-y-auto py-8 sm:max-w-md",
+            className,
+          )}
+          initialFocus={initialFocus}
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description ? (
+              <DialogDescription>{description}</DialogDescription>
+            ) : null}
+          </DialogHeader>
+          {children}
+          {footer}
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

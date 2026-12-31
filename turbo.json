@@ -48,11 +48,15 @@
     "transit": {
       "dependsOn": ["^transit"]
     },
+    "typegen": {
+      "dependsOn": ["transit"],
+      "outputs": [".next/types/**", "next-env.d.ts"]
+    },
     "lint": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit", "typegen"]
     },
     "typecheck": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit", "typegen"]
     },
     "test": {
       "dependsOn": ["transit"]

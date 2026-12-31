@@ -5,13 +5,10 @@ import { employeeListResponseSchema } from "@haccp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { seededFrom, type Read } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
 
-type UseEmployeesQueryOptions = {
-  initialData?: EmployeeResponse[];
-};
-
-export function useEmployeesQuery(options?: UseEmployeesQueryOptions) {
+export function useEmployeesQuery(initial: Read<EmployeeResponse[]>) {
   const { organization } = useTenant();
   const { fetchJson } = useAuthenticatedFetch();
 
@@ -24,6 +21,6 @@ export function useEmployeesQuery(options?: UseEmployeesQueryOptions) {
       );
       return response.items;
     },
-    initialData: options?.initialData,
+    ...seededFrom(initial),
   });
 }

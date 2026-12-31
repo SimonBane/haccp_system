@@ -59,22 +59,26 @@ describe("createSearchCommitter", () => {
     expect(onCommit).toHaveBeenCalledExactlyOnceWith("");
   });
 
-  it("drops a pending commit when cancelled", () => {
+  it("commits a pending search at once when flushed", () => {
     const onCommit = vi.fn();
     const committer = createSearchCommitter({ onCommit });
 
     committer.push("fridge");
-    committer.cancel();
+    committer.flush();
     vi.advanceTimersByTime(GRID_SEARCH_DEBOUNCE_MS * 2);
 
-    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("fridge");
   });
 
-  it("is safe to cancel more than once", () => {
-    const committer = createSearchCommitter({ onCommit: vi.fn() });
-    expect(() => {
-      committer.cancel();
-      committer.cancel();
-    }).not.toThrow();
+  it("commits nothing when flushed with nothing pending", () => {
+    const onCommit = vi.fn();
+    const committer = createSearchCommitter({ onCommit });
+
+    committer.flush();
+    committer.push("fridge");
+    vi.advanceTimersByTime(GRID_SEARCH_DEBOUNCE_MS);
+    committer.flush();
+
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("fridge");
   });
 });

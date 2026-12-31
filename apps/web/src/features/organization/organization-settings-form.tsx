@@ -4,7 +4,7 @@ import type { OrganizationResponse } from "@haccp/shared";
 import { timezoneSchema } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { TriangleAlertIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useFormState } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useTenant } from "@/features/tenant/tenant-provider";
+import { useOnReturn } from "@/hooks/use-screen-visits";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 import { whilePending } from "@/lib/while-pending";
@@ -52,6 +53,15 @@ type SettingsValues = {
   locale: OrganizationResponse["locale"];
   multipleLocationsEnabled: boolean;
 };
+
+function settingsValues(organization: OrganizationResponse): SettingsValues {
+  return {
+    name: organization.name,
+    timezone: organization.timezone,
+    locale: organization.locale,
+    multipleLocationsEnabled: organization.multipleLocationsEnabled,
+  };
+}
 
 /** Which fields each card owns — drives both its dirty state and its save. */
 const SECTION_FIELDS = {
@@ -108,15 +118,20 @@ export function OrganizationSettingsForm({
 
   const form = useForm<SettingsValues>({
     resolver: zodResolver(settingsSchema, { error: zodErrorMap }),
-    defaultValues: {
-      name: initialOrganization.name,
-      timezone: initialOrganization.timezone,
-      locale: initialOrganization.locale,
-      multipleLocationsEnabled: initialOrganization.multipleLocationsEnabled,
-    },
+    defaultValues: settingsValues(initialOrganization),
   });
 
   const { dirtyFields } = useFormState({ control: form.control });
+
+  // Another admin may have saved meanwhile. If this fails, the settings on screen stay.
+  useOnReturn(() => void reloadTenant().catch(() => undefined));
+  const shownOrganization = useRef(organization);
+  useEffect(() => {
+    if (shownOrganization.current === organization) return;
+    shownOrganization.current = organization;
+    form.reset(settingsValues(organization), { keepDirtyValues: true });
+  }, [organization, form]);
+
   const isSectionDirty = (section: SettingsSection) =>
     SECTION_FIELDS[section].some((field) => dirtyFields[field]);
 

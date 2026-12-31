@@ -5,13 +5,10 @@ import { locationListResponseSchema } from "@haccp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { seededFrom, type Read } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
 
-type UseLocationsQueryOptions = {
-  initialData?: LocationResponse[];
-};
-
-export function useLocationsQuery(options?: UseLocationsQueryOptions) {
+export function useLocationsQuery(initial: Read<LocationResponse[]>) {
   const { organization } = useTenant();
   const { fetchJson } = useAuthenticatedFetch();
 
@@ -24,6 +21,6 @@ export function useLocationsQuery(options?: UseLocationsQueryOptions) {
       );
       return response.items;
     },
-    initialData: options?.initialData,
+    ...seededFrom(initial),
   });
 }

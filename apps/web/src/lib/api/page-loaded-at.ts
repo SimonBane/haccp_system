@@ -8,3 +8,14 @@ export function pageLoadedAt(pageTime: string): number {
     currentInstant().epochMilliseconds,
   );
 }
+
+/** What the server read for a page. ISO text: a Temporal value can't cross to the browser. */
+export type Read<T> = { data: T; readAt: string };
+
+/** Query options that start from the server's read, and count it as old as it is. */
+export function seededFrom<T>(read: Read<T> | undefined) {
+  return {
+    initialData: read?.data,
+    initialDataUpdatedAt: () => (read ? pageLoadedAt(read.readAt) : undefined),
+  };
+}

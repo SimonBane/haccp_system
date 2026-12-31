@@ -1,9 +1,10 @@
 import { getRequestConfig } from "next-intl/server";
 import { hasLocale, type AbstractIntlMessages } from "next-intl";
-import { routing, type Locale } from "./routing";
+import * as rootParams from "next/root-params";
+import { SERVER_TIME_ZONE, routing, type Locale } from "./routing";
 
-export default getRequestConfig(async ({ requestLocale }) => {
-  const requested = await requestLocale;
+export default getRequestConfig(async ({ locale: explicit }) => {
+  const requested = explicit ?? (await rootParams.locale());
   const locale: Locale =
     requested && hasLocale(routing.locales, requested)
       ? requested
@@ -11,6 +12,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   return {
     locale,
+    timeZone: SERVER_TIME_ZONE,
     messages: (
       (await import(`../../messages/${locale}.json`)) as {
         default: AbstractIntlMessages;

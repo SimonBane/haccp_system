@@ -35,9 +35,18 @@ export function useCheckSave() {
         body: JSON.stringify(payload),
       });
     },
-    onSuccess: (_saved, save) => {
+    onSuccess: async (_saved, save) => {
+      if (save.checkId !== null) {
+        // A read from before the save would put the old check back.
+        await queryClient.cancelQueries({
+          queryKey: queryKeys.check(save.locationId, save.checkId),
+          exact: true,
+        });
+      }
+      // Only the list: the answer is the check itself, and other checks reload when shown.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.checks(save.locationId),
+        exact: true,
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.todayByLocation(save.locationId),

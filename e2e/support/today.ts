@@ -13,6 +13,12 @@ import { apiContext, json } from "./api.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 
+/** Every e2e organization keeps the default zone. */
+export const ORGANIZATION_TIME_ZONE = "Europe/Sofia";
+
+export const organizationToday = () =>
+  zonedDateString(currentInstant(), ORGANIZATION_TIME_ZONE);
+
 function formatClock(minutes: number): string {
   const hour = Math.floor(minutes / 60);
   const minute = minutes % 60;
@@ -107,13 +113,17 @@ function rowSelector(item: ScheduledTodayItem): string {
   return `[data-testid="today-check-row"][data-row-key="${key}"]`;
 }
 
+/** On a first load the server's copy of the list can wait hidden for a moment. */
 export function todayRow(page: Page, item: ScheduledTodayItem) {
-  return page.locator(rowSelector(item));
+  return page.locator(rowSelector(item)).filter({ visible: true });
 }
 
 /** A row in the Done card: every check it asks for is recorded. */
 export function doneRow(page: Page, item: ScheduledTodayItem) {
-  return page.getByTestId("today-section-done").locator(rowSelector(item));
+  return page
+    .getByTestId("today-section-done")
+    .locator(rowSelector(item))
+    .filter({ visible: true });
 }
 
 /** Opens a row's check in the panel beside the list (desktop is wide enough for it). */
