@@ -36,6 +36,7 @@ async function locationCookie(page: Page) {
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: "Location" }).click();
   await page.getByRole("menuitemradio", { name }).click();
+  await expect(page.getByRole("menu", { name: "Location" })).toHaveCount(0);
 }
 
 /** A check belongs to one location, so the editor never shows it under another. */
@@ -58,8 +59,9 @@ test.describe("Check editor and the location switcher", () => {
   }) => {
     const { checkId, main, annex } = await setup(page);
     await switchTo(page, main.name);
-    await page.goto(`${checkPath(checkId)}?card=when`);
-    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
+    await page.goto(checkPath(checkId));
+    await page.getByRole("button", { name: "Edit details" }).click();
+    await page.getByRole("textbox", { name: "Name *" }).fill("never saved");
 
     await switchTo(page, annex.name);
     const prompt = page.getByRole("alertdialog", {
