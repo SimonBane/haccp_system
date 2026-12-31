@@ -15,3 +15,7 @@ db:generate --name <action>_<subject>`. Never write or edit the SQL.
 - Tests are part of the change; a bug fix starts with one that fails.
 - Comment only a non-obvious why, in one short line.
 - Never commit to `main`; branch, and commit only when asked.
+- Run the tests for what you changed, once. Run the full suite once at the end.
+- For small changes, check your work once and stop.
+- For anything risky or hard to undo, check as much as you need.
+- Only do what I asked. If you notice other work worth doing, list it at the end and leave it alone.

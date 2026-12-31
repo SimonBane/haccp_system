@@ -10,7 +10,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { MobileFormSheet } from "@/components/ui/responsive-form-dialog";
+import { MobileFormSheetContent } from "@/components/ui/responsive-form-dialog";
 import { NotificationsSection } from "@/features/notification-settings/components/notifications-section";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -85,70 +85,71 @@ export function SettingsDialog({
   const [sectionId, setSectionId] = useState(SECTIONS[0].id);
   const active = SECTIONS.find(({ id }) => id === sectionId) ?? SECTIONS[0];
 
-  if (isMobile) {
-    return (
-      <MobileFormSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        title={t("title")}
-        closeLabel={t("close")}
-      >
-        <div className="flex flex-col gap-6 pb-[env(safe-area-inset-bottom)]">
-          {SECTIONS.map((section) => (
-            <SectionBlock key={section.id} section={section} />
-          ))}
-        </div>
-      </MobileFormSheet>
-    );
-  }
-
+  // One root for both, or turning the device would close it.
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        showCloseButton={false}
-        className="flex h-150 gap-0 overflow-hidden p-0 sm:max-w-[min(47.5rem,calc(100%-2rem))]"
-      >
-        <div className="flex w-49 shrink-0 flex-col gap-3 overflow-y-auto border-r bg-sidebar p-2.5 text-sidebar-foreground">
-          <DialogTitle className="px-2.5 pt-2.5 text-base font-semibold">
-            {t("title")}
-          </DialogTitle>
-          <nav aria-label={t("sectionList")} className="flex flex-col gap-0.5">
-            {SECTIONS.map(({ id, icon: Icon, titleKey }) => (
-              <Button
-                key={id}
-                type="button"
-                variant="ghost"
-                aria-current={id === active.id ? "true" : undefined}
-                className={cn(
-                  "h-(--control-h) justify-start",
-                  id === active.id && "bg-sidebar-accent",
-                )}
-                onClick={() => setSectionId(id)}
-              >
-                <Icon />
-                {t(titleKey)}
-              </Button>
+      {isMobile ? (
+        <MobileFormSheetContent
+          onOpenChange={onOpenChange}
+          title={t("title")}
+          closeLabel={t("close")}
+        >
+          <div className="flex flex-col gap-6 pb-[env(safe-area-inset-bottom)]">
+            {SECTIONS.map((section) => (
+              <SectionBlock key={section.id} section={section} />
             ))}
-          </nav>
-        </div>
-        <SectionBlock
-          key={active.id}
-          section={active}
-          close={
-            <DialogClose
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-lg"
-                  aria-label={t("close")}
-                />
-              }
+          </div>
+        </MobileFormSheetContent>
+      ) : (
+        <DialogContent
+          showCloseButton={false}
+          className="flex h-150 gap-0 overflow-hidden p-0 sm:max-w-[min(47.5rem,calc(100%-2rem))]"
+        >
+          <div className="flex w-49 shrink-0 flex-col gap-3 overflow-y-auto border-r bg-sidebar p-2.5 text-sidebar-foreground">
+            <DialogTitle className="px-2.5 pt-2.5 text-base font-semibold">
+              {t("title")}
+            </DialogTitle>
+            <nav
+              aria-label={t("sectionList")}
+              className="flex flex-col gap-0.5"
             >
-              <XIcon />
-            </DialogClose>
-          }
-        />
-      </DialogContent>
+              {SECTIONS.map(({ id, icon: Icon, titleKey }) => (
+                <Button
+                  key={id}
+                  type="button"
+                  variant="ghost"
+                  aria-current={id === active.id ? "true" : undefined}
+                  className={cn(
+                    "h-(--control-h) justify-start",
+                    id === active.id && "bg-sidebar-accent",
+                  )}
+                  onClick={() => setSectionId(id)}
+                >
+                  <Icon />
+                  {t(titleKey)}
+                </Button>
+              ))}
+            </nav>
+          </div>
+          <SectionBlock
+            key={active.id}
+            section={active}
+            close={
+              <DialogClose
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label={t("close")}
+                  />
+                }
+              >
+                <XIcon />
+              </DialogClose>
+            }
+          />
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

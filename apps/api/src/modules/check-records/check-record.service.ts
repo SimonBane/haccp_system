@@ -19,8 +19,12 @@ import {
   currentInstant,
   isBefore,
 } from "@haccp/shared";
-import type { Db } from "../../core/db/client.js";
-import type { NewCheckRecord } from "../../core/db/schema/check-records.js";
+import { transactionWithEffects } from "../../core/db/after-commit.js";
+import type { Db, DbClient } from "../../core/db/client.js";
+import type {
+  CheckRecord,
+  NewCheckRecord,
+} from "../../core/db/schema/check-records.js";
 import {
   AppError,
   ConflictError,
@@ -40,8 +44,10 @@ import {
   toCheckRecordResponse,
 } from "./check-record.mapper.js";
 import { checkRecordRepository } from "./check-record.repository.js";
+import { publishTodayChanged } from "../today/today-changed.js";
 
 type ActorScope = {
+  organizationId: string;
   locationId: string;
   actorUserId: string;
 };
@@ -112,19 +118,28 @@ function judgeAnswers(
   };
 }
 
-async function insertWithReadings(
+function seenInstant(input: CheckRecordInput): Temporal.Instant | null {
+  return input.seenRecordedAt
+    ? Temporal.Instant.from(input.seenRecordedAt)
+    : null;
+}
+
+function unseenRecordError(): ConflictError {
+  return new ConflictError("This occurrence already has a record", {
+    code: API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS,
+  });
+}
+
+/** Writes a record with its readings and deviation, or none of them. */
+async function writeWithReadings(
   db: Db,
-  values: NewCheckRecord,
-  recordedAt: Temporal.Instant,
+  organizationId: string,
+  write: (tx: DbClient) => Promise<CheckRecord>,
   definition: FormDefinition,
   deviation: RecordCorrective | null,
 ): Promise<CheckRecordResponse> {
-  return db.transaction(async (tx) => {
-    const record = await checkRecordRepository.insertRecord(tx, values);
-
-    if (!record) {
-      throw new InternalError("Failed to create check record");
-    }
+  return transactionWithEffects(db, async (tx) => {
+    const record = await write(tx);
 
     await checkRecordRepository.replaceReadings(
       tx,
@@ -133,7 +148,7 @@ async function insertWithReadings(
         recordId: record.id,
         locationId: record.locationId,
         targetId: record.targetId,
-        recordedAt,
+        recordedAt: record.recordedAt,
         definition,
         values: record.values,
       }),
@@ -145,6 +160,11 @@ async function insertWithReadings(
       deviation ? toDeviationRows(record.id, deviation) : null,
     );
 
+    publishTodayChanged(
+      tx,
+      { organizationId, locationId: record.locationId },
+      record.entryDate,
+    );
     return toCheckRecordResponse(record, deviation);
   });
 }
@@ -169,29 +189,51 @@ export const checkRecordService = {
     assertOpened(occurrence.availableAt, now);
     const judged = judgeAnswers(occurrence, input);
 
+    const values: NewCheckRecord = {
+      locationId: occurrence.locationId,
+      checkScheduleId: occurrence.checkScheduleId,
+      occurrenceId: occurrence.id,
+      title: occurrence.title,
+      checkVersionId: occurrence.checkVersionId,
+      targetId: occurrence.targetId,
+      targetName: occurrence.targetName,
+      targetAreaId: occurrence.targetAreaId,
+      targetAreaName: occurrence.targetAreaName,
+      resolvedLimits: occurrence.resolvedLimits,
+      entryDate: occurrence.occurrenceDate,
+      entryTime: occurrence.scheduledTime,
+      values: judged.values,
+      result: judged.result,
+      createdByUserId: scope.actorUserId,
+      recordedAt: now,
+      recordedByUserId: scope.actorUserId,
+    };
+
     try {
-      return await insertWithReadings(
+      return await writeWithReadings(
         db,
-        {
-          locationId: occurrence.locationId,
-          checkScheduleId: occurrence.checkScheduleId,
-          occurrenceId: occurrence.id,
-          title: occurrence.title,
-          checkVersionId: occurrence.checkVersionId,
-          targetId: occurrence.targetId,
-          targetName: occurrence.targetName,
-          targetAreaId: occurrence.targetAreaId,
-          targetAreaName: occurrence.targetAreaName,
-          resolvedLimits: occurrence.resolvedLimits,
-          entryDate: occurrence.occurrenceDate,
-          entryTime: occurrence.scheduledTime,
-          values: judged.values,
-          result: judged.result,
-          createdByUserId: scope.actorUserId,
-          recordedAt: now,
-          recordedByUserId: scope.actorUserId,
+        scope.organizationId,
+        async (tx) => {
+          const record =
+            (await checkRecordRepository.insertRecord(tx, values)) ??
+            (await checkRecordRepository.updateRecordAnswers(
+              tx,
+              { occurrenceId: occurrence.id },
+              seenInstant(input),
+              {
+                values: judged.values,
+                result: judged.result,
+                recordedAt: now,
+                recordedByUserId: scope.actorUserId,
+              },
+            ));
+
+          if (!record) {
+            throw unseenRecordError();
+          }
+
+          return record;
         },
-        now,
         occurrence.definition,
         judged.deviation,
       );
@@ -201,10 +243,6 @@ export const checkRecordService = {
       }
 
       mapDbMutationError(error, {
-        unique: () =>
-          new ConflictError("This occurrence already has a record", {
-            code: API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS,
-          }),
         foreignKey: () => new NotFoundError("Check occurrence not found"),
       });
     }
@@ -265,29 +303,40 @@ export const checkRecordService = {
       input,
     );
 
+    const values: NewCheckRecord = {
+      locationId: scope.locationId,
+      checkScheduleId: null,
+      occurrenceId: null,
+      title: check.name,
+      checkVersionId: latestVersion.id,
+      targetId: item?.targetId ?? null,
+      targetName: item?.targetName ?? null,
+      targetAreaId: item?.targetAreaId ?? null,
+      targetAreaName: item?.targetAreaName ?? null,
+      resolvedLimits,
+      entryDate: input.entryDate,
+      entryTime: input.entryTime,
+      values: judged.values,
+      result: judged.result,
+      createdByUserId: scope.actorUserId,
+      recordedAt: now,
+      recordedByUserId: scope.actorUserId,
+    };
+
     try {
-      return await insertWithReadings(
+      return await writeWithReadings(
         db,
-        {
-          locationId: scope.locationId,
-          checkScheduleId: null,
-          occurrenceId: null,
-          title: check.name,
-          checkVersionId: latestVersion.id,
-          targetId: item?.targetId ?? null,
-          targetName: item?.targetName ?? null,
-          targetAreaId: item?.targetAreaId ?? null,
-          targetAreaName: item?.targetAreaName ?? null,
-          resolvedLimits,
-          entryDate: input.entryDate,
-          entryTime: input.entryTime,
-          values: judged.values,
-          result: judged.result,
-          createdByUserId: scope.actorUserId,
-          recordedAt: now,
-          recordedByUserId: scope.actorUserId,
+        scope.organizationId,
+        async (tx) => {
+          const record = await checkRecordRepository.insertRecord(tx, values);
+
+          // An entry has no occurrence, so there is no record it could run into.
+          if (!record) {
+            throw new InternalError("Failed to create check record");
+          }
+
+          return record;
         },
-        now,
         latestVersion.definition,
         judged.deviation,
       );
@@ -323,43 +372,31 @@ export const checkRecordService = {
       input,
     );
 
-    return db.transaction(async (tx) => {
-      const updated = await checkRecordRepository.updateRecordAnswers(
-        tx,
-        record.id,
-        {
-          values: judged.values,
-          result: judged.result,
-          recordedAt: now,
-          recordedByUserId: scope.actorUserId,
-        },
-      );
+    return writeWithReadings(
+      db,
+      scope.organizationId,
+      async (tx) => {
+        const updated = await checkRecordRepository.updateRecordAnswers(
+          tx,
+          { recordId: record.id },
+          seenInstant(input),
+          {
+            values: judged.values,
+            result: judged.result,
+            recordedAt: now,
+            recordedByUserId: scope.actorUserId,
+          },
+        );
 
-      if (!updated) {
-        throw new InternalError("Failed to update check record");
-      }
+        if (!updated) {
+          throw unseenRecordError();
+        }
 
-      await checkRecordRepository.replaceReadings(
-        tx,
-        updated.id,
-        toReadingRows({
-          recordId: updated.id,
-          locationId: updated.locationId,
-          targetId: updated.targetId,
-          recordedAt: now,
-          definition: found.definition,
-          values: judged.values,
-        }),
-      );
-
-      await checkRecordRepository.replaceDeviation(
-        tx,
-        updated.id,
-        judged.deviation ? toDeviationRows(updated.id, judged.deviation) : null,
-      );
-
-      return toCheckRecordResponse(updated, judged.deviation);
-    });
+        return updated;
+      },
+      found.definition,
+      judged.deviation,
+    );
   },
 
   async remove(
@@ -372,16 +409,19 @@ export const checkRecordService = {
       throw new NotFoundError("Check record not found");
     }
 
-    const voided = await checkRecordRepository.voidActiveRecord(
-      db,
-      found.record.id,
-      { voidedAt: currentInstant(), voidedByUserId: scope.actorUserId },
-    );
+    return transactionWithEffects(db, async (tx) => {
+      const voided = await checkRecordRepository.voidActiveRecord(
+        tx,
+        found.record.id,
+        { voidedAt: currentInstant(), voidedByUserId: scope.actorUserId },
+      );
 
-    if (!voided) {
-      throw new NotFoundError("Check record not found");
-    }
+      if (!voided) {
+        throw new NotFoundError("Check record not found");
+      }
 
-    return toCheckRecordResponse(voided);
+      publishTodayChanged(tx, scope, voided.entryDate);
+      return toCheckRecordResponse(voided);
+    });
   },
 };

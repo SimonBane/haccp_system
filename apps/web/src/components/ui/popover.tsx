@@ -3,10 +3,16 @@
 import * as React from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
+import {
+  useCloseOnLeave,
+  type ClosesOnLeave,
+} from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover(props: ClosesOnLeave<PopoverPrimitive.Root.Props>) {
+  const closing = useCloseOnLeave(props);
+
+  return <PopoverPrimitive.Root data-slot="popover" {...props} {...closing} />;
 }
 
 function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {

@@ -1,4 +1,4 @@
-import { calendarDay } from "@haccp/shared";
+import { addCalendarDays, calendarDay } from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
 import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
@@ -9,12 +9,14 @@ import {
   nextRecordsQuery,
   openDateRange,
   printHref,
+  recordRows,
   recordsSearch,
   RECORDS_PATH,
   recordsTable,
   toggleFilterOption,
 } from "../../support/records.js";
 import { rowByKey } from "../../support/schedules.js";
+import { organizationToday } from "../../support/today.js";
 
 const CLEANING_TASK = CLEANING_CHECK_NAME;
 
@@ -43,13 +45,11 @@ async function searchCleaningTask(page: Page): Promise<URLSearchParams> {
   return query;
 }
 
-function recordRows(page: Page) {
-  return page.locator("tr[data-row-key]");
-}
-
 let cleaningRecordId: string;
 
 test.beforeEach(async ({ page }) => {
+  // Once connected, the page reloads its rows, among the requests these tests wait for.
+  await page.routeWebSocket(/\/realtime\//, () => {});
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
   cleaningRecordId = await ensureSubmittedRecord(page, {
     title: CLEANING_TASK,
@@ -159,8 +159,14 @@ test("the date range blocks the future and applies a preset only on Apply", asyn
   await expect(recordsTable(page)).toBeVisible();
 
   await openDateRange(page);
-  // Tomorrow is unreachable: the picker disables it and the API rejects it anyway.
-  await expect(page.locator("[data-disabled][data-day]").first()).toBeVisible();
+  const openDay = (day: string) =>
+    page.locator(`td[data-day="${day}"]:not([data-disabled])`);
+  await expect(openDay(organizationToday())).toBeVisible();
+  // On a month's last day tomorrow is on the next page, which has to be out of reach too.
+  await expect(openDay(addCalendarDays(organizationToday(), 1))).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Go to the Next Month" }),
+  ).toBeDisabled();
 
   let requested = false;
   const listen = (request: Parameters<typeof isRecordsListRequest>[0]) => {

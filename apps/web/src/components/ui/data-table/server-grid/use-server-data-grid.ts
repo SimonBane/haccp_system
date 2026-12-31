@@ -51,6 +51,14 @@ export type UseServerDataGridOptions<
   capabilities?: Partial<GridCapabilities>;
   initialPage?: TPage;
   initialScopeKey?: string;
+  /** When the initial page was loaded; without it, it counts as new. */
+  initialPageAt?: () => number;
+  /** For rows that other people change; by default nothing reloads unasked. */
+  reloads?: {
+    meta?: { quietRefetch?: boolean };
+    refetchInterval?: number;
+    refetchOnWindowFocus?: boolean;
+  };
   /** False keeps the grid idle, e.g. while another layout of the same page is on screen. */
   enabled?: boolean;
 };
@@ -169,7 +177,9 @@ export function useServerDataGrid<
         queryString: gridRequestToQueryString(request),
         signal,
       }),
+    ...options.reloads,
     initialData,
+    initialDataUpdatedAt: options.initialPageAt,
     placeholderData: (previousData, previousQuery) =>
       previousQuery && sameGridScope(previousQuery.queryKey, queryKey)
         ? previousData
@@ -266,7 +276,8 @@ export function useServerDataGrid<
     total,
     page: query.data,
     isLoading: query.isLoading,
-    isError: query.isError,
+    // Not a failed reload: the rows it would have replaced are still good to read.
+    isError: query.isLoadingError,
     error: query.error,
     isFetching: query.isFetching,
     isPlaceholderData: query.isPlaceholderData,

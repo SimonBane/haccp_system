@@ -88,6 +88,7 @@ const updateRecordRoute = createRoute({
     401: errorResponse("Unauthorized"),
     403: errorResponse("Forbidden"),
     404: errorResponse("Not found"),
+    409: errorResponse("Conflict"),
   },
 });
 
@@ -111,12 +112,12 @@ const voidRecordRoute = createRoute({
 checkRecordRoutes.openapi(createRecordRoute, async (c) => {
   const { occurrenceId } = c.req.valid("param");
   const { id: locationId } = getCurrentLocation(c);
-  const { userDbId } = requireOrgContext(c);
+  const { organizationId, userDbId } = requireOrgContext(c);
   const input = c.req.valid("json");
 
   const result = await checkRecordService.create(
     getDb(c),
-    { locationId, occurrenceId, actorUserId: userDbId },
+    { organizationId, locationId, occurrenceId, actorUserId: userDbId },
     input,
   );
 
@@ -133,6 +134,7 @@ onDemandRecordRoutes.openapi(createOnDemandRecordRoute, async (c) => {
   const result = await checkRecordService.createOnDemand(
     getDb(c),
     {
+      organizationId: organization.id,
       locationId,
       checkId,
       actorUserId: userDbId,
@@ -147,12 +149,12 @@ onDemandRecordRoutes.openapi(createOnDemandRecordRoute, async (c) => {
 recordWriteRoutes.openapi(updateRecordRoute, async (c) => {
   const { recordId } = c.req.valid("param");
   const { id: locationId } = getCurrentLocation(c);
-  const { userDbId } = requireOrgContext(c);
+  const { organizationId, userDbId } = requireOrgContext(c);
   const input = c.req.valid("json");
 
   const result = await checkRecordService.update(
     getDb(c),
-    { locationId, recordId, actorUserId: userDbId },
+    { organizationId, locationId, recordId, actorUserId: userDbId },
     input,
   );
 
@@ -162,9 +164,10 @@ recordWriteRoutes.openapi(updateRecordRoute, async (c) => {
 recordWriteRoutes.openapi(voidRecordRoute, async (c) => {
   const { recordId } = c.req.valid("param");
   const { id: locationId } = getCurrentLocation(c);
-  const { userDbId } = requireOrgContext(c);
+  const { organizationId, userDbId } = requireOrgContext(c);
 
   const result = await checkRecordService.remove(getDb(c), {
+    organizationId,
     locationId,
     recordId,
     actorUserId: userDbId,

@@ -2,6 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import type { ReactNode } from "react";
+import { SessionWatcher } from "@/components/auth/session-watcher";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileTopBar } from "@/components/layout/mobile-top-bar";
 import { ShellSlotProvider } from "@/components/layout/shell-slots";
@@ -14,6 +15,7 @@ import { NotificationToasts } from "@/features/notifications/components/notifica
 import { PushDeviceProvider } from "@/features/notifications/components/push-device-provider";
 import { SettingsProvider } from "@/features/settings/settings-provider";
 import { LocationQuerySync } from "@/features/tenant/location-query-sync";
+import { TodayReloads } from "@/features/today/components/today-reloads";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { LiveProvider } from "@/lib/live/live-provider";
 
@@ -23,7 +25,9 @@ function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <ShellSlotProvider>
+      <SessionWatcher />
       <LocationQuerySync />
+      <TodayReloads />
       {/* Keyed: what was already announced belongs to one person. */}
       <NotificationToasts key={userId} />
       <NotificationOpener />

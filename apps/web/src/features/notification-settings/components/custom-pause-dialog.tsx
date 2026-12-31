@@ -4,6 +4,7 @@ import { zonedDateString, isAfter } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DatePicker } from "@/components/date-picker";
+import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import {
@@ -34,7 +35,6 @@ import {
   initialCustomPause,
   timeForDate,
 } from "../lib/custom-pause";
-import { SaveError } from "./save-error";
 
 type Choice = { date: string; time: string };
 

@@ -39,17 +39,20 @@ const VERSION_ID = "00000000-0000-4000-8000-0000000000e1";
 const TARGET_ID = "00000000-0000-4000-8000-0000000000f1";
 const SCHEDULE_ID = "00000000-0000-4000-8000-0000000000a2";
 const AREA_ID = "00000000-0000-4000-8000-0000000000a3";
+const ORG_ID = "00000000-0000-4000-8000-0000000000a4";
 const TZ = "Europe/Sofia";
 // 15:00 in Sofia (UTC+3).
 const NOW = Temporal.Instant.from("2026-08-19T12:00:00Z");
 
 const SCOPE = {
+  organizationId: ORG_ID,
   locationId: LOCATION_ID,
   occurrenceId: OCCURRENCE_ID,
   actorUserId: USER_ID,
 };
 
 const WRITE_SCOPE = {
+  organizationId: ORG_ID,
   locationId: LOCATION_ID,
   recordId: RECORD_ID,
   actorUserId: USER_ID,
@@ -127,14 +130,21 @@ function echoWrites() {
       Promise.resolve(makeRecordRow(values)),
   );
   checkRecordRepository.updateRecordAnswers.mockImplementation(
-    (_tx: unknown, _id: string, values: Record<string, unknown>) =>
-      Promise.resolve(makeRecordRow(values)),
+    (
+      _tx: unknown,
+      _target: unknown,
+      _seen: unknown,
+      values: Record<string, unknown>,
+    ) => Promise.resolve(makeRecordRow(values)),
   );
 }
 
+// An object, as the after-commit tasks are kept against it.
+const TX = { name: "tx" };
+
 function fakeDb() {
   return {
-    transaction: (fn: (tx: unknown) => unknown) => fn("tx"),
+    transaction: (fn: (tx: unknown) => unknown) => fn(TX),
   } as never;
 }
 
@@ -197,7 +207,7 @@ describe("create", () => {
     });
 
     expect(checkRecordRepository.insertRecord).toHaveBeenCalledWith(
-      "tx",
+      TX,
       expect.objectContaining({
         occurrenceId: OCCURRENCE_ID,
         checkVersionId: VERSION_ID,
@@ -231,7 +241,7 @@ describe("create", () => {
     });
 
     expect(checkRecordRepository.replaceReadings).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       [
         expect.objectContaining({
@@ -354,7 +364,7 @@ describe("create", () => {
 
     expect(result.result).toBe("not_evaluated");
     expect(checkRecordRepository.replaceReadings).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       [],
     );
@@ -370,7 +380,7 @@ describe("create", () => {
     });
 
     expect(checkRecordRepository.insertRecord).toHaveBeenCalledWith(
-      "tx",
+      TX,
       expect.objectContaining({
         targetAreaId: AREA_ID,
         targetAreaName: "Cold store",
@@ -388,7 +398,7 @@ describe("create", () => {
     });
 
     expect(checkRecordRepository.insertRecord).toHaveBeenCalledWith(
-      "tx",
+      TX,
       expect.objectContaining({
         locationId: LOCATION_ID,
         checkScheduleId: SCHEDULE_ID,
@@ -407,7 +417,8 @@ describe("create", () => {
     checkRecordRepository.findOccurrenceForRecording.mockResolvedValue(
       makeOccurrence(),
     );
-    checkRecordRepository.insertRecord.mockRejectedValue({ code: "23505" });
+    checkRecordRepository.insertRecord.mockResolvedValue(null);
+    checkRecordRepository.updateRecordAnswers.mockResolvedValue(null);
 
     const error = await checkRecordService
       .create(fakeDb(), SCOPE, { values: { temperature: 3 } })
@@ -417,6 +428,8 @@ describe("create", () => {
     expect(error).toMatchObject({
       code: API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS,
     });
+    expect(checkRecordRepository.replaceReadings).not.toHaveBeenCalled();
+    expect(checkRecordRepository.replaceDeviation).not.toHaveBeenCalled();
   });
 });
 
@@ -461,7 +474,7 @@ describe("deviations", () => {
       note: "Door was open",
     });
     expect(checkRecordRepository.replaceDeviation).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       {
         row: { checkRecordId: RECORD_ID, note: "Door was open" },
@@ -482,7 +495,7 @@ describe("deviations", () => {
     });
 
     expect(checkRecordRepository.replaceDeviation).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       null,
     );
@@ -500,7 +513,7 @@ describe("deviations", () => {
     });
 
     expect(checkRecordRepository.replaceDeviation).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       expect.objectContaining({
         row: expect.objectContaining({ note: null }),
@@ -551,7 +564,7 @@ describe("deviations", () => {
     });
 
     expect(checkRecordRepository.replaceDeviation).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       expect.objectContaining({
         answers: [
@@ -590,8 +603,9 @@ describe("update", () => {
     });
 
     expect(checkRecordRepository.updateRecordAnswers).toHaveBeenCalledWith(
-      "tx",
-      RECORD_ID,
+      TX,
+      { recordId: RECORD_ID },
+      null,
       expect.objectContaining({
         result: "fail",
         recordedAt: NOW,
@@ -600,10 +614,32 @@ describe("update", () => {
     );
     expect(result.result).toBe("fail");
     expect(checkRecordRepository.replaceReadings).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       [expect.objectContaining({ value: "9", fails: true })],
     );
+  });
+
+  it("refuses an unseen record before touching its readings and deviation", async () => {
+    checkRecordRepository.findRecordForWrite.mockResolvedValue(found());
+    checkRecordRepository.updateRecordAnswers.mockResolvedValue(null);
+
+    await expect(
+      checkRecordService.update(fakeDb(), WRITE_SCOPE, {
+        values: { temperature: 3 },
+        seenRecordedAt: "2026-08-19T11:00:00.000Z",
+      }),
+    ).rejects.toMatchObject({
+      code: API_ERROR_CODE.CHECK_RECORD_ALREADY_EXISTS,
+    });
+    expect(checkRecordRepository.updateRecordAnswers).toHaveBeenCalledWith(
+      TX,
+      { recordId: RECORD_ID },
+      Temporal.Instant.from("2026-08-19T11:00:00Z"),
+      expect.anything(),
+    );
+    expect(checkRecordRepository.replaceReadings).not.toHaveBeenCalled();
+    expect(checkRecordRepository.replaceDeviation).not.toHaveBeenCalled();
   });
 
   it("reactivates a voided record", async () => {
@@ -670,7 +706,6 @@ describe("remove", () => {
 
 describe("createOnDemand", () => {
   const CHECK_ID = "00000000-0000-4000-8000-0000000000a3";
-  const ORG_ID = "00000000-0000-4000-8000-0000000000a4";
   const ON_DEMAND_SCOPE = {
     organizationId: ORG_ID,
     locationId: LOCATION_ID,
@@ -738,7 +773,7 @@ describe("createOnDemand", () => {
     await checkRecordService.createOnDemand(fakeDb(), ON_DEMAND_SCOPE, input());
 
     expect(checkRecordRepository.insertRecord).toHaveBeenCalledWith(
-      "tx",
+      TX,
       expect.objectContaining({
         targetAreaId: AREA_ID,
         targetAreaName: "Cold store",
@@ -766,7 +801,7 @@ describe("createOnDemand", () => {
       TARGET_ID,
     );
     expect(checkRecordRepository.insertRecord).toHaveBeenCalledWith(
-      "tx",
+      TX,
       expect.objectContaining({
         locationId: LOCATION_ID,
         occurrenceId: null,
@@ -784,7 +819,7 @@ describe("createOnDemand", () => {
     );
     expect(result).toMatchObject({ kind: "on_demand", occurrenceId: null });
     expect(checkRecordRepository.replaceReadings).toHaveBeenCalledWith(
-      "tx",
+      TX,
       RECORD_ID,
       [expect.objectContaining({ targetId: TARGET_ID, value: "4" })],
     );

@@ -6,9 +6,9 @@ import {
   zonedMinutesOfDay,
   currentInstant,
 } from "@haccp/shared";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "../../src/core/db/client.js";
+import { db, type DbClient } from "../../src/core/db/client.js";
 import {
   checkOccurrences,
   checkRecords,
@@ -28,7 +28,7 @@ import {
   type SeededOrg,
   type TwoTenantWorld,
 } from "./harness/fixtures.js";
-import { apiRequest, asAdmin } from "./harness/request.js";
+import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 
 const TZ = "Europe/Sofia";
 const CRON_SECRET = process.env.CRON_SECRET ?? "test-cron-secret-integration";
@@ -72,9 +72,9 @@ async function findOccurrence(
 async function recordOccurrence(
   world: SeededOrg,
   occurrence: { id: string; checkVersionId: string },
-  options: { voided?: boolean } = {},
+  options: { voided?: boolean; client?: DbClient } = {},
 ): Promise<void> {
-  await db.insert(checkRecords).values({
+  await (options.client ?? db).insert(checkRecords).values({
     ...(await recordContextFor(db, occurrence.id)),
     values: {},
     result: "not_evaluated",
@@ -85,6 +85,27 @@ async function recordOccurrence(
       ? { voidedAt: currentInstant(), voidedByUserId: world.admin.userId }
       : {}),
   });
+}
+
+/** Settles once `request` is answered, or a query of this database is stuck behind a lock. */
+async function answeredOrBlocked(request: Promise<Response>): Promise<void> {
+  let answered = false;
+  void request.then(() => {
+    answered = true;
+  });
+
+  await expect
+    .poll(
+      async () => {
+        const [{ waiting }] = await db.execute<{ waiting: number }>(sql`
+          SELECT count(*)::int AS waiting FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'
+        `);
+        return answered || waiting > 0;
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
 }
 
 /** Saves the cleaning check with its one schedule changed by `overrides`. */
@@ -276,6 +297,7 @@ describe("Check occurrence materialization — cron secret", () => {
       "organizations",
       "processed",
       "created",
+      "updated",
       "replaced",
       "deleted",
     ]) {
@@ -356,7 +378,7 @@ describe("Check occurrence materialization — configuration writes", () => {
     expect(after.map((row) => row.id)).toEqual([protectedRow.id]);
   });
 
-  it("a target rename or range change replaces only future unrecorded occurrences", async () => {
+  it("a target rename or range change updates only unrecorded occurrences in place", async () => {
     await materialize();
 
     const protectedRow = await findOccurrence(
@@ -421,10 +443,86 @@ describe("Check occurrence materialization — configuration writes", () => {
       "08:00",
     );
     expect(futureAfter).not.toBeNull();
-    expect(futureAfter.id).not.toBe(futureRowBefore.id);
+    expect(futureAfter.id).toBe(futureRowBefore.id);
     expect(futureAfter.targetName).toBe("Fridge 1 (relabeled)");
     expect(futureAfter.resolvedLimits).toEqual({
       [FRIDGE_FIELD_ID]: { min: -2, max: 6 },
+    });
+  });
+
+  it("a check opened before a rename can still be recorded", async () => {
+    await materialize();
+    const opened = await findOccurrence(
+      world.schedules.temperature.id,
+      todayLocal(),
+      "08:00",
+    );
+
+    const renamed = await apiRequest(
+      `/locations/${world.locations.main.id}/targets/${world.targets.fridge.id}`,
+      {
+        method: "PATCH",
+        actor: asAdmin(world),
+        body: JSON.stringify({
+          name: "Fridge 1 (relabeled)",
+          kind: "equipment",
+        }),
+      },
+    );
+    expect(renamed.status).toBe(200);
+
+    const response = await apiRequest(
+      `/locations/${world.locations.main.id}/today/occurrences/${opened.id}/record`,
+      {
+        method: "POST",
+        actor: asEmployee(world),
+        body: JSON.stringify({ values: { [FRIDGE_FIELD_ID]: 3 } }),
+      },
+    );
+    expect(response.status).toBe(201);
+    const [record] = await db
+      .select()
+      .from(checkRecords)
+      .where(eq(checkRecords.occurrenceId, opened.id));
+    expect(record.targetName).toBe("Fridge 1 (relabeled)");
+  });
+
+  it("leaves an occurrence alone when its record is saved while a rename runs", async () => {
+    await materialize();
+    const slot = (date: string) =>
+      findOccurrence(world.schedules.temperature.id, date, "08:00");
+    const futureDate = addCalendarDays(todayLocal(), 2);
+    const beingRecorded = await slot(todayLocal());
+    const unrecorded = await slot(futureDate);
+
+    let rename: Promise<Response> | undefined;
+    await db.transaction(async (tx) => {
+      await recordOccurrence(world, beingRecorded, { client: tx });
+      rename = apiRequest(
+        `/locations/${world.locations.main.id}/targets/${world.targets.fridge.id}`,
+        {
+          method: "PATCH",
+          actor: asAdmin(world),
+          body: JSON.stringify({
+            name: "Fridge 1 (relabeled)",
+            kind: "equipment",
+            limits: { temperature: { min: -2, max: 6 } },
+          }),
+        },
+      );
+      await answeredOrBlocked(rename);
+    });
+    expect((await rename!).status).toBe(200);
+
+    expect(await slot(todayLocal())).toMatchObject({
+      id: beingRecorded.id,
+      targetName: "Fridge 1",
+      resolvedLimits: { [FRIDGE_FIELD_ID]: { min: 0, max: 5 } },
+    });
+    expect(await slot(futureDate)).toMatchObject({
+      id: unrecorded.id,
+      targetName: "Fridge 1 (relabeled)",
+      resolvedLimits: { [FRIDGE_FIELD_ID]: { min: -2, max: 6 } },
     });
   });
 
@@ -526,6 +624,26 @@ describe("Check occurrence materialization — configuration writes", () => {
       ["Main kitchen", "Slicer"],
       ["Main kitchen", "Walls"],
     ]);
+
+    const slicerRow = async () =>
+      (await upcoming()).find((row) => row.targetName === "Slicer");
+    const beforeMove = await slicerRow();
+    const moved = await apiRequest(`${targetsPath}/${slicer.id}`, {
+      method: "PATCH",
+      actor,
+      body: JSON.stringify({
+        name: "Slicer",
+        kind: "equipment",
+        parentId: bar.id,
+      }),
+    });
+    expect(moved.status).toBe(200);
+
+    expect(await slicerRow()).toMatchObject({
+      id: beforeMove!.id,
+      targetAreaId: bar.id,
+      targetAreaName: "Bar",
+    });
   });
 
   it("materializes one occurrence per target per slot, with each target's limits", async () => {
@@ -663,7 +781,7 @@ describe("Check occurrence materialization — configuration writes", () => {
     expect(futureAfter.checkVersionId).toBe(published.latestVersion.id);
   });
 
-  it("an organization timezone change replaces only future unrecorded occurrences", async () => {
+  it("an organization timezone change updates only future unrecorded occurrences in place", async () => {
     await materialize();
 
     const protectedRow = await findOccurrence(
@@ -707,7 +825,9 @@ describe("Check occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(futureAfter).not.toBeNull();
-    expect(futureAfter.id).not.toBe(futureRowBefore.id);
+    // Untargeted: the slot is found again only because NULL target ids are not distinct.
+    expect(futureRowBefore.targetId).toBeNull();
+    expect(futureAfter.id).toBe(futureRowBefore.id);
     expect(futureAfter.availableAt.epochMilliseconds).not.toBe(
       futureRowBefore.availableAt.epochMilliseconds,
     );
@@ -756,7 +876,7 @@ describe("Check occurrence materialization — configuration writes", () => {
     expect(occurrence.dueAt).toBeNull();
   });
 
-  it("a completion window change replaces only unrecorded occurrences", async () => {
+  it("a completion window change updates only unrecorded occurrences in place", async () => {
     await materialize();
 
     const protectedRow = await findOccurrence(
@@ -798,7 +918,8 @@ describe("Check occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(futureAfter).not.toBeNull();
-    expect(futureAfter.id).not.toBe(futureRowBefore.id);
+    expect(futureRowBefore.targetId).toBeNull();
+    expect(futureAfter.id).toBe(futureRowBefore.id);
     expect(futureAfter.availableAt.epochMilliseconds).not.toBe(
       futureRowBefore.availableAt.epochMilliseconds,
     );
@@ -833,7 +954,7 @@ describe("Check occurrence materialization — configuration writes", () => {
       "09:00",
     );
     expect(afterRow).not.toBeNull();
-    expect(afterRow.id).not.toBe(beforeRow.id);
+    expect(afterRow.id).toBe(beforeRow.id);
     expect(afterRow.availableAt.epochMilliseconds).not.toBe(
       beforeRow.availableAt.epochMilliseconds,
     );

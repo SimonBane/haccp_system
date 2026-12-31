@@ -16,7 +16,7 @@ export const PANEL_COLUMN_CLASS =
 
 export type PanelHeading = {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   icon: LucideIcon;
   tone: TileTone;
   badge?: ReactNode;
@@ -83,9 +83,11 @@ export function CheckPanel({
             <h2 className="text-xl font-semibold tracking-tight">
               {heading.title}
             </h2>
-            <p className="text-[13px] text-muted-foreground tabular-nums">
-              {heading.subtitle}
-            </p>
+            {heading.subtitle ? (
+              <p className="text-[13px] text-muted-foreground tabular-nums">
+                {heading.subtitle}
+              </p>
+            ) : null}
           </div>
           {heading.badge}
         </div>

@@ -180,13 +180,13 @@ function dropSocket() {
 
 function setUp(getToken: GetToken = () => Promise.resolve(TOKEN)) {
   const statuses: LiveStatus[] = [];
-  const events: string[] = [];
+  const events: [event: string, payload: unknown][] = [];
   const close = connect({
     url: "https://project.supabase.co",
     publishableKey: "sb_publishable_test",
     topic: "user:user_1",
     getToken,
-    onEvent: (event) => events.push(event),
+    onEvent: (event, payload) => events.push([event, payload]),
     onStatus: (status) => statuses.push(status),
   });
   closeAfterTest = close;
@@ -567,16 +567,17 @@ describe("connectLive", () => {
     expect(statuses).toEqual(["disconnected", "connected"]);
   });
 
-  it("passes known events on and ignores unknown ones", async () => {
+  it("passes known events on with their payload, and ignores unknown ones", async () => {
     const { events } = setUp();
     await settle();
+    const payload = { locationId: "site", date: "2026-01-15" };
 
-    for (const event of ["notifications", "something-newer"]) {
-      const message = { type: "broadcast", event, payload: {} };
+    for (const event of ["today", "something-newer"]) {
+      const message = { type: "broadcast", event, payload };
       sockets[0].receive([null, null, TOPIC, "broadcast", message]);
     }
 
-    expect(events).toEqual(["notifications"]);
+    expect(events).toEqual([["today", payload]]);
   });
 
   it.each([true, false])(

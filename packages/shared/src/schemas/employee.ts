@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ORG_ROLE } from "../lib/org-role.js";
 import {
   employeePositionSchema,
   locationIdsSchema,
@@ -12,11 +13,6 @@ import { userResponseSchema } from "./user.js";
 export const membershipStatusSchema = z.enum(["draft", "invited", "active"]);
 
 export type MembershipStatus = z.infer<typeof membershipStatusSchema>;
-
-export const ORG_ROLE = {
-  ADMIN: "org:admin",
-  EMPLOYEE: "org:employee",
-} as const;
 
 export const orgRoleSchema = z.enum([ORG_ROLE.ADMIN, ORG_ROLE.EMPLOYEE]);
 

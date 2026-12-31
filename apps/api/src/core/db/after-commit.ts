@@ -9,7 +9,9 @@ export type EffectTransaction = DbTransaction & {
   readonly [afterCommitBrand]: true;
 };
 
-type Effect = { name: string; task: () => Promise<void> };
+/** Gets the database, as the transaction has ended by then. */
+type Task = (db: Db) => Promise<void>;
+type Effect = { name: string; task: Task };
 
 const pending = new WeakMap<DbTransaction, Effect[]>();
 
@@ -29,14 +31,16 @@ export async function transactionWithEffects<T>(
     }
   });
 
-  for (const { name, task } of effects) runInBackground(name, task);
+  for (const { name, task } of effects) {
+    runInBackground(name, () => task(db));
+  }
   return result;
 }
 
 export function afterCommit(
   tx: EffectTransaction,
   name: string,
-  task: () => Promise<void>,
+  task: Task,
 ): void {
   const effects = pending.get(tx);
   if (!effects) {

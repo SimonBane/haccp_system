@@ -4,12 +4,10 @@ import {
   liveTopic,
   NOTIFICATION_KIND,
   ORG_ROLE,
-  type OrgRole,
   currentInstant,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { settleBackground } from "../../src/core/background.js";
@@ -17,16 +15,10 @@ import { transactionWithEffects } from "../../src/core/db/after-commit.js";
 import { db } from "../../src/core/db/client.js";
 import {
   notifications,
-  organizationMemberLocations,
-  organizationMemberships,
   organizations,
   pushSubscriptions,
-  users,
 } from "../../src/core/db/schema/index.js";
-import {
-  MEMBERSHIP_STATUS,
-  type MembershipStatus,
-} from "../../src/core/db/schema/organization-memberships.js";
+import { MEMBERSHIP_STATUS } from "../../src/core/db/schema/organization-memberships.js";
 import { errorHandler } from "../../src/core/middleware/error-handler.js";
 import { requestIdMiddleware } from "../../src/core/middleware/request-id.js";
 import { recipientRepository } from "../../src/modules/memberships/recipient.repository.js";
@@ -36,7 +28,12 @@ import {
 } from "../../src/modules/notifications/notification.service.js";
 import type { AppEnv } from "../../src/types.js";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
-import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
+import {
+  seedMember,
+  seedOrganization,
+  type SeededOrg,
+  type SeedMemberOptions,
+} from "./harness/fixtures.js";
 import { supabaseFake } from "./harness/supabase-fake.js";
 
 const sendNotification = vi.hoisted(() => vi.fn());
@@ -46,15 +43,6 @@ vi.mock("web-push", async (importOriginal) => ({
   sendNotification,
 }));
 
-type MemberOptions = {
-  id?: string;
-  role?: OrgRole;
-  status?: MembershipStatus;
-  locationIds?: string[];
-  removed?: boolean;
-  userDeleted?: boolean;
-};
-
 describe("notify", () => {
   let org: SeededOrg;
 
@@ -63,45 +51,8 @@ describe("notify", () => {
     org = await seedOrganization(db, { slug: "notify" });
   });
 
-  async function addMember({
-    id,
-    role = ORG_ROLE.EMPLOYEE,
-    status = MEMBERSHIP_STATUS.ACTIVE,
-    locationIds = [org.locations.main.id],
-    removed = false,
-    userDeleted = false,
-  }: MemberOptions = {}): Promise<string> {
-    const [user] = await db
-      .insert(users)
-      .values({
-        firstName: "Mira",
-        lastName: "Member",
-        email: `member-${randomUUID()}@notify.test`,
-        deletedAt: userDeleted ? currentInstant() : null,
-      })
-      .returning();
-    const [membership] = await db
-      .insert(organizationMemberships)
-      .values({
-        id,
-        organizationId: org.organizationId,
-        userId: user.id,
-        role,
-        status,
-        deletedAt: removed ? currentInstant() : null,
-      })
-      .returning();
-    if (locationIds.length > 0) {
-      await db.insert(organizationMemberLocations).values(
-        locationIds.map((locationId) => ({
-          membershipId: membership.id,
-          locationId,
-          organizationId: org.organizationId,
-        })),
-      );
-    }
-    return membership.id;
-  }
+  const addMember = (options?: SeedMemberOptions) =>
+    seedMember(db, org, options);
 
   const notify = (
     input: Partial<NotifyInput<"test">> & Pick<NotifyInput<"test">, "to">,

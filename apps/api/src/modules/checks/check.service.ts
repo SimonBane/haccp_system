@@ -14,6 +14,7 @@ import {
   type UpdateCheckInput,
   instantToIso,
 } from "@haccp/shared";
+import { transactionWithEffects } from "../../core/db/after-commit.js";
 import type { Db, DbClient } from "../../core/db/client.js";
 import {
   AppError,
@@ -30,12 +31,10 @@ import { checkOccurrenceService } from "../check-occurrences/check-occurrence.se
 import { toCheckScheduleResponses } from "../check-schedules/check-schedule.mapper.js";
 import { checkScheduleRepository } from "../check-schedules/check-schedule.repository.js";
 import { reminderRepository } from "../reminders/reminder.repository.js";
+import { publishTodayChanged } from "../today/today-changed.js";
+import type { LocationScope } from "../../types.js";
 
-export type CheckScope = {
-  organizationId: string;
-  locationId: string;
-  timeZone: string;
-};
+export type CheckScope = LocationScope & { timeZone: string };
 
 const TARGETS_ISSUE_MESSAGES: Record<ScheduleTargetsIssue, string> = {
   targets_required: "Choose at least one item for this check to check",
@@ -271,7 +270,7 @@ export const checkService = {
 
   /** Archives the check with its schedules; past records keep pointing at it. */
   async delete(db: Db, scope: CheckScope, checkId: string): Promise<void> {
-    await db.transaction(async (tx) => {
+    await transactionWithEffects(db, async (tx) => {
       const archived = await checkRepository.archiveActive(
         tx,
         scope.locationId,
@@ -289,6 +288,7 @@ export const checkService = {
         ),
         timeZone: scope.timeZone,
       });
+      publishTodayChanged(tx, scope);
     });
   },
 
@@ -298,7 +298,7 @@ export const checkService = {
     input: CreateCheckInput,
   ): Promise<CheckResponse> {
     try {
-      return await db.transaction(async (tx) => {
+      return await transactionWithEffects(db, async (tx) => {
         await assertSchedulesUsable(
           tx,
           scope,
@@ -336,6 +336,7 @@ export const checkService = {
         });
         await writeReminders(tx, scope, check.id, input.reminders);
 
+        publishTodayChanged(tx, scope);
         return loadCheck(tx, scope, check.id);
       });
     } catch (error) {
@@ -350,7 +351,7 @@ export const checkService = {
     input: UpdateCheckInput,
   ): Promise<CheckResponse> {
     try {
-      return await db.transaction(async (tx) => {
+      return await transactionWithEffects(db, async (tx) => {
         const current = await checkRepository.findActiveWithLatestVersion(
           tx,
           scope.locationId,
@@ -422,6 +423,7 @@ export const checkService = {
           timeZone: scope.timeZone,
         });
 
+        publishTodayChanged(tx, scope);
         return loadCheck(tx, scope, checkId);
       });
     } catch (error) {

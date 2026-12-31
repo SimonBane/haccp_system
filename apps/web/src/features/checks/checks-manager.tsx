@@ -19,6 +19,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DayPlan } from "@/features/checks/components/day-plan";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { whilePending } from "@/lib/while-pending";
 import { ChecksData } from "./data-table/data";
@@ -30,12 +31,12 @@ import { checkPath, newCheckPath, whenCardPath } from "./lib/paths";
 type View = "list" | "plan";
 
 type ChecksManagerProps = {
-  initialChecks: CheckResponse[];
+  initial: Read<CheckResponse[]>;
   initialLocationId: string;
 };
 
 export function ChecksManager({
-  initialChecks,
+  initial,
   initialLocationId,
 }: ChecksManagerProps) {
   const t = useTranslations("ChecksPage");
@@ -44,7 +45,7 @@ export function ChecksManager({
   const isMobile = useIsMobile();
   const showApiError = useApiErrorToast();
   const checks = useChecksQuery({
-    initialData: initialChecks,
+    initial,
     initialLocationId,
   });
   const remove = useCheckDelete();

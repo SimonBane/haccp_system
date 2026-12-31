@@ -2,8 +2,13 @@ export const queryKeys = {
   today: (locationId: string, date: string) =>
     ["today", locationId, date] as const,
   todayByLocation: (locationId: string) => ["today", locationId] as const,
+  /** A mutation key: every save on Today, so reloads can wait for them. */
+  todaySaves: (locationId: string) => ["today", locationId, "saves"] as const,
   targets: (locationId: string) => ["targets", locationId] as const,
   checks: (locationId: string) => ["checks", locationId] as const,
+  /** Under the list's key, so whatever reloads the list reloads an open check too. */
+  check: (locationId: string, checkId: string) =>
+    ["checks", locationId, "check", checkId] as const,
   /** Invalidation root: covers every cached range, page, sort and filter variant. */
   records: (locationId: string) => ["records", locationId] as const,
   /** The desktop grid's key root; the range is part of its scope. */

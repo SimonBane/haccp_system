@@ -14,9 +14,9 @@ import {
   jsonResponse,
 } from "../../core/openapi/responses.js";
 import {
-  getCurrentLocation,
   getCurrentOrganization,
   getDb,
+  getLocationScope,
 } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { checkService, type CheckScope } from "./check.service.js";
@@ -26,11 +26,9 @@ export const checkRoutes = new OpenAPIHono<AppEnv>();
 const TAG = "Checks";
 
 function scopeOf(c: Context<AppEnv>): CheckScope {
-  const organization = getCurrentOrganization(c);
   return {
-    organizationId: organization.id,
-    locationId: getCurrentLocation(c).id,
-    timeZone: organization.timezone,
+    ...getLocationScope(c),
+    timeZone: getCurrentOrganization(c).timezone,
   };
 }
 

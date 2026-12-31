@@ -12,7 +12,10 @@ import {
 } from "react";
 import { env } from "@/env";
 import { connectLive, type LiveStatus } from "@/lib/live/live-connection";
-import { createLiveListeners } from "@/lib/live/live-listeners";
+import {
+  createLiveListeners,
+  type LiveMessage,
+} from "@/lib/live/live-listeners";
 
 type LiveContextValue = {
   status: LiveStatus;
@@ -44,7 +47,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       publishableKey,
       topic: liveTopic(userId),
       getToken: (options) => getTokenRef.current(options),
-      onEvent: (event) => listeners.receive(event),
+      onEvent: (event, payload) => listeners.receive(event, payload),
       onStatus: (next) => {
         setStatus(next);
         listeners.statusChanged(next);
@@ -77,7 +80,10 @@ export function useLiveStatus(): LiveStatus {
 }
 
 /** Runs on the event, and whenever the connection is joined: something may have been missed. */
-export function useLiveEvent(event: LiveEvent, onEvent: () => void): void {
+export function useLiveEvent(
+  event: LiveEvent,
+  onEvent: (message: LiveMessage) => void,
+): void {
   const { listeners } = useLive();
   const latest = useRef(onEvent);
 
@@ -86,7 +92,7 @@ export function useLiveEvent(event: LiveEvent, onEvent: () => void): void {
   });
 
   useEffect(
-    () => listeners.subscribe(event, () => latest.current()),
+    () => listeners.subscribe(event, (message) => latest.current(message)),
     [listeners, event],
   );
 }

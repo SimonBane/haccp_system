@@ -2,13 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { setLocaleCookie } from "@/i18n/locale-cookie";
-import { useRouter } from "@/i18n/navigation";
 import { type Locale, routing } from "@/i18n/routing";
+import { switchLocale } from "@/i18n/switch-locale";
 
 export function LocaleToggle() {
   const t = useTranslations("LocaleSwitcher");
-  const router = useRouter();
   const locale = useLocale();
 
   return (
@@ -18,9 +16,7 @@ export function LocaleToggle() {
       onValueChange={(values) => {
         const next = values.find((value) => value !== locale) as
           Locale | undefined;
-        if (!next) return;
-        setLocaleCookie(next);
-        router.replace("/", { locale: next });
+        if (next) switchLocale(next, "/");
       }}
       spacing={1}
       className="rounded-full border p-0.5"

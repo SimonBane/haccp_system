@@ -1,5 +1,5 @@
 import type { FormDefinition, ResolvedLimits } from "@haccp/shared";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
 import { checkVersions } from "../../core/db/schema/check-versions.js";
 import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
@@ -117,27 +117,48 @@ export const checkRecordRepository = {
     return row ?? null;
   },
 
+  /** Null when the occurrence already has a record. */
   async insertRecord(
     db: DbClient,
     values: NewCheckRecord,
   ): Promise<CheckRecord | null> {
-    const [created] = await db.insert(checkRecords).values(values).returning();
+    const [created] = await db
+      .insert(checkRecords)
+      .values(values)
+      .onConflictDoNothing({ target: checkRecords.occurrenceId })
+      .returning();
     return created ?? null;
   },
 
-  /** Replaces the answers and reactivates a voided record; its context never changes. */
+  /**
+   * Replaces the answers and reactivates a voided record; its context never changes.
+   * Null when the record is active and was not saved at `seenRecordedAt`.
+   */
   async updateRecordAnswers(
     db: DbClient,
-    recordId: string,
+    target: { recordId: string } | { occurrenceId: string },
+    seenRecordedAt: Temporal.Instant | null,
     values: Pick<
       NewCheckRecord,
       "values" | "result" | "recordedAt" | "recordedByUserId"
     >,
   ): Promise<CheckRecord | null> {
+    const undone = isNotNull(checkRecords.voidedAt);
+
+    // Compared inside the UPDATE, so of two simultaneous saves only one matches.
     const [updated] = await db
       .update(checkRecords)
       .set({ ...values, voidedAt: null, voidedByUserId: null })
-      .where(eq(checkRecords.id, recordId))
+      .where(
+        and(
+          "recordId" in target
+            ? eq(checkRecords.id, target.recordId)
+            : eq(checkRecords.occurrenceId, target.occurrenceId),
+          seenRecordedAt === null
+            ? undone
+            : or(undone, eq(checkRecords.recordedAt, seenRecordedAt)),
+        ),
+      )
       .returning();
 
     return updated ?? null;

@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { addSchedule } from "./checks.js";
 import { fetchTodayItems, type ScheduledTodayItem } from "./today.js";
 
-const EVERY_DAY = [
+export const EVERY_DAY = [
   "monday",
   "tuesday",
   "wednesday",

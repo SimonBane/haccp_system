@@ -1,6 +1,7 @@
 export const LIVE_EVENT = {
   NOTIFICATIONS: "notifications",
   NOTIFICATION_SETTINGS: "notification-settings",
+  TODAY: "today",
 } as const;
 
 export type LiveEvent = (typeof LIVE_EVENT)[keyof typeof LIVE_EVENT];

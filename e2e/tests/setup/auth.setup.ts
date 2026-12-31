@@ -1,12 +1,9 @@
-import { clerk, clerkSetup } from "@clerk/testing/playwright";
+import { clerkSetup } from "@clerk/testing/playwright";
 import { test as setup, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import {
-  clerkEmails,
-  LOCALE_PREFIX,
-  storageStatePath,
-} from "../../support/env.js";
+import { signIn } from "../../support/auth.js";
+import { LOCALE_PREFIX, storageStatePath } from "../../support/env.js";
 
 setup.describe.configure({ mode: "serial" });
 
@@ -20,10 +17,7 @@ async function signInAndSave(
   role: "admin" | "employee" | "noOrg",
   landingPath: string,
 ) {
-  // An unprotected page that loads Clerk but renders no Clerk component: signing in
-  // from /sign-in fails silently, because the mounted <SignIn> owns the flow.
-  await page.goto(`${LOCALE_PREFIX}/forbidden`);
-  await clerk.signIn({ page, emailAddress: clerkEmails[role]() });
+  await signIn(page, role);
 
   await page.goto(landingPath);
   await page.waitForURL(`**${landingPath}`);

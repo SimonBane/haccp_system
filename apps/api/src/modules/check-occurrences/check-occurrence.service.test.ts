@@ -17,6 +17,8 @@ const checkOccurrenceRepository = vi.hoisted(() => ({
   findByScheduleIds: vi.fn(),
   findRecordedOccurrenceIds: vi.fn(),
   insertMany: vi.fn(),
+  updateDetails: vi.fn(),
+  lockByIds: vi.fn(),
   deleteByIds: vi.fn(),
 }));
 
@@ -132,6 +134,10 @@ function defaultRepos(): void {
     new Set(),
   );
   checkOccurrenceRepository.insertMany.mockResolvedValue([]);
+  checkOccurrenceRepository.updateDetails.mockResolvedValue(undefined);
+  checkOccurrenceRepository.lockByIds.mockImplementation(
+    (_db: unknown, ids: string[]) => Promise.resolve(ids),
+  );
   checkOccurrenceRepository.deleteByIds.mockResolvedValue(undefined);
 }
 
@@ -421,6 +427,8 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     });
 
     expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.lockByIds).not.toHaveBeenCalled();
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0]?.[1] as
       { occurrenceDate: string }[] | undefined;
     expect(
@@ -428,7 +436,7 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     ).toBeFalsy();
   });
 
-  it("deletes and recreates an existing occurrence whose stored title changed", async () => {
+  it("updates an existing occurrence in place when its stored title changed", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z")); // before the 05:00Z (08:00 Sofia) dueAt
 
@@ -455,11 +463,14 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
       timeZone: TZ,
     });
 
-    expect(checkOccurrenceRepository.deleteByIds).toHaveBeenCalledWith(db, [
-      existingId,
+    expect(checkOccurrenceRepository.updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({
+        occurrenceDate: "2026-08-19",
+        title: "Wipe counters (renamed)",
+      }),
     ]);
-    expect(summary.replaced).toBe(1);
-    expect(summary.deleted).toBe(0);
+    expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ updated: 1, replaced: 0, deleted: 0 });
   });
 
   it("never touches a recorded occurrence, even with mismatched values and its dueAt already passed", async () => {
@@ -492,10 +503,11 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     });
 
     expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
     expect(summary.replaced).toBe(0);
   });
 
-  it("replaces an unrecorded occurrence even once its availableAt has passed — only a record locks values in", async () => {
+  it("updates an unrecorded occurrence even once its availableAt has passed — only a record locks values in", async () => {
     // availableAt (08-18T21:00Z) and dueAt (08-19T05:00Z) are both already past "now", but
     // with no record the stale stored title must still be corrected to match the schedule.
     vi.useFakeTimers();
@@ -522,13 +534,17 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
       timeZone: TZ,
     });
 
-    expect(checkOccurrenceRepository.deleteByIds).toHaveBeenCalledWith(db, [
-      existingId,
+    expect(checkOccurrenceRepository.updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({
+        occurrenceDate: "2026-08-19",
+        title: "Renamed",
+      }),
     ]);
-    expect(summary.replaced).toBe(1);
+    expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ updated: 1, replaced: 0 });
   });
 
-  it("replaces an unrecorded, mismatched occurrence whether or not its availableAt has passed", async () => {
+  it("updates an unrecorded, mismatched occurrence whether or not its availableAt has passed", async () => {
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
       makeSource({
         weekdays: ALL_WEEKDAYS,
@@ -552,7 +568,14 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
         timeZone: TZ,
       },
     );
-    expect(beforeSummary.replaced).toBe(1);
+    expect(checkOccurrenceRepository.updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({
+        occurrenceDate: "2026-08-19",
+        title: "Renamed",
+      }),
+    ]);
+    expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(beforeSummary).toMatchObject({ updated: 1, replaced: 0 });
 
     vi.clearAllMocks();
     defaultRepos();
@@ -572,7 +595,14 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
       scheduleIds: [SCHEDULE_ID],
       timeZone: TZ,
     });
-    expect(afterSummary.replaced).toBe(1);
+    expect(checkOccurrenceRepository.updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({
+        occurrenceDate: "2026-08-19",
+        title: "Renamed",
+      }),
+    ]);
+    expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(afterSummary).toMatchObject({ updated: 1, replaced: 0 });
   });
 
   it("never touches a protected occurrence with any check_records row, including voided", async () => {
@@ -605,7 +635,51 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     });
 
     expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
     expect(summary.replaced).toBe(0);
+  });
+
+  it("locks the rows before updating them, then skips any deleted or recorded meanwhile", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
+    checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
+      makeSource({ title: "Renamed" }),
+    ]);
+    const [kept, recorded, gone] = [
+      "00000000-0000-4000-8000-0000000000x6",
+      "00000000-0000-4000-8000-0000000000x7",
+      "00000000-0000-4000-8000-0000000000x8",
+    ];
+    checkOccurrenceRepository.findByScheduleIds.mockResolvedValue([
+      makeExistingRow({ id: kept, occurrenceDate: "2026-08-19" }),
+      makeExistingRow({ id: recorded, occurrenceDate: "2026-08-20" }),
+      makeExistingRow({ id: gone, occurrenceDate: "2026-08-21" }),
+    ]);
+    checkOccurrenceRepository.lockByIds.mockResolvedValue([kept, recorded]);
+    checkOccurrenceRepository.findRecordedOccurrenceIds
+      .mockResolvedValueOnce(new Set())
+      .mockResolvedValueOnce(new Set([recorded]));
+
+    const summary = await checkOccurrenceService.reconcileScheduleIds(db, {
+      scheduleIds: [SCHEDULE_ID],
+      timeZone: TZ,
+    });
+
+    const { lockByIds, findRecordedOccurrenceIds, updateDetails } =
+      checkOccurrenceRepository;
+    expect(lockByIds).toHaveBeenCalledWith(db, [kept, recorded, gone]);
+    expect(findRecordedOccurrenceIds).toHaveBeenLastCalledWith(db, [
+      kept,
+      recorded,
+    ]);
+    expect(updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({ occurrenceDate: "2026-08-19" }),
+    ]);
+    // A read taken before the lock could miss a record still being inserted.
+    expect(lockByIds.mock.invocationCallOrder[0]).toBeLessThan(
+      findRecordedOccurrenceIds.mock.invocationCallOrder[1],
+    );
+    expect(summary.updated).toBe(1);
   });
 
   it("deletes an occurrence that is no longer desired (slot dropped or schedule archived)", async () => {
@@ -792,10 +866,11 @@ describe("reconcileScheduleIds — targets and checks", () => {
     });
 
     expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
     expect(summary.replaced).toBe(0);
   });
 
-  it("replaces an unrecorded occurrence whose target's limits changed", async () => {
+  it("updates an unrecorded occurrence whose target's limits changed", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
@@ -822,10 +897,14 @@ describe("reconcileScheduleIds — targets and checks", () => {
       timeZone: TZ,
     });
 
-    expect(summary.replaced).toBe(1);
-    expect(checkOccurrenceRepository.deleteByIds).toHaveBeenCalledWith(db, [
-      "00000000-0000-4000-8000-0000000000x1",
+    expect(checkOccurrenceRepository.updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({
+        targetId: TARGET_A,
+        resolvedLimits: { temperature: { min: 1, max: 4 } },
+      }),
     ]);
+    expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ updated: 1, replaced: 0 });
   });
 
   it("replaces an unrecorded occurrence when the check has a newer version", async () => {
@@ -846,7 +925,21 @@ describe("reconcileScheduleIds — targets and checks", () => {
       timeZone: TZ,
     });
 
-    expect(summary.replaced).toBe(1);
+    expect(checkOccurrenceRepository.deleteByIds).toHaveBeenCalledWith(db, [
+      "00000000-0000-4000-8000-0000000000x1",
+    ]);
+    expect(checkOccurrenceRepository.insertMany).toHaveBeenCalledWith(
+      db,
+      expect.arrayContaining([
+        expect.objectContaining({
+          occurrenceDate: "2026-08-19",
+          checkVersionId: "00000000-0000-4000-8000-0000000000v2",
+        }),
+      ]),
+    );
+    expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
+    expect(checkOccurrenceRepository.lockByIds).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ updated: 0, replaced: 1 });
   });
 
   it("retires a dropped target's unopened occurrence but keeps the others", async () => {
@@ -952,7 +1045,7 @@ describe("reconcileScheduleIds — rooms", () => {
     });
   });
 
-  it("replaces an unrecorded occurrence whose room was renamed", async () => {
+  it("updates an unrecorded occurrence whose room was renamed", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
@@ -974,10 +1067,17 @@ describe("reconcileScheduleIds — rooms", () => {
       timeZone: TZ,
     });
 
-    expect(summary.replaced).toBe(1);
+    expect(checkOccurrenceRepository.updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold room",
+      }),
+    ]);
+    expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ updated: 1, replaced: 0 });
   });
 
-  it("replaces an unrecorded occurrence whose target moved to another room", async () => {
+  it("updates an unrecorded occurrence whose target moved to another room", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(Temporal.Instant.from("2026-08-19T04:00:00Z"));
     checkScheduleRepository.findActiveSourcesByIds.mockResolvedValue([
@@ -997,7 +1097,14 @@ describe("reconcileScheduleIds — rooms", () => {
       timeZone: TZ,
     });
 
-    expect(summary.replaced).toBe(1);
+    expect(checkOccurrenceRepository.updateDetails).toHaveBeenCalledWith(db, [
+      expect.objectContaining({
+        targetAreaId: AREA_ID,
+        targetAreaName: "Cold store",
+      }),
+    ]);
+    expect(checkOccurrenceRepository.deleteByIds).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ updated: 1, replaced: 0 });
   });
 });
 
@@ -1020,6 +1127,7 @@ describe("reconcileScheduleIds — validation", () => {
     expect(summary).toEqual({
       processed: 0,
       created: 0,
+      updated: 0,
       replaced: 0,
       deleted: 0,
     });
@@ -1087,6 +1195,7 @@ describe("reconcileSchedule / reconcileSchedulesAtLocation / reconcileOrganizati
     expect(summary).toEqual({
       processed: 0,
       created: 0,
+      updated: 0,
       replaced: 0,
       deleted: 0,
     });
@@ -1124,6 +1233,7 @@ describe("reconcileAllOrganizations", () => {
       .mockResolvedValueOnce({
         processed: 2,
         created: 1,
+        updated: 3,
         replaced: 0,
         deleted: 0,
       })
@@ -1140,6 +1250,7 @@ describe("reconcileAllOrganizations", () => {
       organizations: 2,
       processed: 2,
       created: 1,
+      updated: 3,
       replaced: 0,
       deleted: 0,
     });

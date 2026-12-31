@@ -13,7 +13,7 @@ import {
 } from "./records.js";
 import { scheduledTimeSchema } from "./check-schedule.js";
 
-export const checkRecordInputSchema = z.object({
+const recordAnswersSchema = z.object({
   values: answersInputSchema,
   correctiveNote: z
     .string()
@@ -26,9 +26,14 @@ export const checkRecordInputSchema = z.object({
     .optional(),
 });
 
+export const checkRecordInputSchema = recordAnswersSchema.extend({
+  /** The `recordedAt` the person saw; an active record saved since is not replaced. */
+  seenRecordedAt: z.iso.datetime({ precision: 3 }).nullable().optional(),
+});
+
 export type CheckRecordInput = z.infer<typeof checkRecordInputSchema>;
 
-export const onDemandRecordInputSchema = checkRecordInputSchema.extend({
+export const onDemandRecordInputSchema = recordAnswersSchema.extend({
   /** The version the check was filled against; a newer one means the client must reload. */
   checkVersionId: z.uuid(),
   targetId: z.uuid().nullable(),

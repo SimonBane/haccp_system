@@ -1,36 +1,31 @@
-import { zonedDateString, currentInstant, instantToIso } from "@haccp/shared";
-import { type Locale } from "@/i18n/routing";
+import {
+  addCalendarDays,
+  currentInstant,
+  zonedDateString,
+} from "@haccp/shared";
 import {
   getTenantContext,
   getToday,
   resolveActiveLocationId,
 } from "@/lib/api-client";
-import { setRequestLocale } from "next-intl/server";
 import { TodayView } from "@/features/today/today-view";
 
-export default async function DashboardPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  setRequestLocale(locale as Locale);
-
-  const tenant = await getTenantContext();
+export default async function DashboardPage() {
+  const { data: tenant } = await getTenantContext();
   const locationId = await resolveActiveLocationId(tenant);
-  const now = currentInstant();
-  const today = await getToday(
-    locationId,
-    zonedDateString(now, tenant.organization.timezone),
-  );
+  const date = zonedDateString(currentInstant(), tenant.organization.timezone);
+  const [today, yesterday] = await Promise.all([
+    getToday(locationId, date),
+    // Only for the hint above the list: the browser asks again if this fails.
+    getToday(locationId, addCalendarDays(date, -1)).catch(() => undefined),
+  ]);
 
   return (
     <div className="flex flex-1 flex-col">
       <TodayView
-        initialData={today}
-        initialDate={today.date}
+        initial={today}
+        initialYesterday={yesterday}
         initialLocationId={locationId}
-        initialNow={instantToIso(now)}
       />
     </div>
   );

@@ -8,6 +8,7 @@ import {
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
+  findOpenRow,
   groupRecordsByDay,
   lateByMinutes,
   readingScale,
@@ -314,5 +315,26 @@ describe("phone captions and short answers", () => {
       ),
     ).toEqual({ kind: "checklist", done: 1, total: 2 });
     expect(shortAnswer(missedItem())).toBeNull();
+  });
+});
+
+describe("findOpenRow", () => {
+  const MISSED = recordItem({ id: "11111111-1111-4111-8111-111111111111" });
+  const RECORDED = recordItem();
+  const OTHER = recordItem({ id: "other", occurrenceId: "other" });
+
+  it("finds the same row", () => {
+    expect(findOpenRow([OTHER, RECORDED], recordItem())).toBe(RECORDED);
+  });
+
+  it("finds a missed check's row once someone records it", () => {
+    expect(findOpenRow([OTHER, RECORDED], MISSED)).toBe(RECORDED);
+  });
+
+  it("finds nothing once the row has left, and never mixes up Anytime entries", () => {
+    const first = recordItem({ id: "first", occurrenceId: null });
+    const second = recordItem({ id: "second", occurrenceId: null });
+
+    expect(findOpenRow([second, OTHER], first)).toBeNull();
   });
 });

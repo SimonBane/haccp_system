@@ -1,5 +1,4 @@
-import { type Locale } from "@/i18n/routing";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { CenteredShell } from "@/components/layout/centered-shell";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
@@ -10,14 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export default async function NoOrganizationPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  setRequestLocale(locale as Locale);
-
+export default async function NoOrganizationPage() {
   const t = await getTranslations("NoOrganizationPage");
 
   return (

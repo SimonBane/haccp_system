@@ -5,20 +5,23 @@ import {
   type FormDefinition,
   type FormField,
 } from "@haccp/shared";
-import type { Dispatch, SetStateAction } from "react";
 import type { FieldDraft } from "@/features/checks/lib/answer-draft";
 import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
 import {
-  inlineRows,
   isEmptyDraft,
+  type EntryDraft,
+  type FormContext,
+} from "../lib/entry-draft";
+import type { HeldAnswers } from "../lib/held-answers";
+import {
+  inlineRows,
   passingDraft,
-  sameAnswer,
-  savedDraft,
+  resettableKeys,
   toggleOption,
+  withAction,
   withValue,
-  type InlineDrafts,
 } from "../lib/inline-check";
-import type { TodayGroup } from "../lib/today-day";
+import type { TodayCheck, TodayGroup } from "../lib/today-day";
 
 type Params = {
   group: TodayGroup;
@@ -26,8 +29,7 @@ type Params = {
   field: FormField;
   separator: string;
   /** Held by the page, so leaving a check with readings typed in does not lose them. */
-  drafts: InlineDrafts;
-  setDrafts: Dispatch<SetStateAction<InlineDrafts>>;
+  answers: Pick<HeldAnswers, "drafts" | "saving" | "hold" | "reset">;
 };
 
 /** Answers stay local until Done, so a slip of the finger never becomes a record. */
@@ -36,19 +38,30 @@ export function useInlineDraft({
   definition,
   field,
   separator,
-  drafts,
-  setDrafts,
+  answers: { drafts, saving, hold, reset: resetKeys },
 }: Params) {
-  const rows = inlineRows(definition, field, group.checks, drafts, separator);
+  const rows = inlineRows(
+    definition,
+    field,
+    group.checks,
+    drafts,
+    separator,
+    saving,
+  );
   const checkByKey = new Map(group.checks.map((check) => [check.key, check]));
+
+  const formOf = (check: TodayCheck): FormContext => ({
+    definition,
+    limits: check.checkItem.resolvedLimits,
+    separator,
+  });
 
   function change(key: string, next: FieldDraft) {
     const check = checkByKey.get(key);
     if (!check) return;
-    const saved = savedDraft(definition, field, check, separator);
-    setDrafts((current) =>
-      withValue(current, key, next, sameAnswer(definition, field, next, saved)),
-    );
+    const draft = withValue(formOf(check), field, check, drafts[key], next);
+    if (draft) hold(group.key, [{ check, draft }]);
+    else resetKeys([key]);
   }
 
   function choose(key: string, optionId: string) {
@@ -56,53 +69,50 @@ export function useInlineDraft({
     if (row) change(key, toggleOption(field, row.value, optionId));
   }
 
+  /** The action belongs to a changed answer, so it needs a draft to go on. */
+  function changeAction(
+    key: string,
+    next: Partial<Pick<EntryDraft, "answerIds" | "note">>,
+  ) {
+    const check = checkByKey.get(key);
+    const own = drafts[key];
+    if (!check || !own) return;
+    hold(group.key, [{ check, draft: withAction(formOf(check), own, next) }]);
+  }
+
   const { multiple } = correctiveSettings(definition);
 
   function toggleAnswer(key: string, answerId: string) {
-    setDrafts((current) => {
-      const own = current[key];
-      if (!own) return current;
-      const answerIds = toggleCorrectiveAnswer(
-        own.answerIds,
+    changeAction(key, {
+      answerIds: toggleCorrectiveAnswer(
+        drafts[key]?.answerIds ?? [],
         answerId,
         multiple,
-      );
-      return { ...current, [key]: { ...own, answerIds } };
+      ),
     });
   }
 
   function setNote(key: string, note: string) {
-    setDrafts((current) => {
-      const own = current[key];
-      return own ? { ...current, [key]: { ...own, note } } : current;
-    });
+    changeAction(key, { note });
   }
 
   const passing = passingDraft(field);
 
   function completeAll() {
     if (!passing) return;
-    setDrafts((current) => {
-      const next = { ...current };
-      for (const row of rows) {
-        if (isEmptyDraft(row.value)) {
-          next[row.check.key] = { value: passing, answerIds: [], note: "" };
-        }
-      }
-      return next;
-    });
-  }
-
-  function forget(keys: readonly string[]) {
-    setDrafts((current) => {
-      const next = { ...current };
-      for (const key of keys) delete next[key];
-      return next;
-    });
+    hold(
+      group.key,
+      rows
+        .filter((row) => isEmptyDraft(row.value))
+        .map(({ check }) => ({
+          check,
+          draft: { values: { [field.id]: passing }, answerIds: [], note: "" },
+        })),
+    );
   }
 
   function reset() {
-    forget(group.checks.map((check) => check.key));
+    resetKeys(resettableKeys(rows));
   }
 
   return {
@@ -113,7 +123,6 @@ export function useInlineDraft({
     toggleAnswer,
     setNote,
     completeAll,
-    forget,
     reset,
   };
 }

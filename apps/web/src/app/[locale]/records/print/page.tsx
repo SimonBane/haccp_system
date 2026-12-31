@@ -4,7 +4,7 @@ import {
   type RecordsReportResponse,
   currentInstant,
 } from "@haccp/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { getRecordsReport, getTenantContext } from "@/lib/api-client";
 import { requireOrgAdmin } from "@/lib/auth/require-org-admin";
 import { ReportNotice } from "@/features/records-report/components/report-notice";
@@ -14,7 +14,7 @@ import {
 } from "@/features/records-report/lib/report-search-params";
 import { RecordsReport } from "@/features/records-report/records-report";
 import { hasMultipleLocations } from "@/features/tenant/lib/multiple-locations";
-import { routing, type Locale } from "@/i18n/routing";
+import { routing } from "@/i18n/routing";
 
 const BACK_HREF = "/dashboard/records";
 
@@ -36,11 +36,10 @@ export default async function RecordsPrintReportPage({
   searchParams,
 }: ReportPageProps) {
   const { locale } = await params;
-  setRequestLocale(locale as Locale);
 
   await requireOrgAdmin();
 
-  const [tenant, query, t] = await Promise.all([
+  const [{ data: tenant }, query, t] = await Promise.all([
     getTenantContext(),
     searchParams,
     getTranslations("RecordsReportPage"),

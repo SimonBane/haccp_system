@@ -7,10 +7,13 @@ import {
   type RecordsListResponse,
 } from "@haccp/shared";
 import { useServerDataGrid } from "@/components/ui/data-table/server-grid/use-server-data-grid";
+import { useRecordsReloads } from "@/features/records/hooks/use-records-reloads";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { pageLoadedAt, type Read } from "@/lib/api/page-loaded-at";
 import { locationScopedPath } from "@/lib/api/paths";
 import { queryKeys } from "@/lib/api/query-keys";
+import { withReadLimit } from "@/lib/api/read-limit";
 import { isSameRecordsRange } from "@/features/records/lib/date-range";
 import {
   RECORDS_GRID_CAPABILITIES,
@@ -24,7 +27,7 @@ import {
 const EMPTY_CHECK_VERSIONS: CheckVersionSummaryMap = {};
 
 export type UseRecordsGridOptions = {
-  initialPage: RecordsListResponse;
+  initial: Read<RecordsListResponse>;
   initialLocationId: string;
   initialRange: RecordsDateRange;
   range: RecordsDateRange;
@@ -35,6 +38,7 @@ export type UseRecordsGridOptions = {
 export function useRecordsGrid(options: UseRecordsGridOptions) {
   const { locationId } = useLocation();
   const { fetchJson } = useAuthenticatedFetch();
+  const reloads = useRecordsReloads();
   const { range } = options;
 
   // The range belongs to the scope, so a new range starts on page one with no stale rows.
@@ -51,10 +55,14 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
     queryString: string;
     signal: AbortSignal;
   }) =>
-    fetchJson(
-      `${locationScopedPath(locationId, "records")}?${recordsGridQueryString(range, queryString)}`,
-      recordsListResponseSchema,
-      { signal },
+    withReadLimit(
+      (limited) =>
+        fetchJson(
+          `${locationScopedPath(locationId, "records")}?${recordsGridQueryString(range, queryString)}`,
+          recordsListResponseSchema,
+          { signal: limited },
+        ),
+      signal,
     );
 
   const grid = useServerDataGrid<RecordItem, RecordsListResponse>({
@@ -66,10 +74,12 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
     getRowId: (item) => item.id,
     // The server render answers the initial range only.
     initialPage: isSameRecordsRange(range, options.initialRange)
-      ? options.initialPage
+      ? options.initial.data
       : undefined,
     initialScopeKey: `${options.initialLocationId}|${options.initialRange.dateFrom}|${options.initialRange.dateTo}`,
+    initialPageAt: () => pageLoadedAt(options.initial.readAt),
     fetcher,
+    reloads,
     enabled: options.enabled,
   });
 

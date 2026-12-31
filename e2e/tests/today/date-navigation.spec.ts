@@ -1,26 +1,45 @@
-import {
-  zonedDateString,
-  currentInstant,
-  addCalendarDays,
-} from "@haccp/shared";
+import { addCalendarDays } from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
 import { CLEANING_CHECK_NAME } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
-import { ensurePending, openCheck, todayRow } from "../../support/today.js";
+import {
+  ensurePending,
+  openCheck,
+  organizationToday,
+  todayRow,
+} from "../../support/today.js";
 
-/** Every e2e organization keeps the default zone. */
-const ORGANIZATION_TIME_ZONE = "Europe/Sofia";
-
-/** Picks the day before the shown one from the calendar the header's date opens. */
-async function pickPreviousDay(page: Page) {
+/** Picks a day before the shown one from the calendar the header's date opens. */
+async function pickDaysBack(page: Page, days: number) {
   await page.getByTestId("date-nav-trigger").click();
   const shown = await page
     .locator('td[data-selected="true"]')
     .getAttribute("data-day");
-  const previous = addCalendarDays(shown!, -1);
-  // Outside days are shown, so the 1st's previous day is still in this grid.
-  await page.locator(`td[data-day="${previous}"] button`).click();
+  const day = page.locator(
+    `td[data-day="${addCalendarDays(shown!, -days)}"] button`,
+  );
+  if ((await day.count()) === 0) {
+    await page.getByRole("button", { name: /previous month/i }).click();
+  }
+  await day.click();
 }
+
+test("the page itself brings who is signed in and yesterday's checks", async ({
+  page,
+}) => {
+  // Without Clerk's script nothing more can be read, so what shows came with the page.
+  await page.route(/clerk\.browser\.js/, (route) => route.abort());
+  await page.goto(`${LOCALE_PREFIX}/dashboard`);
+
+  const account = page.locator('[data-sidebar="footer"]');
+  await expect(account.getByText("E2E Admin")).toBeVisible();
+  await expect(account.getByText("@")).toBeVisible();
+  await expect(account.getByRole("img", { name: "E2E Admin" })).toBeVisible();
+
+  await pickDaysBack(page, 1);
+  await expect(page.getByTestId("date-nav-trigger")).toContainText("Yesterday");
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+});
 
 test("date navigation settles on the requested day when the fetch is slow", async ({
   page,
@@ -42,7 +61,7 @@ test("date navigation settles on the requested day when the fetch is slow", asyn
     await route.continue();
   });
 
-  await pickPreviousDay(page);
+  await pickDaysBack(page, 2);
 
   // The date moved while the response was still in flight.
   await page.getByTestId("date-nav-trigger").click();
@@ -63,7 +82,7 @@ test("a tap during a delayed date switch never reaches the previous date's check
   await page.goto(`${LOCALE_PREFIX}/dashboard`);
   const item = await ensurePending(page, CLEANING_CHECK_NAME);
 
-  const today = zonedDateString(currentInstant(), ORGANIZATION_TIME_ZONE);
+  const today = organizationToday();
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
   let heldReads = 0;
@@ -78,10 +97,6 @@ test("a tap during a delayed date switch never reaches the previous date's check
     await route.continue();
   });
 
-  // Today loads yesterday in advance, so a reload holds that read before the switch needs it.
-  await page.reload();
-  await expect.poll(() => heldReads).toBeGreaterThan(0);
-
   const panel = await openCheck(page, item);
   await panel.getByRole("button", { name: "Cleaned", exact: true }).click();
   const done = panel.getByTestId("inline-done");
@@ -90,9 +105,11 @@ test("a tap during a delayed date switch never reaches the previous date's check
   const button = await done.boundingBox();
   if (!row || !button) throw new Error("The row and Done must be on screen");
 
-  await pickPreviousDay(page);
+  // Yesterday comes with the page; the day before it has to be read.
+  await pickDaysBack(page, 2);
+  await expect.poll(() => heldReads).toBeGreaterThan(0);
 
-  // Yesterday can't arrive until it is released, so these can't pass by waiting for it.
+  // That day can't arrive until it is released, so these can't pass by waiting for it.
   await expect(todayRow(page, item)).toBeHidden();
   await expect(done).toBeHidden();
   for (const box of [row, button]) {

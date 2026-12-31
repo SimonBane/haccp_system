@@ -82,9 +82,12 @@ export const CLEANING_ANSWERS = { cleaned: true };
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
 
-const checksPath = (locationId: string) => `/locations/${locationId}/checks`;
+export const checksPath = (locationId: string) =>
+  `/locations/${locationId}/checks`;
 
-async function defaultLocationId(api: APIRequestContext): Promise<string> {
+export async function defaultLocationId(
+  api: APIRequestContext,
+): Promise<string> {
   const tenant = await json<Tenant>(api, "get", "/tenant/current");
   const location =
     tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
@@ -104,7 +107,7 @@ function scheduleInputs(check: CheckResponse) {
 }
 
 /** Saves the check as it stands with `change` laid over it; the save is the only way to write one. */
-async function saveCheck(
+export async function saveCheck(
   api: APIRequestContext,
   locationId: string,
   checkId: string,

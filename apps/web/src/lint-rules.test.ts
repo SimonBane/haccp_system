@@ -73,16 +73,6 @@ const EXAMPLES: [path: string, source: string, message: string | null][] = [
     "UI primitives hold",
   ],
   [
-    "src/app/[locale]/(d)/x/page.tsx",
-    "export default function Page() { return null; }",
-    "Call setRequestLocale",
-  ],
-  [
-    "src/app/[locale]/(d)/x2/page.tsx",
-    `declare function setRequestLocale(l: string): void; export default function Page() { setRequestLocale("bg"); return <button />; }`,
-    "Compose from",
-  ],
-  [
     "instrumentation-client.ts",
     `import * as Sentry from "@sentry/nextjs"; export const a = Sentry;`,
     "Import by name",

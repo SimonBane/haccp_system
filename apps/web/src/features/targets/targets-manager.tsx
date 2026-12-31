@@ -65,16 +65,17 @@ import {
 import { useElementWidth } from "@/hooks/use-element-width";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRowSelection } from "@/hooks/use-row-selection";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { cn } from "@/lib/utils";
 
 type TargetsManagerProps = {
-  initialItems: TargetResponse[];
+  initial: Read<TargetResponse[]>;
   initialLocationId: string;
 };
 
 export function TargetsManager({
-  initialItems,
+  initial,
   initialLocationId,
 }: TargetsManagerProps) {
   const t = useTranslations("TargetsPage");
@@ -90,7 +91,10 @@ export function TargetsManager({
     isError,
     error,
     refetch,
-  } = useTargetsQuery({ initialData: initialItems, initialLocationId });
+  } = useTargetsQuery({
+    initial,
+    initialLocationId,
+  });
   const { create, duplicate, update, remove } = useTargetsMutations();
 
   const [query, setQuery] = useState("");

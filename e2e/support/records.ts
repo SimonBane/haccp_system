@@ -4,9 +4,9 @@ import { apiContext, json } from "./api.js";
 import { CLEANING_ANSWERS } from "./checks.js";
 import { fetchTodayItems } from "./today.js";
 import { todayItemForSchedule } from "./schedules.js";
-import { LOCALE_PREFIX } from "./env.js";
+import { DASHBOARD_PATH } from "./env.js";
 
-export const RECORDS_PATH = `${LOCALE_PREFIX}/dashboard/records`;
+export const RECORDS_PATH = `${DASHBOARD_PATH}/records`;
 
 /**
  * A submitted record is Records-eligible immediately, even before its due time, so
@@ -41,8 +41,7 @@ export async function ensureSubmittedRecord(
     const location =
       tenant.locations.find((entry) => entry.isDefault) ?? tenant.locations[0];
 
-    // An earlier journey may have voided this occurrence's record; POST would 409,
-    // so a retained record is reactivated with PUT instead.
+    // An earlier journey may have voided this occurrence's record; PUT reactivates it by id.
     const saved = await json<{ id: string }>(
       api,
       item!.recordId ? "put" : "post",
@@ -75,6 +74,10 @@ export async function nextRecordsQuery(
   ]);
 
   return new URL(request.url()).searchParams;
+}
+
+export function recordRows(page: Page) {
+  return page.locator("tr[data-row-key]");
 }
 
 export function recordsTable(page: Page) {

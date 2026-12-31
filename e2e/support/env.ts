@@ -14,6 +14,8 @@ export const API_BASE_URL = process.env.E2E_API_URL ?? "http://localhost:3001";
 /** English so URLs carry the /en prefix and assertions can use messages/en.json. */
 export const LOCALE_PREFIX = "/en";
 
+export const DASHBOARD_PATH = `${LOCALE_PREFIX}/dashboard`;
+
 export const storageStatePath = (role: string) =>
   path.join(e2eRoot, ".auth", `${role}.json`);
 

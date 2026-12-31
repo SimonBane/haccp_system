@@ -7,6 +7,7 @@ import {
   getMeasurementFields,
   type FieldType,
   type CheckDetails,
+  type CheckResponse,
   type TargetResponse,
   type CheckScheduleResponse,
   type ReminderResponse,
@@ -24,7 +25,13 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Button } from "@/components/ui/button";
@@ -33,6 +40,7 @@ import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
 import { ResponsiveFormSheet } from "@/components/ui/responsive-form-sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useOnLeave } from "@/hooks/use-screen-visits";
 import { useRouter } from "@/i18n/navigation";
 import { ApiRequestError } from "@/lib/api-utils";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
@@ -65,6 +73,8 @@ import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import { applyTargetSelection } from "@/features/checks/lib/schedule-fields";
 import type { ScheduleDraft } from "@/features/checks/lib/schedule-draft";
 import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
+import type { Read } from "@/lib/api/page-loaded-at";
+import { isLeavingApp } from "@/lib/auth/leave-app";
 import { whilePending } from "@/lib/while-pending";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
 import {
@@ -131,10 +141,16 @@ type CheckBuilderProps = {
   initialView?: View;
   initialSchedules?: CheckScheduleResponse[];
   initialReminders?: ReminderResponse[];
-  initialTargets?: TargetResponse[];
-  initialLocationId?: string;
+  initialTargets: Read<TargetResponse[]>;
+  initialLocationId: string;
   /** Opens with this card selected, as the day plan and old schedule links do. */
   initialCard?: CheckCard | null;
+  /** Changes when a link opens the check again, so a kept builder shows the link's tab and card. */
+  visit?: string;
+  onDirtyChange?: (dirty: boolean) => void;
+  onSaved?: (saved: CheckResponse) => void;
+  /** This draft is over, its edits discarded or its check created: once its screen is left. */
+  onDone?: () => void;
 };
 
 const VIEW_ICONS = {
@@ -155,6 +171,10 @@ export function CheckBuilder({
   initialTargets,
   initialLocationId,
   initialCard = null,
+  visit,
+  onDirtyChange,
+  onSaved,
+  onDone,
 }: CheckBuilderProps) {
   const t = useTranslations("ChecksPage.builder");
   const tChecks = useTranslations("Checks");
@@ -177,7 +197,7 @@ export function CheckBuilder({
     }),
   );
   const { data: targets } = useTargetsQuery({
-    initialData: initialTargets,
+    initial: initialTargets,
     initialLocationId,
   });
   const separator = decimalSeparator(locale);
@@ -229,7 +249,24 @@ export function CheckBuilder({
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  const [leaving, setLeaving] = useState(false);
+  const followLink = useEffectEvent(() => {
+    setViewState(initialView);
+    if (!initialCard) return;
+    setSelection({ kind: initialCard });
+    setSheet(initialCard);
+  });
+  const shownVisit = useRef(visit);
+  // An effect: on the way back, the sheet that was open closes first.
+  useLayoutEffect(() => {
+    if (shownVisit.current === visit) return;
+    shownVisit.current = visit;
+    followLink();
+  }, [visit]);
+
+  const [isDone, setIsDone] = useState(false);
+  useOnLeave(() => {
+    if (isDone) onDone?.();
+  });
   const locationName = shownLocationName(locations.length, location.name);
   const liveTargets = targets ?? [];
   const liveTargetIds = new Set(liveTargets.map((target) => target.id));
@@ -289,13 +326,17 @@ export function CheckBuilder({
     ? publishedMeasurementIds.has(selected.id)
     : false;
 
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
+
   useEffect(() => {
     if (switchOutcome === "leave") router.replace(CHECKS_PATH);
   }, [switchOutcome, router]);
 
   useEffect(() => {
     if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!isLeavingApp()) event.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
@@ -553,9 +594,13 @@ export function CheckBuilder({
         );
         setConfirmStop(false);
         setConfirmFields(false);
+        onSaved?.(response);
         toast.success(t("toast.updated"));
         // A new check's page has no id to reload into, so it goes back to the list.
-        if (checkId === null) router.push(CHECKS_PATH);
+        if (checkId === null) {
+          setIsDone(true);
+          router.push(CHECKS_PATH);
+        }
       } catch (error) {
         setConfirmStop(false);
         setConfirmFields(false);
@@ -831,11 +876,12 @@ export function CheckBuilder({
         onConfirm={() => void save()}
       />
       <ResponsiveAlertDialog
-        open={!leaving && (discardOpen || switchOutcome === "confirm")}
-        onOpenChange={(next) => {
+        open={!isDone && (discardOpen || switchOutcome === "confirm")}
+        onOpenChange={(next, details) => {
           setDiscardOpen(next);
           // Keeping the edits means staying on the check, so the location goes back to its own.
-          if (!next && switchedAway) setLocationId(openedAt);
+          // No details means nobody answered: the screen was left.
+          if (!next && details && switchedAway) setLocationId(openedAt);
         }}
         title={t("discardTitle")}
         description={t("discardDescription")}
@@ -843,13 +889,9 @@ export function CheckBuilder({
         confirmLabel={t("discardConfirm")}
         confirmIcon={<Trash2Icon data-icon="inline-start" />}
         onConfirm={() => {
-          setDiscardOpen(false);
-          if (switchedAway) {
-            setLeaving(true);
-            router.replace(CHECKS_PATH);
-          } else {
-            exit();
-          }
+          setIsDone(true);
+          if (switchedAway) router.replace(CHECKS_PATH);
+          else exit();
         }}
       />
     </>
