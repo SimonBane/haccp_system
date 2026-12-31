@@ -75,17 +75,14 @@ export function RecordsView({
   };
 
   // One layout is on screen at a time, so only its query runs.
+  const seed = { initial, initialLocationId, initialRange };
   const grid = useRecordsGrid({
-    initial,
-    initialLocationId,
-    initialRange,
+    seed,
     range,
     enabled: !isMobile,
   });
   const list = useRecordsList({
-    initial,
-    initialLocationId,
-    initialRange,
+    seed,
     range,
     enabled: isMobile,
   });

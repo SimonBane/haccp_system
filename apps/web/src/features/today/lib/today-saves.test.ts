@@ -84,6 +84,27 @@ describe("todaySaveOptions", () => {
     expect(isSavingToday(client, LOCATION)).toBe(false);
   });
 
+  it("doesn't count a Records reload from before the save as new", async () => {
+    const { client, sends, save } = await loaded();
+    const queryKey = [...queryKeys.records(LOCATION), "list"];
+    client.setQueryData(queryKey, "old");
+    let answer = (_rows: string) => {};
+    const reload = client
+      .fetchQuery({
+        queryKey,
+        queryFn: () => new Promise<string>((resolve) => (answer = resolve)),
+      })
+      .catch(() => {});
+
+    await save("a");
+    sends[0]?.answer(record("a"));
+    await settled();
+    answer("still old");
+    await reload;
+
+    expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+  });
+
   it("counts a page loaded ahead as old after the last save", async () => {
     const { client, sends, save } = await loaded();
     const readAt = instantToIso(currentInstant());

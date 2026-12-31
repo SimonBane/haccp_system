@@ -118,9 +118,11 @@ export function todaySaveOptions<
         queryKey: queryKeys.todayByLocation(locationId),
       });
       // Every cached range, page and filter of Records may now hold a stale row.
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.records(locationId),
-      });
+      const records = { queryKey: queryKeys.records(locationId) };
+      // A reload from before this save would count its old rows as new.
+      void queryClient
+        .cancelQueries(records)
+        .then(() => queryClient.invalidateQueries(records));
     },
   };
 }
