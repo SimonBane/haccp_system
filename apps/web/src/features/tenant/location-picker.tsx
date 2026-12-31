@@ -82,7 +82,11 @@ export function LocationSwitcherSidebarItem() {
               }}
             >
               {orderLocations(locations).map((location) => (
-                <DropdownMenuRadioItem key={location.id} value={location.id}>
+                <DropdownMenuRadioItem
+                  key={location.id}
+                  value={location.id}
+                  closeOnClick
+                >
                   {location.name}
                 </DropdownMenuRadioItem>
               ))}
