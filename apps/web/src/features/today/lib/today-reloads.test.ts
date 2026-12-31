@@ -214,8 +214,26 @@ describe("onTodayMessage", () => {
 
     void onTodayMessage(client, ELSEWHERE, changed(ELSEWHERE));
 
-    expect(seededAt(client, ELSEWHERE, readAt)).toBe(0);
-    expect(seededAt(client, LOCATION, readAt)).not.toBe(0);
+    expect(seededAt(client, queryKeys.records(ELSEWHERE), readAt)).toBe(0);
+    expect(seededAt(client, queryKeys.records(LOCATION), readAt)).not.toBe(0);
+  });
+
+  it("only suspects the lists when the connection starts, or a check may have been edited", () => {
+    const readAt = instantToIso(currentInstant());
+    const records = queryKeys.records(LOCATION);
+    const checks = queryKeys.checks(LOCATION);
+
+    const started = new QueryClient();
+    void onTodayMessage(started, LOCATION, null);
+    expect(seededAt(started, records, readAt)).toBe(1);
+    expect(seededAt(started, checks, readAt)).toBe(1);
+
+    const edited = new QueryClient();
+    void onTodayMessage(edited, LOCATION, {
+      payload: { locationId: LOCATION },
+    });
+    expect(seededAt(edited, records, readAt)).toBe(0);
+    expect(seededAt(edited, checks, readAt)).toBe(1);
   });
 
   it("marks records that aren't on screen, and leaves another location's alone", async () => {

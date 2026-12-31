@@ -109,11 +109,11 @@ describe("todaySaveOptions", () => {
     const { client, sends, save } = await loaded();
     const readAt = instantToIso(currentInstant());
     await save("a");
-    expect(seededAt(client, LOCATION, readAt)).not.toBe(0);
+    expect(seededAt(client, queryKeys.records(LOCATION), readAt)).not.toBe(0);
 
     sends[0]?.answer(record("a"));
     await settled();
-    expect(seededAt(client, LOCATION, readAt)).toBe(0);
+    expect(seededAt(client, queryKeys.records(LOCATION), readAt)).toBe(0);
   });
 
   it("still reloads once when the whole round ends at the same moment", async () => {

@@ -9,6 +9,7 @@ import { locationScopedPath } from "@/lib/api/paths";
 import { seededFrom } from "@/lib/api/last-change";
 import type { Read } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
+import { useRowsAreOld } from "@/lib/api/use-rows-are-old";
 
 type UseChecksQueryOptions = {
   initial: Read<CheckResponse[]>;
@@ -23,8 +24,9 @@ export function useChecksQuery({
   const { fetchJson } = useAuthenticatedFetch();
   const queryClient = useQueryClient();
 
-  return useQuery({
-    queryKey: queryKeys.checks(locationId),
+  const queryKey = queryKeys.checks(locationId);
+  const query = useQuery({
+    queryKey,
     queryFn: async () => {
       const response = await fetchJson(
         locationScopedPath(locationId, "checks"),
@@ -34,8 +36,20 @@ export function useChecksQuery({
     },
     ...seededFrom(
       queryClient,
-      locationId,
+      queryKey,
       locationId === initialLocationId ? initial : undefined,
     ),
   });
+  const areOld = useRowsAreOld(queryKey, {
+    updatedAt: query.dataUpdatedAt,
+    hasFailed: query.isError || query.isPaused,
+  });
+
+  return {
+    data: query.data,
+    isLoading: query.isLoading || areOld,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }

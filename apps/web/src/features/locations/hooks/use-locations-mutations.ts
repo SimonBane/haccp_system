@@ -19,9 +19,17 @@ export function useLocationsMutations() {
   const queryClient = useQueryClient();
 
   const invalidateLocations = () => {
-    markChanged(queryClient, organization.id);
+    // Employees are listed with the names of their locations.
+    markChanged(
+      queryClient,
+      queryKeys.locations(organization.id),
+      queryKeys.employees(organization.id),
+    );
     void queryClient.invalidateQueries({
       queryKey: queryKeys.locations(organization.id),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.employees(organization.id),
     });
   };
 

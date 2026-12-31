@@ -2,9 +2,8 @@
 
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useState } from "react";
-import { useLocation } from "@/features/tenant/tenant-provider";
-import { isSavingToday } from "@/features/today/lib/today-saves";
 import { useOnReturn } from "@/hooks/use-screen-visits";
+import { areRowsKnownOld } from "./last-change";
 
 /**
  * Whether the rows were known to be old when the screen opened, until they have reloaded.
@@ -14,14 +13,13 @@ export function useRowsAreOld(
   queryKey: QueryKey,
   /** `updatedAt` is when the rows were loaded; a reload that failed leaves the old ones to read. */
   { updatedAt, hasFailed }: { updatedAt: number; hasFailed: boolean },
+  /** A save under way is about to change them. */
+  isSaving?: () => boolean,
 ): boolean {
   const queryClient = useQueryClient();
-  const { locationId } = useLocation();
 
   const areOld = () =>
-    updatedAt === 0 ||
-    isSavingToday(queryClient, locationId) ||
-    Boolean(queryClient.getQueryState(queryKey)?.isInvalidated);
+    Boolean(isSaving?.()) || areRowsKnownOld(queryClient, queryKey, updatedAt);
 
   const [checked, setChecked] = useState(() => ({
     updatedAt,

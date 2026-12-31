@@ -21,7 +21,13 @@ export function useTargetsMutations() {
   const targetsPath = locationScopedPath(locationId, "targets");
 
   const invalidateTargets = () => {
-    markChanged(queryClient, locationId);
+    markChanged(
+      queryClient,
+      queryKeys.targets(locationId),
+      queryKeys.checks(locationId),
+      queryKeys.todayByLocation(locationId),
+      queryKeys.records(locationId),
+    );
     void queryClient.invalidateQueries({
       queryKey: queryKeys.targets(locationId),
     });

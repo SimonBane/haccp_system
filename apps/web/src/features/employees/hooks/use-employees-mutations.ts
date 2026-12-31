@@ -29,7 +29,7 @@ export function useEmployeesMutations() {
   const { user } = useUser();
 
   const invalidateEmployees = () => {
-    markChanged(queryClient, organization.id);
+    markChanged(queryClient, queryKeys.employees(organization.id));
     void queryClient.invalidateQueries({
       queryKey: queryKeys.employees(organization.id),
     });
