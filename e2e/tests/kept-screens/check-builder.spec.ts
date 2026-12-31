@@ -1,4 +1,4 @@
-import type { CheckListResponse } from "@haccp/shared";
+import type { CheckListResponse, TargetListResponse } from "@haccp/shared";
 import { expect, test, type Page, type Response } from "@playwright/test";
 import { json, withApi } from "../../support/api.js";
 import {
@@ -7,20 +7,28 @@ import {
   saveCheck,
 } from "../../support/checks.js";
 import { DASHBOARD_PATH, E2E_PREFIX } from "../../support/env.js";
-import { goTo } from "../../support/menu.js";
+import { goTo, isLoadedAhead } from "../../support/menu.js";
 import { EVERY_DAY } from "../../support/schedules.js";
 
 const PREFIX = `${E2E_PREFIX} Kept`;
 const CHECKS = `${DASHBOARD_PATH}/checks`;
 
-async function removeKeptChecks(page: Page) {
+async function removeOwn(page: Page) {
   await page.goto(CHECKS);
   await withApi(page, async (api) => {
-    const path = checksPath(await defaultLocationId(api));
-    const { items } = await json<CheckListResponse>(api, "get", path);
-    for (const { check } of items) {
+    const locationId = await defaultLocationId(api);
+    const checks = checksPath(locationId);
+    const saved = await json<CheckListResponse>(api, "get", checks);
+    for (const { check } of saved.items) {
       if (check.name.startsWith(PREFIX)) {
-        await json(api, "delete", `${path}/${check.id}`);
+        await json(api, "delete", `${checks}/${check.id}`);
+      }
+    }
+    const targets = `/locations/${locationId}/targets`;
+    const { items } = await json<TargetListResponse>(api, "get", targets);
+    for (const item of items) {
+      if (item.name.startsWith(PREFIX)) {
+        await json(api, "delete", `${targets}/${item.id}`);
       }
     }
   });
@@ -81,15 +89,27 @@ async function typeName(page: Page, name: string) {
   await expect(title(page)).toHaveText(name);
 }
 
+async function addAnItem(page: Page, name: string) {
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Add item" });
+  await form.getByRole("textbox", { name: "Name" }).fill(name);
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(form).toBeHidden();
+}
+
 const pressNewCheck = (page: Page) =>
   page.getByRole("button", { name: "New check" }).click();
 
-test.beforeEach(({ page }) => removeKeptChecks(page));
-test.afterEach(({ page }) => removeKeptChecks(page));
+test.beforeEach(({ page }) => removeOwn(page));
+test.afterEach(({ page }) => removeOwn(page));
 
 test.describe("a new check", () => {
   async function create(page: Page, name: string) {
     await pressNewCheck(page);
+    await fillAndSave(page, name);
+  }
+
+  async function fillAndSave(page: Page, name: string) {
     await expect(startingPoints(page)).toBeVisible();
     await page.getByTestId("form-template").first().click();
     await typeName(page, name);
@@ -117,6 +137,16 @@ test.describe("a new check", () => {
     await expect(startingPoints(page)).toBeVisible();
   });
 
+  test("is in the list, though the list was loaded before it was saved", async ({
+    page,
+  }) => {
+    const listLoaded = page.waitForResponse(isLoadedAhead("Checks"));
+    await page.goto(`${CHECKS}/new`);
+    await listLoaded;
+
+    await fillAndSave(page, `${PREFIX} only`);
+  });
+
   test("is still there with Back, and empty from the button", async ({
     page,
   }) => {
@@ -124,7 +154,9 @@ test.describe("a new check", () => {
     await page.getByTestId("form-template").first().click();
     await typeName(page, `${PREFIX} half`);
 
-    await goTo(page, "Today");
+    // A save on another screen must not lose it either.
+    await goTo(page, "Equipment & areas");
+    await addAnItem(page, `${PREFIX} item`);
     await page.goBack();
     await expect(title(page)).toHaveText(`${PREFIX} half`);
 

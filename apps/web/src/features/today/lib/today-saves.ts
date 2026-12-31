@@ -5,6 +5,7 @@ import type {
   QueryClient,
   UseMutationOptions,
 } from "@tanstack/react-query";
+import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 import { withSaveLimit } from "@/lib/api/save-limit";
 import { applyServerRecord, restoreItem } from "./optimistic";
@@ -111,6 +112,7 @@ export function todaySaveOptions<
     onSettled: (_record, _error, _input, context) => {
       if (context) settledSaves.add(context);
       if (othersUnderWay(queryClient, locationId)) return;
+      markChanged(queryClient, locationId);
       // Every date: Today also reads yesterday's checks, so one cached day is not enough.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.todayByLocation(locationId),

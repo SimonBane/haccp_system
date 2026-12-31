@@ -1,10 +1,16 @@
-import type { TodayResponse } from "@haccp/shared";
+import {
+  currentInstant,
+  instantToIso,
+  type TodayResponse,
+} from "@haccp/shared";
 import {
   environmentManager,
   isServer,
   onlineManager,
+  QueryClient,
 } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { seededAt } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 import {
   DATE,
@@ -200,6 +206,16 @@ describe("onTodayMessage", () => {
     list.log[2]?.answer(day());
     await settled();
     expect(list.log).toHaveLength(3);
+  });
+
+  it("counts a page loaded ahead as old, even when no day was opened", () => {
+    const client = new QueryClient();
+    const readAt = instantToIso(currentInstant());
+
+    void onTodayMessage(client, ELSEWHERE, changed(ELSEWHERE));
+
+    expect(seededAt(client, ELSEWHERE, readAt)).toBe(0);
+    expect(seededAt(client, LOCATION, readAt)).not.toBe(0);
   });
 
   it("marks records that aren't on screen, and leaves another location's alone", async () => {

@@ -20,6 +20,7 @@ import {
   type TodayResponse,
 } from "@haccp/shared";
 import { auth } from "@clerk/nextjs/server";
+import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
@@ -89,10 +90,32 @@ async function readItems<T>(
   return { data: data.items, readAt };
 }
 
+/** For reads marked "use cache: private", which only the person's own browser keeps. */
+async function loadedAhead<T>(read: () => Promise<T>): Promise<T> {
+  // The shortest that Next still loads ahead with a link.
+  cacheLife({ stale: 300 });
+  try {
+    return await read();
+  } catch (error) {
+    // Kept, the error would still show once the API is back.
+    cacheLife({ stale: 0 });
+    throw error;
+  }
+}
+
+/** For screens that edit what they read. */
+export async function getTenantContextFresh(): Promise<
+  Read<TenantContextResponse>
+> {
+  return readJson("/tenant/current", tenantContextResponseSchema);
+}
+
 /** Deduped per render: `cache: "no-store"` opts out of Next fetch memoization. */
 export const getTenantContext = cache(
-  async (): Promise<Read<TenantContextResponse>> =>
-    readJson("/tenant/current", tenantContextResponseSchema),
+  async (): Promise<Read<TenantContextResponse>> => {
+    "use cache: private";
+    return loadedAhead(getTenantContextFresh);
+  },
 );
 
 export async function resolveActiveLocationId(
@@ -105,10 +128,12 @@ export async function resolveActiveLocationId(
 }
 
 export async function listEmployees(): Promise<Read<EmployeeResponse[]>> {
-  return readItems("/employees", employeeListResponseSchema);
+  "use cache: private";
+  return loadedAhead(() => readItems("/employees", employeeListResponseSchema));
 }
 
-export async function listTargets(
+/** For screens that edit what they read. */
+export async function listTargetsFresh(
   locationId: string,
 ): Promise<Read<TargetResponse[]>> {
   return readItems(
@@ -117,12 +142,22 @@ export async function listTargets(
   );
 }
 
+export async function listTargets(
+  locationId: string,
+): Promise<Read<TargetResponse[]>> {
+  "use cache: private";
+  return loadedAhead(() => listTargetsFresh(locationId));
+}
+
 export async function listChecks(
   locationId: string,
 ): Promise<Read<CheckResponse[]>> {
-  return readItems(
-    locationScopedPath(locationId, "checks"),
-    checkListResponseSchema,
+  "use cache: private";
+  return loadedAhead(() =>
+    readItems(
+      locationScopedPath(locationId, "checks"),
+      checkListResponseSchema,
+    ),
   );
 }
 
@@ -152,9 +187,12 @@ export async function getToday(
   locationId: string,
   date: string,
 ): Promise<Read<TodayResponse>> {
-  return readJson(
-    `${locationScopedPath(locationId, "today")}?date=${encodeURIComponent(date)}`,
-    todayResponseSchema,
+  "use cache: private";
+  return loadedAhead(() =>
+    readJson(
+      `${locationScopedPath(locationId, "today")}?date=${encodeURIComponent(date)}`,
+      todayResponseSchema,
+    ),
   );
 }
 
@@ -163,9 +201,12 @@ export async function getRecordsPage(
   locationId: string,
   query: string,
 ): Promise<Read<RecordsListResponse>> {
-  return readJson(
-    `${locationScopedPath(locationId, "records")}?${query}`,
-    recordsListResponseSchema,
+  "use cache: private";
+  return loadedAhead(() =>
+    readJson(
+      `${locationScopedPath(locationId, "records")}?${query}`,
+      recordsListResponseSchema,
+    ),
   );
 }
 

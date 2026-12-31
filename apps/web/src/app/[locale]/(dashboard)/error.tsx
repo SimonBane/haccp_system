@@ -15,10 +15,10 @@ import { reportUnexpectedWebError } from "@/lib/api/error-reporting";
 
 export default function DashboardError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   const t = useTranslations("DashboardErrorPage");
 
@@ -36,7 +36,7 @@ export default function DashboardError({
           <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={reset}>{t("retry")}</Button>
+          <Button onClick={retry}>{t("retry")}</Button>
         </CardContent>
       </Card>
     </CenteredShell>

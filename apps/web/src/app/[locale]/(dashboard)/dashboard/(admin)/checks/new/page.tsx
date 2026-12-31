@@ -5,7 +5,7 @@ import { CheckCreateView } from "@/features/checks/components/create/check-creat
 import {
   getCheck,
   getTenantContext,
-  listTargets,
+  listTargetsFresh,
   resolveActiveLocationId,
 } from "@/lib/api-client";
 
@@ -19,7 +19,7 @@ export default async function NewCheckPage({
   const locationId = await resolveActiveLocationId(tenant);
   const [source, targets] = await Promise.all([
     typeof from === "string" ? getCheck(locationId, from) : null,
-    listTargets(locationId),
+    listTargetsFresh(locationId),
   ]);
   const original = source?.check ?? null;
   const t = await getTranslations("ChecksPage");

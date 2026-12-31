@@ -4,7 +4,8 @@ import type { TodayResponse } from "@haccp/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
-import { seededFrom, type Read } from "@/lib/api/page-loaded-at";
+import { seededFrom } from "@/lib/api/last-change";
+import type { Read } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
 import { useLiveStatus } from "@/lib/live/live-provider";
 import { readToday } from "../lib/read-today";
@@ -32,7 +33,7 @@ export function useTodayQuery(
     queryKey: queryKeys.today(locationId, date),
     // Without TanStack's signal: consuming it would change what cancelling and unmounting do.
     queryFn: () => readToday(fetchJson, locationId, date),
-    ...seededFrom(answersThis ? initial : undefined),
+    ...seededFrom(queryClient, locationId, answersThis ? initial : undefined),
     meta: { quietRefetch: true },
     enabled,
     // Shared across tablets, so it reloads unasked, by the clock too: a live message can get lost.
