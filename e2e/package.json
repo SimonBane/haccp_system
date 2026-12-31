@@ -10,13 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@clerk/testing": "^2.3.20",
+    "@clerk/testing": "^2.3.22",
     "@haccp/api": "workspace:*",
     "@haccp/oxlint-config": "workspace:*",
     "@haccp/shared": "workspace:*",
     "@haccp/typescript-config": "workspace:*",
     "@haccp/web": "workspace:*",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26",
     "dotenv": "^18.0.10",
     "oxlint": "^1.99.0",
