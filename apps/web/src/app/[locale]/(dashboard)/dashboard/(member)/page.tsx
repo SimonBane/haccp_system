@@ -8,6 +8,7 @@ import {
   getToday,
   resolveActiveLocationId,
 } from "@/lib/api-client";
+import { RecordsAhead } from "@/features/records/components/records-ahead";
 import { TodayView } from "@/features/today/today-view";
 
 export default async function DashboardPage() {
@@ -27,6 +28,7 @@ export default async function DashboardPage() {
         initialYesterday={yesterday}
         initialLocationId={locationId}
       />
+      <RecordsAhead readAt={today.readAt} />
     </div>
   );
 }
