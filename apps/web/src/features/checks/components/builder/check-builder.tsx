@@ -25,7 +25,13 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Button } from "@/components/ui/button";
@@ -139,6 +145,8 @@ type CheckBuilderProps = {
   initialLocationId: string;
   /** Opens with this card selected, as the day plan and old schedule links do. */
   initialCard?: CheckCard | null;
+  /** Changes when a link opens the check again, so a kept builder shows the link's tab and card. */
+  visit?: string;
   onDirtyChange?: (dirty: boolean) => void;
   onSaved?: (saved: CheckResponse) => void;
   /** This draft is over, its edits discarded or its check created: once its screen is left. */
@@ -163,6 +171,7 @@ export function CheckBuilder({
   initialTargets,
   initialLocationId,
   initialCard = null,
+  visit,
   onDirtyChange,
   onSaved,
   onDone,
@@ -239,6 +248,20 @@ export function CheckBuilder({
   const [nameTaken, setNameTaken] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+
+  const followLink = useEffectEvent(() => {
+    setViewState(initialView);
+    if (!initialCard) return;
+    setSelection({ kind: initialCard });
+    setSheet(initialCard);
+  });
+  const shownVisit = useRef(visit);
+  // An effect: on the way back, the sheet that was open closes first.
+  useLayoutEffect(() => {
+    if (shownVisit.current === visit) return;
+    shownVisit.current = visit;
+    followLink();
+  }, [visit]);
 
   const [isDone, setIsDone] = useState(false);
   useOnLeave(() => {

@@ -1,5 +1,5 @@
 import type { CheckListResponse } from "@haccp/shared";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
 import { json, withApi } from "../../support/api.js";
 import {
   checksPath,
@@ -8,6 +8,7 @@ import {
 } from "../../support/checks.js";
 import { DASHBOARD_PATH, E2E_PREFIX } from "../../support/env.js";
 import { goTo } from "../../support/menu.js";
+import { EVERY_DAY } from "../../support/schedules.js";
 
 const PREFIX = `${E2E_PREFIX} Kept`;
 const CHECKS = `${DASHBOARD_PATH}/checks`;
@@ -57,6 +58,10 @@ const rename = (page: Page, checkId: string, name: string) =>
   withApi(page, async (api) =>
     saveCheck(api, await defaultLocationId(api), checkId, () => ({ name })),
   );
+
+const isCheckRead = (checkId: string) => (response: Response) =>
+  response.request().method() === "GET" &&
+  response.url().endsWith(`/checks/${checkId}`);
 
 const title = (page: Page) =>
   page
@@ -147,11 +152,7 @@ test.describe("an open check", () => {
     await typeName(page, `${PREFIX} mine`);
     await goTo(page, "Today");
     await rename(page, checkId, `${PREFIX} theirs`);
-    const read = page.waitForResponse(
-      (response) =>
-        response.request().method() === "GET" &&
-        response.url().endsWith(`/checks/${checkId}`),
-    );
+    const read = page.waitForResponse(isCheckRead(checkId));
     await page.goBack();
     await read;
 
@@ -160,6 +161,85 @@ test.describe("an open check", () => {
     await expect(
       page.getByText("Someone else changed this check").first(),
     ).toBeVisible();
+  });
+
+  test("shows what someone else saved once its own edit is undone", async ({
+    page,
+  }) => {
+    const checkId = await openOwnCheck(page, `${PREFIX} old`);
+    await typeName(page, `${PREFIX} mine`);
+    await goTo(page, "Today");
+    await rename(page, checkId, `${PREFIX} theirs`);
+    const read = page.waitForResponse(isCheckRead(checkId));
+    await page.goBack();
+    await read;
+    await expect(title(page)).toHaveText(`${PREFIX} mine`);
+
+    await page.getByRole("textbox", { name: "Name *" }).fill(`${PREFIX} old`);
+
+    await expect(title(page)).toHaveText(`${PREFIX} theirs`);
+    await expect(submit(page)).toBeDisabled();
+  });
+
+  test("stays as it was saved when an older answer comes late", async ({
+    page,
+  }) => {
+    const checkId = await openOwnCheck(page, `${PREFIX} old`);
+    await goTo(page, "Today");
+
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let answered = () => {};
+    const isAnswered = new Promise<void>((resolve) => (answered = resolve));
+    await page.route(`**/checks/${checkId}`, async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      await released;
+      // The app may have given up on it.
+      await route.fulfill({ response }).catch(() => undefined);
+      answered();
+    });
+    const asked = page.waitForRequest(
+      (request) =>
+        request.method() === "GET" &&
+        request.url().endsWith(`/checks/${checkId}`),
+    );
+    await page.goBack();
+    await asked;
+    await typeName(page, `${PREFIX} mine`);
+    await submit(page).click();
+    await expect(page.getByText("Check saved.")).toBeVisible();
+
+    release();
+    await isAnswered;
+    // Long enough for the late answer to be drawn.
+    await page.waitForTimeout(500);
+    await expect(title(page)).toHaveText(`${PREFIX} mine`);
+  });
+
+  test("opens the card a link names, and keeps the edits", async ({ page }) => {
+    const name = `${PREFIX} planned`;
+    const checkId = await openOwnCheck(page, name);
+    await withApi(page, async (api) =>
+      saveCheck(api, await defaultLocationId(api), checkId, () => ({
+        onDemand: false,
+        schedules: [
+          { weekdays: EVERY_DAY, scheduledTimes: ["12:00"], targets: [] },
+        ],
+      })),
+    );
+    await page.goto(CHECKS);
+    await page.getByRole("table").getByText(name, { exact: true }).click();
+    await typeName(page, `${PREFIX} typed`);
+    await goTo(page, "Checks");
+    await page.getByRole("tab", { name: "Day plan" }).click();
+    await page.getByRole("button", { name }).first().click();
+    await page.waitForURL(`**/checks/${checkId}?card=when`);
+
+    await expect(
+      page.getByRole("button", { name: "Edit when it's done" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(title(page)).toHaveText(`${PREFIX} typed`);
   });
 
   test("forgets discarded edits", async ({ page }) => {

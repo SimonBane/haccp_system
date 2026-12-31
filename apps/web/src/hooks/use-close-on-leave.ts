@@ -3,7 +3,7 @@ import { useOnLeave, useOnReturn } from "@/hooks/use-screen-visits";
 
 type OpenChange<Details> = (open: boolean, details: Details) => void;
 
-/** Leaving the screen closes it too, and then there are no `details`. */
+/** Coming back to a screen that was left closes it too, and then there are no `details`. */
 export type ClosesOnLeave<
   Props extends { onOpenChange?: OpenChange<never> | undefined },
 > = Omit<Props, "onOpenChange"> & {
@@ -36,11 +36,13 @@ export function useCloseOnLeave<Details extends { isCanceled: boolean }>({
   };
 
   useOnLeave(() => {
-    if (!open) return;
-    setIsAway(true);
-    change(false);
+    if (open) setIsAway(true);
   });
-  useOnReturn(() => setIsAway(false));
+  // Not on leaving: unmounting looks the same, and another layout may be taking over the open pop-up.
+  useOnReturn(() => {
+    setIsAway(false);
+    if (isAway && open) change(false);
+  });
 
   return { open: open && !isAway, onOpenChange: change };
 }

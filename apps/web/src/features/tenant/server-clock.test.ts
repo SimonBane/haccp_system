@@ -35,4 +35,26 @@ describe("createServerClock", () => {
       "2026-12-29T20:11:00Z",
     );
   });
+
+  it("follows a device clock that is put right while the app is open", () => {
+    const clock = createServerClock();
+    clock.note(READ_AT, at("2026-12-28T20:00:00Z"));
+    clock.note("2026-12-29T20:10:00Z", at("2026-12-29T20:10:01Z"));
+    // The screen that stays open keeps noting its own, older read.
+    clock.note(READ_AT, at("2026-12-29T20:11:00Z"));
+
+    expect(clock.now(at("2026-12-29T20:11:00Z")).toString()).toBe(
+      "2026-12-29T20:10:59Z",
+    );
+  });
+
+  it("is not set back by a newer page that was loaded ahead", () => {
+    const clock = createServerClock();
+    clock.note(READ_AT, at(READ_AT));
+    clock.note("2026-12-29T20:01:00Z", at("2026-12-29T20:06:00Z"));
+
+    expect(clock.now(at("2026-12-29T20:06:00Z")).toString()).toBe(
+      "2026-12-29T20:06:00Z",
+    );
+  });
 });

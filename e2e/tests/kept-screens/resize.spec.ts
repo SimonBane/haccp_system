@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { DASHBOARD_PATH } from "../../support/env.js";
+import { RECORDS_PATH } from "../../support/records.js";
 
 test("turning a phone keeps a half-filled form", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -35,4 +36,37 @@ test("turning a tablet keeps the open check", async ({ page }) => {
 
   await page.setViewportSize({ width: 1024, height: 1366 });
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("turning a tablet keeps the print dialog and its choices", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto(RECORDS_PATH);
+  await page.getByRole("button", { name: "Print report" }).first().click();
+  const dialog = page.getByRole("dialog", {
+    name: /^Print (report|journals)$/,
+  });
+  await dialog.getByRole("button", { name: "Select all" }).click();
+  const print = dialog.getByRole("button", { name: "Print", exact: true });
+  const href = await print.getAttribute("href");
+  expect(href).toBeTruthy();
+
+  await page.setViewportSize({ width: 700, height: 1024 });
+  await expect(print).toHaveAttribute("href", href!);
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect(print).toHaveAttribute("href", href!);
+});
+
+test("turning a tablet keeps the open notifications", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto(DASHBOARD_PATH);
+  await page.getByRole("button", { name: /^Notifications/ }).click();
+  const list = page.getByRole("dialog", { name: "Notifications" });
+  await expect(list).toBeVisible();
+
+  await page.setViewportSize({ width: 700, height: 1024 });
+  await expect(list).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect(list).toBeVisible();
 });

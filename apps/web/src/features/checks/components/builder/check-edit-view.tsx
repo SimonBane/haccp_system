@@ -6,6 +6,7 @@ import {
   type TargetResponse,
 } from "@haccp/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   checkApiPath,
@@ -33,6 +34,7 @@ export function CheckEditView({
   ...builderProps
 }: CheckEditViewProps) {
   const { fetchJson } = useAuthenticatedFetch();
+  const { bfcacheId } = useRouter();
   const queryClient = useQueryClient();
   const checkId = initialCheck.check.id;
   const queryKey = queryKeys.check(initialLocationId, checkId);
@@ -60,16 +62,17 @@ export function CheckEditView({
   };
 
   const [seen, setSeen] = useState(latest);
-  if (latest !== seen) {
+  // Unsaved edits stay, and saving them says that someone else changed the check. Once undone, they give way.
+  if (latest !== seen && !dirty) {
     setSeen(latest);
-    // Unsaved edits stay; saving them says that someone else changed the check.
-    if (!dirty && !sameCheck(latest, shown)) show(latest);
+    if (!sameCheck(latest, shown)) show(latest);
   }
 
   return (
     <CheckBuilder
       {...builderProps}
       key={revision}
+      visit={bfcacheId}
       mode={{ kind: "edit", check: shown.check }}
       initialSchedules={shown.schedules}
       initialReminders={shown.reminders}
