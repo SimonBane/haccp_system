@@ -18,6 +18,7 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
+import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 
 export function useEmployeesMutations() {
@@ -28,6 +29,7 @@ export function useEmployeesMutations() {
   const { user } = useUser();
 
   const invalidateEmployees = () => {
+    markChanged(queryClient, organization.id);
     void queryClient.invalidateQueries({
       queryKey: queryKeys.employees(organization.id),
     });

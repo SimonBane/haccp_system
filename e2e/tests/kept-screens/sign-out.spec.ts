@@ -103,7 +103,8 @@ test("a session that ran out leaves nothing for the next person", async ({
   // While it starts, Clerk's script writes the session cookie again.
   await page.waitForFunction(() => window.Clerk?.loaded);
   await context.clearCookies();
-  await page.getByRole("link", { name: "Today", exact: true }).click();
+  // A screen that is never loaded ahead whole, so the server is asked who this is.
+  await page.getByRole("link", { name: "Organization", exact: true }).click();
   await page.waitForURL(/\/sign-in/);
 
   // Retried: the page reloads itself, which can interrupt a look at it.

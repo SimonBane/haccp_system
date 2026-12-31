@@ -15,7 +15,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@haccp/shared"],
   // Off, or `next dev` writes its own instructions to apps/web/AGENTS.md.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // On, every page carries its data twice: once more for a cache that the kept screens don't need.
+    cachedNavigations: false,
+  },
   serverExternalPackages: ["@react-pdf/renderer", "fontkit"],
   // The journal PDF reads its fonts from disk, which file tracing cannot see on its own.
   outputFileTracingIncludes: {

@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { zonedDateString } from "@haccp/shared";
 import { useOnShow } from "@/hooks/use-screen-visits";
-import { serverClock } from "./server-clock";
+import { serverClock } from "@/lib/server-clock";
 import { useOrgTimeZone } from "./use-org-timezone";
 
 /** The organization's current time and day, right from the first paint of every showing. */

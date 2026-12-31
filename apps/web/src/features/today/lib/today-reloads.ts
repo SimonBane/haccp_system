@@ -1,5 +1,6 @@
 import { todayChangedSchema } from "@haccp/shared";
 import type { Query, QueryClient } from "@tanstack/react-query";
+import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 import { backupInterval } from "@/lib/live/backup-interval";
 import type { LiveStatus } from "@/lib/live/live-connection";
@@ -54,6 +55,8 @@ async function reloadInBackground(
   queryClient: QueryClient,
   { locationId, date }: { locationId: string; date?: string },
 ): Promise<void> {
+  // Screens loaded ahead have no query to mark yet.
+  markChanged(queryClient, locationId);
   const days = date
     ? queryKeys.today(locationId, date)
     : queryKeys.todayByLocation(locationId);

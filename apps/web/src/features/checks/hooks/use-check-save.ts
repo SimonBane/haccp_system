@@ -10,6 +10,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { checkApiPath } from "@/features/checks/lib/paths";
+import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 
 export type CheckSave =
@@ -43,6 +44,7 @@ export function useCheckSave() {
           exact: true,
         });
       }
+      markChanged(queryClient, save.locationId);
       // Only the list: the answer is the check itself, and other checks reload when shown.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.checks(save.locationId),
