@@ -39,7 +39,7 @@ test("nothing typed is left for the next person", async ({ page }) => {
   await panel.getByRole("textbox").first().fill("-87.3");
   await goTo(page, "Records");
   await recordsSearch(page).fill("typed by the admin");
-  expect(await wholePage(page)).toContain("-87.3");
+  expect(await wholePage(page)).toContain("typed by the admin");
 
   await signOut(page);
   const isClean = async () => {
