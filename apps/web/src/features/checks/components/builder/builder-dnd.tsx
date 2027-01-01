@@ -1,127 +1,119 @@
 "use client";
 
+import { closestCenter } from "@dnd-kit/collision";
 import {
-  DndContext,
+  Accessibility,
+  PointerActivationConstraints,
+  type DragDropManager,
+  type Draggable,
+} from "@dnd-kit/dom";
+import {
+  DragDropProvider,
   KeyboardSensor,
   PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type Announcements,
-  type DragEndEvent,
-  type UniqueIdentifier,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+  type DragDropEventHandlers,
+} from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { useTranslations } from "next-intl";
-import { useId, type CSSProperties, type ReactNode } from "react";
-import type { BuilderField } from "../../lib/check-builder";
+import type { ReactNode } from "react";
 
 type Props = {
-  fields: BuilderField[];
   onMove: (fieldId: string, toIndex: number) => void;
   children: ReactNode;
 };
 
+type FieldData = { label: string };
+type Announcements = NonNullable<
+  NonNullable<ConstructorParameters<typeof Accessibility>[1]>["announcements"]
+>;
+type DragEndHandler = NonNullable<DragDropEventHandlers["onDragEnd"]>;
+
+const SENSORS = [
+  PointerSensor.configure({
+    activationConstraints: [
+      new PointerActivationConstraints.Distance({ value: 6 }),
+    ],
+  }),
+  KeyboardSensor,
+];
+
+const labelOf = (field: Draggable) => (field.data as FieldData).label;
+const countOf = (manager: DragDropManager) =>
+  [...manager.registry.droppables].length;
+
 /** Reorders field cards by their grip. */
-export function BuilderDnd({ fields, onMove, children }: Props) {
+export function BuilderDnd({ onMove, children }: Props) {
   const t = useTranslations("ChecksPage.builder");
-  const id = useId();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
 
-  const ids = fields.map((field) => field.id);
-
-  function labelOf(fieldId: UniqueIdentifier) {
-    const field = fields.find((f) => f.id === fieldId);
-    return field?.label.trim() || t("untitled");
-  }
-
-  function positionOf(fieldId: UniqueIdentifier) {
-    return ids.indexOf(String(fieldId)) + 1;
-  }
-
-  function handleDragEnd(event: DragEndEvent) {
-    if (!event.over || event.over.id === event.active.id) return;
-    const to = ids.indexOf(String(event.over.id));
-    if (to !== -1) onMove(String(event.active.id), to);
-  }
-
+  // The plugin keeps the first announcements it is given, so they read the drag and never props.
   const announcements: Announcements = {
-    onDragStart: ({ active }) =>
-      t("dnd.pickedUp", {
-        label: labelOf(active.id),
-        position: positionOf(active.id),
-        count: ids.length,
-      }),
-    onDragOver: ({ active, over }) =>
-      over
+    dragstart: ({ operation: { source } }, manager) =>
+      isSortable(source)
+        ? t("dnd.pickedUp", {
+            label: labelOf(source),
+            position: source.index + 1,
+            count: countOf(manager),
+          })
+        : undefined,
+    // Once the list has made room, the field is over itself: nothing new to say.
+    dragover: ({ operation: { source, target } }, manager) =>
+      source && isSortable(target) && target.id !== source.id
         ? t("dnd.movedTo", {
-            label: labelOf(active.id),
-            position: positionOf(over.id),
-            count: ids.length,
+            label: labelOf(source),
+            position: target.index + 1,
+            count: countOf(manager),
           })
         : undefined,
-    onDragEnd: ({ active, over }) =>
-      over
-        ? t("dnd.dropped", {
-            label: labelOf(active.id),
-            position: positionOf(over.id),
-            count: ids.length,
-          })
-        : undefined,
-    onDragCancel: ({ active }) =>
-      t("dnd.cancelled", { label: labelOf(active.id) }),
+    dragend: ({ operation: { source }, canceled }, manager) => {
+      if (!isSortable(source)) return undefined;
+      const label = labelOf(source);
+      return canceled
+        ? t("dnd.cancelled", { label })
+        : t("dnd.dropped", {
+            label,
+            position: source.index + 1,
+            count: countOf(manager),
+          });
+    },
+  };
+
+  const handleDragEnd: DragEndHandler = ({ operation, canceled }) => {
+    const { source } = operation;
+    if (canceled || !isSortable(source)) return;
+    if (source.index !== source.initialIndex) {
+      onMove(String(source.id), source.index);
+    }
   };
 
   return (
-    <DndContext
-      id={id}
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      accessibility={{
-        announcements,
-        screenReaderInstructions: { draggable: t("dnd.instructions") },
-      }}
+    <DragDropProvider
+      sensors={SENSORS}
+      plugins={(defaults) => [
+        ...defaults,
+        Accessibility.configure({
+          announcements,
+          screenReaderInstructions: { draggable: t("dnd.instructions") },
+        }),
+      ]}
       onDragEnd={handleDragEnd}
     >
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        {children}
-      </SortableContext>
-    </DndContext>
+      {children}
+    </DragDropProvider>
   );
 }
 
-export function useSortableField(fieldId: string) {
-  const {
-    setNodeRef,
-    setActivatorNodeRef,
-    attributes,
-    listeners,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: fieldId });
-
-  const style: CSSProperties = {
-    transform: CSS.Translate.toString(transform),
-    transition,
-  };
-
-  return {
-    nodeRef: setNodeRef,
-    handleRef: setActivatorNodeRef,
-    handleProps: { ...attributes, ...listeners },
-    style,
-    isDragging,
-  };
+/** `label` is what a screen reader calls the field while it is dragged. */
+export function useSortableField(
+  fieldId: string,
+  index: number,
+  label: string,
+) {
+  const { ref, handleRef, isDragging } = useSortable({
+    id: fieldId,
+    index,
+    // The default needs the pointer over a card, so a drop past the last one would not land last.
+    collisionDetector: closestCenter,
+    data: { label } satisfies FieldData,
+  });
+  return { ref, handleRef, isDragging };
 }

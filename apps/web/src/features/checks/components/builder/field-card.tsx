@@ -31,15 +31,17 @@ function issueMessageKey(issues: FieldIssues) {
 export function FieldCard({ field, index, selected, issues, onSelect }: Props) {
   const t = useTranslations("ChecksPage.builder");
   const tChecks = useTranslations("Checks");
-  const { nodeRef, handleRef, handleProps, style, isDragging } =
-    useSortableField(field.id);
   const TypeIcon = FIELD_TYPE_ICONS[field.type];
   const title = field.label.trim() || t("untitled");
+  const { ref, handleRef, isDragging } = useSortableField(
+    field.id,
+    index,
+    title,
+  );
 
   return (
     <div
-      ref={nodeRef}
-      style={style}
+      ref={ref}
       className={cn(
         "relative flex flex-col gap-3 rounded-xl bg-card py-5 pr-5 pl-14 shadow-xs ring-1 ring-foreground/10 transition-shadow",
         !selected && "hover:ring-foreground/20",
@@ -62,7 +64,6 @@ export function FieldCard({ field, index, selected, issues, onSelect }: Props) {
       />
       <Button
         ref={handleRef}
-        {...handleProps}
         type="button"
         variant="ghost"
         size="icon-sm"
