@@ -26,7 +26,11 @@ export function recordOutcome(item: RecordItem): RecordOutcome {
 }
 
 export type RecordOutcomeVariant =
-  "success" | "destructive" | "warning" | "outline" | "secondary";
+  | "success"
+  | "destructive"
+  | "warning"
+  | "outline"
+  | "secondary";
 
 export const RECORD_OUTCOME_VARIANT: Record<
   RecordOutcome,

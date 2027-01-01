@@ -430,7 +430,8 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
     expect(checkOccurrenceRepository.lockByIds).not.toHaveBeenCalled();
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0]?.[1] as
-      { occurrenceDate: string }[] | undefined;
+      | { occurrenceDate: string }[]
+      | undefined;
     expect(
       inserted?.some((row) => row.occurrenceDate === "2026-08-19"),
     ).toBeFalsy();
