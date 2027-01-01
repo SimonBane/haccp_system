@@ -4,11 +4,11 @@ import {
   type AppLocale,
 } from "@haccp/shared";
 import { clerkClient } from "../../core/auth/clerk-client.js";
-import { env } from "../../env.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import type { OrganizationMembership } from "../../core/db/schema/organization-memberships.js";
 import type { User } from "../../core/db/schema/users.js";
 import { ValidationError } from "../../core/errors/app-errors.js";
+import { env } from "../../env.js";
 
 function buildInvitationRedirectUrl(
   locale: AppLocale,

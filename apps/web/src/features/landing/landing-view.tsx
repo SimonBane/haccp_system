@@ -1,3 +1,4 @@
+import { currentInstant } from "@haccp/shared";
 import {
   ArrowRightIcon,
   FileCheck2Icon,
@@ -26,14 +27,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import kitchenCheck from "./assets/kitchen-check.jpg";
 import { LandingHeader } from "./components/landing-header";
 import { Logo } from "./components/logo";
 import { RecordsPreview } from "./components/records-preview";
 import { Eyebrow, SectionHeading } from "./components/section-heading";
 import { TodayPreview } from "./components/today-preview";
 import { geist, geistMono } from "./lib/fonts";
-import kitchenCheck from "./assets/kitchen-check.jpg";
-import { currentInstant } from "@haccp/shared";
 
 const checkpoints = [
   { icon: ThermometerIcon, key: "fridges" },
@@ -85,7 +85,7 @@ export function LandingView() {
         <section className="relative bg-logbook">
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
           <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-4 pt-16 pb-20 sm:px-5 md:pt-24 lg:grid-cols-[1.1fr_1fr]">
-            <div className="@container motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700">
+            <div className="@container motion-safe:animate-in motion-safe:duration-700 motion-safe:fade-in motion-safe:slide-in-from-bottom-4">
               <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 font-mono text-xs tracking-[0.14em] text-muted-foreground uppercase">
                 <span className="size-1.5 rounded-full bg-success" />
                 {t("hero.badge")}
@@ -122,7 +122,7 @@ export function LandingView() {
                 </Button>
               </div>
             </div>
-            <div className="flex justify-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:delay-150 motion-safe:duration-700 motion-safe:fill-mode-both lg:justify-end">
+            <div className="flex justify-center motion-safe:animate-in motion-safe:delay-150 motion-safe:duration-700 motion-safe:fill-mode-both motion-safe:fade-in motion-safe:slide-in-from-bottom-4 lg:justify-end">
               <TodayPreview />
             </div>
           </div>
@@ -276,7 +276,7 @@ export function LandingView() {
               </p>
               <Button
                 size="lg"
-                className="mt-9 h-12 bg-background px-6 text-base text-foreground has-data-[icon=inline-end]:pr-6 hover:bg-background/90"
+                className="mt-9 h-12 bg-background px-6 text-base text-foreground hover:bg-background/90 has-data-[icon=inline-end]:pr-6"
                 nativeButton={false}
                 render={<Link href="/sign-up" />}
               >

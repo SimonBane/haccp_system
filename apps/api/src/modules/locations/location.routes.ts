@@ -1,5 +1,3 @@
-import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   createLocationSchema,
   locationListResponseSchema,
@@ -7,13 +5,15 @@ import {
   updateLocationSchema,
   uuidParamSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
 import { getDb, getTenant, requireOrgContext } from "../../lib/context.js";
-import { locationService } from "./location.service.js";
 import type { AppEnv } from "../../types.js";
+import { locationService } from "./location.service.js";
 
 export const locationRoutes = new OpenAPIHono<AppEnv>();
 

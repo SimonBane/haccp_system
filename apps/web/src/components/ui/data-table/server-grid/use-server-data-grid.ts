@@ -9,13 +9,6 @@ import type {
   SortingState,
 } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useReducer } from "react";
-import {
-  buildGridRequest,
-  gridRequestToQueryString,
-  resolveGridCapabilities,
-  sameGridScope,
-  shouldSeedInitialData,
-} from "./grid-request";
 import { clampPageIndex } from "./grid-pagination";
 import {
   hasActiveGridQuery,
@@ -24,6 +17,13 @@ import {
   serverGridReducer,
   type ServerGridInit,
 } from "./grid-reducer";
+import {
+  buildGridRequest,
+  gridRequestToQueryString,
+  resolveGridCapabilities,
+  sameGridScope,
+  shouldSeedInitialData,
+} from "./grid-request";
 import {
   type DataTableServerConfig,
   type GridCapabilities,

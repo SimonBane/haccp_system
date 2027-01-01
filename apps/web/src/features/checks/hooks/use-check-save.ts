@@ -8,8 +8,8 @@ import {
   type UpdateCheckInput,
 } from "@haccp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuthenticatedFetch } from "@/lib/api/client";
 import { checkApiPath } from "@/features/checks/lib/paths";
+import { useAuthenticatedFetch } from "@/lib/api/client";
 import { markChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 

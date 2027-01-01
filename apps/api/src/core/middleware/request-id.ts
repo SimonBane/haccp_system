@@ -1,5 +1,5 @@
-import { createMiddleware } from "hono/factory";
 import * as Sentry from "@sentry/hono/node";
+import { createMiddleware } from "hono/factory";
 import { isSentryEnabled } from "../../lib/sentry.js";
 import type { AppEnv } from "../../types.js";
 

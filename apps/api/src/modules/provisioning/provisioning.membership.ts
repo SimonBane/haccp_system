@@ -1,16 +1,16 @@
 import type { LocationResponse, OrgRole } from "@haccp/shared";
+import { currentInstant } from "@haccp/shared";
 import type { DbClient } from "../../core/db/client.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import { InternalError } from "../../core/errors/app-errors.js";
-import type { MembershipContextRow } from "../employees/employee.repository.js";
-import { employeeRepository } from "../employees/employee.repository.js";
 import {
   resolveLocationAssignments,
   sameLocationIds,
 } from "../employees/employee.locations.js";
+import type { MembershipContextRow } from "../employees/employee.repository.js";
+import { employeeRepository } from "../employees/employee.repository.js";
 import type { ClerkProfileData } from "../users/user.mapper.js";
 import { userService } from "../users/user.service.js";
-import { currentInstant } from "@haccp/shared";
 
 type ProvisionAction = "jit_membership_created" | "jit_membership_activated";
 

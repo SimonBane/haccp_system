@@ -1,6 +1,6 @@
 import type { TargetResponse } from "@haccp/shared";
-import type { TargetWithScheduleCountRow } from "./target.repository.js";
 import { instantToIso } from "@haccp/shared";
+import type { TargetWithScheduleCountRow } from "./target.repository.js";
 
 export function toTargetResponse({
   target,

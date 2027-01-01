@@ -1,5 +1,5 @@
-import { z } from "zod";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 vi.mock("@/env", () => ({
   env: { NEXT_PUBLIC_API_URL: "https://api.example.test" },

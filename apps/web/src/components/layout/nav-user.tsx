@@ -1,14 +1,14 @@
 "use client";
 
-import { UserData } from "@/components/user-data";
+import { MoreVerticalIcon } from "lucide-react";
+import { UserMenuDropdownItems } from "@/components/layout/user-menu-items";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
-import { UserMenuDropdownItems } from "@/components/layout/user-menu-items";
-import { MoreVerticalIcon } from "lucide-react";
+import { UserData } from "@/components/user-data";
 
 export function NavUser() {
   const { isMobile, setOpenMobile } = useSidebar();

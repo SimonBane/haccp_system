@@ -1,4 +1,3 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   markAllNotificationsReadSchema,
   notificationListQuerySchema,
@@ -6,11 +5,12 @@ import {
   notificationResponseSchema,
   uuidParamSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import { getCurrentMember, getDb } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { notificationService } from "./notification.service.js";

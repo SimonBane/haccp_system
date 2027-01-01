@@ -3,12 +3,12 @@ import type {
   CheckVersionResponse,
   CheckVersionSummaryMap,
 } from "@haccp/shared";
+import { instantToIso } from "@haccp/shared";
 import type {
   CheckVersionRow,
   CheckVersionSummaryRow,
   CheckWithLatestVersion,
 } from "./check.repository.js";
-import { instantToIso } from "@haccp/shared";
 
 function toCheckVersionResponse(row: CheckVersionRow): CheckVersionResponse {
   return {

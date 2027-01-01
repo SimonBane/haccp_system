@@ -93,7 +93,7 @@ export function DataTableColumnHeader<
           className={cn(
             "ml-2 h-4 w-4 stroke-muted-foreground transition-opacity",
             sortDirection
-              ? "opacity-100 stroke-foreground"
+              ? "stroke-foreground opacity-100"
               : "opacity-0 group-hover:opacity-50",
           )}
           aria-hidden="true"

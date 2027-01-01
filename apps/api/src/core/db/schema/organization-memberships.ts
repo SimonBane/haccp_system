@@ -8,9 +8,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { instant } from "./instant.js";
 import { organizations } from "./organizations.js";
 import { users } from "./users.js";
-import { instant } from "./instant.js";
 
 export const MEMBERSHIP_STATUS = {
   DRAFT: "draft",

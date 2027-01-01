@@ -1,7 +1,7 @@
 import type { EmployeeResponse } from "@haccp/shared";
 import { PencilIcon, KeyRoundIcon, Trash2Icon, Undo2Icon } from "lucide-react";
-import { createElement } from "react";
 import type { useTranslations } from "next-intl";
+import { createElement } from "react";
 import type { RowAction } from "@/components/ui/data-table/row-action";
 
 type EmployeesTranslations = ReturnType<

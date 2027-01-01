@@ -1,10 +1,10 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   pushSubscriptionInputSchema,
   pushSubscriptionRemoveSchema,
 } from "@haccp/shared";
-import { errorResponse } from "../../core/openapi/route-factory.js";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
+import { errorResponse } from "../../core/openapi/route-factory.js";
 import { getDb, requireOrgContext } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { pushSubscriptionService } from "./push-subscription.service.js";

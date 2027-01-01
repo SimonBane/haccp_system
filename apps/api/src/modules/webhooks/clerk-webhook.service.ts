@@ -1,11 +1,11 @@
-import { userService } from "../users/user.service.js";
-import { userRepository } from "../users/user.repository.js";
+import type { Db } from "../../core/db/client.js";
 import { membershipService } from "../memberships/membership.service.js";
+import { organizationRepository } from "../organizations/organization.repository.js";
 import { provisioningService } from "../provisioning/provisioning.service.js";
 import { tenantService } from "../tenant/tenant.service.js";
-import { organizationRepository } from "../organizations/organization.repository.js";
 import { extractClerkProfile } from "../users/user.mapper.js";
-import type { Db } from "../../core/db/client.js";
+import { userRepository } from "../users/user.repository.js";
+import { userService } from "../users/user.service.js";
 
 type OrganizationWebhookData = {
   name: string;

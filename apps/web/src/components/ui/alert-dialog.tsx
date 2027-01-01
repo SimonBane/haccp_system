@@ -1,14 +1,13 @@
 "use client";
 
-import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
-
+import * as React from "react";
+import { Button } from "@/components/ui/button";
 import {
   useCloseOnLeave,
   type ClosesOnLeave,
 } from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 function AlertDialog(props: ClosesOnLeave<AlertDialogPrimitive.Root.Props>) {
   const closing = useCloseOnLeave(props);

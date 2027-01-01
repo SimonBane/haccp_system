@@ -1,4 +1,5 @@
 import type { AppLocale } from "@haccp/shared";
+import { currentInstant } from "@haccp/shared";
 import type { Db, DbClient } from "../../core/db/client.js";
 import { MEMBERSHIP_STATUS } from "../../core/db/schema/organization-memberships.js";
 import type { OrganizationMembership } from "../../core/db/schema/organization-memberships.js";
@@ -8,7 +9,6 @@ import {
   sendClerkInvitation,
 } from "./employee.clerk.js";
 import { employeeRepository } from "./employee.repository.js";
-import { currentInstant } from "@haccp/shared";
 
 export type InviteEmployeeParams = {
   locale: AppLocale;

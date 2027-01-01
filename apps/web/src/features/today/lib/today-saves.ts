@@ -29,7 +29,8 @@ export function pendingSaves(locationId: string): MutationFilters {
 /** Null for a new "Anytime" entry. */
 export function savedKeyOf(mutation: Mutation): string | null {
   const variables = mutation.state.variables as
-    { key: string | null } | undefined;
+    | { key: string | null }
+    | undefined;
   return variables?.key ?? null;
 }
 

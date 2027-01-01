@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { SavedRecord } from "../lib/entry-draft";
 import { clashDisplay, type ClashDisplay } from "../lib/clash-display";
+import type { SavedRecord } from "../lib/entry-draft";
 import { omitKeys } from "../lib/omit-keys";
 
 /** Where the choice about another record is shown, for each check of a form or list. */

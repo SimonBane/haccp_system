@@ -1,6 +1,6 @@
-import { getTenantContextFresh } from "@/lib/api-client";
 import { PageContainer } from "@/components/layout/page-container";
 import { OrganizationSettingsForm } from "@/features/organization/organization-settings-form";
+import { getTenantContextFresh } from "@/lib/api-client";
 
 export default async function OrganizationPage() {
   const { data: tenant } = await getTenantContextFresh();

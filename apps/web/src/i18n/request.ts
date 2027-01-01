@@ -1,5 +1,5 @@
-import { getRequestConfig } from "next-intl/server";
 import { hasLocale, type AbstractIntlMessages } from "next-intl";
+import { getRequestConfig } from "next-intl/server";
 import * as rootParams from "next/root-params";
 import { SERVER_TIME_ZONE, routing, type Locale } from "./routing";
 

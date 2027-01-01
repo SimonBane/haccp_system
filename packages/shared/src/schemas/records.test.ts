@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addCalendarDays } from "../lib/calendar-date.js";
+import { currentInstant } from "../lib/instant.js";
 import {
   defaultRecordsDateRange,
   deriveRecordDisplayState,
@@ -27,7 +28,6 @@ import {
   serializeRecordsExclude,
   validateRecordsDateRange,
 } from "./records.js";
-import { currentInstant } from "../lib/instant.js";
 
 const DATE_FROM = "2026-08-17";
 const DATE_TO = "2026-08-23";

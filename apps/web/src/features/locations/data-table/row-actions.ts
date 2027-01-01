@@ -1,7 +1,7 @@
 import type { LocationResponse } from "@haccp/shared";
 import { PencilIcon, StarIcon, Trash2Icon } from "lucide-react";
-import { createElement } from "react";
 import type { useTranslations } from "next-intl";
+import { createElement } from "react";
 import type { RowAction } from "@/components/ui/data-table/row-action";
 
 type LocationsTranslations = ReturnType<

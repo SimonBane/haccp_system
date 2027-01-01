@@ -1,3 +1,10 @@
+import {
+  EMPLOYEE_POSITION_MAX_LENGTH,
+  CHECK_NAME_MAX_LENGTH,
+  ORG_ROLE,
+  TARGET_NAME_MAX_LENGTH,
+  currentInstant,
+} from "@haccp/shared";
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -19,13 +26,6 @@ import {
   users,
   type NewReminder,
 } from "../../src/core/db/schema/index.js";
-import {
-  EMPLOYEE_POSITION_MAX_LENGTH,
-  CHECK_NAME_MAX_LENGTH,
-  ORG_ROLE,
-  TARGET_NAME_MAX_LENGTH,
-  currentInstant,
-} from "@haccp/shared";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import {
   FRIDGE_FIELD_ID,

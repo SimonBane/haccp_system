@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   addCalendarDays,
   ORG_ROLE,
@@ -8,7 +9,6 @@ import {
   currentInstant,
 } from "@haccp/shared";
 import { asc, eq } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleBackground } from "../../src/core/background.js";
 import { db } from "../../src/core/db/client.js";

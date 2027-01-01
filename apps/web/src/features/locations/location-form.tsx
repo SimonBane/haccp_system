@@ -2,7 +2,6 @@
 
 import type { LocationResponse } from "@haccp/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 import { PlusIcon, SaveIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
@@ -10,11 +9,12 @@ import { useForm, useFormState } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
 import { FieldGroup } from "@/components/ui/field";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
+import { useZodErrorMap } from "@/lib/forms/zod-error-map";
 
 type LocationFormProps = {
   open: boolean;

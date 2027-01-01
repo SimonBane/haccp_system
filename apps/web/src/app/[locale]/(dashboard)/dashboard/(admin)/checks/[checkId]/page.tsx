@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/layout/page-container";
-import { parseCheckCard, parseCheckTab } from "@/features/checks/lib/paths";
 import { CheckEditView } from "@/features/checks/components/builder/check-edit-view";
+import { parseCheckCard, parseCheckTab } from "@/features/checks/lib/paths";
 import {
   getCheck,
   getTenantContext,

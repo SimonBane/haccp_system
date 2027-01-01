@@ -30,7 +30,8 @@ type BuilderMeasurementField = Omit<MeasurementField, "limits"> & {
 };
 
 export type BuilderField =
-  Exclude<FormField, MeasurementField> | BuilderMeasurementField;
+  | Exclude<FormField, MeasurementField>
+  | BuilderMeasurementField;
 
 export type BuilderState = {
   name: string;

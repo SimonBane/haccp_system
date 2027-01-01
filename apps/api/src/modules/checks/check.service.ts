@@ -24,15 +24,15 @@ import {
   ValidationError,
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
-import { toCheckDetails } from "./check.mapper.js";
-import { checkRepository } from "./check.repository.js";
-import { nameExists, publishIfChanged } from "./check.rules.js";
+import type { LocationScope } from "../../types.js";
 import { checkOccurrenceService } from "../check-occurrences/check-occurrence.service.js";
 import { toCheckScheduleResponses } from "../check-schedules/check-schedule.mapper.js";
 import { checkScheduleRepository } from "../check-schedules/check-schedule.repository.js";
 import { reminderRepository } from "../reminders/reminder.repository.js";
 import { publishTodayChanged } from "../today/today-changed.js";
-import type { LocationScope } from "../../types.js";
+import { toCheckDetails } from "./check.mapper.js";
+import { checkRepository } from "./check.repository.js";
+import { nameExists, publishIfChanged } from "./check.rules.js";
 
 export type CheckScope = LocationScope & { timeZone: string };
 

@@ -7,9 +7,9 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { instant } from "./instant.js";
 import { notifications } from "./notifications.js";
 import { pushSubscriptions } from "./push-subscriptions.js";
-import { instant } from "./instant.js";
 
 /** One row per notification and device; neither sent nor failed means still to be sent. */
 export const notificationDeliveries = pgTable(

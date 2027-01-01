@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { answersInputSchema, recordValuesSchema } from "../lib/form-answers.js";
+import { scheduledTimeSchema } from "./check-schedule.js";
 import {
   CORRECTIVE_ACTION_MAX_LENGTH,
   CORRECTIVE_MAX_ANSWERS,
@@ -11,7 +12,6 @@ import {
   recordKindSchema,
   recordsCalendarDateSchema,
 } from "./records.js";
-import { scheduledTimeSchema } from "./check-schedule.js";
 
 const recordAnswersSchema = z.object({
   values: answersInputSchema,

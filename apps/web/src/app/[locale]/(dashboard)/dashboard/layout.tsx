@@ -1,7 +1,7 @@
-import { Suspense, type ReactNode } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { getLocale } from "next-intl/server";
+import { Suspense, type ReactNode } from "react";
 import { DashboardFrame } from "@/components/layout/dashboard-frame";
 import { DashboardShellLayout } from "@/components/layout/dashboard-shell-layout";
 import { redirect } from "@/i18n/navigation";

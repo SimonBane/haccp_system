@@ -10,7 +10,6 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { buildAnswerFormatters } from "@/features/checks/lib/answer-format";
 import { formatLimits } from "@/features/checks/lib/measurement";
-import { formatOccurrenceDate } from "@/features/records/lib/format";
 import { renderJournalPdf } from "@/features/records-report/components/pdf/journal-pdf";
 import { toDeviationRows } from "@/features/records-report/lib/deviation-rows";
 import { toJournalDocuments } from "@/features/records-report/lib/journal-document";
@@ -18,10 +17,11 @@ import {
   parseReportSearchParams,
   reportApiQuery,
 } from "@/features/records-report/lib/report-search-params";
+import { formatOccurrenceDate } from "@/features/records/lib/format";
 import { hasMultipleLocations } from "@/features/tenant/lib/multiple-locations";
+import { routing } from "@/i18n/routing";
 import { getRecordsReport, getTenantContext } from "@/lib/api-client";
 import { requireOrgAdmin } from "@/lib/auth/require-org-admin";
-import { routing } from "@/i18n/routing";
 
 /** The page receives repeated keys as arrays; the PDF must parse the same link the same way. */
 function searchParamsRecord(

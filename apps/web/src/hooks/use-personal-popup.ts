@@ -1,7 +1,7 @@
 import { useAuth } from "@clerk/nextjs";
+import { currentInstant } from "@haccp/shared";
 import { useState } from "react";
 import { createAnswerGuard, isStrayClose } from "@/lib/popup-guard";
-import { currentInstant } from "@haccp/shared";
 
 const DOUBLE_CLICK_MS = 500;
 

@@ -36,7 +36,7 @@ export function SelectionBar({
 
   return (
     // The negative margin reaches into `PageContainer`'s bottom padding, so a short list still docks near the edge.
-    <div className="pointer-events-none sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 -mb-13 mt-auto flex justify-center pt-4">
+    <div className="pointer-events-none sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mt-auto -mb-13 flex justify-center pt-4">
       {/* `dark` flips the tokens, so the bar is a dark island on a light page and its buttons follow. */}
       <div
         role="toolbar"

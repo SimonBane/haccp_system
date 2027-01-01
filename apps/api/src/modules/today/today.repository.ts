@@ -5,14 +5,14 @@ import type {
 } from "@haccp/shared";
 import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../../core/db/client.js";
-import { targets } from "../../core/db/schema/targets.js";
 import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
-import { checkSchedules } from "../../core/db/schema/check-schedules.js";
 import {
   checkRecordDeviationAnswers,
   checkRecordDeviations,
 } from "../../core/db/schema/check-record-deviations.js";
 import { checkRecords } from "../../core/db/schema/check-records.js";
+import { checkSchedules } from "../../core/db/schema/check-schedules.js";
+import { targets } from "../../core/db/schema/targets.js";
 import { users } from "../../core/db/schema/users.js";
 import { parentTargets } from "../targets/target-label.js";
 

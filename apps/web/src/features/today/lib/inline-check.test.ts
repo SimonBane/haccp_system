@@ -9,6 +9,7 @@ import {
   type TodayCheckItem,
 } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
+import type { FieldDraft } from "@/features/checks/lib/answer-draft";
 import {
   entryView,
   savedRecord,
@@ -30,7 +31,6 @@ import {
   withValue,
   type InlineRow,
 } from "./inline-check";
-import type { FieldDraft } from "@/features/checks/lib/answer-draft";
 import type { TodayCheck, TodayDay, TodayGroup } from "./today-day";
 
 const tick: CheckboxField = {

@@ -28,12 +28,16 @@ import {
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
 import { userService } from "../users/user.service.js";
+import { assignEmployeeEmail } from "./employee.access.js";
 import {
   revokeClerkInvitation,
   syncClerkMembershipRemoval,
 } from "./employee.clerk.js";
-import { assignEmployeeEmail } from "./employee.access.js";
-import { changeActiveEmployeeRole } from "./employee.role.js";
+import { issueMembershipInvitation } from "./employee.invitations.js";
+import {
+  resolveLocationAssignments,
+  sameLocationIds,
+} from "./employee.locations.js";
 import type { EmployeeDetail } from "./employee.mapper.js";
 import {
   buildEmployeeResponseFromDetail,
@@ -41,13 +45,9 @@ import {
   normalizePosition,
   toEmployeeResponse,
 } from "./employee.mapper.js";
-import { issueMembershipInvitation } from "./employee.invitations.js";
-import {
-  resolveLocationAssignments,
-  sameLocationIds,
-} from "./employee.locations.js";
-import { membershipCache } from "./membership-cache.js";
 import { employeeRepository } from "./employee.repository.js";
+import { changeActiveEmployeeRole } from "./employee.role.js";
+import { membershipCache } from "./membership-cache.js";
 
 function emailRequiredError(): ValidationError {
   return new ValidationError("An email is required to invite an employee", {

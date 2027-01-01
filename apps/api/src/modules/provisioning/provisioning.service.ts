@@ -12,11 +12,11 @@ import type { MembershipContextRow } from "../employees/employee.repository.js";
 import { employeeRepository } from "../employees/employee.repository.js";
 import type { MembershipCacheBlob } from "../employees/membership-cache.js";
 import { membershipCache } from "../employees/membership-cache.js";
-import type { ResolvedTenant } from "../tenant/tenant.service.js";
 import { tenantCache } from "../tenant/tenant-cache.js";
+import type { ResolvedTenant } from "../tenant/tenant.service.js";
 import { tenantService, toTenantContext } from "../tenant/tenant.service.js";
-import { mapClerkApiUserToProfileData } from "../users/user.mapper.js";
 import { userCache } from "../users/user-cache.js";
+import { mapClerkApiUserToProfileData } from "../users/user.mapper.js";
 import { userService } from "../users/user.service.js";
 import {
   activateMembership,

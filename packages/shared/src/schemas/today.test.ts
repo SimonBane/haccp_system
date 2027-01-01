@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { currentInstant, instantToIso } from "../lib/instant.js";
 import {
   buildTodayEntryItem,
   buildTodayCheckItemFromOccurrence,
@@ -8,7 +9,6 @@ import {
   RECORD_STATE,
   todayCheckItemSchema,
 } from "./today.js";
-import { currentInstant, instantToIso } from "../lib/instant.js";
 
 const AVAILABLE_AT = Temporal.Instant.from("2026-01-15T00:00:00Z");
 const DUE_AT = Temporal.Instant.from("2026-01-15T07:00:00Z");

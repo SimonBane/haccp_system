@@ -15,7 +15,8 @@ export function LocaleToggle() {
       value={[locale]}
       onValueChange={(values) => {
         const next = values.find((value) => value !== locale) as
-          Locale | undefined;
+          | Locale
+          | undefined;
         if (next) switchLocale(next, "/");
       }}
       spacing={1}

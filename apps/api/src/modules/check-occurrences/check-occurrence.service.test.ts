@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FormDefinition } from "@haccp/shared";
-import { InternalError } from "../../core/errors/app-errors.js";
 import { instantToIso } from "@haccp/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InternalError } from "../../core/errors/app-errors.js";
 
 const locationRepository = vi.hoisted(() => ({
   findOrganizationContextByLocationId: vi.fn(),
@@ -430,7 +430,8 @@ describe("reconcileScheduleIds — stored-value comparison and protection", () =
     expect(checkOccurrenceRepository.updateDetails).not.toHaveBeenCalled();
     expect(checkOccurrenceRepository.lockByIds).not.toHaveBeenCalled();
     const inserted = checkOccurrenceRepository.insertMany.mock.calls[0]?.[1] as
-      { occurrenceDate: string }[] | undefined;
+      | { occurrenceDate: string }[]
+      | undefined;
     expect(
       inserted?.some((row) => row.occurrenceDate === "2026-08-19"),
     ).toBeFalsy();

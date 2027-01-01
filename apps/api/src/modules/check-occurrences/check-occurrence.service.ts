@@ -17,12 +17,12 @@ import {
 import type { Db, DbClient } from "../../core/db/client.js";
 import { InternalError } from "../../core/errors/app-errors.js";
 import { logger } from "../../lib/logger.js";
-import { locationRepository } from "../locations/location.repository.js";
-import { organizationRepository } from "../organizations/organization.repository.js";
 import {
   checkScheduleRepository,
   type CheckScheduleSourceRow,
 } from "../check-schedules/check-schedule.repository.js";
+import { locationRepository } from "../locations/location.repository.js";
+import { organizationRepository } from "../organizations/organization.repository.js";
 import {
   checkOccurrenceRepository,
   type NewCheckOccurrenceRow,

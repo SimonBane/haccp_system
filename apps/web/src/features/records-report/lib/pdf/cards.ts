@@ -1,12 +1,4 @@
 import {
-  FRAME,
-  LINE_HEIGHT,
-  DECORATION,
-  metrics,
-  pageBody,
-  type Metrics,
-} from "./geometry";
-import {
   cellWeight,
   layoutHeading,
   layoutNote,
@@ -20,6 +12,14 @@ import {
   type LaidSection,
   type LeadSegment,
 } from "./fit";
+import {
+  FRAME,
+  LINE_HEIGHT,
+  DECORATION,
+  metrics,
+  pageBody,
+  type Metrics,
+} from "./geometry";
 import { flowSegments, wrapText } from "./measure";
 import type { PdfRow, PdfTable } from "./table";
 

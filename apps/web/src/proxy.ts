@@ -1,7 +1,7 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { getLocalizedPath } from "@haccp/shared";
-import { NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
+import { NextResponse } from "next/server";
 import { routing, splitLocalizedPath } from "./i18n/routing";
 import { routeAccess } from "./lib/auth/route-access";
 

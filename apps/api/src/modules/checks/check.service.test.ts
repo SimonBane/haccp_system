@@ -1,7 +1,7 @@
 import type { FormDefinition, UpdateCheckInput } from "@haccp/shared";
+import { instantToIso } from "@haccp/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "../../core/errors/app-errors.js";
-import { instantToIso } from "@haccp/shared";
 
 const checkRepository = vi.hoisted(() => ({
   findActiveWithLatestVersion: vi.fn(),

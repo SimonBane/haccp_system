@@ -1,7 +1,7 @@
+import { currentInstant } from "@haccp/shared";
 import { eq, isNull } from "drizzle-orm";
 import type { Db, DbClient } from "../../core/db/client.js";
 import { organizations } from "../../core/db/schema/organizations.js";
-import { currentInstant } from "@haccp/shared";
 
 export const organizationRepository = {
   async insert(db: DbClient, data: typeof organizations.$inferInsert) {

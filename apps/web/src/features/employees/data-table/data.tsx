@@ -7,8 +7,8 @@ import { DataTableAddButton } from "@/components/ui/data-table/data-table-add-bu
 import { getColumns } from "@/features/employees/data-table/columns";
 import { EmployeesMobileCard } from "@/features/employees/data-table/mobile-card";
 import { getEmployeeRowActions } from "@/features/employees/data-table/row-actions";
-import { useTenant } from "@/features/tenant/tenant-provider";
 import { displayName } from "@/features/employees/utils";
+import { useTenant } from "@/features/tenant/tenant-provider";
 
 type EmployeesDataProps = {
   items: EmployeeResponse[];

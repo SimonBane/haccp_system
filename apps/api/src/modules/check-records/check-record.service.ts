@@ -38,13 +38,13 @@ import {
   targetRepository,
   type TargetItemRow,
 } from "../targets/target.repository.js";
+import { publishTodayChanged } from "../today/today-changed.js";
 import {
   toDeviationRows,
   toReadingRows,
   toCheckRecordResponse,
 } from "./check-record.mapper.js";
 import { checkRecordRepository } from "./check-record.repository.js";
-import { publishTodayChanged } from "../today/today-changed.js";
 
 type ActorScope = {
   organizationId: string;

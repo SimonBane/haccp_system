@@ -1,12 +1,12 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useRef } from "react";
 import {
   quietReason,
   type NotificationResponse,
   currentInstant,
 } from "@haccp/shared";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { toast } from "sonner";
 import { useNotificationSettings } from "@/features/notification-settings/hooks/use-notification-settings";
 import { useTenant } from "@/features/tenant/tenant-provider";

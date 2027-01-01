@@ -1,9 +1,9 @@
 "use client";
 
 import type { LocationResponse } from "@haccp/shared";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
 import { ChevronsUpDownIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Image from "next/image";
 import {
   DropdownMenu,
   DropdownMenuContent,

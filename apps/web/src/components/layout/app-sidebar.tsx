@@ -1,22 +1,15 @@
 "use client";
 
-import { ORG_ROLE } from "@haccp/shared";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { usePathname } from "@/i18n/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { NavMain } from "@/components/layout/nav-main";
-import { NavUser } from "@/components/layout/nav-user";
+import { ORG_ROLE } from "@haccp/shared";
+import { useTranslations } from "next-intl";
+import Image from "next/image";
 import {
   getAdminNavItems,
   getPlatformNavItems,
 } from "@/components/layout/nav-config";
-import {
-  LocationSwitcherSidebarItem,
-  useHasLocationSwitcher,
-} from "@/features/tenant/location-picker";
-import { SidebarNotificationBell } from "@/features/notifications/components/notification-bell";
-import { useTenant } from "@/features/tenant/tenant-provider";
+import { NavMain } from "@/components/layout/nav-main";
+import { NavUser } from "@/components/layout/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -26,6 +19,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { SidebarNotificationBell } from "@/features/notifications/components/notification-bell";
+import {
+  LocationSwitcherSidebarItem,
+  useHasLocationSwitcher,
+} from "@/features/tenant/location-picker";
+import { useTenant } from "@/features/tenant/tenant-provider";
+import { usePathname } from "@/i18n/navigation";
 
 function toNavMainItems(items: ReturnType<typeof getPlatformNavItems>) {
   return items.map((item) => ({

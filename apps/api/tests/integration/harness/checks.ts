@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   checkBaseOf,
   checkListResponseSchema,
@@ -9,7 +10,6 @@ import {
   type CheckScheduleResponse,
   type updateCheckSchema,
 } from "@haccp/shared";
-import { randomUUID } from "node:crypto";
 import type { z } from "zod";
 import { FRIDGE_CHECK_DEFINITION } from "./fixtures.js";
 import { apiRequest, type Actor } from "./request.js";

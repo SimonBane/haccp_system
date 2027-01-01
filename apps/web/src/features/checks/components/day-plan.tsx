@@ -19,10 +19,10 @@ import {
   HourRuler,
   TimelineLegend,
 } from "@/features/checks/components/day-timeline";
-import { checksPerDay } from "@/features/checks/lib/schedule-summary";
 import { useScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
 import { windowOf } from "@/features/checks/lib/completion-window";
 import { buildTimeline } from "@/features/checks/lib/schedule";
+import { checksPerDay } from "@/features/checks/lib/schedule-summary";
 import { useOrgTimeZone } from "@/features/tenant/use-org-timezone";
 
 type DayPlanProps = {

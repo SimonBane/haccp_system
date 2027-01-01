@@ -3,13 +3,13 @@
 import { SignIn, SignUp, useAuth } from "@clerk/nextjs";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Link } from "@/i18n/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { FullPageLoader } from "@/components/layout/full-page-loader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { Link } from "@/i18n/navigation";
 import { getClerkLocalePath } from "@/lib/clerk-localization";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FullPageLoader } from "@/components/layout/full-page-loader";
 
 export function AcceptInvitationContent() {
   const t = useTranslations("AcceptInvitationPage");

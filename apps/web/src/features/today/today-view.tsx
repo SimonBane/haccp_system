@@ -21,11 +21,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ApiQueryError } from "@/components/api-query-error";
+import { pageWidthVariants } from "@/components/layout/page-container";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { pageWidthVariants } from "@/components/layout/page-container";
 import {
   FALLBACK_CHECK_ICON,
   CHECK_CATEGORY_ICONS,
@@ -42,9 +42,9 @@ import {
   type PanelHeading,
 } from "./components/check-panel";
 import { HeldCheckForm } from "./components/held-check-form";
+import { InlineCheck } from "./components/inline-check";
 import { ItemChecks } from "./components/item-checks";
 import { LogEntryPanel } from "./components/log-entry-panel";
-import { InlineCheck } from "./components/inline-check";
 import { TodayEmptyState } from "./components/today-empty-state";
 import { TodayHeader } from "./components/today-header";
 import { TodaySections } from "./components/today-sections";
@@ -53,8 +53,8 @@ import { useSideBySide } from "./hooks/use-side-by-side";
 import { useTodayLabels } from "./hooks/use-today-labels";
 import { useTodayQuery } from "./hooks/use-today-query";
 import { useTodaySaves } from "./hooks/use-today-saves";
-import { formatLongDate } from "./lib/format";
 import { correctiveFields } from "./lib/corrective-action";
+import { formatLongDate } from "./lib/format";
 import { tapFeedback } from "./lib/haptics";
 import { hasDraftIn, type HeldAnswers } from "./lib/held-answers";
 import { inlineField } from "./lib/inline-check";

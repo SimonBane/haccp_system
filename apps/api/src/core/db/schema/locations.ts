@@ -7,8 +7,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { organizations } from "./organizations.js";
 import { instant } from "./instant.js";
+import { organizations } from "./organizations.js";
 
 export const locations = pgTable(
   "locations",

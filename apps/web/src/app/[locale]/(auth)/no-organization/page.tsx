@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { CenteredShell } from "@/components/layout/centered-shell";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { CenteredShell } from "@/components/layout/centered-shell";
 import {
   Card,
   CardContent,

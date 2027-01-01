@@ -3,12 +3,12 @@
 import { zonedTimeString } from "@haccp/shared";
 import { PlusIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { pageWidthVariants } from "@/components/layout/page-container";
 import {
   MobileHeaderActions,
   MobileHeaderLead,
   MobileHeaderTitle,
 } from "@/components/layout/shell-slots";
-import { pageWidthVariants } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";

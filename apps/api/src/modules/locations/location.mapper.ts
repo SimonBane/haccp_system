@@ -1,6 +1,6 @@
-import type { Location } from "../../core/db/schema/locations.js";
 import type { LocationResponse } from "@haccp/shared";
 import { instantToIso } from "@haccp/shared";
+import type { Location } from "../../core/db/schema/locations.js";
 
 export function toLocationResponse(location: Location): LocationResponse {
   return {

@@ -1,8 +1,8 @@
 "use client";
 
-import { reportUnexpectedWebError } from "@/lib/api/error-reporting";
 import NextError from "next/error";
 import { useEffect } from "react";
+import { reportUnexpectedWebError } from "@/lib/api/error-reporting";
 
 export default function GlobalError({
   error,

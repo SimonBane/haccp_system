@@ -1,4 +1,5 @@
 import type { ResolvedLimits } from "@haccp/shared";
+import { sql } from "drizzle-orm";
 import {
   check,
   date,
@@ -10,13 +11,12 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { checkSchedules } from "./check-schedules.js";
 import { checkVersions } from "./check-versions.js";
+import { instant } from "./instant.js";
 import { locations } from "./locations.js";
 import { targets } from "./targets.js";
-import { checkSchedules } from "./check-schedules.js";
 import { isTimeOfDay } from "./time-of-day.js";
-import { sql } from "drizzle-orm";
-import { instant } from "./instant.js";
 
 export const checkOccurrences = pgTable(
   "check_occurrences",

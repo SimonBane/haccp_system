@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronDownIcon,
+} from "lucide-react";
+import { useLocale } from "next-intl";
 import * as React from "react";
 import {
   DayPicker,
@@ -9,17 +15,10 @@ import {
   type DayButton,
   type Locale,
 } from "react-day-picker";
-
-import { useLocale } from "next-intl";
 import { bg, enGB } from "react-day-picker/locale";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { Locale as AppLocale } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-} from "lucide-react";
 
 const CALENDAR_LOCALES: Record<AppLocale, Locale> = { bg, en: enGB };
 

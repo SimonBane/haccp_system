@@ -1,6 +1,6 @@
-import { bearerSecurity } from "../../core/openapi/responses.js";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { todayDateQuerySchema, todayResponseSchema } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { bearerSecurity } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,

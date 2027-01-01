@@ -15,7 +15,11 @@ type Timing = "onTime" | "late" | "missed";
 
 const records: {
   key:
-    "fridgeMorning" | "goodsIn" | "hotHolding" | "cleaning" | "fridgeEvening";
+    | "fridgeMorning"
+    | "goodsIn"
+    | "hotHolding"
+    | "cleaning"
+    | "fridgeEvening";
   time: string;
   timing: Timing;
   result?: "pass" | "fail";

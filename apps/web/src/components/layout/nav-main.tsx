@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronRightIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import {
@@ -7,7 +9,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { Link } from "@/i18n/navigation";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -20,8 +21,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { ChevronRightIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 
 type NavItem = {
   title: string;

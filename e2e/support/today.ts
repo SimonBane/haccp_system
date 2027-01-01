@@ -143,7 +143,9 @@ export function waitForOccurrenceRecord(
   const methods = new Set(typeof method === "string" ? [method] : method);
   return page.waitForResponse((response) => {
     const requestMethod = response.request().method() as
-      "POST" | "PUT" | "DELETE";
+      | "POST"
+      | "PUT"
+      | "DELETE";
     if (!methods.has(requestMethod)) return false;
 
     return requestMethod === "POST"

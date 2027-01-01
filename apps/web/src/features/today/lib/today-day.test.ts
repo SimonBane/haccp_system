@@ -3,6 +3,7 @@ import type {
   TodayResponse,
   TodayCheckItem,
 } from "@haccp/shared";
+import { instantToIso, wallClockToInstant } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   buildTodayDay,
@@ -10,7 +11,6 @@ import {
   findGroup,
   groupChecksByArea,
 } from "./today-day";
-import { instantToIso, wallClockToInstant } from "@haccp/shared";
 
 /** Europe/Sofia on a fixed winter date so the offset is a flat UTC+2. */
 const SOFIA = "Europe/Sofia";

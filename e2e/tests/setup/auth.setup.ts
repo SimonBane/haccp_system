@@ -1,7 +1,7 @@
-import { clerkSetup } from "@clerk/testing/playwright";
-import { test as setup, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { clerkSetup } from "@clerk/testing/playwright";
+import { test as setup, expect } from "@playwright/test";
 import { signIn } from "../../support/auth.js";
 import { LOCALE_PREFIX, storageStatePath } from "../../support/env.js";
 

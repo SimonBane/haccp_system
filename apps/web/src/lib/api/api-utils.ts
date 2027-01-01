@@ -11,7 +11,10 @@ export const WEB_API_ERROR_CODE = {
 } as const;
 
 export type ApiRequestErrorKind =
-  "api" | "network" | "invalid_error_response" | "invalid_response";
+  | "api"
+  | "network"
+  | "invalid_error_response"
+  | "invalid_response";
 
 type ApiRequestErrorOptions = {
   code: string;

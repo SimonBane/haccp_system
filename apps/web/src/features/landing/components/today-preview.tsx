@@ -7,8 +7,8 @@ import {
   ThermometerIcon,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Eyebrow } from "./section-heading";
 import { cn } from "@/lib/utils";
+import { Eyebrow } from "./section-heading";
 
 type RowState = "pass" | "fail" | "due" | "later";
 

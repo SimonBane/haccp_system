@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   currentInstant,
   ORG_ROLE,
@@ -6,7 +7,6 @@ import {
   type OrgRole,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
 import type { Db } from "../../../src/core/db/client.js";
 import {
   checks,

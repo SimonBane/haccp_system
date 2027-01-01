@@ -1,4 +1,5 @@
 import type { NotificationListResponse } from "@haccp/shared";
+import { currentInstant, instantToIso } from "@haccp/shared";
 import type {
   InfiniteData,
   InfiniteQueryObserverResult,
@@ -7,7 +8,6 @@ import type {
   UseMutationOptions,
 } from "@tanstack/react-query";
 import { refreshQuery } from "@/lib/api/refresh-query";
-import { currentInstant, instantToIso } from "@haccp/shared";
 
 /** How long our own mark-read's ping may take to come back. */
 const OWN_PING_MS = 1_000;

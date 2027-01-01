@@ -1,4 +1,5 @@
 import type { NotificationSettings } from "@haccp/shared";
+import { currentInstant } from "@haccp/shared";
 import {
   expect,
   test,
@@ -9,7 +10,6 @@ import {
 import { apiContext, json } from "../../support/api.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import { openUserMenu } from "../../support/menu.js";
-import { currentInstant } from "@haccp/shared";
 
 const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
 const SETTINGS_PATH = "/notification-settings";

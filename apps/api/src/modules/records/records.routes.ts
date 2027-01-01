@@ -1,4 +1,3 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   recordsFilterOptionsResponseSchema,
   recordsJournalsResponseSchema,
@@ -7,11 +6,12 @@ import {
   recordsReportQuerySchema,
   recordsReportResponseSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { bearerSecurity } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import { bearerSecurity } from "../../core/openapi/responses.js";
 import {
   getCurrentLocation,
   getCurrentOrganization,

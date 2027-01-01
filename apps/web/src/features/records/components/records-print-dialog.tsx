@@ -18,6 +18,7 @@ import { useState, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import type { GridFilterState } from "@/components/ui/data-table/server-grid/types";
 import {
   Dialog,
   DialogContent,
@@ -34,8 +35,6 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { GridFilterState } from "@/components/ui/data-table/server-grid/types";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { RecordsDateRangeControl } from "@/features/records/components/records-date-range";
 import { useRecordsJournals } from "@/features/records/hooks/use-records-journals";
 import {
@@ -55,6 +54,7 @@ import {
   buildRecordsReportUrl,
 } from "@/features/records/lib/report-url";
 import { useLocation } from "@/features/tenant/tenant-provider";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
 type RecordsPrintDialogProps = {

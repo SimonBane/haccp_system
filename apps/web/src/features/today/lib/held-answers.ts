@@ -1,10 +1,10 @@
-import type { SaveFailure, CheckSave } from "./save-round";
 import {
   savedRecord,
   settleDrafts,
   type EntryDraft,
   type HeldDrafts,
 } from "./entry-draft";
+import type { SaveFailure, CheckSave } from "./save-round";
 import type { TodayCheck, TodayDay } from "./today-day";
 
 export type DraftChange = { check: TodayCheck; draft: EntryDraft };

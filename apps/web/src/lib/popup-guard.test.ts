@@ -1,6 +1,6 @@
+import { currentInstant } from "@haccp/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAnswerGuard, isStrayClose } from "./popup-guard";
-import { currentInstant } from "@haccp/shared";
 
 describe("createAnswerGuard", () => {
   beforeEach(() => vi.useFakeTimers());

@@ -7,7 +7,11 @@ type Visitor = {
 };
 
 type RouteAccess =
-  "allow" | "sign-in" | "/dashboard" | "/no-organization" | "/forbidden";
+  | "allow"
+  | "sign-in"
+  | "/dashboard"
+  | "/no-organization"
+  | "/forbidden";
 
 export const ADMIN_PATHS: readonly string[] = [
   "/dashboard/checks",

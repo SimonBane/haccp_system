@@ -39,11 +39,6 @@ import { ResponsiveAlertDialog } from "@/components/ui/responsive-alert-dialog";
 import { ResponsiveFormDialog } from "@/components/ui/responsive-form-dialog";
 import { ResponsiveFormSheet } from "@/components/ui/responsive-form-sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useOnLeave } from "@/hooks/use-screen-visits";
-import { useRouter } from "@/i18n/navigation";
-import { ApiRequestError } from "@/lib/api-utils";
-import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { WhatRow, WhenRow } from "@/features/checks/components/plan-rows";
 import { WhatPanel } from "@/features/checks/components/what-panel";
 import { WhenPanel } from "@/features/checks/components/when-panel";
@@ -69,11 +64,16 @@ import {
   type CheckCard,
   type CheckTab,
 } from "@/features/checks/lib/paths";
-import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
-import { applyTargetSelection } from "@/features/checks/lib/schedule-fields";
 import type { ScheduleDraft } from "@/features/checks/lib/schedule-draft";
+import { applyTargetSelection } from "@/features/checks/lib/schedule-fields";
+import { useTargetsQuery } from "@/features/targets/hooks/use-targets-query";
 import { useLocation, useTenant } from "@/features/tenant/tenant-provider";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useOnLeave } from "@/hooks/use-screen-visits";
+import { useRouter } from "@/i18n/navigation";
+import { ApiRequestError } from "@/lib/api-utils";
 import type { Read } from "@/lib/api/page-loaded-at";
+import { useApiErrorToast } from "@/lib/api/use-api-error-toast";
 import { isLeavingApp } from "@/lib/auth/leave-app";
 import { whilePending } from "@/lib/while-pending";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";
@@ -101,14 +101,14 @@ import {
 import { decimalSeparator } from "../../lib/measurement";
 import { BuilderDnd } from "./builder-dnd";
 import { BuilderInspector, type BuilderSelection } from "./builder-inspector";
+import { CheckDetailsCard } from "./check-details-card";
+import { CheckSettingsFields } from "./check-settings-fields";
 import { CorrectiveCard } from "./corrective-card";
 import { CorrectiveEditor } from "./corrective-editor";
 import { FieldCard } from "./field-card";
 import { FieldSettings } from "./field-editor";
 import { AddFieldMenu, FieldTypeList } from "./field-palette";
-import { CheckDetailsCard } from "./check-details-card";
 import { FormPreview } from "./form-preview";
-import { CheckSettingsFields } from "./check-settings-fields";
 import { MobileFieldList } from "./mobile-field-list";
 
 const ID_PREFIX = "check-builder";

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHECK_NAME_MAX_LENGTH,
+  checkFieldsSchema,
+  scheduleTargetsIssue,
+  checkCategorySchema,
+} from "./check.js";
+import {
   CHOICE_MAX_OPTIONS,
   CHOICE_OPTION_LABEL_MAX_LENGTH,
   CORRECTIVE_ACTION_MAX_LENGTH,
@@ -15,12 +21,6 @@ import {
   isValidMeasurementValue,
   type FormField,
 } from "./form.js";
-import {
-  CHECK_NAME_MAX_LENGTH,
-  checkFieldsSchema,
-  scheduleTargetsIssue,
-  checkCategorySchema,
-} from "./check.js";
 
 describe("MEASUREMENT_PARAMETERS", () => {
   // Stored readings and limits hold the id and mean its unit: add entries, never edit these.

@@ -4,8 +4,8 @@ import {
   currentInstant,
 } from "@haccp/shared";
 import { PageContainer } from "@/components/layout/page-container";
-import { RecordsView } from "@/features/records/records-view";
 import { defaultRecordsQueryString } from "@/features/records/lib/records-grid-config";
+import { RecordsView } from "@/features/records/records-view";
 import {
   getRecordsPage,
   getTenantContext,

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { FormDefinition } from "@haccp/shared";
+import { describe, expect, it } from "vitest";
 import type { CheckRecord } from "../../core/db/schema/check-records.js";
 import { toReadingRows, toCheckRecordResponse } from "./check-record.mapper.js";
 

@@ -1,4 +1,3 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   onDemandRecordInputSchema,
   onDemandCheckParamSchema,
@@ -7,11 +6,12 @@ import {
   checkRecordParamSchema,
   checkRecordResponseSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   getCurrentLocation,
   getCurrentOrganization,

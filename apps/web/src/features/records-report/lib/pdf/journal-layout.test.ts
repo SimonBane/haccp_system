@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { JournalDocument } from "../journal-document";
 import { journalTable } from "./adapters";
+import { layoutTable } from "./fit";
 import {
   checklistDocument,
   gridDocument,
   logDocument,
   TEST_LABELS,
 } from "./fixtures";
-import { layoutTable } from "./fit";
 import { FRAME, SECTION_GAP, SIGN_OFF_H, pageBody } from "./geometry";
 import { planJournal, type PlannedJournal } from "./journal-layout";
 import { measureText } from "./measure";

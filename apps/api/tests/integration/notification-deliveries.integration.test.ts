@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   NOTIFICATION_KIND,
@@ -8,7 +9,6 @@ import {
   type PushPayload,
   currentInstant,
 } from "@haccp/shared";
-import { setTimeout } from "node:timers/promises";
 import { asc, eq, sql, type SQL } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebPushError } from "web-push";

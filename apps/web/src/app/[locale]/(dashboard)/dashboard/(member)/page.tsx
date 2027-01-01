@@ -3,13 +3,13 @@ import {
   currentInstant,
   zonedDateString,
 } from "@haccp/shared";
+import { RecordsAhead } from "@/features/records/components/records-ahead";
+import { TodayView } from "@/features/today/today-view";
 import {
   getTenantContext,
   getToday,
   resolveActiveLocationId,
 } from "@/lib/api-client";
-import { RecordsAhead } from "@/features/records/components/records-ahead";
-import { TodayView } from "@/features/today/today-view";
 
 export default async function DashboardPage() {
   const { data: tenant } = await getTenantContext();

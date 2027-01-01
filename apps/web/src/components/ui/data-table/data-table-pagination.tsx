@@ -1,5 +1,6 @@
 "use client";
 
+import { GRID_PAGE_SIZE_OPTIONS } from "@haccp/shared";
 import type { RowData } from "@tanstack/react-table";
 import {
   ChevronLeftIcon,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { gridPageCount } from "@/components/ui/data-table/server-grid/grid-pagination";
 import type { DataTableInstance } from "@/components/ui/data-table/table-features";
 import {
   Select,
@@ -17,9 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { gridPageCount } from "@/components/ui/data-table/server-grid/grid-pagination";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { GRID_PAGE_SIZE_OPTIONS } from "@haccp/shared";
 
 interface DataTablePaginationProps<TData extends RowData> {
   table: DataTableInstance<TData>;

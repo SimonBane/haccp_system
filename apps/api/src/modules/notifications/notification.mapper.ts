@@ -1,6 +1,6 @@
 import type { NotificationResponse } from "@haccp/shared";
-import type { Notification } from "../../core/db/schema/notifications.js";
 import { instantToIso } from "@haccp/shared";
+import type { Notification } from "../../core/db/schema/notifications.js";
 
 export function toNotificationResponse(
   notification: Notification,

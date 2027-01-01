@@ -3,11 +3,11 @@ import {
   TokenVerificationError,
   TokenVerificationErrorReason,
 } from "@clerk/backend/errors";
+import { logger } from "../../lib/logger.js";
 import {
   ForbiddenError,
   ServiceUnavailableError,
 } from "../errors/app-errors.js";
-import { logger } from "../../lib/logger.js";
 
 const CLERK_TIMEOUT_MS = 5000;
 

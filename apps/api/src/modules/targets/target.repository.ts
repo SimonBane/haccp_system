@@ -1,16 +1,16 @@
 import type { ItemLimits } from "@haccp/shared";
+import { currentInstant } from "@haccp/shared";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
-import { targets } from "../../core/db/schema/targets.js";
 import { checkScheduleTargets } from "../../core/db/schema/check-schedule-targets.js";
 import { checkSchedules } from "../../core/db/schema/check-schedules.js";
+import { targets } from "../../core/db/schema/targets.js";
 import {
   parentTargets,
   targetLabelColumns,
   withTargetLabel,
   type TargetLabelColumns,
 } from "./target-label.js";
-import { currentInstant } from "@haccp/shared";
 
 type TargetRow = typeof targets.$inferSelect;
 

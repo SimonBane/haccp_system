@@ -1,9 +1,6 @@
+import { currentInstant, instantToIso } from "@haccp/shared";
 import { expect, test, type Page } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import {
-  createSchedule,
-  todayItemForSchedule,
-} from "../../support/schedules.js";
 import { CLEANING_CHECK_NAME, ensureE2eChecks } from "../../support/checks.js";
 import { LOCALE_PREFIX } from "../../support/env.js";
 import {
@@ -14,7 +11,10 @@ import {
   RECORDS_PATH,
   recordsTable,
 } from "../../support/records.js";
-import { currentInstant, instantToIso } from "@haccp/shared";
+import {
+  createSchedule,
+  todayItemForSchedule,
+} from "../../support/schedules.js";
 
 const CLEANING_TASK = CLEANING_CHECK_NAME;
 const REPORT_PATH = `${LOCALE_PREFIX}/records/print`;

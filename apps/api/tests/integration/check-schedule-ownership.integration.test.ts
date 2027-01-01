@@ -1,3 +1,4 @@
+import { currentInstant, instantToIso } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -16,7 +17,6 @@ import {
   type TwoTenantWorld,
 } from "./harness/fixtures.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
-import { currentInstant, instantToIso } from "@haccp/shared";
 
 /**
  * A schedule may only belong to an active check of its own location and use that

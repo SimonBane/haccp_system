@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { instantToIso } from "../lib/instant.js";
 import { startOfLocalDay, wallClockToInstant } from "../lib/timezone.js";
 import {
   computeAvailableAt,
@@ -6,7 +7,6 @@ import {
   deriveOccurrenceState,
   isActiveRecord,
 } from "./check-occurrence.js";
-import { instantToIso } from "../lib/instant.js";
 
 const DUE = Temporal.Instant.from("2026-08-19T08:00:00Z");
 

@@ -1,4 +1,3 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   checkListResponseSchema,
   checkResponseSchema,
@@ -6,6 +5,7 @@ import {
   checkIdParamSchema,
   updateCheckSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import {
   bearerSecurity,

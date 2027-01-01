@@ -80,7 +80,7 @@ points at `localhost`, uses `http://` instead of `https://`, or looks like a pla
 | Migrations                         | `pnpm db:migrate`, `pnpm db:generate`, `pnpm db:studio`                                                                                              |
 | Demo data for one org              | `pnpm --filter @haccp/api db:seed --org <org_…> [--days 60] [--reset]`                                                                               |
 | Rebuild a recreated database       | `pnpm --filter @haccp/api db:restore [--seed] [--days 60] [--variant standard\|no-windows] [--reset]` — use `db:restore:supabase` for the hosted one |
-| Format / check                     | `pnpm format` \| `pnpm format:check` (Prettier defaults)                                                                                             |
+| Format / check                     | `pnpm format` \| `pnpm format:check` (oxfmt)                                                                                                         |
 | Scope any turbo task               | `pnpm turbo build --filter=@haccp/web...`                                                                                                            |
 
 ## Notifications

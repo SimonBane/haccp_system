@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
-import { ForbiddenError, InternalError } from "../errors/app-errors.js";
 import { getTenant } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
+import { ForbiddenError, InternalError } from "../errors/app-errors.js";
 
 export const locationParamMiddleware = createMiddleware<AppEnv>(
   async (c, next) => {

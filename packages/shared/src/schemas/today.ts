@@ -1,11 +1,7 @@
 import { z } from "zod";
+import { calendarDay } from "../lib/calendar-date.js";
 import { recordValuesSchema } from "../lib/form-answers.js";
-import {
-  itemLimitsSchema,
-  recordResultSchema,
-  resolvedLimitsSchema,
-} from "./form.js";
-import { checkAppliesToSchema, checkVersionSummaryMapSchema } from "./check.js";
+import { instantToIso, isBefore } from "../lib/instant.js";
 import {
   deriveTimeSlotFromTime,
   scheduledTimeSchema,
@@ -13,6 +9,12 @@ import {
   checkScheduleWeekdaySchema,
   CHECK_SCHEDULE_ALL_WEEKDAYS,
 } from "./check-schedule.js";
+import { checkAppliesToSchema, checkVersionSummaryMapSchema } from "./check.js";
+import {
+  itemLimitsSchema,
+  recordResultSchema,
+  resolvedLimitsSchema,
+} from "./form.js";
 import {
   RECORD_KIND,
   recordCorrectiveSchema,
@@ -26,8 +28,6 @@ import {
   type TargetKind,
 } from "./target.js";
 import { userSummarySchema } from "./user.js";
-import { instantToIso, isBefore } from "../lib/instant.js";
-import { calendarDay } from "../lib/calendar-date.js";
 
 export const todayCheckStatusSchema = z.enum([
   "upcoming",

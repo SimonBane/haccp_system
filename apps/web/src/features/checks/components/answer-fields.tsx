@@ -11,6 +11,7 @@ import {
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { DatePicker } from "@/components/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   REQUIRED_LABEL_CLASS,
@@ -20,7 +21,6 @@ import {
   FieldLabel,
   FieldTitle,
 } from "@/components/ui/field";
-import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import {
   Select,
