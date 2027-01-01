@@ -8,7 +8,8 @@ import {
 } from "@haccp/shared";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useRecordsReloads } from "@/features/records/hooks/use-records-reloads";
-import { useRowsAreOld } from "@/features/records/hooks/use-rows-are-old";
+import { useRowsAreOld } from "@/lib/api/use-rows-are-old";
+import { isSavingToday } from "@/features/today/lib/today-saves";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { seededAt } from "@/lib/api/last-change";
@@ -74,7 +75,12 @@ export function useRecordsList(options: UseRecordsListOptions) {
       ? { pages: [seed.initial.data], pageParams: [1] }
       : undefined,
     initialDataUpdatedAt: isSeeded
-      ? () => seededAt(queryClient, seed.initialLocationId, seed.initial.readAt)
+      ? () =>
+          seededAt(
+            queryClient,
+            queryKeys.records(seed.initialLocationId),
+            seed.initial.readAt,
+          )
       : undefined,
     // Keeps the last rows on screen while a new range loads, never another location's.
     placeholderData: (previous, previousQuery) =>
@@ -82,10 +88,14 @@ export function useRecordsList(options: UseRecordsListOptions) {
     enabled: options.enabled,
   });
 
-  const areOld = useRowsAreOld(queryKey, {
-    updatedAt: query.dataUpdatedAt,
-    hasFailed: query.isError || query.isPaused,
-  });
+  const areOld = useRowsAreOld(
+    queryKey,
+    {
+      updatedAt: query.dataUpdatedAt,
+      hasFailed: query.isError || query.isPaused,
+    },
+    () => isSavingToday(queryClient, locationId),
+  );
 
   const pages = query.data?.pages ?? [];
   const checkVersions: CheckVersionSummaryMap = Object.fromEntries(

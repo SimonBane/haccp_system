@@ -8,6 +8,7 @@ import { useAuthenticatedFetch } from "@/lib/api/client";
 import { seededFrom } from "@/lib/api/last-change";
 import type { Read } from "@/lib/api/page-loaded-at";
 import { queryKeys } from "@/lib/api/query-keys";
+import { useRowsAreOld } from "@/lib/api/use-rows-are-old";
 import { locationScopedPath } from "@/lib/api/paths";
 
 type UseTargetsQueryOptions = {
@@ -23,8 +24,9 @@ export function useTargetsQuery({
   const { fetchJson } = useAuthenticatedFetch();
   const queryClient = useQueryClient();
 
-  return useQuery({
-    queryKey: queryKeys.targets(locationId),
+  const queryKey = queryKeys.targets(locationId);
+  const query = useQuery({
+    queryKey,
     queryFn: async () => {
       const response = await fetchJson(
         locationScopedPath(locationId, "targets"),
@@ -34,8 +36,20 @@ export function useTargetsQuery({
     },
     ...seededFrom(
       queryClient,
-      locationId,
+      queryKey,
       locationId === initialLocationId ? initial : undefined,
     ),
   });
+  const areOld = useRowsAreOld(queryKey, {
+    updatedAt: query.dataUpdatedAt,
+    hasFailed: query.isError || query.isPaused,
+  });
+
+  return {
+    data: query.data,
+    isLoading: query.isLoading || areOld,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }

@@ -33,7 +33,11 @@ export function useTodayQuery(
     queryKey: queryKeys.today(locationId, date),
     // Without TanStack's signal: consuming it would change what cancelling and unmounting do.
     queryFn: () => readToday(fetchJson, locationId, date),
-    ...seededFrom(queryClient, locationId, answersThis ? initial : undefined),
+    ...seededFrom(
+      queryClient,
+      queryKeys.todayByLocation(locationId),
+      answersThis ? initial : undefined,
+    ),
     meta: { quietRefetch: true },
     enabled,
     // Shared across tablets, so it reloads unasked, by the clock too: a live message can get lost.

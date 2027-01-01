@@ -140,3 +140,15 @@ test("Back to unsaved edits after a location change elsewhere asks about them", 
     "never saved",
   );
 });
+
+test("Records loaded ahead shows its rows at once when nothing changed", async ({
+  page,
+}) => {
+  await answerRecords(page, 3000);
+  await openWithAhead(page, DASHBOARD_PATH, "Records");
+  // Joining the live connection says that anything may have changed.
+  await page.waitForTimeout(1500);
+
+  await goTo(page, "Records");
+  await expect(recordRows(page).first()).toBeVisible({ timeout: 1500 });
+});

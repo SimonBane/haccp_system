@@ -9,7 +9,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerDataGrid } from "@/components/ui/data-table/server-grid/use-server-data-grid";
 import { useRecordsReloads } from "@/features/records/hooks/use-records-reloads";
-import { useRowsAreOld } from "@/features/records/hooks/use-rows-are-old";
+import { useRowsAreOld } from "@/lib/api/use-rows-are-old";
+import { isSavingToday } from "@/features/today/lib/today-saves";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { seededAt } from "@/lib/api/last-change";
@@ -83,14 +84,21 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
       ? `${seed.initialLocationId}|${seed.initialRange.dateFrom}|${seed.initialRange.dateTo}`
       : undefined,
     initialPageAt: seed
-      ? () => seededAt(queryClient, seed.initialLocationId, seed.initial.readAt)
+      ? () =>
+          seededAt(
+            queryClient,
+            queryKeys.records(seed.initialLocationId),
+            seed.initial.readAt,
+          )
       : undefined,
     fetcher,
     reloads,
     enabled: options.enabled,
   });
 
-  const areOld = useRowsAreOld(grid.queryKey, grid.loaded);
+  const areOld = useRowsAreOld(grid.queryKey, grid.loaded, () =>
+    isSavingToday(queryClient, locationId),
+  );
 
   return {
     ...grid,
