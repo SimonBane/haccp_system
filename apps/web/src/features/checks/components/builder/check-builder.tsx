@@ -365,6 +365,8 @@ export function CheckBuilder({
     const fieldId = selection.id;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      // A keyboard drag has used this press; its card can lose focus to the body as it moves.
+      if (event.defaultPrevented) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
         return;
       const target = event.target instanceof HTMLElement ? event.target : null;
@@ -914,7 +916,7 @@ export function CheckBuilder({
 
   if (isMobile) {
     return (
-      <BuilderDnd fields={builder.fields} onMove={moveTo}>
+      <BuilderDnd onMove={moveTo}>
         <div className="flex flex-1 flex-col gap-4">
           <MobileHeaderTitle>
             {builder.name.trim() || t("untitledCheck")}
@@ -1116,7 +1118,7 @@ export function CheckBuilder({
   }
 
   return (
-    <BuilderDnd fields={builder.fields} onMove={moveTo}>
+    <BuilderDnd onMove={moveTo}>
       <div className="flex flex-col gap-6">
         <header className="sticky top-0 z-20 -mx-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">

@@ -66,15 +66,17 @@ function FieldRow({
   onOpen: () => void;
 }) {
   const t = useTranslations("ChecksPage.builder");
-  const { nodeRef, handleRef, handleProps, style, isDragging } =
-    useSortableField(field.id);
   const Icon = FIELD_TYPE_ICONS[field.type];
   const title = field.label.trim() || t("untitled");
+  const { ref, handleRef, isDragging } = useSortableField(
+    field.id,
+    index,
+    title,
+  );
 
   return (
     <li
-      ref={nodeRef}
-      style={style}
+      ref={ref}
       className={cn(
         "relative flex border-b bg-card last:border-b-0",
         isDragging &&
@@ -83,7 +85,6 @@ function FieldRow({
     >
       <Button
         ref={handleRef}
-        {...handleProps}
         type="button"
         variant="ghost"
         className="h-auto w-11 shrink-0 cursor-grab touch-none rounded-none text-muted-foreground"
