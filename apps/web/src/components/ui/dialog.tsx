@@ -1,15 +1,14 @@
 "use client";
 
-import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-
+import { XIcon } from "lucide-react";
+import * as React from "react";
+import { Button } from "@/components/ui/button";
 import {
   useCloseOnLeave,
   type ClosesOnLeave,
 } from "@/hooks/use-close-on-leave";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { XIcon } from "lucide-react";
 
 function Dialog(props: ClosesOnLeave<DialogPrimitive.Root.Props>) {
   const closing = useCloseOnLeave(props);

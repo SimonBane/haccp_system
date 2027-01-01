@@ -1,9 +1,9 @@
 import { ORG_ROLE } from "@haccp/shared";
 import { createMiddleware } from "hono/factory";
-import { ForbiddenError } from "../errors/app-errors.js";
 import { getDb } from "../../lib/context.js";
 import { provisioningService } from "../../modules/provisioning/provisioning.service.js";
 import type { AppEnv } from "../../types.js";
+import { ForbiddenError } from "../errors/app-errors.js";
 
 export const requestContextMiddleware = createMiddleware<AppEnv>(
   async (c, next) => {

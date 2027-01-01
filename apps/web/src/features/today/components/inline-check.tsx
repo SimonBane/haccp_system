@@ -514,7 +514,7 @@ export function InlineCheck({
       clashing.length > 0 ? (
         <div
           ref={footer}
-          className="flex flex-wrap gap-2 max-xl:sticky max-xl:mt-auto max-xl:bottom-0 max-xl:-mx-4 max-xl:border-t max-xl:bg-popover max-xl:px-4 max-xl:pt-3 max-xl:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          className="flex flex-wrap gap-2 max-xl:sticky max-xl:bottom-0 max-xl:-mx-4 max-xl:mt-auto max-xl:border-t max-xl:bg-popover max-xl:px-4 max-xl:pt-3 max-xl:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         >
           {error ? (
             <div className="basis-full text-sm">

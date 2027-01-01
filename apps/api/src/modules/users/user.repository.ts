@@ -1,7 +1,7 @@
+import { currentInstant } from "@haccp/shared";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db, DbClient } from "../../core/db/client.js";
 import { users } from "../../core/db/schema/users.js";
-import { currentInstant } from "@haccp/shared";
 
 export const userRepository = {
   async findByClerkUserId(db: Db, clerkUserId: string) {

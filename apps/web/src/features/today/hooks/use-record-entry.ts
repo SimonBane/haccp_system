@@ -17,8 +17,8 @@ import {
   validateAnswerDraft,
   type FieldDraft,
 } from "@/features/checks/lib/answer-draft";
-import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
 import { correctiveNoteShown } from "@/features/checks/lib/check-builder";
+import { toggleCorrectiveAnswer } from "@/features/checks/lib/corrective-answers";
 import { NOTES_MAX_LENGTH } from "../lib/corrective-action";
 import type { EntryDraft, FormContext } from "../lib/entry-draft";
 

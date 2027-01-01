@@ -1,13 +1,13 @@
 import { currentInstant, instantToIso } from "@haccp/shared";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { serverClock } from "@/lib/server-clock";
 import {
   areRowsKnownOld,
   markChanged,
   markMaybeChanged,
   seededAt,
 } from "./last-change";
-import { serverClock } from "@/lib/server-clock";
 import { pageLoadedAt } from "./page-loaded-at";
 
 const LIST = ["checks", "site"];

@@ -1,6 +1,6 @@
-import type { Organization } from "../../core/db/schema/organizations.js";
 import type { OrganizationResponse } from "@haccp/shared";
 import { instantToIso } from "@haccp/shared";
+import type { Organization } from "../../core/db/schema/organizations.js";
 
 export function toOrganizationResponse(
   organization: Organization,

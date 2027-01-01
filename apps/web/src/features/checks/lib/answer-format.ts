@@ -1,7 +1,7 @@
 import type { MeasurementUnit } from "@haccp/shared";
+import { EMPTY_VALUE } from "@/lib/empty-value";
 import type { AnswerFormatters } from "./answer-summary";
 import { formatMeasurementNumber } from "./measurement";
-import { EMPTY_VALUE } from "@/lib/empty-value";
 
 /** Dates are always `DD.MM.YYYY`, matching the rest of the records UI. */
 function formatCalendarDate(value: string): string {

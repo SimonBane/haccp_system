@@ -1,12 +1,12 @@
+import type { TodayCheckItem } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
-import type { OccurrenceWithRecordRow } from "./today.repository.js";
 import {
   sortItemsByScheduledTime,
   toTodayEntryItem,
   toTodayOnDemandCheck,
   toTodayCheckItem,
 } from "./today.mapper.js";
-import type { TodayCheckItem } from "@haccp/shared";
+import type { OccurrenceWithRecordRow } from "./today.repository.js";
 
 const OCCURRENCE_A = "00000000-0000-4000-8000-00000000000a";
 const OCCURRENCE_B = "00000000-0000-4000-8000-00000000000b";

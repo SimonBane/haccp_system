@@ -16,9 +16,9 @@ import {
   ValidationError,
 } from "../../core/errors/app-errors.js";
 import { mapDbMutationError } from "../../lib/db-errors.js";
+import type { LocationScope } from "../../types.js";
 import { checkOccurrenceService } from "../check-occurrences/check-occurrence.service.js";
 import { publishTodayChanged } from "../today/today-changed.js";
-import type { LocationScope } from "../../types.js";
 import { toTargetResponse } from "./target.mapper.js";
 import {
   targetRepository,

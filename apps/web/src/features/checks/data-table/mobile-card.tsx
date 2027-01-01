@@ -4,10 +4,10 @@ import type { CheckCategory } from "@haccp/shared";
 import { useTranslations } from "next-intl";
 import { MobileListRow } from "@/components/ui/data-table/data-table-mobile-list";
 import type { DataTableRow } from "@/components/ui/data-table/table-features";
-import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
-import type { CheckRow } from "../lib/check-rows";
+import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import { scheduleLines } from "../components/when-summary";
+import type { CheckRow } from "../lib/check-rows";
 
 type ChecksMobileCardProps = {
   row: DataTableRow<CheckRow>;

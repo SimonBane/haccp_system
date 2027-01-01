@@ -1,8 +1,8 @@
 import { SignIn } from "@clerk/nextjs";
-import { type Locale } from "@/i18n/routing";
 import { redirect } from "next/navigation";
-import { getClerkLocalePath } from "@/lib/clerk-localization";
+import { type Locale } from "@/i18n/routing";
 import { getAcceptInvitationRedirectUrl } from "@/lib/auth/redirect-invitation-ticket";
+import { getClerkLocalePath } from "@/lib/clerk-localization";
 
 export default async function SignInPage({
   params,

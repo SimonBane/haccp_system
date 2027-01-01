@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   foreignKey,
   index,
@@ -5,11 +6,10 @@ import {
   primaryKey,
   uuid,
 } from "drizzle-orm/pg-core";
+import { instant } from "./instant.js";
 import { locations } from "./locations.js";
 import { organizationMemberships } from "./organization-memberships.js";
 import { organizations } from "./organizations.js";
-import { sql } from "drizzle-orm";
-import { instant } from "./instant.js";
 
 export const organizationMemberLocations = pgTable(
   "organization_member_locations",

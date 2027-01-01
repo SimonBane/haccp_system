@@ -1,3 +1,4 @@
+import { currentInstant } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -5,7 +6,6 @@ import { organizations, users } from "../../src/core/db/schema/index.js";
 import { clerkFake } from "./harness/clerk-fake.js";
 import { simulateRedisUnavailable } from "./harness/redis.js";
 import { apiRequest } from "./harness/request.js";
-import { currentInstant } from "@haccp/shared";
 
 /**
  * Redis unreachable for the whole request, not just one command: no cache read

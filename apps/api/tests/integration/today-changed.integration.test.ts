@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   addCalendarDays,
   checkRecordResponseSchema,
@@ -8,12 +9,12 @@ import {
   zonedTimeString,
 } from "@haccp/shared";
 import { eq } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleBackground } from "../../src/core/background.js";
 import { db } from "../../src/core/db/client.js";
 import { checkRecords, checks } from "../../src/core/db/schema/index.js";
 import { recipientRepository } from "../../src/modules/memberships/recipient.repository.js";
+import { saveCheck } from "./harness/checks.js";
 import {
   CLEANING_DEFINITION,
   CLEANING_FIELD_ID,
@@ -23,7 +24,6 @@ import {
   seedOrganization,
   type SeededOrg,
 } from "./harness/fixtures.js";
-import { saveCheck } from "./harness/checks.js";
 import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 import { supabaseFake } from "./harness/supabase-fake.js";
 

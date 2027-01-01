@@ -1,10 +1,10 @@
+import { tenantContextResponseSchema } from "@haccp/shared";
 import {
   expect,
   test,
   type APIRequestContext,
   type Page,
 } from "@playwright/test";
-import { tenantContextResponseSchema } from "@haccp/shared";
 import en from "../../../apps/web/messages/en.json" with { type: "json" };
 import { json, withApi } from "../../support/api.js";
 import {

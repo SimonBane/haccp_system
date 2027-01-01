@@ -2,9 +2,9 @@ import type { Page, Request } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { apiContext, json } from "./api.js";
 import { CLEANING_ANSWERS } from "./checks.js";
-import { fetchTodayItems } from "./today.js";
-import { todayItemForSchedule } from "./schedules.js";
 import { DASHBOARD_PATH } from "./env.js";
+import { todayItemForSchedule } from "./schedules.js";
+import { fetchTodayItems } from "./today.js";
 
 export const RECORDS_PATH = `${DASHBOARD_PATH}/records`;
 

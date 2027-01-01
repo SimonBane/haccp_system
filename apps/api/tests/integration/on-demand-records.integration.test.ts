@@ -16,8 +16,8 @@ import {
   checkRecordReadings,
   checkRecords,
 } from "../../src/core/db/schema/index.js";
-import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import { deleteCheck, saveCheck } from "./harness/checks.js";
+import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import {
   CLEANING_FIELD_ID,
   FRIDGE_FIELD_ID,

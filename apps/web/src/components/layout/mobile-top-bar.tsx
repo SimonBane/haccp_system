@@ -2,9 +2,9 @@
 
 import { PanelLeftIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useShellSlotRef } from "@/components/layout/shell-slots";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useShellSlotRef } from "@/components/layout/shell-slots";
 import { TopBarNotificationBell } from "@/features/notifications/components/notification-bell";
 import { useIsMobile } from "@/hooks/use-mobile";
 

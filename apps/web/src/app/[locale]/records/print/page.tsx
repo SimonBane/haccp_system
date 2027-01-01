@@ -5,8 +5,6 @@ import {
   currentInstant,
 } from "@haccp/shared";
 import { getTranslations } from "next-intl/server";
-import { getRecordsReport, getTenantContext } from "@/lib/api-client";
-import { requireOrgAdmin } from "@/lib/auth/require-org-admin";
 import { ReportNotice } from "@/features/records-report/components/report-notice";
 import {
   parseReportSearchParams,
@@ -15,6 +13,8 @@ import {
 import { RecordsReport } from "@/features/records-report/records-report";
 import { hasMultipleLocations } from "@/features/tenant/lib/multiple-locations";
 import { routing } from "@/i18n/routing";
+import { getRecordsReport, getTenantContext } from "@/lib/api-client";
+import { requireOrgAdmin } from "@/lib/auth/require-org-admin";
 
 const BACK_HREF = "/dashboard/records";
 

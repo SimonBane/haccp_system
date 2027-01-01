@@ -1,9 +1,9 @@
+import { currentInstant } from "@haccp/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import { clerkFake } from "./harness/clerk-fake.js";
 import { seedOrganization, type SeededOrg } from "./harness/fixtures.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
-import { currentInstant } from "@haccp/shared";
 
 /**
  * The 401-vs-503 split through the real chain. The web app reads 401 as signed

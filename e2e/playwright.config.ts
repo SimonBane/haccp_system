@@ -1,6 +1,6 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { config as loadEnv } from "dotenv";
-import path from "node:path";
 import {
   API_BASE_URL,
   e2eRoot,

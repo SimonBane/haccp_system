@@ -14,10 +14,10 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveFormSheet } from "@/components/ui/responsive-form-sheet";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import { LimitChip } from "@/features/checks/components/limit-chip";
+import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import type { RecordFormat } from "@/features/records/hooks/use-record-format";
+import { isOnDemand } from "@/features/records/lib/labels";
 import {
   readingScale,
   recordHistory,
@@ -26,7 +26,7 @@ import {
   type RecordEvent,
   type RecordReading,
 } from "@/features/records/lib/record-view";
-import { isOnDemand } from "@/features/records/lib/labels";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { RecordOutcomeBadge } from "./record-outcome-badge";
 

@@ -1,8 +1,6 @@
 "use client";
 
 import { XIcon } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   MobileFormSheetContent,
@@ -16,6 +14,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 
 type ResponsiveFormSheetProps = ResponsiveFormSurfaceProps;
 

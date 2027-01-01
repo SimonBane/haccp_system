@@ -1,8 +1,8 @@
 "use client";
 
 import type { StarterCheck, TargetResponse } from "@haccp/shared";
-import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Read } from "@/lib/api/page-loaded-at";
 import { useCorrectiveSeed } from "../../hooks/use-corrective-seed";

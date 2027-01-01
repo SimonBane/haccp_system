@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { instantToIso } from "./instant.js";
 import {
   ENTRY_FUTURE_TOLERANCE_MINUTES,
   isEntryInFuture,
@@ -8,7 +9,6 @@ import {
   zonedMinutesOfDay,
   zonedTimeString,
 } from "./timezone.js";
-import { instantToIso } from "./instant.js";
 
 /** Europe/Sofia: EET UTC+2 / EEST UTC+3; probes the date boundary and DST transitions. */
 const SOFIA = "Europe/Sofia";

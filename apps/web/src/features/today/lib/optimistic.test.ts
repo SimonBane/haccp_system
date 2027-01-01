@@ -4,6 +4,7 @@ import type {
   TodayResponse,
   TodayCheckItem,
 } from "@haccp/shared";
+import { instantToIso } from "@haccp/shared";
 import { describe, expect, it } from "vitest";
 import {
   applyOptimisticRecord,
@@ -12,7 +13,6 @@ import {
   restoreItem,
 } from "./optimistic";
 import type { RecordMutationInput } from "./optimistic";
-import { instantToIso } from "@haccp/shared";
 
 const DATE = "2026-01-15";
 const USER = "00000000-0000-4000-8000-00000000user";

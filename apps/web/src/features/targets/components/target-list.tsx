@@ -11,11 +11,11 @@ import { useTranslations } from "next-intl";
 import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ItemRange } from "@/features/targets/components/item-range";
 import {
   TargetActionsMenu,
   type TargetActions,
 } from "@/features/targets/components/target-actions-menu";
-import { ItemRange } from "@/features/targets/components/item-range";
 import { storedRanges } from "@/features/targets/lib/item-limits";
 import { TARGET_KIND_ICONS } from "@/features/targets/lib/target-kinds";
 import type {

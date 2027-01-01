@@ -7,8 +7,8 @@ import {
 } from "@haccp/shared";
 import { expect, test } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { LOCALE_PREFIX } from "../../support/env.js";
 import { ON_DEMAND_CHECK_NAME } from "../../support/checks.js";
+import { LOCALE_PREFIX } from "../../support/env.js";
 
 test("logs an on-demand entry from Today and files it in Records", async ({
   page,

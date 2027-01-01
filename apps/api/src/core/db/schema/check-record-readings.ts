@@ -8,9 +8,9 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
-import { targets } from "./targets.js";
 import { checkRecords } from "./check-records.js";
 import { instant } from "./instant.js";
+import { targets } from "./targets.js";
 
 /** A typed copy of each measurement answer in `check_records.values`, rewritten with it, for trend queries. */
 export const checkRecordReadings = pgTable(

@@ -1,3 +1,4 @@
+import { currentInstant } from "@haccp/shared";
 import {
   expect,
   test,
@@ -5,15 +6,14 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 import {
   SCRATCH_READING_CHECK_NAME,
   SCRATCH_TICK_CHECK_NAME,
   clearSchedules,
   ensureE2eChecks,
 } from "../../support/checks.js";
+import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 import { createSchedule } from "../../support/schedules.js";
-import { currentInstant } from "@haccp/shared";
 
 type Tenant = { locations: { id: string; isDefault: boolean }[] };
 type Named = { id: string; name?: string; checkName?: string; kind?: string };

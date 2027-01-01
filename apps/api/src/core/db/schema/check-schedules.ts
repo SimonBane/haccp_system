@@ -10,9 +10,9 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { checks } from "./checks.js";
+import { instant } from "./instant.js";
 import { locations } from "./locations.js";
 import { isTimeOfDayList } from "./time-of-day.js";
-import { instant } from "./instant.js";
 
 export const checkSchedules = pgTable(
   "check_schedules",

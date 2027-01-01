@@ -1,8 +1,8 @@
 import type { MeasurementUnit } from "@haccp/shared";
 import { CheckIcon, TriangleAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { UnitIcon } from "./unit-option";
 import type { MeasurementVerdict } from "../lib/measurement";
+import { UnitIcon } from "./unit-option";
 
 export type LimitChipTone = "default" | "own" | "invalid" | "pass";
 

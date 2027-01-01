@@ -2,8 +2,6 @@
 
 import { XIcon } from "lucide-react";
 import * as React from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +15,8 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 
 export const SHEET_SURFACE = [
   "top-8 h-[calc(100dvh-2rem)] max-h-none rounded-t-3xl border-t",

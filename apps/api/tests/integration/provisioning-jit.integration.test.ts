@@ -1,3 +1,4 @@
+import { currentInstant } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -11,7 +12,6 @@ import { clerkFake } from "./harness/clerk-fake.js";
 import { seedOrganization } from "./harness/fixtures.js";
 import { failRedisCommands, hangRedisCommands } from "./harness/redis.js";
 import { apiRequest, asAdmin } from "./harness/request.js";
-import { currentInstant } from "@haccp/shared";
 
 /**
  * JIT provisioning against a real database and Redis: that the transaction commits

@@ -7,7 +7,6 @@ import {
   type UserSummary,
 } from "@haccp/shared";
 import { useTranslations } from "next-intl";
-import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAnswerFormat } from "@/features/checks/hooks/use-answer-format";
 import {
   describeAnswers,
@@ -18,9 +17,10 @@ import {
   actorName,
   formatRecordTimeOfDay,
 } from "@/features/records/lib/format";
-import { calendarDateToUtcMilliseconds } from "@/lib/date";
 import { shortAnswer } from "@/features/records/lib/record-view";
 import { recordHeading } from "@/features/records/lib/records-outcome";
+import { useTenant } from "@/features/tenant/tenant-provider";
+import { calendarDateToUtcMilliseconds } from "@/lib/date";
 
 /** Everything a records row or the record view prints, in the reader's language and the site's zone. */
 export function useRecordFormat(input: {

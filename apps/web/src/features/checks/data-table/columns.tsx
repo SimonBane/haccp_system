@@ -6,10 +6,10 @@ import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-col
 import { DataTableRowActions } from "@/components/ui/data-table/data-table-row-actions";
 import type { GetRowActions } from "@/components/ui/data-table/row-action";
 import type { DataTableColumnDef } from "@/components/ui/data-table/table-features";
-import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import type { ScheduleLabels } from "@/features/checks/hooks/use-schedule-labels";
-import type { CheckRow } from "../lib/check-rows";
+import { CHECK_CATEGORY_ICONS } from "@/features/checks/lib/category-icon";
 import { WhenSummary } from "../components/when-summary";
+import type { CheckRow } from "../lib/check-rows";
 
 type ChecksTranslations = ReturnType<typeof useTranslations<"ChecksPage">>;
 

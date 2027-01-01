@@ -5,8 +5,8 @@ import {
   primaryKey,
   uuid,
 } from "drizzle-orm/pg-core";
-import { targets } from "./targets.js";
 import { checkSchedules } from "./check-schedules.js";
+import { targets } from "./targets.js";
 
 export const checkScheduleTargets = pgTable(
   "check_schedule_targets",

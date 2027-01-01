@@ -1,4 +1,10 @@
 import {
+  CHECK_APPLIES_TO,
+  CHECK_CATEGORY,
+  type CheckAppliesTo,
+  type CheckCategory,
+} from "../schemas/check.js";
+import {
   CORRECTIVE_ACTION_MODE,
   DEFAULT_CORRECTIVE_SETTINGS,
   FIELD_TYPE,
@@ -7,12 +13,6 @@ import {
   type FormField,
   type MeasurementParameter,
 } from "../schemas/form.js";
-import {
-  CHECK_APPLIES_TO,
-  CHECK_CATEGORY,
-  type CheckAppliesTo,
-  type CheckCategory,
-} from "../schemas/check.js";
 
 export type LibraryLocale = "bg" | "en";
 

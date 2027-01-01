@@ -1,11 +1,11 @@
-import { PgDialect } from "drizzle-orm/pg-core";
+import { instantToIso } from "@haccp/shared";
 import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import {
   recordsQueryInternals,
   type RecordsFilters,
 } from "./records.repository.js";
-import { instantToIso } from "@haccp/shared";
 
 const dialect = new PgDialect();
 

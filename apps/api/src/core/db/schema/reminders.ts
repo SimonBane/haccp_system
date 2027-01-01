@@ -8,8 +8,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { checks } from "./checks.js";
-import { locations } from "./locations.js";
 import { instant } from "./instant.js";
+import { locations } from "./locations.js";
 
 export const reminders = pgTable(
   "reminders",

@@ -1,5 +1,3 @@
-import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   createEmployeeSchema,
   employeeListResponseSchema,
@@ -10,13 +8,15 @@ import {
   updateEmployeeRoleSchema,
   uuidParamSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
 import { getDb, getTenant, requireOrgContext } from "../../lib/context.js";
-import { employeeService } from "./employee.service.js";
 import type { AppEnv } from "../../types.js";
+import { employeeService } from "./employee.service.js";
 
 export const employeeRoutes = new OpenAPIHono<AppEnv>();
 

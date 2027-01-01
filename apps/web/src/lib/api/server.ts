@@ -1,5 +1,5 @@
 import "server-only";
-
+import { auth } from "@clerk/nextjs/server";
 import {
   checkListResponseSchema,
   checkResponseSchema,
@@ -19,14 +19,10 @@ import {
   type TenantContextResponse,
   type TodayResponse,
 } from "@haccp/shared";
-import { auth } from "@clerk/nextjs/server";
 import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
-
 import { LOCATION_COOKIE, resolveLocationId } from "@/lib/location-preference";
-import type { Read } from "./page-loaded-at";
-import { locationScopedPath } from "./paths";
 import {
   API_BASE_URL,
   ApiRequestError,
@@ -34,6 +30,8 @@ import {
   parseApiJson,
   throwIfApiError,
 } from "./api-utils";
+import type { Read } from "./page-loaded-at";
+import { locationScopedPath } from "./paths";
 
 async function fetchApi(path: string, init?: RequestInit): Promise<Response> {
   try {

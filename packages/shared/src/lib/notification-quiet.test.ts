@@ -5,8 +5,8 @@ import {
   type PauseNotifications,
   type WorkingHours,
 } from "../schemas/notification-settings.js";
-import { pauseEnd, pauseStartTime, quietReason } from "./notification-quiet.js";
 import { instantToIso } from "./instant.js";
+import { pauseEnd, pauseStartTime, quietReason } from "./notification-quiet.js";
 
 const SOFIA = "Europe/Sofia";
 

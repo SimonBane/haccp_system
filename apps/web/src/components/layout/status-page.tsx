@@ -10,7 +10,7 @@ export function StatusPage({ code, message }: StatusPageProps) {
   return (
     <CenteredShell>
       <div className="flex items-center gap-6">
-        <h1 className="text-2xl font-semibold leading-none">{code}</h1>
+        <h1 className="text-2xl leading-none font-semibold">{code}</h1>
         <Separator orientation="vertical" className="h-12" />
         <p className="text-sm leading-normal">{message}</p>
       </div>

@@ -8,9 +8,9 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { instant } from "./instant.js";
 import { locations } from "./locations.js";
 import { organizationMemberships } from "./organization-memberships.js";
-import { instant } from "./instant.js";
 
 export const notifications = pgTable(
   "notifications",

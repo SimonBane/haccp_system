@@ -1,9 +1,9 @@
-import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import { locationResourceParamSchema } from "@haccp/shared";
+import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import type { z } from "zod";
-import type { Db } from "../db/client.js";
 import { getDb, getLocationScope } from "../../lib/context.js";
 import type { AppEnv, LocationScope } from "../../types.js";
+import type { Db } from "../db/client.js";
 import {
   errorResponse,
   jsonBody,

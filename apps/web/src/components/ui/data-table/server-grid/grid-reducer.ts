@@ -1,7 +1,7 @@
 import { SORT_ORDER } from "@haccp/shared";
 import type { RowSelectionState } from "@tanstack/react-table";
-import type { GridDefaultSort, GridFilterState, GridSortState } from "./types";
 import { clampPageIndex } from "./grid-pagination";
+import type { GridDefaultSort, GridFilterState, GridSortState } from "./types";
 
 export type ServerGridState = {
   scopeKey: string;

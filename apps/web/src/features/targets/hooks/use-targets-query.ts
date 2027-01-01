@@ -7,9 +7,9 @@ import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { seededFrom } from "@/lib/api/last-change";
 import type { Read } from "@/lib/api/page-loaded-at";
+import { locationScopedPath } from "@/lib/api/paths";
 import { queryKeys } from "@/lib/api/query-keys";
 import { useRowsAreOld } from "@/lib/api/use-rows-are-old";
-import { locationScopedPath } from "@/lib/api/paths";
 
 type UseTargetsQueryOptions = {
   initial: Read<TargetResponse[]>;

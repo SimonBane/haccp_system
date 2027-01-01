@@ -1,6 +1,6 @@
-import { listEmployees } from "@/lib/api-client";
 import { PageContainer } from "@/components/layout/page-container";
 import { EmployeesManager } from "@/features/employees/employees-manager";
+import { listEmployees } from "@/lib/api-client";
 
 export default async function OrganizationEmployeesPage() {
   const employees = await listEmployees();

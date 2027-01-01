@@ -1,7 +1,7 @@
-import { index, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
-import { users } from "./users.js";
 import { sql } from "drizzle-orm";
+import { index, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import { instant } from "./instant.js";
+import { users } from "./users.js";
 
 /** One row per browser, owned by whoever is signed in there. */
 export const pushSubscriptions = pgTable(

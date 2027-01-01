@@ -1,5 +1,5 @@
-import { createMiddleware } from "hono/factory";
 import { timingSafeEqual } from "node:crypto";
+import { createMiddleware } from "hono/factory";
 import { env } from "../../env.js";
 import type { AppEnv } from "../../types.js";
 import { UnauthorizedError } from "../errors/app-errors.js";

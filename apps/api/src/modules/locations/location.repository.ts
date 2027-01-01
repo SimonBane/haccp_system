@@ -3,8 +3,8 @@ import type { Db, DbClient } from "../../core/db/client.js";
 import { checkRecords } from "../../core/db/schema/check-records.js";
 import { checks } from "../../core/db/schema/checks.js";
 import { locations } from "../../core/db/schema/locations.js";
-import { targets } from "../../core/db/schema/targets.js";
 import { organizations } from "../../core/db/schema/organizations.js";
+import { targets } from "../../core/db/schema/targets.js";
 
 export const DEFAULT_LOCATION_NAME = "Main site";
 

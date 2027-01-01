@@ -1,10 +1,10 @@
+import { currentInstant } from "@haccp/shared";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
+import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
+import { checkSchedules } from "../../core/db/schema/check-schedules.js";
 import { checkVersions } from "../../core/db/schema/check-versions.js";
 import { checks } from "../../core/db/schema/checks.js";
-import { checkSchedules } from "../../core/db/schema/check-schedules.js";
-import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
-import { currentInstant } from "@haccp/shared";
 
 type CheckRow = typeof checks.$inferSelect;
 export type CheckVersionRow = typeof checkVersions.$inferSelect;

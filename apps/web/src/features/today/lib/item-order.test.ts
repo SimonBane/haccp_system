@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { FormDefinition, TodayCheckItem } from "@haccp/shared";
+import { describe, expect, it } from "vitest";
 import { afterSaving, clashingKeys, firstOpen } from "./item-order";
 import type { TodayCheck, TodayGroup } from "./today-day";
 

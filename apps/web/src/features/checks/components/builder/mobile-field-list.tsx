@@ -9,9 +9,9 @@ import {
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAnswerFormat } from "../../hooks/use-answer-format";
 import { FIELD_TYPE_ICONS } from "../../lib/category-icon";
 import type { BuilderField, BuilderIssues } from "../../lib/check-builder";
-import { useAnswerFormat } from "../../hooks/use-answer-format";
 import { parseMeasurementDraft } from "../../lib/measurement";
 import { useSortableField } from "./builder-dnd";
 

@@ -1,12 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
 import {
   pickDefaultLocation,
   tenantContextResponseSchema,
   type LocationResponse,
   type TenantContextResponse,
 } from "@haccp/shared";
+import type { ReactNode } from "react";
 import { createContext, useContext, useState } from "react";
 import { createAnswerOrder } from "@/lib/api/answer-order";
 import { useAuthenticatedFetch } from "@/lib/api/client";

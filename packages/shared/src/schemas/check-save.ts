@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { checkFieldsSchema, checkDetailsSchema } from "./check.js";
 import {
   scheduleFieldsSchema,
   checkScheduleResponseSchema,
 } from "./check-schedule.js";
+import { checkFieldsSchema, checkDetailsSchema } from "./check.js";
 import { checkRemindersSchema, reminderResponseSchema } from "./reminder.js";
 
 /** A check's schedules at one location; more than this is a sign of a mistake, not a plan. */

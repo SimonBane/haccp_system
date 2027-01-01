@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { apiRequest } from "./harness/request.js";
-import { failRedisCommands, hangRedisCommands } from "./harness/redis.js";
 import { currentInstant } from "@haccp/shared";
+import { describe, expect, it } from "vitest";
+import { failRedisCommands, hangRedisCommands } from "./harness/redis.js";
+import { apiRequest } from "./harness/request.js";
 
 /** The only route touching Postgres and Redis and nothing else, so it also proves the harness is wired. */
 describe("GET /health", () => {

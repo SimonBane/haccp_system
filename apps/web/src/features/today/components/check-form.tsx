@@ -11,8 +11,8 @@ import { SaveError } from "@/components/save-error";
 import { Button } from "@/components/ui/button";
 import { AnswerFields } from "@/features/checks/components/answer-fields";
 import { useRecordEntry, type SubmitEntry } from "../hooks/use-record-entry";
-import type { EntryDraft, FormContext } from "../lib/entry-draft";
 import type { ClashDisplay } from "../lib/clash-display";
+import type { EntryDraft, FormContext } from "../lib/entry-draft";
 import { focusLeft } from "../lib/focus-left";
 import { CorrectivePanel } from "./corrective-panel";
 import { CLASH_REGION_CLASS, RecordClash } from "./record-clash";
@@ -139,7 +139,7 @@ export function CheckForm({
         ) : null}
       </fieldset>
 
-      <div className="flex flex-wrap gap-2 max-xl:sticky max-xl:mt-auto max-xl:bottom-0 max-xl:-mx-4 max-xl:border-t max-xl:bg-popover max-xl:px-4 max-xl:pt-3 max-xl:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="flex flex-wrap gap-2 max-xl:sticky max-xl:bottom-0 max-xl:-mx-4 max-xl:mt-auto max-xl:border-t max-xl:bg-popover max-xl:px-4 max-xl:pt-3 max-xl:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {error ? (
           <div className="basis-full text-sm">
             <SaveError error={error} />

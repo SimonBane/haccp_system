@@ -1,8 +1,8 @@
+import { currentInstant, instantToIso } from "@haccp/shared";
 import type { Db } from "../../core/db/client.js";
 import { withRedis } from "../../core/redis/client.js";
 import { logger } from "../../lib/logger.js";
 import { healthRepository } from "./health.repository.js";
-import { currentInstant, instantToIso } from "@haccp/shared";
 
 export const healthService = {
   async getHealth(db: Db) {

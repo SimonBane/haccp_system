@@ -2,13 +2,13 @@
 
 import type { OrganizationResponse } from "@haccp/shared";
 import { timezoneSchema } from "@haccp/shared";
-import { useTranslations } from "next-intl";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { TriangleAlertIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useFormState } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { toast } from "sonner";
+import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,9 +19,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { TimezonePicker } from "@/features/organization/timezone-picker";
-import { OrganizationLogoUpload } from "@/features/organization/organization-logo-upload";
-import { useOrganizationMutations } from "@/features/organization/hooks/use-organization-mutations";
 import {
   Field,
   FieldContent,
@@ -39,6 +36,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useOrganizationMutations } from "@/features/organization/hooks/use-organization-mutations";
+import { OrganizationLogoUpload } from "@/features/organization/organization-logo-upload";
+import { TimezonePicker } from "@/features/organization/timezone-picker";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useOnReturn } from "@/hooks/use-screen-visits";
 import { useApiErrorToast } from "@/lib/api/use-api-error-toast";

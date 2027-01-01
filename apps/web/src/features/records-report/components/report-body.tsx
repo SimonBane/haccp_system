@@ -56,7 +56,7 @@ export function ReportBody({ rows }: { rows: ReportRow[] }) {
                   ? row.title
                   : `${row.title} · ${row.targetName}`}
               </td>
-              <td className="py-0.5 pr-2 tabular-nums [overflow-wrap:anywhere]">
+              <td className="py-0.5 pr-2 [overflow-wrap:anywhere] tabular-nums">
                 {row.answers?.map((answer, index) => (
                   <p key={index}>{answer}</p>
                 ))}
@@ -87,7 +87,7 @@ export function ReportBody({ rows }: { rows: ReportRow[] }) {
                 <td />
                 <td
                   colSpan={COLUMN_COUNT - 1}
-                  className="pb-1 italic [overflow-wrap:anywhere]"
+                  className="pb-1 [overflow-wrap:anywhere] italic"
                 >
                   {t("fields.correctiveAction")}: {row.correctiveAction}
                 </td>

@@ -8,9 +8,9 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
+import { instant } from "./instant.js";
 import { isTimeOfDay } from "./time-of-day.js";
 import { users } from "./users.js";
-import { instant } from "./instant.js";
 
 /** One row per person; without one they have the defaults. */
 export const notificationSettings = pgTable("notification_settings", {

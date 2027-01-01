@@ -1,7 +1,7 @@
-import { config } from "dotenv";
-import { defineConfig } from "drizzle-kit";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { config } from "dotenv";
+import { defineConfig } from "drizzle-kit";
 
 // Captured before dotenv: .env.local loads with override: true, which would
 // otherwise replace an explicitly exported URL (a test database, or CI's service).

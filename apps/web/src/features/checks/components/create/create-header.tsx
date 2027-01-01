@@ -4,8 +4,8 @@ import { ArrowLeftIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MobileHeaderTitle } from "@/components/layout/shell-slots";
 import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { CHECKS_PATH } from "@/features/checks/lib/paths";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Link } from "@/i18n/navigation";
 
 /** Header of the starting-point picker; the builder that follows has its own. */

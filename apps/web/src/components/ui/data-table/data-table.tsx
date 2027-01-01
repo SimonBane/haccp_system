@@ -16,17 +16,17 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { withColumnFilter } from "@/components/ui/data-table/client-filters";
 import { DataTableCardList } from "@/components/ui/data-table/data-table-card-list";
-import type { MobileListVariant } from "@/components/ui/data-table/data-table-mobile-list";
-import type { RowAction } from "@/components/ui/data-table/row-action";
 import { DataTableColumnHideButton } from "@/components/ui/data-table/data-table-column-hide-button";
 import {
   DataTableFilterBar,
   type DataTableFilterDefinition,
 } from "@/components/ui/data-table/data-table-filter";
+import type { MobileListVariant } from "@/components/ui/data-table/data-table-mobile-list";
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination";
 import { DataTableSearch } from "@/components/ui/data-table/data-table-search";
 import { createSelectColumn } from "@/components/ui/data-table/data-table-select-column";
 import { DataTableViewOptions } from "@/components/ui/data-table/data-table-view-options";
+import type { RowAction } from "@/components/ui/data-table/row-action";
 import { resolveGridTableMode } from "@/components/ui/data-table/server-grid/grid-mode";
 import { countPagedRows } from "@/components/ui/data-table/server-grid/grid-pagination";
 import type { DataTableServerConfig } from "@/components/ui/data-table/server-grid/types";
@@ -45,8 +45,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 
 interface DataTableProps<TData extends RowData> {
   columns: DataTableColumnDef<TData>[];
@@ -377,7 +377,7 @@ export function DataTable<TData extends RowData>({
             className,
           )}
         >
-          <Table className="[&_[data-slot=table-head]]:min-h-7 [&_[data-slot=table-head]]:px-1 [&_[data-slot=table-head]]:pt-1 [&_[data-slot=table-head]]:pb-1 [&_[data-slot=table-head]]:text-xs [&_[data-slot=table-cell]]:px-1 [&_[data-slot=table-cell]]:py-0.5 [&_[data-slot=table-cell]]:text-xs md:[&_[data-slot=table-head]]:min-h-10 md:[&_[data-slot=table-head]]:px-4 md:[&_[data-slot=table-head]]:pt-2 md:[&_[data-slot=table-head]]:pb-2 md:[&_[data-slot=table-head]]:text-sm md:[&_[data-slot=table-cell]]:px-4 md:[&_[data-slot=table-cell]]:py-2 md:[&_[data-slot=table-cell]]:text-sm">
+          <Table className="[&_[data-slot=table-cell]]:px-1 [&_[data-slot=table-cell]]:py-0.5 [&_[data-slot=table-cell]]:text-xs md:[&_[data-slot=table-cell]]:px-4 md:[&_[data-slot=table-cell]]:py-2 md:[&_[data-slot=table-cell]]:text-sm [&_[data-slot=table-head]]:min-h-7 [&_[data-slot=table-head]]:px-1 [&_[data-slot=table-head]]:pt-1 [&_[data-slot=table-head]]:pb-1 [&_[data-slot=table-head]]:text-xs md:[&_[data-slot=table-head]]:min-h-10 md:[&_[data-slot=table-head]]:px-4 md:[&_[data-slot=table-head]]:pt-2 md:[&_[data-slot=table-head]]:pb-2 md:[&_[data-slot=table-head]]:text-sm">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>

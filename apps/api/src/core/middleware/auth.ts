@@ -3,6 +3,8 @@ import { ORG_ROLE } from "@haccp/shared";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { env } from "../../env.js";
+import { logger } from "../../lib/logger.js";
+import type { AppEnv } from "../../types.js";
 import {
   isClerkMisconfiguration,
   isInvalidTokenError,
@@ -17,8 +19,6 @@ import {
   ServiceUnavailableError,
   UnauthorizedError,
 } from "../errors/app-errors.js";
-import { logger } from "../../lib/logger.js";
-import type { AppEnv } from "../../types.js";
 
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const token = c.req.header("Authorization")?.replace(/^Bearer /, "");

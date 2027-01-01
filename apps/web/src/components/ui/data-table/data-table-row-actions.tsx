@@ -3,6 +3,10 @@
 import { MoreHorizontalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  visibleRowActions,
+  type RowAction,
+} from "@/components/ui/data-table/row-action";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -10,10 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  visibleRowActions,
-  type RowAction,
-} from "@/components/ui/data-table/row-action";
 import {
   Tooltip,
   TooltipContent,

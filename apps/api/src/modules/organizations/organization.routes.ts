@@ -1,23 +1,23 @@
-import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   updateOrganizationNameSchema,
   updateOrganizationSchema,
   organizationResponseSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { ValidationError } from "../../core/errors/app-errors.js";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import { ValidationError } from "../../core/errors/app-errors.js";
 import {
   getCurrentOrganization,
   getDb,
   getTenant,
   requireOrgContext,
 } from "../../lib/context.js";
-import { organizationService } from "./organization.service.js";
 import type { AppEnv } from "../../types.js";
+import { organizationService } from "./organization.service.js";
 
 export const organizationRoutes = new OpenAPIHono<AppEnv>();
 

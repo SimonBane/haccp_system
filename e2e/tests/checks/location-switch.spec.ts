@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { apiContext, json } from "../../support/api.js";
-import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 import { ensureE2eChecks } from "../../support/checks.js";
+import { E2E_PREFIX, LOCALE_PREFIX } from "../../support/env.js";
 
 type Tenant = {
   locations: { id: string; name: string; isDefault: boolean }[];

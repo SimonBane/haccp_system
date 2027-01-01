@@ -1,3 +1,4 @@
+import { currentInstant } from "@haccp/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
@@ -11,7 +12,6 @@ import {
 } from "../../src/core/db/schema/index.js";
 import { PG_ERROR, postgresErrorCode } from "./harness/db.js";
 import { seedTwoTenants, type TwoTenantWorld } from "./harness/fixtures.js";
-import { currentInstant } from "@haccp/shared";
 
 /** The occurrence and record tables enforce their invariants at the database boundary. */
 describe("check occurrence and record constraints", () => {

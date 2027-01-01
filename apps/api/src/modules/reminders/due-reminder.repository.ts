@@ -1,3 +1,4 @@
+import { instantToIso } from "@haccp/shared";
 import {
   and,
   between,
@@ -19,7 +20,6 @@ import {
   organizations,
   reminders,
 } from "../../core/db/schema/index.js";
-import { instantToIso } from "@haccp/shared";
 
 export type DueReminderRow = {
   organizationId: string;

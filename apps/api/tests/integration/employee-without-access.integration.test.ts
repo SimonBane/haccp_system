@@ -1,9 +1,9 @@
 import { ClerkAPIResponseError } from "@clerk/backend/errors";
-import { eq } from "drizzle-orm";
 import {
   employeeListResponseSchema,
   employeeResponseSchema,
 } from "@haccp/shared";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/core/db/client.js";
 import { users } from "../../src/core/db/schema/users.js";

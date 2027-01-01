@@ -1,4 +1,3 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   locationResourceParamSchema,
   targetDuplicateInputSchema,
@@ -6,13 +5,14 @@ import {
   targetListResponseSchema,
   targetResponseSchema,
 } from "@haccp/shared";
-import { registerAdminCrudRoutes } from "../../core/openapi/route-factory.js";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   bearerSecurity,
   errorResponse,
   jsonBody,
   jsonResponse,
 } from "../../core/openapi/responses.js";
+import { registerAdminCrudRoutes } from "../../core/openapi/route-factory.js";
 import { getDb, getLocationScope } from "../../lib/context.js";
 import type { AppEnv } from "../../types.js";
 import { targetService } from "./target.service.js";

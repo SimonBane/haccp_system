@@ -1,6 +1,6 @@
+import { currentInstant } from "@haccp/shared";
 import { expect, test } from "@playwright/test";
 import { clerkFrontendApiHost, LOCALE_PREFIX } from "../../support/env.js";
-import { currentInstant } from "@haccp/shared";
 
 const DASHBOARD = `${LOCALE_PREFIX}/dashboard`;
 

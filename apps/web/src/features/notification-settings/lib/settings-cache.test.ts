@@ -12,6 +12,7 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { failureKey, tellElsewhere } from "./save-failure.js";
 import {
   applyPause,
   applyResume,
@@ -20,7 +21,6 @@ import {
   settingsMutationOptions,
   settingsRefetchOptions,
 } from "./settings-cache.js";
-import { failureKey, tellElsewhere } from "./save-failure.js";
 
 const KEY = ["notification-settings", "ada"];
 const PAUSED_UNTIL = "2026-01-15T10:00:00.000Z";

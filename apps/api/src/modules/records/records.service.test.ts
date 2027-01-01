@@ -13,18 +13,18 @@ import {
   InternalError,
   ValidationError,
 } from "../../core/errors/app-errors.js";
-import {
-  mergeJournalCounts,
-  normalizeRecordsQuery,
-  normalizeRecordsReportQuery,
-  recordsService,
-} from "./records.service.js";
 import { checkRepository } from "../checks/check.repository.js";
 import {
   recordsRepository,
   type RecordRow,
   type RecordsJournalCountRow,
 } from "./records.repository.js";
+import {
+  mergeJournalCounts,
+  normalizeRecordsQuery,
+  normalizeRecordsReportQuery,
+  recordsService,
+} from "./records.service.js";
 
 const LOCATION_ID = "11111111-1111-4111-8111-111111111111";
 const ORGANIZATION_ID = "22222222-2222-4222-8222-222222222222";

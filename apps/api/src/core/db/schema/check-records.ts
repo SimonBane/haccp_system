@@ -12,14 +12,14 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { checkVersions } from "./check-versions.js";
-import { locations } from "./locations.js";
-import { targets } from "./targets.js";
 import { checkOccurrences } from "./check-occurrences.js";
 import { checkSchedules } from "./check-schedules.js";
+import { checkVersions } from "./check-versions.js";
+import { instant } from "./instant.js";
+import { locations } from "./locations.js";
+import { targets } from "./targets.js";
 import { isTimeOfDay } from "./time-of-day.js";
 import { users } from "./users.js";
-import { instant } from "./instant.js";
 
 /** A record carries its own context; a scheduled check sets the schedule and occurrence, an on-demand entry neither. */
 export const checkRecords = pgTable(

@@ -1,10 +1,10 @@
+import type { SortOrder } from "@haccp/shared";
 import type {
   OnChangeFn,
   PaginationState,
   RowSelectionState,
   SortingState,
 } from "@tanstack/react-table";
-import type { SortOrder } from "@haccp/shared";
 
 export type GridSortState = { id: string; desc: boolean } | null;
 

@@ -1,14 +1,14 @@
+import { API_ERROR_CODE, apiErrorSchema } from "@haccp/shared";
+import * as Sentry from "@sentry/hono/node";
 import type { Context, ErrorHandler, NotFoundHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import * as Sentry from "@sentry/hono/node";
-import { API_ERROR_CODE, apiErrorSchema } from "@haccp/shared";
 import { z, ZodError } from "zod";
-import { AppError } from "../errors/app-errors.js";
 import { isQueryTimeout, withoutQueryValues } from "../../lib/db-errors.js";
 import { logger } from "../../lib/logger.js";
 import { isSentryEnabled } from "../../lib/sentry.js";
 import type { AppEnv } from "../../types.js";
+import { AppError } from "../errors/app-errors.js";
 
 function validationPayload(error: ZodError, requestId: string) {
   return apiErrorSchema.parse({

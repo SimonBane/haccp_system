@@ -28,6 +28,7 @@ import {
   checkRecords,
   checkSchedules,
 } from "../../src/core/db/schema/index.js";
+import { recordsRepository } from "../../src/modules/records/records.repository.js";
 import {
   CLEANING_DEFINITION,
   CLEANING_FIELD_ID,
@@ -38,7 +39,6 @@ import {
   type SeededOrg,
   type TwoTenantWorld,
 } from "./harness/fixtures.js";
-import { recordsRepository } from "../../src/modules/records/records.repository.js";
 import { apiRequest, asAdmin, asEmployee } from "./harness/request.js";
 
 /**

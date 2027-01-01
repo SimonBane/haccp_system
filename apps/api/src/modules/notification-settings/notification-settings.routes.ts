@@ -1,15 +1,15 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   notificationSettingsResponseSchema,
   pauseNotificationsSchema,
   updateNotificationSettingsSchema,
 } from "@haccp/shared";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   errorResponse,
   jsonResponse,
 } from "../../core/openapi/route-factory.js";
-import { bearerSecurity, jsonBody } from "../../core/openapi/responses.js";
 import {
   getCurrentOrganization,
   getDb,

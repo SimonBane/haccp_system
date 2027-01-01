@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth, useUser } from "@clerk/nextjs";
 import {
   createEmployeeSchema,
   employeeResponseSchema,
@@ -14,7 +15,6 @@ import {
   type UpdateEmployeeProfileInput,
   type UpdateEmployeeRoleInput,
 } from "@haccp/shared";
-import { useAuth, useUser } from "@clerk/nextjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";

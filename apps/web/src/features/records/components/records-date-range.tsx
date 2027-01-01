@@ -1,5 +1,6 @@
 "use client";
 
+import { startOfCalendarMonth } from "@haccp/shared";
 import { CalendarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -11,7 +12,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useIsMobile } from "@/hooks/use-mobile";
 import {
   detectRecordsRangePreset,
   RECORDS_RANGE_PRESETS,
@@ -19,11 +19,11 @@ import {
   resolveRecordsPreset,
   type RecordsRangePreset,
 } from "@/features/records/lib/date-range";
-import { startOfCalendarMonth } from "@haccp/shared";
-import { cn } from "@/lib/utils";
 import { formatOccurrenceDate } from "@/features/records/lib/format";
-import { calendarDateToLocalDate, localTodayDateFromDate } from "@/lib/date";
 import type { RecordsDateRange } from "@/features/records/lib/records-grid-config";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { calendarDateToLocalDate, localTodayDateFromDate } from "@/lib/date";
+import { cn } from "@/lib/utils";
 
 /** The picker opens on the month the range ends in, so the selection is always in view. */
 function monthOf(dateTo: string) {

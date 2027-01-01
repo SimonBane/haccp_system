@@ -21,11 +21,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { addCorrectiveAnswer, BUILDER_LIMITS } from "../../lib/check-builder";
 import {
   correctiveSuggestionsFor,
   unusedSuggestions,
 } from "../../lib/corrective-suggestions";
-import { addCorrectiveAnswer, BUILDER_LIMITS } from "../../lib/check-builder";
 import { SwitchCard } from "./switch-card";
 
 type Props = {

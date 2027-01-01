@@ -30,16 +30,16 @@ import {
 } from "drizzle-orm";
 import { alias, union, unionAll, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { DbClient } from "../../core/db/client.js";
-import { checkVersions } from "../../core/db/schema/check-versions.js";
-import { checks } from "../../core/db/schema/checks.js";
-import { locations } from "../../core/db/schema/locations.js";
-import { targets } from "../../core/db/schema/targets.js";
 import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
 import {
   checkRecordDeviationAnswers,
   checkRecordDeviations,
 } from "../../core/db/schema/check-record-deviations.js";
 import { checkRecords } from "../../core/db/schema/check-records.js";
+import { checkVersions } from "../../core/db/schema/check-versions.js";
+import { checks } from "../../core/db/schema/checks.js";
+import { locations } from "../../core/db/schema/locations.js";
+import { targets } from "../../core/db/schema/targets.js";
 import { users } from "../../core/db/schema/users.js";
 import {
   parentTargets,

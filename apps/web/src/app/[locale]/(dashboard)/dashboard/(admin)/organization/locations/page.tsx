@@ -1,7 +1,7 @@
-import { getTenantContext } from "@/lib/api-client";
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/layout/page-container";
 import { LocationsManager } from "@/features/locations/locations-manager";
+import { getTenantContext } from "@/lib/api-client";
 
 export default async function OrganizationLocationsPage() {
   const { data: tenant, readAt } = await getTenantContext();

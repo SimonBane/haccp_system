@@ -1,8 +1,6 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import { useLocale, useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
 import {
   LanguagesIcon,
   LogOutIcon,
@@ -13,6 +11,8 @@ import {
   SunIcon,
   UserIcon,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useTheme } from "next-themes";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,

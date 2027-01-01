@@ -4,8 +4,8 @@ import {
   type UpdateOrganizationNameInput,
   validateOrganizationLogoFile,
 } from "@haccp/shared";
-import type { Db } from "../../core/db/client.js";
 import { clerkClient } from "../../core/auth/clerk-client.js";
+import type { Db } from "../../core/db/client.js";
 import {
   ConflictError,
   InternalError,

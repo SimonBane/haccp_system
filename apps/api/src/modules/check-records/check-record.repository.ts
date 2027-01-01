@@ -1,9 +1,7 @@
 import type { FormDefinition, ResolvedLimits } from "@haccp/shared";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import type { DbClient } from "../../core/db/client.js";
-import { checkVersions } from "../../core/db/schema/check-versions.js";
 import { checkOccurrences } from "../../core/db/schema/check-occurrences.js";
-import { checkSchedules } from "../../core/db/schema/check-schedules.js";
 import {
   checkRecordDeviationAnswers,
   checkRecordDeviations,
@@ -19,6 +17,8 @@ import {
   type NewCheckRecord,
   type CheckRecord,
 } from "../../core/db/schema/check-records.js";
+import { checkSchedules } from "../../core/db/schema/check-schedules.js";
+import { checkVersions } from "../../core/db/schema/check-versions.js";
 
 export type OccurrenceForRecording = {
   id: string;
