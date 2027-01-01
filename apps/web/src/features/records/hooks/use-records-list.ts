@@ -8,10 +8,11 @@ import {
 } from "@haccp/shared";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useRecordsReloads } from "@/features/records/hooks/use-records-reloads";
+import { useRowsAreOld } from "@/lib/api/use-rows-are-old";
+import { isSavingToday } from "@/features/today/lib/today-saves";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { seededAt } from "@/lib/api/last-change";
-import type { Read } from "@/lib/api/page-loaded-at";
 import { locationScopedPath } from "@/lib/api/paths";
 import { queryKeys } from "@/lib/api/query-keys";
 import { withReadLimit } from "@/lib/api/read-limit";
@@ -21,12 +22,11 @@ import {
   recordsPageQueryString,
   shouldSeedRecordsPage,
   type RecordsDateRange,
+  type RecordsSeed,
 } from "@/features/records/lib/records-grid-config";
 
 export type UseRecordsListOptions = {
-  initial: Read<RecordsListResponse>;
-  initialLocationId: string;
-  initialRange: RecordsDateRange;
+  seed: RecordsSeed | null;
   range: RecordsDateRange;
   enabled: boolean;
 };
@@ -37,22 +37,24 @@ export function useRecordsList(options: UseRecordsListOptions) {
   const { fetchJson } = useAuthenticatedFetch();
   const reloads = useRecordsReloads();
   const queryClient = useQueryClient();
-  const { range } = options;
+  const { seed, range } = options;
 
   const baseQuery = recordsListBaseQuery({ range, filters: {} });
-  const initialBaseQuery = recordsListBaseQuery({
-    range: options.initialRange,
-    filters: {},
-  });
-  const seeded = shouldSeedRecordsPage({
-    locationId,
-    initialLocationId: options.initialLocationId,
-    baseQuery,
-    initialBaseQuery,
-  });
+  const isSeeded =
+    seed !== null &&
+    shouldSeedRecordsPage({
+      locationId,
+      initialLocationId: seed.initialLocationId,
+      baseQuery,
+      initialBaseQuery: recordsListBaseQuery({
+        range: seed.initialRange,
+        filters: {},
+      }),
+    });
+  const queryKey = queryKeys.recordsList(locationId, baseQuery);
 
   const query = useInfiniteQuery({
-    queryKey: queryKeys.recordsList(locationId, baseQuery),
+    queryKey,
     queryFn: ({ pageParam, signal }) =>
       withReadLimit(
         (limited) =>
@@ -69,16 +71,31 @@ export function useRecordsList(options: UseRecordsListOptions) {
       pages.length * RECORDS_PAGE_SIZE < lastPage.total
         ? pages.length + 1
         : undefined,
-    initialData: seeded
-      ? { pages: [options.initial.data], pageParams: [1] }
+    initialData: isSeeded
+      ? { pages: [seed.initial.data], pageParams: [1] }
       : undefined,
-    initialDataUpdatedAt: () =>
-      seededAt(queryClient, options.initialLocationId, options.initial.readAt),
+    initialDataUpdatedAt: isSeeded
+      ? () =>
+          seededAt(
+            queryClient,
+            queryKeys.records(seed.initialLocationId),
+            seed.initial.readAt,
+          )
+      : undefined,
     // Keeps the last rows on screen while a new range loads, never another location's.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === locationId ? previous : undefined,
     enabled: options.enabled,
   });
+
+  const areOld = useRowsAreOld(
+    queryKey,
+    {
+      updatedAt: query.dataUpdatedAt,
+      hasFailed: query.isError || query.isPaused,
+    },
+    () => isSavingToday(queryClient, locationId),
+  );
 
   const pages = query.data?.pages ?? [];
   const checkVersions: CheckVersionSummaryMap = Object.fromEntries(
@@ -98,7 +115,7 @@ export function useRecordsList(options: UseRecordsListOptions) {
     showMore: () => void showMore(),
     hasMore: Boolean(query.hasNextPage),
     isFetchingMore: query.isFetchingNextPage,
-    isPending: query.isPending,
+    isPending: !query.isLoadingError && (query.isPending || areOld),
     isError: query.isLoadingError,
     isPlaceholderData: query.isPlaceholderData,
     error: query.error,

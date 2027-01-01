@@ -44,7 +44,12 @@ export function useCheckSave() {
           exact: true,
         });
       }
-      markChanged(queryClient, save.locationId);
+      markChanged(
+        queryClient,
+        queryKeys.checks(save.locationId),
+        queryKeys.todayByLocation(save.locationId),
+        queryKeys.records(save.locationId),
+      );
       // Only the list: the answer is the check itself, and other checks reload when shown.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.checks(save.locationId),

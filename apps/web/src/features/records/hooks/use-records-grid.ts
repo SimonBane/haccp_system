@@ -9,10 +9,11 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerDataGrid } from "@/components/ui/data-table/server-grid/use-server-data-grid";
 import { useRecordsReloads } from "@/features/records/hooks/use-records-reloads";
+import { useRowsAreOld } from "@/lib/api/use-rows-are-old";
+import { isSavingToday } from "@/features/today/lib/today-saves";
 import { useLocation } from "@/features/tenant/tenant-provider";
 import { useAuthenticatedFetch } from "@/lib/api/client";
 import { seededAt } from "@/lib/api/last-change";
-import type { Read } from "@/lib/api/page-loaded-at";
 import { locationScopedPath } from "@/lib/api/paths";
 import { queryKeys } from "@/lib/api/query-keys";
 import { withReadLimit } from "@/lib/api/read-limit";
@@ -24,14 +25,13 @@ import {
   recordsDatasetKey,
   recordsGridQueryString,
   type RecordsDateRange,
+  type RecordsSeed,
 } from "@/features/records/lib/records-grid-config";
 
 const EMPTY_CHECK_VERSIONS: CheckVersionSummaryMap = {};
 
 export type UseRecordsGridOptions = {
-  initial: Read<RecordsListResponse>;
-  initialLocationId: string;
-  initialRange: RecordsDateRange;
+  seed: RecordsSeed | null;
   range: RecordsDateRange;
   enabled: boolean;
 };
@@ -42,7 +42,7 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
   const { fetchJson } = useAuthenticatedFetch();
   const reloads = useRecordsReloads();
   const queryClient = useQueryClient();
-  const { range } = options;
+  const { seed, range } = options;
 
   // The range belongs to the scope, so a new range starts on page one with no stale rows.
   const queryKeyRoot = queryKeys.recordsGrid(
@@ -76,19 +76,33 @@ export function useRecordsGrid(options: UseRecordsGridOptions) {
     capabilities: RECORDS_GRID_CAPABILITIES,
     getRowId: (item) => item.id,
     // The server render answers the initial range only.
-    initialPage: isSameRecordsRange(range, options.initialRange)
-      ? options.initial.data
+    initialPage:
+      seed && isSameRecordsRange(range, seed.initialRange)
+        ? seed.initial.data
+        : undefined,
+    initialScopeKey: seed
+      ? `${seed.initialLocationId}|${seed.initialRange.dateFrom}|${seed.initialRange.dateTo}`
       : undefined,
-    initialScopeKey: `${options.initialLocationId}|${options.initialRange.dateFrom}|${options.initialRange.dateTo}`,
-    initialPageAt: () =>
-      seededAt(queryClient, options.initialLocationId, options.initial.readAt),
+    initialPageAt: seed
+      ? () =>
+          seededAt(
+            queryClient,
+            queryKeys.records(seed.initialLocationId),
+            seed.initial.readAt,
+          )
+      : undefined,
     fetcher,
     reloads,
     enabled: options.enabled,
   });
 
+  const areOld = useRowsAreOld(grid.queryKey, grid.loaded, () =>
+    isSavingToday(queryClient, locationId),
+  );
+
   return {
     ...grid,
+    isLoading: grid.isLoading || areOld,
     checkVersions: grid.page?.checkVersions ?? EMPTY_CHECK_VERSIONS,
     datasetKey: recordsDatasetKey({ locationId, range, request: grid.request }),
   };

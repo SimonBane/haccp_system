@@ -1,12 +1,24 @@
-import { GRID_DEFAULT_PAGE_SIZE, SORT_ORDER } from "@haccp/shared";
+import {
+  GRID_DEFAULT_PAGE_SIZE,
+  SORT_ORDER,
+  type RecordsListResponse,
+} from "@haccp/shared";
 import { normalizeGridFilters } from "@/components/ui/data-table/server-grid/grid-request";
 import type {
   GridCapabilities,
   GridFilterState,
   GridRequest,
 } from "@/components/ui/data-table/server-grid/types";
+import type { Read } from "@/lib/api/page-loaded-at";
 
 export type RecordsDateRange = { dateFrom: string; dateTo: string };
+
+/** What the server read for the page. */
+export type RecordsSeed = {
+  initial: Read<RecordsListResponse>;
+  initialLocationId: string;
+  initialRange: RecordsDateRange;
+};
 
 export const RECORDS_PAGE_SIZE = GRID_DEFAULT_PAGE_SIZE;
 

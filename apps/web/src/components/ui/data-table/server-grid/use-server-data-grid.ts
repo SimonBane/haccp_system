@@ -49,10 +49,10 @@ export type UseServerDataGridOptions<
   defaultSort?: GridDefaultSort;
   defaultPageSize?: number;
   capabilities?: Partial<GridCapabilities>;
-  initialPage?: TPage;
-  initialScopeKey?: string;
+  initialPage?: TPage | undefined;
+  initialScopeKey?: string | undefined;
   /** When the initial page was loaded; without it, it counts as new. */
-  initialPageAt?: () => number;
+  initialPageAt?: (() => number) | undefined;
   /** For rows that other people change; by default nothing reloads unasked. */
   reloads?: {
     meta?: { quietRefetch?: boolean };
@@ -81,6 +81,9 @@ export type ServerDataGrid<
   isFetching: boolean;
   isPlaceholderData: boolean;
   refetch: () => Promise<unknown>;
+  queryKey: readonly unknown[];
+  /** When the rows on screen were loaded, and whether a reload of them can't finish. */
+  loaded: { updatedAt: number; hasFailed: boolean };
   request: GridRequest;
   capabilities: GridCapabilities;
   server: DataTableServerConfig;
@@ -282,6 +285,11 @@ export function useServerDataGrid<
     isFetching: query.isFetching,
     isPlaceholderData: query.isPlaceholderData,
     refetch: query.refetch,
+    queryKey,
+    loaded: {
+      updatedAt: query.dataUpdatedAt,
+      hasFailed: query.isError || query.isPaused,
+    },
     request,
     capabilities,
     server,

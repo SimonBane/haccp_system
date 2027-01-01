@@ -23,7 +23,12 @@ export function useCheckDelete() {
       );
     },
     onSuccess: () => {
-      markChanged(queryClient, locationId);
+      markChanged(
+        queryClient,
+        queryKeys.checks(locationId),
+        queryKeys.todayByLocation(locationId),
+        queryKeys.records(locationId),
+      );
       void queryClient.invalidateQueries({
         queryKey: queryKeys.checks(locationId),
       });

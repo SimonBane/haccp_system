@@ -1,6 +1,6 @@
 import { todayChangedSchema } from "@haccp/shared";
 import type { Query, QueryClient } from "@tanstack/react-query";
-import { markChanged } from "@/lib/api/last-change";
+import { markChanged, markMaybeChanged } from "@/lib/api/last-change";
 import { queryKeys } from "@/lib/api/query-keys";
 import { backupInterval } from "@/lib/live/backup-interval";
 import type { LiveStatus } from "@/lib/live/live-connection";
@@ -55,8 +55,6 @@ async function reloadInBackground(
   queryClient: QueryClient,
   { locationId, date }: { locationId: string; date?: string },
 ): Promise<void> {
-  // Screens loaded ahead have no query to mark yet.
-  markChanged(queryClient, locationId);
   const days = date
     ? queryKeys.today(locationId, date)
     : queryKeys.todayByLocation(locationId);
@@ -74,9 +72,34 @@ export function onTodayMessage(
   locationId: string,
   message: LiveMessage,
 ): Promise<void> {
-  if (!message) return reloadInBackground(queryClient, { locationId });
+  // Screens loaded ahead have no query to reload yet, so their lists are marked.
+  if (!message) {
+    // Only the connection starting: something may have been missed.
+    markMaybeChanged(
+      queryClient,
+      queryKeys.todayByLocation(locationId),
+      queryKeys.records(locationId),
+      queryKeys.checks(locationId),
+      queryKeys.targets(locationId),
+    );
+    return reloadInBackground(queryClient, { locationId });
+  }
   const change = todayChangedSchema.safeParse(message.payload);
-  return change.success
-    ? reloadInBackground(queryClient, change.data)
-    : Promise.resolve();
+  if (!change.success) return Promise.resolve();
+
+  const { locationId: changedAt, date } = change.data;
+  markChanged(
+    queryClient,
+    queryKeys.todayByLocation(changedAt),
+    queryKeys.records(changedAt),
+  );
+  // Without a date it can be a check or an item that was edited.
+  if (!date) {
+    markMaybeChanged(
+      queryClient,
+      queryKeys.checks(changedAt),
+      queryKeys.targets(changedAt),
+    );
+  }
+  return reloadInBackground(queryClient, change.data);
 }

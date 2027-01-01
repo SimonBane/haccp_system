@@ -84,15 +84,36 @@ describe("todaySaveOptions", () => {
     expect(isSavingToday(client, LOCATION)).toBe(false);
   });
 
+  it("doesn't count a Records reload from before the save as new", async () => {
+    const { client, sends, save } = await loaded();
+    const queryKey = [...queryKeys.records(LOCATION), "list"];
+    client.setQueryData(queryKey, "old");
+    let answer = (_rows: string) => {};
+    const reload = client
+      .fetchQuery({
+        queryKey,
+        queryFn: () => new Promise<string>((resolve) => (answer = resolve)),
+      })
+      .catch(() => {});
+
+    await save("a");
+    sends[0]?.answer(record("a"));
+    await settled();
+    answer("still old");
+    await reload;
+
+    expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+  });
+
   it("counts a page loaded ahead as old after the last save", async () => {
     const { client, sends, save } = await loaded();
     const readAt = instantToIso(currentInstant());
     await save("a");
-    expect(seededAt(client, LOCATION, readAt)).not.toBe(0);
+    expect(seededAt(client, queryKeys.records(LOCATION), readAt)).not.toBe(0);
 
     sends[0]?.answer(record("a"));
     await settled();
-    expect(seededAt(client, LOCATION, readAt)).toBe(0);
+    expect(seededAt(client, queryKeys.records(LOCATION), readAt)).toBe(0);
   });
 
   it("still reloads once when the whole round ends at the same moment", async () => {

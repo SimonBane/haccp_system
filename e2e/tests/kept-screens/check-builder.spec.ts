@@ -5,6 +5,7 @@ import {
   checksPath,
   defaultLocationId,
   saveCheck,
+  SCRATCH_TICK_CHECK_NAME,
 } from "../../support/checks.js";
 import { DASHBOARD_PATH, E2E_PREFIX } from "../../support/env.js";
 import { goTo, isLoadedAhead } from "../../support/menu.js";
@@ -12,6 +13,7 @@ import { EVERY_DAY } from "../../support/schedules.js";
 
 const PREFIX = `${E2E_PREFIX} Kept`;
 const CHECKS = `${DASHBOARD_PATH}/checks`;
+const MAIN_CHECK = SCRATCH_TICK_CHECK_NAME;
 
 async function removeOwn(page: Page) {
   await page.goto(CHECKS);
@@ -109,7 +111,11 @@ test.describe("a new check", () => {
     await fillAndSave(page, name);
   }
 
-  async function fillAndSave(page: Page, name: string) {
+  async function fillAndSave(
+    page: Page,
+    name: string,
+    { checkRows = false } = {},
+  ) {
     await expect(startingPoints(page)).toBeVisible();
     await page.getByTestId("form-template").first().click();
     await typeName(page, name);
@@ -122,6 +128,12 @@ test.describe("a new check", () => {
     await page.getByRole("button", { name: "Anytime", exact: true }).click();
     await submit(page).click();
     await page.waitForURL(`**${CHECKS}`);
+    if (checkRows) {
+      await expect(
+        page.getByRole("heading", { name: "Checks", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText(MAIN_CHECK, { exact: true })).toBeHidden();
+    }
     await expect(page.getByText(name, { exact: true })).toBeVisible();
   }
 
@@ -145,6 +157,17 @@ test.describe("a new check", () => {
     await listLoaded;
 
     await fillAndSave(page, `${PREFIX} only`);
+  });
+
+  test("is in the list as soon as the list has rows", async ({ page }) => {
+    await pressNewCheck(page);
+    await page.route(/\/locations\/[^/]+\/checks$/, async (route) => {
+      if (route.request().method() === "GET") {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      await route.continue();
+    });
+    await fillAndSave(page, `${PREFIX} new`, { checkRows: true });
   });
 
   test("is still there with Back, and empty from the button", async ({
